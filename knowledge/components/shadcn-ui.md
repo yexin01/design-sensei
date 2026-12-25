@@ -4,7 +4,7 @@ kind: component-library
 summary: "shadcn 4.24.1: copy-in components with Base UI as the default base since July 2026, the CLI, MCP server and official skills, the Base registry's drawer, command, chart, sidebar and toast, and the review each added file still needs."
 source_ids: [shadcn-ui]
 pattern_ids: [shadcn-registry-agent-install, shadcn-command-palette, shadcn-app-sidebar, shadcn-themed-charts]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # shadcn/ui
@@ -60,7 +60,7 @@ code (security fixes are manual, apply with `--diff`), prefer a versioned packag
 
 ## Licence and reuse
 
-MIT (`shadcn-ui:LICENSE.md`): the code you copy into your project keeps the notice requirement. Third-party registries have
+MIT (`shadcn-ui:LICENSE.md`): code copied into a project still needs the notice. Third-party registries have
 their own licences; check each before adding.
 
 ## Related

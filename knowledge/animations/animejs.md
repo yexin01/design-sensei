@@ -4,7 +4,7 @@ kind: animation
 summary: "Anime.js 5.1.0: named-export API for tweens, timelines, springs, scroll observers, SVG drawing and morphing, automatic layout transitions, draggables and text splitting, plus the reduced-motion work you must add yourself, read from src/."
 source_ids: [animejs]
 pattern_ids: [anime-svg-line-draw, anime-svg-shape-morph, anime-auto-layout-transition, anime-draggable-snap, anime-scroll-observer, anime-text-split-stagger]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Anime.js v5
@@ -71,7 +71,7 @@ query:
 |---|---|
 | `createLayout` | call the DOM change directly instead of through `layout.update()` |
 | `createDraggable` | keep dragging (it follows the pointer), set no release inertia, and offer buttons that set the position |
-| `onScroll` scrubbing | do not create the animation; render the end state in CSS |
+| `onScroll` scrubbing | skip the animation altogether; render the end state in CSS |
 | `splitText` reveals | do not split; show the final text |
 
 ## Performance

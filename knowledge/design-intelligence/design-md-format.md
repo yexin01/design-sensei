@@ -4,14 +4,14 @@ kind: guide
 summary: "Guide to the DESIGN.md specification from Google Labs (alpha, CLI 0.5.0): YAML tokens including motion, ten ordered prose sections including voice, external @file references, the linter and exporters with their gaps, and how an agent should consume the file."
 source_ids: [design-md, taste-skill-classics, stitch-skills]
 pattern_ids: [design-md-spec, design-md-lint-and-export, design-md-motion-and-voice]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # DESIGN.md format and tooling
 
 ## What it is
 
-DESIGN.md is a plain-text description of a visual identity for coding agents. A file has two layers: machine-readable design
+A DESIGN.md file records a visual identity in plain text for coding agents. A file has two layers: machine-readable design
 tokens in YAML and human-readable rationale in Markdown. The spec calls the tokens "normative" and the prose their context
 (`design-md:docs/spec.md`). The format is at version `alpha` and the README warns it will change (`design-md:README.md`). Upstream
 is `google-labs-code/design.md` (Apache-2.0); the tooling ships as the npm package `@google/design.md` 0.5.0, Node 18 or newer

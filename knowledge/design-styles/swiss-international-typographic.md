@@ -1,10 +1,10 @@
 ---
 title: "Swiss / International Typographic Style"
 kind: design-style
-summary: "Grid-governed layout, flush-left sans-serif type, objective imagery and a tiny palette: hierarchy comes from scale, weight and position on an explicit grid, never from decoration. Guidance for building it on the web with CSS Grid."
+summary: "Grid-governed layout, flush-left sans-serif type, objective imagery and a tiny palette: rank is set by scale, weight and placement on an explicit grid, never from decoration. Guidance for building it on the web with CSS Grid."
 source_ids: [astryx, taste-skill-classics]
 pattern_ids: [style-swiss-international-typographic]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Swiss / International Typographic Style
@@ -31,7 +31,7 @@ The Swiss, or International Typographic, Style organises a page with an explicit
 - Use `font-variant-numeric: tabular-nums` for tables and counters. Never justify; turn hyphenation off in headings.
 
 ## Colour
-- Black on white or off-white paper (#F4F4F0), plus one signal colour with one job (links, one status, one rule).
+- Black on a white or near-white stock (#F4F4F0), plus one signal colour with one job (links, one status, one rule).
 - Pure red #E30613 is 4.88:1 on white but 4.43:1 on #F4F4F0, which misses AA for small text; #D40511 gives 4.97:1 on that paper.
 - No gradients, shadows or translucency. Depth comes from scale and position only.
 - Dark variant: near-black (#0A0A0A) and white text with the same single accent; #FF2A2A on #0A0A0A is 5.3:1.
@@ -52,7 +52,7 @@ The Swiss, or International Typographic, Style organises a page with an explicit
 
 ## Accessibility cautions
 - Tiny uppercase labels (10-11 px) are the usual failure. Keep 12 px or larger at 4.5:1 or better.
-- Red must not be the only status cue; pair it with a word or icon.
+- Red cannot stand alone as a status cue; pair it with a word or icon.
 - Dense multi-column tables break reflow at 320 CSS px (WCAG 1.4.10); give them a stacked-row layout on phones.
 - Do not rely on alignment alone for grouping. Keep headings, lists and landmarks semantic.
 

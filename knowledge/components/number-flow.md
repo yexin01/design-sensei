@@ -4,7 +4,7 @@ kind: component-library
 summary: "NumberFlow 0.6.2 animates digit changes with Intl formatting: React usage, groups, the continuous plugin, default reduced-motion respect, role img labelling, browser support gates and when a plain number is better."
 source_ids: [number-flow]
 pattern_ids: [number-flow-kpi-transition, number-flow-grouped-price-toggle, number-flow-continuous-counter]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # NumberFlow
@@ -42,10 +42,10 @@ import NumberFlow, { NumberFlowGroup, continuous } from '@number-flow/react'
 
 - Reduced motion: with `respectMotionPreference` left on, a change under `(prefers-reduced-motion: reduce)` is applied
   instantly (`number-flow:packages/number-flow/src/lite.ts`, `number-flow:packages/number-flow/src/styles.ts`).
-- It also skips animation when the element is not visible or the document is hidden, and in browsers without CSS
+- It also skips animation when its element is out of view or the document is hidden, and in browsers without CSS
   `mod()`, `linear()` easing and `@property` support; the number still updates (`lite.ts`, `styles.ts`).
 - Accessibility: the element sets `role="img"` and an `aria-label` equal to the formatted value through
-  `ElementInternals` when the browser supports it (`lite.ts`). That is not a live region: announce important changes with
+  `ElementInternals` where that API exists (`lite.ts`). That does not make it a live region: announce important changes with
   your own `aria-live` text.
 - It renders in a shadow root and supports server rendering; with a strict Content Security Policy pass `nonce` or use the
   `number-flow/csp` helpers (`number-flow:packages/number-flow/src/csp.ts`).

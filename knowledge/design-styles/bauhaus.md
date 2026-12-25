@@ -4,7 +4,7 @@ kind: design-style
 summary: "Function-first geometry from the 1919-1933 German school: primary colours with black and paper, circles, squares and triangles, diagonal asymmetry, geometric sans-serif type and rule bars. Covers colour contrast of the primaries, shape-based layout in CSS and how to avoid clip-art Bauhaus."
 source_ids: []
 pattern_ids: [style-bauhaus]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Bauhaus
@@ -45,7 +45,7 @@ Bauhaus was a German school of art, craft and design, founded in 1919 and closed
 - Shapes carry structure: a circle as a portrait mask or call-to-action badge, a square as a text panel, a triangle as an arrow or a corner cut. In CSS: `border-radius: 50%` with `aspect-ratio: 1`, `clip-path: polygon(0 100%, 100% 100%, 50% 0)`, and `transform: rotate()` for decoration only.
 - Keep reading text horizontal and in DOM order. Diagonals belong to shapes, bars and large display words, not to paragraphs.
 - Place text on a solid, uncluttered field with one of the safe pairs above; avoid text across the seam between two colours.
-- Responsive: collapse to a single column and keep one hero shape and one bar; remove diagonal overlaps below 40 rem instead of shrinking them.
+- Responsive: fold into one column, then keep one hero shape and one bar; remove diagonal overlaps below 40 rem instead of shrinking them.
 
 ## Interaction and motion
 - Motion is mechanical and economical: shapes slide along an axis, rotate in quarter turns or swap fill colour. 120-250 ms, linear or ease-out, with no bounce.

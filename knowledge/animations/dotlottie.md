@@ -1,10 +1,10 @@
 ---
 title: "dotLottie Web"
 kind: animation
-summary: "The dotLottie web player 0.85.0 and React wrapper 0.22.5: canvas rendering through WASM, offscreen freezing by default, workers, state machines, the WASM CDN default and what it does not do for reduced motion or screen readers."
+summary: "The dotLottie web player 0.85.0 and React wrapper 0.22.5: canvas rendering through WASM, offscreen freezing by default, workers, state machines, the WASM CDN default and the gaps it leaves for reduced motion or screen readers."
 source_ids: [dotlottie-web]
 pattern_ids: [dotlottie-lazy-offscreen-pause, dotlottie-state-machine-interaction]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # dotLottie Web

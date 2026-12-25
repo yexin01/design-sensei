@@ -11,7 +11,7 @@ updated: "2026-12-25"
 
 ## Goal
 
-A dropdown that sits under its button, flips when there is no room, fades in and out, closes on outside click or Escape, and needs no positioning library.
+A dropdown that sits under its button, flips upward if space runs out, fades in and out, closes on outside click or Escape, and needs no positioning library.
 
 ## When to use
 
@@ -85,9 +85,9 @@ The media query removes the transition and the offset, so the menu appears and d
 Lines marked (run) behaved as written when the page above ran in headless Chromium 159 on 2026-12-25; not run in Firefox
 or Safari.
 
-- [ ] The button opens and closes the menu by mouse and keyboard.
-- [ ] Escape closes it and focus returns to the button, also from a menu item (run).
-- [ ] An outside click closes it and focus does not return to the button: it goes to the clicked control, or to `body`
+- [ ] Mouse and keyboard can both open and close the menu from its button.
+- [ ] Escape, even from a menu item, closes it and puts focus back on the button (run).
+- [ ] Clicking outside closes it without giving focus back to the button: it goes to the clicked control, or to `body`
   when the click hits nothing focusable (run).
 - [ ] Near the bottom edge the menu flips above the button (run).
 - [ ] Without anchor positioning the menu is still reachable and readable.

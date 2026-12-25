@@ -4,7 +4,7 @@ kind: design-style
 summary: "Deliberate signal failure as an aesthetic: RGB channel splits, slice displacement, corrupted characters, scanlines and datamosh-style tearing. Covers short-burst motion over a clean text layer, computed contrast ratios on dark and light grounds, and the WCAG 2.3.1 flash limits that bound any glitch animation."
 source_ids: [fancy, react-bits, vengeance-ui]
 pattern_ids: [style-glitch]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Glitch
@@ -38,7 +38,7 @@ Glitch treats failure as material: a dropped signal, colour channels that no lon
 - Saturated red has a stricter flash threshold than other colours, so keep large red flicker out of the design.
 
 ## Composition and layout
-- Keep a visible grid and alignment lines, and let the glitch break them locally. Displace by a few percent of the width, not half the screen.
+- Keep a visible grid and alignment lines, and let the glitch break them locally. Displace by small fractions of the width, not half the screen.
 - Glitch decorative or hero material (a headline, an image, a loader, a transition) and keep controls, forms and body copy steady.
 - Build text glitch from the real text node plus two `aria-hidden` offset layers. Build image glitch from slices of the image, and ship a frozen glitched still as the resting and print state.
 - Leave quiet space around the effect so a burst reads as an event.
@@ -93,7 +93,7 @@ Glitch treats failure as material: a dropped signal, colour channels that no lon
 ```
 
 - Closest local relatives, each with gaps to patch:
-  - `vengeance-ui:src/components/ui/cyber-glitch-text.tsx` scrambles in 40 ms steps and adds red and blue `aria-hidden` copies whose 0.2 s opacity cycle repeats forever; the base node holds the scrambled text and there is no reduced-motion branch.
+  - `vengeance-ui:src/components/ui/cyber-glitch-text.tsx` scrambles in 40 ms steps and adds red and blue `aria-hidden` copies whose 0.2 s opacity cycle repeats forever; the base node holds the scrambled text and it lacks a branch for reduced motion.
   - `vengeance-ui:src/components/ui/ascii-glitch-ripple.tsx` rewrites `textContent` every frame as a wave of box-drawing characters (1000 ms default), locks the element width to prevent layout shift and restores the original text afterwards. It listens to mouse events only, so keyboard users never trigger it, and it has no reduced-motion check.
   - `fancy:src/fancy/components/text/scramble-hover.tsx` (`scrambleSpeed` 50, `maxIterations` 10, `useOriginalCharsOnly`) mirrors the live scrambled string in its `sr-only` copy, so assistive technology hears the scramble.
   - Described only (licence-restricted): `react-bits:src/content/TextAnimations/GlitchText/GlitchText.jsx` with `react-bits:src/content/TextAnimations/GlitchText/GlitchText.css` drives clip-path slices over a text copy from script and loops by default (`trigger` also accepts `hover` or `click`) and rests under `prefers-reduced-motion`. `react-bits:src/content/TextAnimations/FuzzyText/FuzzyText.jsx` renders text on a canvas labelled with `role="img"` and `aria-label`, with an optional `glitchMode` (`glitchInterval` 2000 ms, `glitchDuration` 200 ms).

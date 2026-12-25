@@ -4,7 +4,7 @@ kind: recipe
 summary: "Build frosted-glass cards, nav pills and buttons with plain CSS (backdrop blur, tint, scrim, lit rim, support and accessibility fallbacks), and optionally swap one hero surface for liquid-glass-js behind a capability check. Includes measured text-contrast numbers and a verification checklist."
 source_ids: [liquid-glass-js]
 pattern_ids: [liquid-glass-css-fallback, liquid-glass-container, liquid-glass-button]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Recipe: glass UI with a CSS baseline and an optional WebGL layer
@@ -106,11 +106,11 @@ Order matters: the safe default comes first, the enhancement sits in `@supports`
 }
 ```
 
-What it gives you: blur and saturation of whatever sits behind, a dark scrim and a faint white tint, a top-down highlight, a gradient rim and a drop shadow. What it cannot do: refract or magnify the backdrop. Browsers that lack `backdrop-filter` get the solid style. `prefers-reduced-transparency` is not supported everywhere, so treat it as an extra, not the only safeguard.
+What it gives you: blur and saturation of whatever sits behind, a darkening scrim, a faint white tint, a top-down highlight, a gradient rim and a drop shadow. What it cannot do: refract or magnify the backdrop. Browsers that lack `backdrop-filter` get the solid style. `prefers-reduced-transparency` is not supported everywhere, so treat it as an extra, not the only safeguard.
 
 ### 3. Check contrast on your real backdrops
 
-Translucent surfaces inherit the contrast of whatever is behind them. I rendered the baseline in headless Chrome over a deliberately bright orange shape and measured white text against the surface at points around the text:
+Translucent surfaces inherit the contrast of their backdrop. I rendered the baseline in headless Chrome over a deliberately bright orange shape and measured white text against the surface at points around the text:
 
 | Variant | Worst measured | Median |
 |---|---|---|
@@ -164,7 +164,7 @@ Add `.glass-container { isolation: isolate; }` so the canvas (`z-index: -1`) sta
 
 - Switch the `@supports` condition to something false: the solid style appears and text stays readable.
 - Enable forced colours (Windows contrast themes or DevTools emulation) and increased contrast: no blur, visible borders.
-- Check text contrast over the busiest part of every backdrop, in light and dark themes.
+- Check text contrast over the busiest part of every backdrop, in both colour schemes.
 - Tab through the controls: visible focus ring, native button behaviour, correct names.
 - Reduced motion: no hover scaling or transitions.
 - Performance: record while scrolling on a mid-range phone; if frames drop, shrink the blurred area or lower `--glass-blur`, and avoid stacking large blurred layers.

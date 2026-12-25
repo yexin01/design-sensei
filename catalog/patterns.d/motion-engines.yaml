@@ -222,7 +222,7 @@ patterns:
     accessibility:
       motion: subtle
       reduced_motion_alternative: false
-      notes: "Use a real button for actions; scale changes under 5 percent are usually comfortable. Do not rely on hover alone."
+      notes: "Use a real button for actions; scale changes under 5 percent are usually comfortable. Do not let hover be the only way in."
     source_paths:
       - motion:packages/motion-dom/src/gestures/hover.ts
       - motion:packages/motion-dom/src/gestures/press/index.ts
@@ -256,7 +256,7 @@ patterns:
       - motion:packages/framer-motion/src/components/AnimateView/index.tsx
     knowledge_doc: knowledge/animations/motion.md
     related: [motion-presence-exit]
-    notes: "AnimateView is imported from motion/react-animate-view and requires React 19.3 or later."
+    notes: "AnimateView is imported from motion/react-animate-view and needs React 19.3 as a minimum."
 
   - id: motion-reduced-motion-policy
     title: Reduced motion policy for Motion apps
@@ -452,7 +452,7 @@ patterns:
   - id: dotlottie-lazy-offscreen-pause
     title: Lazy dotLottie player with offscreen freeze
     category: hero
-    summary: "Load a .lottie animation only when needed, let the default offscreen freeze stop rendering, show a still frame under reduced motion and destroy the player on unmount."
+    summary: "Load a .lottie animation only when needed, let the default offscreen freeze stop rendering, give reduced-motion visitors a still frame, and destroy the player on unmount."
     provenance: upstream
     tags: [lottie, dotlottie, lazy-loading, wasm, illustration]
     source_ids: [dotlottie-web]
@@ -509,7 +509,7 @@ patterns:
   - id: number-flow-kpi-transition
     title: Animated KPI values with NumberFlow
     category: data-visualization
-    summary: "Dashboard figures roll from the old value to the new one with Intl.NumberFormat formatting, prefix and suffix, and no animation when reduced motion is requested."
+    summary: "Dashboard figures roll between old and new values with Intl.NumberFormat formatting, prefix and suffix, and no animation when reduced motion is requested."
     provenance: upstream
     tags: [kpi, metrics, number-animation, dashboard, odometer]
     source_ids: [number-flow]

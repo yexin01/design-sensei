@@ -141,7 +141,7 @@ export function GeneratedModel(props: ThreeElements['group']) {
 }
 ```
 
-- Build the effect-based model inside the lazy chunk of `knowledge/implementation-recipes/r3f-canvas-in-a-page-with-fallback.md` so the page keeps its poster, WebGL check, error boundary and `frameloop="demand"` behaviour. Reuse the same wrapper for an interactive view.
+- Build the effect-based model inside the lazy chunk of `knowledge/implementation-recipes/r3f-canvas-in-a-page-with-fallback.md` so that there is still a poster, WebGL check, error boundary and `frameloop="demand"` behaviour. Reuse the same wrapper for an interactive view.
 - Options verified in the generator: `wireframe`, `castShadow`, `receiveShadow`, `textureSize`, `textureAnisotropy`, `qualityPriority`. `balanced` or `textureSize: 512` shrinks the generated canvas textures.
 - The generated `create<Name>LookDevLights` configures a 4096 px shadow map on its key light. R3F leaves shadows off unless you set `shadows`, but prefer your own lights for production.
 - If you add orbit controls, set their target to the model's bounding-box centre; the framing helper calls `lookAt` on the camera, which controls will override.

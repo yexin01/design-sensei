@@ -4,7 +4,7 @@ kind: recipe
 summary: "Thousands of particles simulated on the GPU with instancedArray and compute nodes, drawn as instanced sprites, with a particle budget per device tier and a still frame for reduced motion."
 source_ids: [threejs]
 pattern_ids: [tsl-compute-particles]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # GPU particles with TSL compute
@@ -20,7 +20,7 @@ A field of points that moves entirely on the GPU: no per-particle JavaScript.
 
 ## Prerequisites
 
-- `three` 0.188.0. `instancedArray`, `instanceIndex`, `Fn`, `SpriteNodeMaterial` and `renderer.compute()` follow `threejs:examples/webgpu_compute_particles.html`. Call `await renderer.init()` first; `compute()` before init warns and falls back to the async path (`threejs:src/renderers/common/Renderer.js`).
+- `three` 0.188.0. `instancedArray`, `instanceIndex`, `Fn`, `SpriteNodeMaterial` and `renderer.compute()` follow `threejs:examples/webgpu_compute_particles.html`. Call `await renderer.init()` first; `compute()` before init logs a warning, then takes the async path (`threejs:src/renderers/common/Renderer.js`).
 - Compute on the WebGL 2 backend is emulated with transform feedback and has limits; test the fallback on real devices (this catalog did not measure it).
 
 ## Steps

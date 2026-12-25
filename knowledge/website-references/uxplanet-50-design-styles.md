@@ -4,7 +4,7 @@ kind: website-reference
 summary: "Link-only reference to an article on UX Planet about design styles for better prompting. Inspection was blocked, nothing was read or copied, and the Design Sensei style taxonomy is independent writing that makes no claim to reproduce it."
 source_ids: [uxplanet-50-design-styles]
 pattern_ids: [reference-uxplanet-design-styles]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # UX Planet: 50 Design Styles (article reference)
@@ -20,7 +20,7 @@ An article published on UX Planet (a Medium publication). The catalog records it
 - No part of the article was read, copied or summarised. The catalog therefore knows nothing about which styles it lists or how it describes them beyond its title.
 
 ## Robots and terms stance
-Design Sensei treats the article as reference-only. It is not fetched, mirrored or quoted, and no attempt is made to bypass the challenge page. The publisher's terms were not reviewed.
+Design Sensei treats the article as reference-only: it is never fetched, mirrored or quoted, and no attempt is made to bypass the challenge page. The publisher's terms were not reviewed.
 
 ## How a person can use it legitimately
 - Read it in your own browser, subject to the publisher's access rules and terms.

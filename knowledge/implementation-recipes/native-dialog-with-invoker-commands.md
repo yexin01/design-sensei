@@ -4,7 +4,7 @@ kind: recipe
 summary: "A native modal dialog opened with commandfor and command, animated in and out with @starting-style and allow-discrete, with a small script fallback for browsers without invoker commands."
 source_ids: [web-features]
 pattern_ids: [dialog-enter-exit-discrete, invoker-commands-declarative-controls]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Modal dialog with transitions and invoker commands
@@ -81,7 +81,7 @@ The media query removes the transitions and the scale, so the dialog appears ins
 
 ## Verification checklist
 
-- [ ] Focus moves into the dialog on open and returns to the trigger on close.
+- [ ] Opening puts focus inside the dialog; closing gives it back to the trigger.
 - [ ] Escape closes it.
 - [ ] With the fallback path (delete the property check) buttons still work.
 - [ ] The dialog has an accessible name.

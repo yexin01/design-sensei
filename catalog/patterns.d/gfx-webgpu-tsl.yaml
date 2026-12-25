@@ -24,7 +24,7 @@ patterns:
     accessibility:
       motion: subtle
       reduced_motion_alternative: true
-      notes: "One still frame under reduced motion; canvas is aria-hidden and content stays in the DOM."
+      notes: "Reduced motion gets one still frame; the canvas is aria-hidden and the content remains real DOM."
     source_paths:
       - threejs:src/renderers/webgpu/WebGPURenderer.js
       - threejs:src/renderers/common/Renderer.js

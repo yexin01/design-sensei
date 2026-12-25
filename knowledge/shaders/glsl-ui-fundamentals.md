@@ -4,7 +4,7 @@ kind: guide
 summary: "Original guide for UI engineers building fragment-shader backgrounds and effects: full-screen drawing, uniforms for time, resolution and pointer, DPR and resize, pausing, context loss, reduced motion, WebGL detection and mobile budgets, with examples verified in three upstream projects."
 source_ids: [liquid-logo, liquid-glass-js, shadergradient]
 pattern_ids: [glsl-background-fundamentals, webgl-effect-fallback-and-reduced-motion]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # GLSL UI fundamentals: fragment-shader backgrounds
@@ -38,13 +38,13 @@ Always check `COMPILE_STATUS` and `LINK_STATUS` and print the info log; shader e
 |---|---|---|
 | `uRes` | `vec2` | Drawing-buffer size in pixels (`canvas.width`, `canvas.height`), not CSS pixels. |
 | `uTime` | `float` | Seconds. Accumulate it yourself so pausing does not jump, and keep it small: large values lose precision in `sin` and hashes at `mediump`. |
-| `uPointer` | `vec2` | Pointer position inside the canvas, 0 to 1, smoothed on the CPU. Optional. |
+| `uPointer` | `vec2` | Pointer location on the canvas (0-1 on each axis), smoothed on the CPU. Optional. |
 | palette | `vec3` | Colours as uniforms so design tokens drive the effect. |
 | `uScroll` | `float` | Optional progress through a section for scroll-linked looks. |
 
 ## Coordinates
 
-`gl_FragCoord` is in drawing-buffer pixels with the origin at the bottom-left. Divide by `uRes` for 0 to 1. For a centred, aspect-correct space use `(gl_FragCoord.xy * 2.0 - uRes) / uRes.y`; liquid-logo builds its plasma field this way (`liquid-logo:fragment-shader.glsl`). DOM images are top-origin while GL textures are bottom-origin, so flip Y once: liquid-logo flips its logo coordinates in the shader, and the recipe code flips in the sampling line.
+`gl_FragCoord` is in drawing-buffer pixels with the origin at the bottom-left. Divide by `uRes` to get the 0-1 range. A centred, aspect-correct space use `(gl_FragCoord.xy * 2.0 - uRes) / uRes.y`; liquid-logo builds its plasma field this way (`liquid-logo:fragment-shader.glsl`). DOM images are top-origin while GL textures are bottom-origin, so flip Y once: liquid-logo flips its logo coordinates in the shader, and the recipe code flips in the sampling line.
 
 ## Size, DPR and resize
 

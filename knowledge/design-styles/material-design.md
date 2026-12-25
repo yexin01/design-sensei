@@ -4,7 +4,7 @@ kind: design-style
 summary: "A paper-and-light metaphor in which sheets sit at defined heights, cast restrained shadows and respond with state overlays and purposeful motion. Covers tonal elevation in dark themes, contrast of surface layers, state layers, and a short CSS recipe."
 source_ids: [astryx]
 pattern_ids: [style-material-design]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Material design (layered surfaces and elevation)
@@ -57,7 +57,7 @@ Material design is Google's design language, and this note is about the general 
 - Shadow is not a boundary. Outline inputs, cards on matching tonal grounds and text buttons as above, and do not rely on elevation for state (WCAG 1.4.11).
 - Shadows and tonal differences disappear in forced-colors mode; add a real border there.
 - Perceived height is not reading order. Keep DOM order logical, trap focus in modal layers, return it to the trigger on close, and mark background content inert.
-- Ripples and overlay colour must not be the only focus indicator. A 2-3 px ring with a 2 px offset works on any tonal surface.
+- Ripples and overlay colour are not enough as a focus indicator. A 2-3 px ring with a 2 px offset works on any tonal surface.
 - Target size of at least 44-48 px, with spacing, is part of the style; compact density modes should not go below 24 px (WCAG 2.5.8).
 - Snackbars that vanish quickly fail users who read slowly; give them enough time and a way to reach the action.
 

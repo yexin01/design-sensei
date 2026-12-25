@@ -4,7 +4,7 @@ kind: component-library
 summary: "Agent skill and Python tooling that rebuilds the object in one reference image as a quality-gated procedural Three.js model, now with an optional paid textured-GLB route. Covers pipeline, gates, outputs, requirements, limits and Apache-2.0 terms."
 source_ids: [img2threejs]
 pattern_ids: [image-to-3d-img2threejs-pipeline, image-to-3d-review-gates-and-correction-loop, image-to-3d-procedural-rig-animation-gates]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # img2threejs image-to-Three.js skill
@@ -14,7 +14,7 @@ updated: "2026-12-24"
 - An agent skill plus deterministic Python tooling. On the procedural route, one reference image becomes a TypeScript `THREE.Group` factory built from primitives, procedural shaders and generated geometry, with a JSON spec and a review history. That route is reconstruction by code, not photogrammetry or downloaded art, and the README recommends it for the highest quality (`img2threejs:SKILL.md`, `img2threejs:README.md`).
 - A second route produces a textured GLB from an image-to-3D generator (Hyper3D export, or the Tripo MCP tool, paid per generation), with Blender (`bpy`) inspection and rendering and a host-model likeness review. A plain request defaults to it when a generator is configured; configuring one does not authorise paid calls (`img2threejs:SKILL.md`, `img2threejs:docs/TEXTURED.md`). Ask for "editable source" or name the procedural profile when you want code.
 - Skill version 2.5.0 (front matter of `SKILL.md`), Apache-2.0. The npm installer is a separate package, `img2threejs` 0.3.0, whose version is independent of the skill (`img2threejs:package.json`, `img2threejs:CONTRIBUTING.md`).
-- Maintained by the `img2threejs` GitHub project; the LICENSE names `hoainho` as copyright holder. The live gallery (`img2threejs-showcase`), the `img2` plugin harness and the plugins (cs2, character, environment, img2glb, hello-cube) are separate repositories that are not part of this source.
+- Maintained by the `img2threejs` GitHub project; the LICENSE names `hoainho` as copyright holder. The live gallery (`img2threejs-showcase`), the `img2` plugin harness and the plugins (cs2, character, environment, img2glb, hello-cube) live in separate repositories, outside this source.
 - Agent-agnostic: Claude Code, Codex and OpenCode; the installer also detects Hermes (`img2threejs:bin/img2threejs.mjs`).
 
 ## Install and invocation (as documented)
@@ -31,7 +31,7 @@ npx --yes img2threejs@latest doctor
 - Manual alternative: clone the repository into the host skills folder (for example `~/.claude/skills/img2threejs`). Keep one checkout and symlink it per host so hosts do not drift (`img2threejs:SKILL.md`, `img2threejs:CLAUDE.md`).
 - Restart the agent after installing. In Claude Code, attach or name the image and run `/img2threejs` with a request that states the quality bar and asks for output files, render-review evidence and inferred regions. Other hosts: ask the agent to use the installed skill.
 - The agent's first command at every start, resume and correction is `python3 forge/next.py --state .img2threejs/state.json`. Exit code 3 or `status=stopped` is a hard stop (`img2threejs:SKILL.md`, `img2threejs:forge/next.py`, `img2threejs:forge/state.py`).
-- Installing the `img2` harness does not install the base skill, and `img2 add` must not be used for it (`img2threejs:README.md`).
+- Installing the `img2` harness does not install the base skill, and `img2 add` is not the command for it (`img2threejs:README.md`).
 
 ## Staged pipeline
 
@@ -133,7 +133,7 @@ The generator charges per generation and the workflow caps attempts (default 4).
 
 ## Licence and reuse
 
-Apache-2.0, Copyright 2026 hoainho (`img2threejs:LICENSE`). Attribution: img2threejs contributors (https://github.com/img2threejs/img2threejs). Section 4 requires giving recipients a copy of the licence, marking modified files with prominent change notices, and keeping copyright and attribution notices. The repository has no NOTICE file at the pin, so there is nothing to carry from one. Sponsor logos in `img2threejs:assets/sponsors/` are third-party marks and are not reusable here, and the licence grants no rights to the project's own marks beyond describing origin (section 6). The licensing of generated output is not stated in the repository (not verified); the showcase repository and any plugin have their own licences that were not examined. This note describes the project and cites paths; it copies no code.
+Apache-2.0, Copyright 2026 hoainho (`img2threejs:LICENSE`). Attribution: img2threejs contributors (https://github.com/img2threejs/img2threejs). Section 4 requires giving recipients a copy of the licence, marking modified files with prominent change notices, and keeping copyright and attribution notices. The repository has no NOTICE file at the pin, so no NOTICE text has to travel with copies. Sponsor logos in `img2threejs:assets/sponsors/` are third-party marks and are not reusable here, and the licence grants no rights to the project's own marks beyond describing origin (section 6). The licensing of generated output is not stated in the repository (not verified); the showcase repository and any plugin have their own licences that were not examined. This note describes the project and cites paths; it copies no code.
 
 ## Related patterns
 

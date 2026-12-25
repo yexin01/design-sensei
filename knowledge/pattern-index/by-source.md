@@ -512,7 +512,7 @@
 - License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
 - Acquisition: git_sparse; pinned commit: `95c12c662daf`
 - Patterns (10): `motion-drag-reorder`, `motion-gesture-feedback`, `motion-in-view-reveal`, `motion-layout-animation`, `motion-presence-exit`, `motion-reduced-motion-policy`, `motion-scroll-linked-progress`, `motion-shared-layout-indicator`, `motion-spring-presets`, `motion-view-transition`
-- Notes (6): [Motion (motion, framer-motion)](../animations/motion.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Recipe: accessible drag to reorder (Motion Reorder)](../implementation-recipes/motion-drag-reorder-accessible.md), [Recipe: tabs with a sliding indicator and exit transitions (Motion)](../implementation-recipes/motion-presence-and-tab-indicator.md), [Recipe: reduced-motion paths for library effects](../implementation-recipes/reduced-motion-paths-for-library-effects.md), [Recipe: scroll progress bar, CSS first with a Motion fallback](../implementation-recipes/scroll-progress-css-first.md)
+- Notes (6): [Motion (motion, framer-motion)](../animations/motion.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Recipe: accessible drag to reorder (Motion Reorder)](../implementation-recipes/motion-drag-reorder-accessible.md), [Recipe: sliding tab indicator and exit transitions (Motion)](../implementation-recipes/motion-presence-and-tab-indicator.md), [Recipe: reduced-motion paths for library effects](../implementation-recipes/reduced-motion-paths-for-library-effects.md), [Recipe: scroll progress bar, CSS first with a Motion fallback](../implementation-recipes/scroll-progress-css-first.md)
 
 ## Anime.js (`animejs`)
 

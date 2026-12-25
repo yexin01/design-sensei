@@ -4,7 +4,7 @@ kind: guide
 summary: "Guide to the frontend-design skill in anthropics/skills: grounding design in the subject, the default clusters it warns about, the two-pass plan and self-critique, writing rules, quality floor, limits, and its per-skill Apache-2.0 licence."
 source_ids: [anthropic-frontend-design]
 pattern_ids: [mirror-test-divergence, material-inventory]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # frontend-design (Anthropic)
@@ -19,14 +19,14 @@ unreviewed.
 
 ## Principles (paraphrased)
 
-- Ground the design in the subject. Decide one concrete subject, audience and job if the brief does not.
-- Open with the most characteristic thing of the subject's world. A big number with a small label, a few stats and a
-  gradient accent is called the default.
+- Ground the design in the subject. Decide one concrete subject, audience and job where the brief leaves them open.
+- Lead the page with something only this subject could show. It names the stock alternative: an oversized statistic with its
+  caption, supporting figures and a gradient accent.
 - One or two type families, chosen deliberately; a clear scale; line length under 80 characters.
 - Structure is information: borders, numbering, dividers and labels must encode something real. Number only real sequences.
 - Motion that the user did not trigger is used sparingly, ideally one orchestrated moment. Fade-and-slide on every section
   and hover on every card read as generated.
-- The brief's own words always win.
+- Where the brief states a preference, it overrides these.
 
 ## The clusters it names
 
@@ -34,8 +34,8 @@ Five looks it says AI output converges on:
 
 1. warm cream background (near `#F4F1EA`), high-contrast serif, terracotta accent (near `#D97757`, which the skill notes is
    Anthropic's own accent);
-2. near-black with one acid-green or vermilion accent;
-3. broadsheet layout with hairline rules, zero radius and dense columns;
+2. near-black with one accent in vermilion or a sharp acid green;
+3. a newspaper-like page: thin rules, square corners, tight columns;
 4. a SaaS card kit: identical rounded cards, one radius, a faint shadow, gradient washes;
 5. template chrome: tracked uppercase eyebrows, middle-dot meta strings, a word followed by a dash fragment, off-black
    backgrounds, tiny mono labels and arrows on links.
@@ -46,9 +46,9 @@ typographic tells.
 ## Method
 
 Plan in two passes. First a token plan (4 to 6 hex colours, type roles, a layout in prose with ASCII wireframes, principles),
-then a review of that plan against the brief: would you arrive somewhere similar for a similar prompt? Revise before building.
+then the plan is checked for fit with the brief: would you arrive somewhere similar for a similar prompt? Revise before building.
 While building, watch CSS specificity, spend boldness in one place and remove one accessory at the end. The quality floor is
-responsive layout, visible focus and reduced motion. Writing: the user's point of view, active voice, the same verb for an
+responsive layout, a focus indicator you can see and respect for reduced motion. Writing: the user's point of view, active voice, the same verb for an
 action all the way through, errors that explain without apology, empty screens that invite action, sentence case.
 
 ## Limits

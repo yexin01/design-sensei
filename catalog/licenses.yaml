@@ -100,8 +100,8 @@ policy:
     LicenseRef-MIT-Commons-Clause:
       class: restricted
       requires:
-        - do not sell
-        - sublicense or redistribute the components themselves
+        - do not sell or relicense the components
+        - do not pass the components on by themselves, bundled or ported
         - keep the copyright notice
     LicenseRef-GSAP-Standard-No-Charge:
       class: restricted
@@ -361,7 +361,7 @@ reviews:
     review_status: needs_human_review
     attribution_required: false
     restrictions: []
-    notes: No license anywhere. README says the repository is an educational frontend clone of the original Skiper UI design (https://skiper-ui.com/), so the design rights are likely held by someone else. Reference only; do not copy code or assets.
+    notes: No license anywhere. The README describes the repository as a learning exercise that copies the look of Skiper UI (https://skiper-ui.com/), so the design rights are likely held by someone else. Reference only; do not copy code or assets.
   - source_id: vengeance-ui
     license_files:
       - path: LICENSE
@@ -408,7 +408,7 @@ reviews:
       - "Commons Clause: components may not be sold, sublicensed or redistributed (alone, bundled or ported)"
       - The React Bits tools and sounds may not be sold, sublicensed or redistributed, nor offered as a hosted service
       - Exports made with the tools may be used in products but not sold or redistributed on their own
-    notes: "LICENSE.md reads \"MIT + Commons Clause License Condition v1.0\": use in applications, websites and products is allowed, including commercial use, but selling, sublicensing or redistributing the components themselves (alone, in a bundle or as a port) is not; the same covers the tools and sounds, and tool exports may not be sold on their own. Design Sensei links to react-bits and describes it but never bundles or republishes its components, tools or sounds."
+    notes: "LICENSE.md reads \"MIT + Commons Clause License Condition v1.0\": use in applications, websites and products is allowed, including commercial use, but you may not sell them, relicense them or pass them on by themselves, whether singly, bundled or ported; the same covers the tools and sounds, and tool exports may not be sold on their own. Design Sensei links to react-bits and describes it but never bundles or republishes its components, tools or sounds."
   - source_id: astryx
     license_files:
       - path: LICENSE

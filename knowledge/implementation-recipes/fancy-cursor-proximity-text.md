@@ -23,9 +23,9 @@ Letters of a heading scale, lift or fade according to how close the pointer is, 
 
 Inspired by `fancy:src/fancy/components/text/text-cursor-proximity.tsx` (interpolates any CSS property by proximity), `fancy:src/fancy/components/text/variable-font-cursor-proximity.tsx` (font axes) and the ref-based pointer hook `fancy:src/hooks/use-mouse-position-ref.ts`. **The code below is original glue code written for Design Sensei and is not copied from Fancy.**
 
-What upstream does, as read in the source: a `useAnimationFrame` loop runs for as long as the component is mounted and calls `getBoundingClientRect()` for the container and every letter on each frame; the pointer is tracked on `window`. Its docs advise limiting the text length (`fancy:src/content/docs/components/text/text-cursor-proximity.mdx`).
+What upstream does, as read in the source: a `useAnimationFrame` loop runs while the component is mounted and calls `getBoundingClientRect()` for the container and every letter on each frame; it listens for the pointer on `window`. Its docs advise limiting the text length (`fancy:src/content/docs/components/text/text-cursor-proximity.mdx`).
 
-Differences in this recipe: letter centres are measured once with layout metrics (unaffected by the scale transform) and again on resize and font load; a pointer event schedules at most one update per frame, and nothing runs while the pointer is idle or outside; touch pointers are ignored; reduced motion leaves the letters untouched.
+Differences in this recipe: letter centres are measured once with layout metrics (unaffected by the scale transform) and again on resize and font load; a pointer event schedules at most one update per frame, and nothing runs when the pointer rests or outside; touch pointers are ignored; reduced motion leaves the letters untouched.
 
 ## Prerequisites
 
@@ -229,7 +229,7 @@ const card = useRef<HTMLDivElement>(null)
 
 ## How it works
 
-- The root is `relative`, so it is the offset parent of every letter; `offsetLeft` and `offsetWidth` give the centres without being affected by the transform the effect applies.
+- `relative` on the root makes it the offset parent of every letter, so `offsetLeft` and `offsetWidth` give the centres without being affected by the transform the effect applies.
 - `pointermove` stores the pointer and schedules one animation frame. The frame reads one rectangle (the root), computes distance and falloff per letter and writes `--prox`. `pointerleave` cancels the frame and resets every letter to 0.
 - A `ResizeObserver` and `document.fonts.ready` re-measure when the layout or the web font changes. Cleanup removes the listeners, the observer and any pending frame.
 - Words sit in `nowrap` boxes so lines break between words. An `sr-only` copy carries the text for screen readers and the letter layer is `aria-hidden`.
@@ -241,7 +241,7 @@ Lines marked (run) behaved as written in the Chromium run above; repeat them in 
 - Mouse: letters near the pointer respond, the response fades to zero at the radius, leaving the area resets all letters
   (run).
 - Idle pointer: no animation frames are requested while the mouse is still (run, by counting calls).
-- With a web font that arrives after first paint, the letter under the pointer is still the strongest (run).
+- With a web font that arrives after first paint, the letter beneath the cursor still responds most (run).
 - Emulate `prefers-reduced-motion: reduce`, also with the page already open, and a touch device: letters never change
   (run, emulated).
 - A narrow viewport at device scale factor 2: words wrap as whole words and a letter on a later line responds (run).
@@ -255,7 +255,7 @@ Lines marked (run) behaved as written in the Chromium run above; repeat them in 
 - Do not add other positioned wrappers between the root and the letters: the measurement assumes the root is their offset parent.
 - Per-letter boxes break kerning and ligatures; keep it to display text.
 - Smoothness comes from the CSS `transition`, not from per-frame easing in script.
-- Scaled ancestors are not handled: the layout metrics ignore an ancestor's scale, while the pointer position is computed from a rectangle that includes it.
+- Scaled ancestors are not handled: the layout metrics ignore a scaled ancestor, whereas pointer coordinates come from a rectangle that includes it.
 
 ## Upstream references
 

@@ -4,12 +4,12 @@ kind: design-style
 summary: "Real-time 3D scenes as the primary experience: product stages, scroll-driven camera journeys and material showpieces built with three.js and React Three Fiber. Covers art direction, one-canvas budgets, DOM text over WebGL, keyboard access, fallbacks and reduced motion."
 source_ids: [img2threejs, react-bits, react-three-fiber, vengeance-ui]
 pattern_ids: [style-experimental-3d]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Experimental 3D
 
-Experimental 3D puts a real-time scene at the centre of the page: a product on a lit stage, a camera that travels as the visitor scrolls, a material or object studied up close. On the web it means WebGL through three.js, usually driven from React with React Three Fiber (R3F). The craft is half art direction (light, material, camera, restraint) and half engineering (asset weight, frame budget, fallbacks, accessibility). Without a reason tied to the product, a 3D scene is only a slow, heavy decoration.
+Experimental 3D puts a real-time scene at the heart of a page: a product on a lit stage, a camera that travels as the visitor scrolls, a material or object studied up close. On the web it means WebGL through three.js, usually driven from React with React Three Fiber (R3F). The craft is half art direction (light, material, camera, restraint) and half engineering (asset weight, frame budget, fallbacks, accessibility). Without a reason tied to the product, a 3D scene is only a slow, heavy decoration.
 
 ## Visual characteristics
 - A stage with one hero object (or a small set), lit by a controlled environment, with fog or a plain backdrop.
@@ -32,7 +32,7 @@ Experimental 3D puts a real-time scene at the centre of the page: a product on a
 - R3F renders with sRGB output and ACES filmic tone mapping by default; the `flat` prop turns tone mapping off when flat brand colours must stay exact (`react-three-fiber:docs/API/canvas.mdx`).
 - Reflective materials need a neutral, pre-filtered HDR environment; add one or two accent lights for mood. Colour textures are sRGB; roughness, normal and similar data maps are not (`img2threejs:docs/materials/THREEJS_MATERIAL_REFERENCE.md`).
 - Overlay text sits over changing content. Reserve text zones with a fixed gradient scrim or a solid panel and check the worst frame.
-- Match the page background and the canvas background, or keep the canvas transparent (R3F creates a translucent renderer by default).
+- Match the canvas background to the page's, or keep the canvas transparent (R3F creates a translucent renderer by default).
 
 ## Composition and layout
 - One `Canvas` per page, fixed behind scrolling sections or inline in a section, with camera keyframes mapped to scroll progress. The Design Sensei defaults allow one WebGL canvas.

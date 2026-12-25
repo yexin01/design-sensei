@@ -4,7 +4,7 @@ kind: component-library
 summary: "Source-verified map of Fancy Components, a copy-and-paste React, Tailwind and Motion collection of text effects, cursor trails, physics, marquees and 3D blocks: how it is installed, what each family does, performance and accessibility findings, pitfalls and MIT reuse terms."
 source_ids: [fancy]
 pattern_ids: [fancy-letter-swap-text, fancy-vertical-cut-reveal, fancy-text-rotate, fancy-scramble-text, fancy-variable-font-text, fancy-text-highlighter, fancy-cursor-proximity-text, fancy-image-trail, fancy-pixel-trail, fancy-matter-gravity, fancy-stacking-cards, fancy-simple-marquee, fancy-box-carousel, fancy-animated-gradient-svg, fancy-svg-filters]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Fancy Components
@@ -13,8 +13,8 @@ Read from the checkout pinned in `catalog/sources.yaml` (commit `adde0de`). Noth
 
 ## What it is
 
-- A collection of animated React components and microinteractions (`fancy:README.md`), published as copy-and-paste source rather than as a package (`fancy:src/content/docs/introduction.mdx`). Copyright holder: Daniel Petho (`fancy:LICENSE`). Docs site: fancycomponents.dev (`fancy:src/config/site.ts`).
-- Stack named by its own docs: React, TypeScript, Tailwind CSS and Motion (`fancy:src/content/docs/introduction.mdx`). All animation helpers are imported from `motion/react`; there is no GSAP, Three.js or shader code under `fancy:src/fancy/components/`. Physics uses Matter.js.
+- Animated React components and small interactions (`fancy:README.md`), published as copy-and-paste source rather than as a package (`fancy:src/content/docs/introduction.mdx`). Copyright holder: Daniel Petho (`fancy:LICENSE`). Docs site: fancycomponents.dev (`fancy:src/config/site.ts`).
+- Stack named by its own docs: TypeScript, React, Motion and Tailwind CSS (`fancy:src/content/docs/introduction.mdx`). All animation helpers are imported from `motion/react`; there is no GSAP, Three.js or shader code under `fancy:src/fancy/components/`. Physics uses Matter.js.
 - Intent (`fancy:ACCEPTANCE_CRITERIA.md`): playful, unconventional effects rather than utility UI; contributors must credit inspirations and not copy other work one-to-one.
 - A few files name another author in a header comment (Khoa Phan: `fancy:src/fancy/components/blocks/stacking-cards.tsx`, `fancy:src/fancy/components/image/image-trail.tsx`).
 
@@ -111,7 +111,7 @@ The docs site itself runs on React `^19.2.1`, Next.js `^16.4.6` and Tailwind `^4
 
 ## Performance observations
 
-- Components built on `useAnimationFrame` keep a per-frame loop alive for as long as they are mounted, including when the effect is idle: Float, Screensaver, Parallax Floating, Simple Marquee, Marquee Along SVG Path, Elastic Line and the three cursor-driven text components.
+- Components built on `useAnimationFrame` keep a per-frame loop alive while they are mounted, including when the effect is idle: Float, Screensaver, Parallax Floating, Simple Marquee, Marquee Along SVG Path, Elastic Line and the three cursor-driven text components.
 - The proximity text components call `getBoundingClientRect()` on the container and on every letter on each frame (`fancy:src/fancy/components/text/text-cursor-proximity.tsx`). The docs advise limiting the text length (`fancy:src/content/docs/components/text/text-cursor-proximity.mdx`).
 - `fancy:src/fancy/components/physics/gravity.tsx` runs a Matter `Runner`, a Matter canvas renderer (transparent unless `debug`) and its own `requestAnimationFrame` loop that writes a `transform` per body each frame. It cancels the frame and stops the runner on teardown. SVG bodies need an expensive path-to-vertex step (docs note this).
 - Pixel Trail renders one `motion.div` per grid cell (container width and height divided by `pixelSize`); the docs warn about large grids (`fancy:src/content/docs/components/background/pixel-trail.mdx`).
@@ -171,7 +171,7 @@ Items marked "observed" come from reading the code; nothing was run.
 - Code: MIT, "Copyright (c) 2024 Daniel Petho" (`fancy:LICENSE`); the catalog marks it `redistributable_with_notice`. Keep the copyright and permission notice with any copied or adapted code, and keep per-file author comments.
 - Not covered by that finding: demo photographs (credited to individual photographers in `fancy:src/utils/demo-images.ts`), remote artwork referenced by the docs, and the fonts in `fancy:public/fonts/`. Their terms were not verified; do not copy them.
 - Several components credit an inspiration (for example Simple Marquee cites a Motion example; Circling Elements cites Bakken & Bæck). `fancy:ACCEPTANCE_CRITERIA.md` says components may be removed if an original creator makes a valid claim, so keep attribution when you adapt them.
-- The project docs say the library is free for personal and commercial use (`fancy:src/content/docs/introduction.mdx`).
+- The project docs say both private and commercial projects may use the library at no cost (`fancy:src/content/docs/introduction.mdx`).
 
 ## When not to use it
 

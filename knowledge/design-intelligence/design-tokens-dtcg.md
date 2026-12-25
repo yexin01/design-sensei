@@ -4,7 +4,7 @@ kind: guide
 summary: "Guide to the W3C Design Tokens Community Group format: status and versions, token and group properties, value types, references, resolver, JSON schemas, a small example, how DESIGN.md export relates to it, and the W3C licences."
 source_ids: [design-tokens, design-md]
 pattern_ids: [design-token-dtcg-format]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Design Tokens format (DTCG)
@@ -13,7 +13,7 @@ updated: "2026-12-24"
 
 The Design Tokens Community Group publishes a vendor-neutral JSON format for design decisions such as colour, spacing and
 type. Its README lists **2025.10** (published 2025-10-28, at `www.designtokens.org/TR/2025.10/`) as **stable** and notes
-that tools may use the date as a version number (`design-tokens:README.md`). The `technical-reports/` folder at the pinned
+that tools may treat the publication date as the version (`design-tokens:README.md`). The `technical-reports/` folder at the pinned
 commit `882ebd6` is a later working draft (it says not to cite it directly), so treat the published 2025.10 page as
 normative and the JSON schemas under `design-tokens:schemas/src/2025.10/format.json` as machine checks. These are Community
 Group reports, not W3C Recommendations.

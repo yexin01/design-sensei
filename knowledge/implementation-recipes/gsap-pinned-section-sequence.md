@@ -12,7 +12,7 @@ updated: "2026-12-25"
 ## Goal
 
 A stage that stays fixed in the viewport while several beats change, driven by scroll position and smoothed by `scrub`.
-On narrow or touch screens and under reduced motion, the same content is an ordinary stacked section.
+On narrow or touch screens or for reduced motion, the same content is an ordinary stacked section.
 
 ## When to use, and when not
 

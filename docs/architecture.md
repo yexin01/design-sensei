@@ -63,7 +63,7 @@ Provenance is machine-checked. A pattern lists `source_ids` and `source_paths` (
 | `build_portable_skill.py` | `package-skill`: self-contained skill folder with a private `toolkit/` (and a deterministic zip) that works when copied anywhere, see [installation.md](installation.md#option-b2---portable-bundle-copy-it-no-clone-needed) |
 | `dslib/` | `yamlite` (YAML subset parser), `jsonschema_lite`, git wrapper, paths, catalog and config loaders, HTML and CSS scanners (`htmlscan`, `cssscan`), colour and contrast maths (`color`), output helpers |
 
-`skills/design-sensei/scripts/browser-audit.js` is not part of the CLI: it is a dependency-free function that is run inside a page with a browser tool.
+`skills/design-sensei/scripts/browser-audit.js` is separate from the CLI: it is a dependency-free function that is run inside a page with a browser tool.
 
 ### Design decisions
 
@@ -82,4 +82,4 @@ Provenance is machine-checked. A pattern lists `source_ids` and `source_paths` (
 
 ## Configuration
 
-`skills/design-sensei/config/defaults.yaml` < `<library home>/config.yaml` < the project's `.design-sensei.yaml`. The project file is searched from the working directory up to the directory that contains `.git` (without one, up to the home directory), never above the home directory or at the filesystem root. All layers are validated against `catalog/schemas/config.schema.json`; `config show` prints each value with its origin.
+`skills/design-sensei/config/defaults.yaml` < `<library home>/config.yaml` < the project's `.design-sensei.yaml`. The project file is searched from the working directory up to the first directory holding `.git` (without one, up to the home directory), never above the home directory or at the filesystem root. All layers are validated against `catalog/schemas/config.schema.json`; `config show` prints each value with its origin.

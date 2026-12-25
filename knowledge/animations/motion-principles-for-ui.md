@@ -4,7 +4,7 @@ kind: guide
 summary: "Original, concise guide to interface motion: duration and easing bands by interaction, hierarchy and choreography, stagger rules, restraint with overshoot, performance, reduced-motion policy, and a motion_intensity 1 to 10 budget table."
 source_ids: []
 pattern_ids: [motion-principles]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Motion principles for interfaces
@@ -29,7 +29,7 @@ between two on-screen positions, linear suits continuous values such as progress
 | Interaction | Duration | Easing | GSAP ease |
 |---|---|---|---|
 | Hover, focus colour or opacity | 80 to 150 ms | linear or ease-out | `power1.out` |
-| Press (scale 0.97 to 0.99) | 80 to 120 ms in, 120 to 200 ms out | ease-out | `power2.out` |
+| Press (scale 0.97-0.99) | 80 to 120 ms in, 120 to 200 ms out | ease-out | `power2.out` |
 | Tooltip, popover enter | 120 to 200 ms | ease-out | `power2.out` |
 | Tooltip, popover exit | 80 to 140 ms | ease-in | `power2.in` |
 | Dropdown, accordion | 180 to 280 ms | in-out | `power2.inOut` |

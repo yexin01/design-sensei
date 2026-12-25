@@ -1,5 +1,5 @@
 ---
-title: "Recipe: tabs with a sliding indicator and exit transitions (Motion)"
+title: "Recipe: sliding tab indicator and exit transitions (Motion)"
 kind: recipe
 summary: "Accessible React tabs whose highlight slides with layoutId and whose panel cross-fades with AnimatePresence, with keyboard support and a reduced-motion setting at the root."
 source_ids: [motion]
@@ -7,11 +7,11 @@ pattern_ids: [motion-presence-exit, motion-shared-layout-indicator, motion-reduc
 updated: "2026-12-25"
 ---
 
-# Recipe: tabs with a sliding indicator and exit transitions
+# Recipe: sliding tab indicator and exit transitions
 
 ## Goal
 
-A tab bar where one highlight glides to the selected tab and the panel content swaps with a short fade.
+A tab bar where one highlight slides under whichever tab is chosen while panels swap with a short fade.
 
 ## When to use, and when not
 
@@ -127,7 +127,7 @@ OS setting. It reaches an element only when that element mounts, so the panel of
 Lines marked (run) behaved as written in headless Chromium 159 with `motion` 15.0.3 and React 19.3 (Strict Mode) on
 2026-12-25.
 
-- [ ] Arrow keys, Home and End move selection and focus; only the selected tab is in the tab order (run).
+- [ ] Selection and focus follow the arrow, Home and End keys; Tab reaches only the selected one (run).
 - [ ] With reduced motion, also switched on while the page is open, nothing slides (run).
 - [ ] Two instances on one page keep separate indicators (the `LayoutGroup` id) (run).
 - [ ] The panel height change does not move content the user is reading. The code does not fix the height: a taller

@@ -11,13 +11,13 @@ updated: "2026-12-25"
 
 ## Goal
 
-A short label (navigation item, button, footer link) whose letters roll up and are replaced by an identical copy, one after another, when the pointer enters the link or button around it or keyboard focus lands on it. Leaving rolls them back.
+A short label (navigation item, button, footer link) whose letters roll up and are replaced by an identical copy, one after another, on hover of the surrounding link or button or keyboard focus lands on it. Leaving rolls them back.
 
 ## When to use
 
 - Navigation links, buttons and short link-like headings of roughly 3 to 20 characters.
 - Do not use it for body text or anything that wraps: every letter becomes its own box, so kerning and ligatures are lost.
-- Do not rely on it where hover is the only way to reveal information.
+- Do not rely on it where hover alone would reveal information.
 
 ## Where the idea comes from
 
@@ -185,7 +185,7 @@ Lines marked (run) behaved as written in the Chromium run above; repeat them in 
   real font.
 - Console: no hydration warnings, and no errors when the component is unmounted while focused (run).
 - Idle instances run no animations until hovered or focused (run). Performance with dozens of instances: not verified.
-- Tapping a link or a button does not leave the letters swapped (run, emulated touch).
+- Tapping a link or button does not leave the letters swapped (run, emulated touch).
 
 ## Upstream references
 

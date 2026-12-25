@@ -4,7 +4,7 @@ kind: guide
 summary: "Guide to emilkowalski/skills: the animation decision gates, easing and duration ranges, the review standard, performance, gesture and reduced-motion rules, the break-ui worst-case and fix-layout-shift procedures, taste capture, limits and licence."
 source_ids: [emil-skills, design-md]
 pattern_ids: [motion-timing-standards, animation-review-gate, worst-case-data-stress, layout-shift-diagnosis, taste-capture-from-corrections]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Emil Kowalski's skills
@@ -15,7 +15,7 @@ A set of narrow skills from a design engineer, MIT, at the pin `82d613b` (`emil-
 Instead of one large rule file there is a folder per task under `emil-skills:skills/`: animating, reviewing animation,
 finding where motion is missing or excessive, animation performance, gestures, vocabulary, a UI prototype step, a
 worst-case data breaker, a layout-shift fixer and a taste recorder. Some are marked opt-in (`disable-model-invocation`).
-Upstream installs with `npx skills` or as a Claude Code plugin; Design Sensei only reads the files.
+Upstream installs with `npx skills` or through a plugin for Claude Code; Design Sensei only reads the files.
 
 ## Should it move at all?
 
@@ -37,7 +37,7 @@ the Motion library), animates `transform` and `opacity` (plus `clip-path`, and h
 | tooltip, popover | ease-out | 125 to 200 ms |
 | dropdown | ease-out | 150 to 250 ms |
 | modal, drawer | drawer curve | 200 to 500 ms |
-| moving on screen | ease-in-out | under 300 ms |
+| moving within the view | ease-in-out | under 300 ms |
 
 The suggested curves are `cubic-bezier(0.23, 1, 0.32, 1)` (ease-out), `cubic-bezier(0.77, 0, 0.175, 1)` (ease-in-out) and
 `cubic-bezier(0.32, 0.72, 0, 1)` (drawer). UI motion stays under 300 ms except modals, drawers, sheets and toasts, and
@@ -57,7 +57,7 @@ retarget when interrupted; keyframe animations restart.
 
 `emil-skills:skills/animation-performance/SKILL.md` gives a frame budget (about 16.7 ms at 60 Hz, 8 ms at 120 Hz), prefers
 compositor-only properties, forbids `transition: all`, asks for the cause to be named before changing code and says not to
-trust a fast development machine. `emil-skills:skills/gestures/SKILL.md`: a tracked element follows the finger 1:1 without
+trust a fast development machine. `emil-skills:skills/gestures/SKILL.md`: a dragged element stays 1:1 with the pointer without
 easing, release springs inherit velocity, dismissal uses distance (about 40 to 50 percent) or velocity, and keyframes are
 not used on anything the finger can grab.
 

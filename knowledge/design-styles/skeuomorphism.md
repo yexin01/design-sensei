@@ -4,7 +4,7 @@ kind: design-style
 summary: "Interfaces that imitate real materials and objects: leather, metal, paper, glass, knobs, switches and keys, lit consistently and behaving physically. Useful for instruments, audio and domain-specific tools; costly and inaccessible when applied to general UI without semantics."
 source_ids: [img2threejs, vengeance-ui]
 pattern_ids: [style-skeuomorphism]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Skeuomorphism
@@ -24,7 +24,7 @@ Skeuomorphic design borrows the look and behaviour of physical objects: a brushe
 
 ## Typography
 - Legends like device labels: condensed or geometric sans, uppercase at 10-12 px with +0.06 to +0.12em tracking, weight 500-700. Keep any readable content (values, names) at 14 px or more.
-- Emboss with a one-pixel light `text-shadow` below and a dark one above; do not rely on the effect for legibility.
+- Emboss with a one-pixel light `text-shadow` below and a dark one above; legibility cannot depend on the effect.
 - Numeric displays: seven-segment or mono faces with tabular numerals.
 
 ## Colour

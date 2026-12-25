@@ -4,12 +4,12 @@ kind: design-style
 summary: "Interfaces built from solid colour planes, simple geometric icons and type-led hierarchy, with no simulated depth. Covers the semi-flat compromise, contrast of popular flat palettes, how to restore affordance without shadows, and a short CSS recipe."
 source_ids: [design-md]
 pattern_ids: [style-flat-design]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Flat design
 
-Flat design removes every cue that pretends an element is a physical object: bevels, gloss, textured surfaces and realistic shadows. What remains is solid colour planes, simple geometric glyphs, clean sans-serif type and a lot of spacing. Hierarchy is carried by size, weight, colour and position instead of depth. It rose in the early 2010s as a reaction to heavily textured interfaces and it is now so common that many people no longer name it. Its weakness is also its signature: when nothing is raised, nothing says "press me" unless you design that signal on purpose.
+Flat design removes every cue that pretends an element is a physical object: bevels, gloss, textured surfaces and realistic shadows. What remains is solid colour planes, simple geometric glyphs, clean sans-serif type and a lot of spacing. Size, weight, colour and placement, not depth, rank the content. It rose in the early 2010s as a reaction to heavily textured interfaces and it is now so common that many people no longer name it. Its weakness is also its signature: when nothing is raised, nothing says "press me" unless you design that signal on purpose.
 
 ## Visual characteristics
 - Solid fills with no gradients; separation by tone, whitespace and alignment rather than by shadow.
@@ -26,7 +26,7 @@ Flat design removes every cue that pretends an element is a physical object: bev
 
 ## Typography
 - Neutral humanist or grotesque sans-serifs: the project's face first, then Source Sans 3, Work Sans, Public Sans or the system UI stack. One family is enough.
-- Use only three weights: 400 for body, 600 for labels and buttons, 700 for headings. Avoid weights below 400 on coloured fills.
+- Use only three weights: 400 (body), 600 (labels, buttons), 700 for headings. Avoid weights below 400 on coloured fills.
 - Body 16-18 px at line-height 1.5; headings 28-56 px at 1.1-1.2 with tracking 0 to -0.02em; small labels 12-13 px at +0.02em, never below 12 px.
 - Since there is no depth to rank things, give each role a distinct size and weight pair and keep it fixed across the product.
 
@@ -35,7 +35,7 @@ Flat design removes every cue that pretends an element is a physical object: bev
 - Either darken the fill until white text passes, or keep the bright fill and switch to dark ink. Verified pairs on a ground of #EEF2F5: white on #0F5BC4 is 6.3:1, white on #0B7A4B is 5.4:1, white on #C2391F is 5.4:1, and #1B2A38 on #F2C94C is 9.2:1.
 - A filled control must still stand out from its ground: #1F6FD1 on #EEF2F5 is 4.4:1, but a yellow #F2C94C fill on the same ground is only 1.4:1, so give light fills a 2 px ink border.
 - Secondary text #5F6C79 is 5.4:1 on white and 4.8:1 on #EEF2F5. Light-grey placeholder text such as #8A97A3 is 2.98:1 on white, well under the 4.5:1 text minimum.
-- White cards on a pale ground (white on #EEF2F5 is only 1.13:1) are a soft grouping cue, not an edge. Do not count them as the boundary of an input or button.
+- A white card over a light ground (white on #EEF2F5 is only 1.13:1) are a soft grouping cue, not an edge. Do not count them as the boundary of an input or button.
 - Dark mode needs its own steps: a light-tinted blue such as #7FB3FF is 7.7:1 on #14202B. Do not invert the light palette.
 
 ## Composition and layout
@@ -47,7 +47,7 @@ Flat design removes every cue that pretends an element is a physical object: bev
 
 ## Interaction and motion
 - Without shadows, state must be carried by colour, outline and shape. Hover darkens the fill by roughly 8-10%, pressed by 16-20%, selected adds a check or a bar, and focus adds a 3 px outline with a 2-3 px offset.
-- Disabled controls need a text or icon cue as well as lower opacity; 38% ink on the ground is only 2.2:1, so never use it for anything the user must read.
+- Disabled controls need a text or icon cue as well as lower opacity; 38% ink on the ground is only 2.2:1, so it cannot carry text anyone has to read.
 - Motion is short and plain: 100-200 ms colour fades, 150-250 ms slides, ease-out. No bounce or parallax.
 - Reduced motion: state changes are already near-instant; remove slide-ins and keep colour changes.
 
@@ -60,7 +60,7 @@ Flat design removes every cue that pretends an element is a physical object: bev
 
 ## Common mistakes
 - Treating "flat" as "borderless": every element is the same tone, nothing reads as interactive.
-- Bright flat fills with white text, and light grey text on white for secondary copy.
+- Bright flat fills with white text, and pale grey copy over white for secondary copy.
 - A different accent colour for every section, which dilutes the primary action.
 - Mixing styles: a flat layout with large soft shadows and gradient buttons is semi-flat at best and incoherent at worst.
 - Ultra-thin type and hairline icons that disappear at small sizes.

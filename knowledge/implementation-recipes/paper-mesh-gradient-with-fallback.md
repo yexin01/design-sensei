@@ -1,10 +1,10 @@
 ---
 title: "Paper mesh gradient over a CSS gradient"
 kind: recipe
-summary: "A Paper Shaders MeshGradient mounted only where WebGL2 works, above a CSS gradient of the same colours, with a pixel cap, speed zero under reduced motion and the package NOTICE credit."
+summary: "A Paper Shaders MeshGradient mounted only where WebGL2 works, above a CSS gradient of the same colours, with a pixel cap, zero speed for reduced motion, plus the NOTICE credit of the package."
 source_ids: [paper-shaders]
 pattern_ids: [paper-mesh-gradient-with-css-fallback, paper-grain-gradient, paper-liquid-metal-logo]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Paper mesh gradient over a CSS gradient

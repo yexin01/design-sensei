@@ -4,7 +4,7 @@ kind: shader
 summary: "Architecture and parameter model of the ShaderGradient monorepo: a noise-displaced three.js mesh with custom GLSL, React and Vue renderers, a private UI package and Framer and Figma plugin shells, plus how to integrate it and what it costs. Licence status is unresolved, so this note describes only."
 source_ids: [shadergradient]
 pattern_ids: [shader-gradient-background, shader-gradient-react, shader-gradient-vue, shader-gradient-url-config]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # ShaderGradient (React, Vue, Framer, Figma)
@@ -20,7 +20,7 @@ A moving, 3D-looking colour gradient for web pages, Framer and Figma. It is not 
 | Path | What it is |
 |---|---|
 | `shadergradient:packages/shadergradient/` | `@shadergradient/react` 2.4.24: the renderer. ESM only (the exports map has an `import` condition only). Peers: React 18.2 or 19, `three` 0.150 or newer, `@react-three/fiber` 8 or newer. |
-| `shadergradient:packages/shadergradient-vue/` | `@shadergradient/vue` 0.1.0 on TresJS. `shadergradient:CONTRIBUTING-VUE.md` and `shadergradient:apps/examples/README.md` say it is not published yet; the starters use a local tarball. |
+| `shadergradient:packages/shadergradient-vue/` | `@shadergradient/vue` 0.1.0 on TresJS. `shadergradient:CONTRIBUTING-VUE.md` and `shadergradient:apps/examples/README.md` say the package is still unreleased; the starters use a local tarball. |
 | `shadergradient:packages/ui/` | Private UI and state package (zustand, Supabase client, Figma export helpers) used by the shadergradient.co site and the Framer and Figma bundles. Its own README (`shadergradient:packages/ui/src/README.md`) says it is not deployed to npm. |
 | `shadergradient:apps/figma-plugin/` | Thin Figma plugin shell: an iframe to the hosted plugin page plus message handling that swaps image, GIF or video bytes into selected nodes. |
 | `shadergradient:apps/framer-plugin/` | Framer plugin shell: an iframe to the site, and a call that inserts a hosted Framer component. |
@@ -62,7 +62,7 @@ Names and types come from `shadergradient:packages/shadergradient/src/types.ts` 
 | Shape | `type` (`plane`, `sphere`, `waterPlane`), `shader` (`defaults`, `positionMix`, `cosmic`, `glass`), `wireframe`, `positionX/Y/Z`, `rotationX/Y/Z` | Angles in degrees. The Framer controls hide the `shader` choice. |
 | Motion | `animate` (`on`, `off`), `uTime`, `uSpeed`, `uStrength`, `uDensity`, `uFrequency`, `uAmplitude`, `loop`, `loopDuration`, `range`, `rangeStart`, `rangeEnd` | `uFrequency` and `uAmplitude` only affect sphere shaders. Defaults include speed 0.4, strength 4, density 1.3. |
 | Colour | `color1`, `color2`, `color3`, `reflection` | See the colour-format pitfall below. |
-| Camera | `cAzimuthAngle`, `cPolarAngle`, `cDistance`, `cameraZoom`, `zoomOut`, `smoothTime`, `enableTransition` | Planes use `cDistance` with zoom 1; spheres use a fixed distance with `cameraZoom`. |
+| Camera | `cAzimuthAngle`, `cPolarAngle`, `cDistance`, `cameraZoom`, `zoomOut`, `smoothTime`, `enableTransition` | Planes use `cDistance` with zoom 1; for spheres the distance is constant and `cameraZoom` varies. |
 | Light and effects | `lightType`, `brightness`, `envPreset`, `grain`, `toggleAxis` | `grainBlending` is typed but only the Vue package uses it. |
 | Source | `control` (`props`, `query`), `urlString`, `onCameraUpdate` | Query mode parses a settings URL; see below. |
 
@@ -71,18 +71,18 @@ Canvas props: `pixelDensity`, `fov`, `pointerEvents`, `className`, `style`, `env
 ## React integration
 
 - Install the renderer plus its peers as listed in the README (`shadergradient:README.md`); the recipe shows the command.
-- Give the canvas wrapper a real size. The README example positions it absolutely; the Vite starter uses a full-viewport parent (`shadergradient:apps/examples/example-vite-react/src/App.tsx`).
-- Compatibility, per the README matrix: Next 15 App Router needs React 19 with `@react-three/fiber` 9 and three 0.158 or newer; Next 14, Next 15 Pages and Vite work with React 18 or 19 and a matching fiber 8 or 9. The Next starter loads the component with `next/dynamic` and `ssr: false` and sets `transpilePackages` and webpack condition names (`shadergradient:apps/examples/example-nextjs/app/page.tsx`, `shadergradient:apps/examples/example-nextjs/next.config.js`), although the README says no such config is needed on supported combinations.
+- The element around the canvas needs a real size. The README example positions it absolutely; the Vite starter uses a full-viewport parent (`shadergradient:apps/examples/example-vite-react/src/App.tsx`).
+- Compatibility, per the README matrix: Next 15 App Router needs React 19 with `@react-three/fiber` 9 and three 0.158 or newer; Vite, Next 14 and the Next 15 Pages Router work with React 18 or 19 and a matching fiber 8 or 9. The Next starter loads the component with `next/dynamic` and `ssr: false` and sets `transpilePackages` and webpack condition names (`shadergradient:apps/examples/example-nextjs/app/page.tsx`, `shadergradient:apps/examples/example-nextjs/next.config.js`), although the README says no such config is needed on supported combinations.
 - `control="query"` takes a customizer URL (the README points to shadergradient.co/customize). From reading the code, query mode replaces the whole prop set with the parsed query, so a URL missing `type` or `shader` would fail at shader lookup (not run). The Vue package merges missing values with defaults.
 - For a decorative background set `pointerEvents` to none. By default the canvas receives input, so wheel and one-finger touch drive the camera and can interfere with page scrolling.
 
 ## Vue integration
 
-`@shadergradient/vue` (`shadergradient:packages/shadergradient-vue/README.md`) requires Vue 3.5, TresJS 5 and three 0.180 or newer, and bundles the React package's shaders and presets from source. Compared with React it adds: an SSR-safe canvas with a `fallback` slot; automatic freezing of time and camera transitions under `prefers-reduced-motion` (`shadergradient:packages/shadergradient-vue/src/ShaderGradientCanvas.ts`); release of the WebGL context when the canvas leaves the viewport; `aria-hidden` and `pointer-events: none` by default; loading only the selected HDR; and `ShaderGradientSource` plus `ShaderGradientView`, which render once and copy frames into 2D canvases so many views share one context (`shadergradient:packages/shadergradient-vue/src/ShaderGradientSource.ts`). It emits `cameraUpdate` and `error`.
+`@shadergradient/vue` (`shadergradient:packages/shadergradient-vue/README.md`) sets minimums of Vue 3.5, TresJS 5 and `three` 0.180, and bundles the React package's shaders and presets from source. Compared with React it adds: an SSR-safe canvas with a `fallback` slot; automatic freezing of time and camera transitions under `prefers-reduced-motion` (`shadergradient:packages/shadergradient-vue/src/ShaderGradientCanvas.ts`); release of the WebGL context when the canvas leaves the viewport; `aria-hidden` and `pointer-events: none` by default; loading only the selected HDR; and `ShaderGradientSource` plus `ShaderGradientView`, which render once and copy frames into 2D canvases so many views share one context (`shadergradient:packages/shadergradient-vue/src/ShaderGradientSource.ts`). It emits `cameraUpdate` and `error`.
 
 ## Framer and Figma
 
-`FramerShaderGradient.tsx` regroups flat props into Framer property controls (`FramerControls.ts`). `tsup.framer.config.ts` bundles three, fiber and the reconciler because Framer's sandbox only resolves React, React DOM and Framer. The Figma and Framer shells embed the hosted site in an iframe and receive snapshots or component URLs; the UI package also contains billing and Supabase code that a website integration never needs.
+`FramerShaderGradient.tsx` regroups flat props into Framer property controls (`FramerControls.ts`). `tsup.framer.config.ts` bundles three, fiber and the reconciler because Framer's sandbox can resolve nothing beyond React, React DOM and Framer. The Figma and Framer shells embed the hosted site in an iframe and receive snapshots or component URLs; the UI package also contains billing and Supabase code that a website integration never needs.
 
 ## Performance and fallbacks
 

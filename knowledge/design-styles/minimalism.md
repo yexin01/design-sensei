@@ -1,10 +1,10 @@
 ---
 title: "Minimalism"
 kind: design-style
-summary: "Remove everything that does not serve the task or message, then make what remains carry more: one typeface, a near-neutral palette, generous space and carefully designed quiet states. Includes the accessibility traps that minimal interfaces fall into."
+summary: "Strip out whatever the task or message can do without, then make what remains carry more: one typeface, a near-neutral palette, generous space and carefully designed quiet states. Includes the accessibility traps that minimal interfaces fall into."
 source_ids: [astryx, taste-skill-classics]
 pattern_ids: [style-minimalism]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Minimalism
@@ -32,7 +32,7 @@ Minimalism is reduction with a purpose. Each remaining element has to carry more
 ## Colour
 - Three or four neutral steps (page, surface, border, text) plus one accent for the primary action and focus; reserve status colours for status.
 - Secondary text must still pass: #6B7280 on white is 4.83:1, while the very common #9CA3AF is 2.54:1 and fails. Disabled text must remain distinguishable from secondary text.
-- A 1 px low-alpha border is decoration. If a border is the only thing that identifies an input or checkbox it needs 3:1 against its surface (WCAG 1.4.11).
+- A 1 px low-alpha border is decoration. When nothing but a border identifies an input or checkbox it needs 3:1 against its surface (WCAG 1.4.11).
 - The Astryx neutral theme is a worked example: a quiet grayscale foundation whose status and interaction states stay recognisable in both colour modes (`astryx:packages/themes/neutral/neutral.spec.md`).
 
 ## Composition and layout
@@ -69,7 +69,7 @@ Minimalism is reduction with a purpose. Each remaining element has to carry more
 - Pattern: `style-minimalism`. Tokens: a four-step neutral ramp, one accent, six to eight spacing steps, two radii.
 - Theme reference: `astryx:packages/themes/neutral/README.md` (a restrained theme with one sans family) and its spec above.
 - A warm-monochrome, flat variant with muted pastel tags and flat bento tiles is written up in `taste-skill-classics:skills/minimalist-skill/SKILL.md`. Its bans on particular typefaces are taste, not rules.
-- Check the finished page by removing one element at a time: if nothing is lost, it should not have been there.
+- Check the finished page by taking elements out singly: if nothing is lost, it should not have been there.
 
 ## Sources
 Original guidance written for this project. astryx and taste-skill-classics are MIT-licensed and cited as reference only.

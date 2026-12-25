@@ -4,7 +4,7 @@ kind: recipe
 summary: "Embed an animated liquid-metal logo in a page with original code: logo alpha becomes a bevel normal map on the CPU, a small WebGL shader fakes a chrome reflection, and the real img stays as fallback with a still frame for reduced motion, offscreen pausing, a DPR cap and context-loss recovery."
 source_ids: [liquid-logo]
 pattern_ids: [liquid-metal-logo, webgl-effect-fallback-and-reduced-motion]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Recipe: liquid metal logo with image fallback and reduced motion
@@ -31,7 +31,7 @@ The upstream tool evaluates a plasma pattern inside the logo mask (`liquid-logo:
 
 ### 1. Prepare the logo
 
-Export a PNG or SVG with transparency, trimmed tight, at least 512 px on the long side. Solid shapes work best. Give an SVG explicit `width` and `height`, otherwise some browsers report a natural size of 0. If you only have a flat image on a plain background, remove the background in your design tool; upstream's browser-side removal (`liquid-logo:background-removal.js`) cannot reach enclosed holes such as the inside of an "O".
+Export a PNG or SVG with transparency, trimmed tight, at least 512 px on the long side. Solid shapes work best. Give an SVG explicit `width` and `height`, otherwise some browsers report a natural size of 0. With only a flat image on a plain background, remove the background in your design tool; upstream's browser-side removal (`liquid-logo:background-removal.js`) cannot reach enclosed holes such as the inside of an "O".
 
 ### 2. Markup and CSS
 

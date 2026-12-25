@@ -4,7 +4,7 @@ kind: recipe
 summary: "Add an animated gradient behind page content, either with an original dependency-free WebGL fragment shader (CSS gradient fallback, reduced-motion still frame, offscreen pause, DPR and pixel caps, context-loss recovery) or with the ShaderGradient React package as a dependency, wrapped for reduced motion and background use."
 source_ids: [shadergradient]
 pattern_ids: [shader-gradient-background, shader-gradient-react, shader-gradient-url-config, glsl-background-fundamentals, webgl-effect-fallback-and-reduced-motion]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Recipe: animated shader gradient background
@@ -27,7 +27,7 @@ npm i @shadergradient/react @react-three/fiber three three-stdlib camera-control
 npm i -D @types/three
 ```
 
-- Versions, from the same README and `shadergradient:packages/shadergradient/package.json`: peers are React and React DOM `^18.2.0 || ^19.0.0`, `three` `>=0.150.0`, `@react-three/fiber` `>=8.0.0`. For Next.js 15 App Router the README requires React 19 with `@react-three/fiber` 9 and three 0.158 or newer; other setups use React 18 or 19 with a matching fiber 8 or 9. The package is ESM only.
+- Versions, from the same README and `shadergradient:packages/shadergradient/package.json`: peers are React and React DOM `^18.2.0 || ^19.0.0`, `three` `>=0.150.0`, `@react-three/fiber` `>=8.0.0`. Under the Next.js 15 App Router, the README requires React 19 with `@react-three/fiber` 9 and three 0.158 or newer; other setups use React 18 or 19 with a matching fiber 8 or 9. The package is ESM only.
 - Licence: the ShaderGradient repository has no LICENSE file (MIT is declared in its README and package files). This recipe uses its public API only and copies none of its code.
 
 ## Route A: your own shader
@@ -276,7 +276,7 @@ export default function HeroGradient() {
 Notes:
 
 - The first `useState` initialiser reads `matchMedia` on render, so load this component on the client only. In Next.js import it from a client component with `dynamic(() => import('./HeroGradient'), { ssr: false })`, as the package's starter does (`shadergradient:apps/examples/example-nextjs/app/page.tsx`); the Vite starter needs nothing special (`shadergradient:apps/examples/example-vite-react/src/App.tsx`).
-- Give the parent a real size and put a CSS gradient behind it. `lazyLoad` is on by default and leaves the wrapper empty until it scrolls into view.
+- Give the parent a real size and put a CSS gradient behind it. `lazyLoad` defaults to on and leaves the wrapper empty until it is scrolled to.
 - `animate="off"` plus a fixed `uTime` gives a still frame, but the render loop keeps running (see `knowledge/shaders/shadergradient.md`). Changing these props at runtime rebuilds the material, so expect a brief hitch when the preference flips.
 - `grain="off"` skips the halftone post-pass, which is on by default. `pixelDensity` 1 is the cheap setting; `lightType="env"` would download three HDR files, so avoid it for backgrounds.
 - Colours must be six-digit hex or integer `rgb()`; anything else turns black or throws.

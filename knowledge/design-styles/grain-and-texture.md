@@ -4,7 +4,7 @@ kind: design-style
 summary: "Tactile surface treatment through film grain, paper, halftone and dither: how to add warmth and remove gradient banding cheaply, keep text legible, avoid full-screen blend-mode jank and freeze the effect under reduced motion. Draws on verified local grain implementations."
 source_ids: [react-bits, shadergradient, taste-skill-classics]
 pattern_ids: [style-grain-and-texture]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Grain and texture
@@ -62,7 +62,7 @@ Grain and texture put a physical surface under digital shapes: film grain, paper
 ## How to build it
 - Pattern: `style-grain-and-texture`. Cheapest first: a tiled noise PNG or SVG `feTurbulence` data URI in a fixed `::before`; then canvas or shader only if you need animation or control.
 - Described only because react-bits and shadergradient are licence-restricted. `react-bits:src/content/Animations/Noise/Noise.jsx` paints a 256 px noise tile once, then shifts its background position at a configurable `fps` (default 24) instead of regenerating it; it offers `opacity`, `blendMode`, `contrast`, `colored`, `dust`, `scratches`, `scanlines`, `flicker` and `fixed`, stops animating under `prefers-reduced-motion` and is `aria-hidden`.
-- `react-bits:src/content/Backgrounds/Grainient/Grainient.jsx` bakes grain into a shader gradient (`grainAmount`, `grainSize`, `grainAnimated`) and pauses when off-screen or the tab is hidden.
+- `react-bits:src/content/Backgrounds/Grainient/Grainient.jsx` bakes grain into a shader gradient (`grainAmount`, `grainSize`, `grainAnimated`) and stops while out of view or in a background tab.
 - `react-bits:src/tools/texture-lab/effects/index.js` registers a wide effect vocabulary for the Texture Lab tool, including halftone, dither, grain, film, paper, scratches, CRT, VHS, glitch, bloom and light leak.
 - `shadergradient:packages/shadergradient/src/types.ts` shows `grain` (on or off) and `grainBlending` options on a gradient.
 - `taste-skill-classics:skills/soft-skill/SKILL.md` advises applying grain only to fixed, pointer-events-none layers and never to scrolling containers.

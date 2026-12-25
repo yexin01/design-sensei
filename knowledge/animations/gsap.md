@@ -4,7 +4,7 @@ kind: animation
 summary: "What the GSAP 3.15.1 package ships (core, CSSPlugin and the plugin files present in the checkout), the public API vocabulary for tweens, timelines, staggers, contexts and matchMedia, bundle facts, and how to handle its custom licence."
 source_ids: [gsap]
 pattern_ids: [gsap-timeline-choreography, gsap-scrolltrigger-pin-scrub, gsap-stagger-reveal, gsap-split-text-reveal, gsap-match-media-reduced-motion, gsap-flip-layout-transition, page-transition-gsap]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # GSAP toolkit overview
@@ -45,7 +45,7 @@ Entry points (from the `exports` map in `gsap:package.json` and `gsap:esm/index.
 |---|---|---|
 | ScrollTrigger | Ties an animation to scroll position: start and end, scrub, pin, snap, class toggles, batching, refresh. | `gsap:types/scroll-trigger.d.ts` |
 | ScrollSmoother | Smooth scrolling for a wrapper and content pair with per-element `speed` and `lag` effects. | `gsap:types/scroll-smoother.d.ts` |
-| ScrollToPlugin | Tweens the scroll position of the window or an element through a `scrollTo` tween property. | `gsap:types/scroll-to-plugin.d.ts` |
+| ScrollToPlugin | Tweens how far a window or element is scrolled, through a `scrollTo` tween property. | `gsap:types/scroll-to-plugin.d.ts` |
 | Observer | Normalises wheel, touch, pointer and scroll input into direction and velocity callbacks. | `gsap:types/observer.d.ts` |
 | Draggable, InertiaPlugin | Drag, throw, snap and bounds; momentum tweens from measured velocity. | `gsap:types/draggable.d.ts`, `gsap:types/inertia-plugin.d.ts` |
 | Flip | Animates layout changes by recording state, changing the DOM, then animating from the old state. | `gsap:types/flip.d.ts` |
@@ -207,7 +207,7 @@ the project's `allowed_dependencies` setting forbids a new dependency.
   licence is owned by Webflow; use inside tools that let users build visual animations without code and compete with
   Webflow's animation builder is prohibited; commercial use is free while end users are not charged a fee, with a Business
   membership otherwise; terms can be amended by posting new terms.
-- `gsap:README.md` at the pinned commit says the whole toolset, bonus plugins included, is free "even for commercial use".
+- `gsap:README.md` at the pinned commit says the whole toolset, bonus plugins included, costs nothing, commercial projects included.
   That and the recorded fee condition may conflict after the 2025 licence change. Read https://gsap.com/standard-license
   before relying on either.
 - Project policy: depend on the published npm package. Never copy GSAP source or its `dist/` files into this repository or

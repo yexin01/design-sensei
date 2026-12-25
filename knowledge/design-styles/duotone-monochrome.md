@@ -4,7 +4,7 @@ kind: design-style
 summary: "Two inks or one hue: photographs mapped onto a shadow-to-highlight gradient, flat fields in the same pair, and single-hue tonal ramps for UI. Covers choosing pairs by luminance gap, the midtone text trap with computed ratios, an exact SVG gradient-map recipe, status without hue and reduced-motion colourway changes."
 source_ids: [fancy, react-bits]
 pattern_ids: [style-duotone-monochrome]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Duotone and monochrome
@@ -35,7 +35,7 @@ Both approaches get their unity from restriction. Duotone maps the tonal range o
 - The midtone trap: a gradient map from indigo to amber passes through #8D6E5E (a plain sRGB mix). White on it is 4.6:1, black 4.5:1, indigo 3.4:1 and amber 3.0:1, so only white or black text barely passes and nothing is comfortable. The indigo-to-coral midpoint #8D396E gives white 7.1:1 and amber 4.6:1. In every case, place text on a flat band or the shadow region, not on the picture's midtones.
 - A monochrome blue ramp: #0B2A5B on #EAF1FF is 12.4:1, #2F5FA8 is 5.6:1 (usable for text), #4F7CC4 is 3.7:1 (strokes and large UI only) and #8FB0E6 is 1.9:1 (decoration). On the dark end, white on #0B2A5B is 14.0:1, #8FB0E6 6.4:1 and #4F7CC4 3.4:1.
 - Paper-and-ink pairs behave well: #120F17 on #F4F1EA is 16.8:1.
-- Without hue, status needs an icon, a label and a position. Keep one off-palette signal colour (an error red) for critical states.
+- Without hue, show status by icon, wording and placement together. Keep one off-palette signal colour (an error red) for critical states.
 - Grade the gradient map in sRGB deliberately; the linear-light default of SVG filters gives different, usually brighter midtones.
 
 ## Composition and layout
@@ -47,7 +47,7 @@ Both approaches get their unity from restriction. Duotone maps the tonal range o
 
 ## Interaction and motion
 - Hover reveal: cross-fade a stacked full-colour image over the duotone one over 300-500 ms, or swap the two inks to flip the colourway. Cross-fade opacity; transitioning a `filter` on large images repaints every frame.
-- Section transitions: let the background pair cross-fade over 400-800 ms between sections. Do not strobe between a light and a dark pair; large, rapid swaps approach flash limits (WCAG 2.3.1).
+- Section transitions: let the background pair cross-fade over 400-800 ms between sections. Do not strobe between light and dark versions of the pair; large, rapid swaps approach flash limits (WCAG 2.3.1).
 - Halftone or dither animation should be slow and paused when off-screen.
 - Reduced motion: set the colourway statically, make hover reveals instant or focus-based, and freeze any dither drift.
 - Performance: pre-render duotone versions of hero images at build time; keep live SVG or CSS filters for user-supplied or interactive images.
@@ -97,7 +97,7 @@ Both approaches get their unity from restriction. Duotone maps the tonal range o
 
 - Keep the filter SVG in the layout at zero size instead of using `display: none`, which breaks the reference in some engines. An approximation without SVG: show a greyscale image (`filter: grayscale(1) contrast(1.1)`) with `mix-blend-mode: multiply` on top of the highlight colour, then lay a shadow-colour layer over it with `mix-blend-mode: lighten`. It clips the darkest tones more than the table does.
 - Local relatives:
-  - `react-bits:src/tools/texture-lab/effects/gradient.js` (the Gradient map effect of the Texture Lab tool) maps brightness onto a palette of two to eight colours, from duotone to thermal, with contrast, strength and cycle controls. It is the same gradient-map idea as the recipe above (described only, since react-bits is licence-restricted).
+  - `react-bits:src/tools/texture-lab/effects/gradient.js` (the Gradient map effect of the Texture Lab tool) recolours by luminance with a palette of two to eight colours, from duotone to thermal, with contrast, strength and cycle controls. It is the same gradient-map idea as the recipe above (described only, since react-bits is licence-restricted).
   - `react-bits:src/content/Animations/HalftoneReveal/HalftoneReveal.jsx` has `mono`, `duotone` and `color` modes; under `prefers-reduced-motion` it skips the intro and the `wander` drift, while the pointer reveal still works.
   - `react-bits:src/content/Animations/DitherVeil/DitherVeil.jsx` offers a `duotone` or `rgb` palette with ink (`#120f17`) and paper (`#f4f1ea`) defaults, and its `wander` motion is off under reduced motion.
   - `fancy:src/fancy/components/filter/gooey-svg-filter.tsx` shows the component pattern for hosting a hidden SVG `<filter>` and applying it through a CSS `filter: url(#id)` reference; a duotone filter can be wrapped the same way.

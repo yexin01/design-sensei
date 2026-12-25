@@ -4,7 +4,7 @@ kind: recipe
 summary: "A spring-like transition curve written as linear() points and a list entrance stagger computed by sibling-index(), with inline custom property fallbacks and a reduced-motion path."
 source_ids: [web-features]
 pattern_ids: [css-spring-linear-easing, stagger-sibling-index]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Spring easing and sibling stagger
@@ -24,7 +24,7 @@ Overshoot-and-settle motion on a toggle, and a list that enters item by item, wi
 
 ## Steps
 
-1. Sample a damped spring into `linear()` points and keep them in one custom property. The curve below is a damped spring with stiffness 820 and damping 40 (about 5% overshoot), sampled over 280 ms so it stays inside the 300 ms limit for UI feedback; keep that duration with it.
+1. Sample a damped spring into `linear()` points and keep them in one custom property. The curve below is a damped spring with stiffness 820 and damping 40 (about 5% overshoot), sampled over 280 ms which keeps it under the 300 ms ceiling for UI feedback; keep that duration with it.
 2. Scope the stagger to one list, use an inline `--i` for the delay, override it where `sibling-index()` is supported, and cap the delay with `min()` so a long list is not blank for seconds.
 
 ```html

@@ -170,7 +170,7 @@ patterns:
     accessibility:
       motion: intense
       reduced_motion_alternative: true
-      notes: "Skip the animation and show the final state under reduced motion."
+      notes: "Skip the animation and show reduced-motion visitors the finished state."
     source_paths:
       - spark:examples/splat-reveal-effects/index.html
       - spark:src/SplatMesh.ts

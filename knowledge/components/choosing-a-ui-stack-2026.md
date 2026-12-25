@@ -4,7 +4,7 @@ kind: guide
 summary: "Decision guide for picking headless primitives, copy-in registries and an animation engine, plus where each library ships its own agent skill, with the verified facts behind each choice and dated ecosystem notes."
 source_ids: [auto-animate, shadcn-ui, base-ui, motion, animejs, gsap, gsap-skills, lenis, dotlottie-web, magicui, react-bits, vengeance-ui, astryx]
 pattern_ids: [auto-animate-list-transition]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Choosing a UI stack (2026)
@@ -30,7 +30,7 @@ covers that move. Drawers: `vaul` states it is unmaintained (README of github.co
 
 - A versioned package (Base UI, Astryx) gets fixes through upgrades.
 - Copy-in registries (shadcn, Magic UI, React Bits, Motion-Primitives, Vengeance UI) give you the code and the maintenance.
-  Install with the shadcn CLI or MCP server, preview with `--dry-run`, and read the files
+  Install through the shadcn CLI or its MCP server, preview with `--dry-run`, and read the files
   (`shadcn-ui:skills/shadcn/cli.md`).
 - Check the licence per registry. React Bits restricts selling the components
   (`knowledge/implementation-recipes/react-bits-license-safe-usage.md`).

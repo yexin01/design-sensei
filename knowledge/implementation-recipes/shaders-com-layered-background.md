@@ -1,10 +1,10 @@
 ---
 title: "Layered shaders.com background with telemetry off"
 kind: recipe
-summary: "Compose a shaders package background in React with disableTelemetry set, an onUnavailable fallback to a CSS gradient, no mount at all without WebGPU or under reduced motion, and the telemetry behaviour documented."
+summary: "Compose a shaders package background in React with disableTelemetry set, an onUnavailable fallback to a CSS gradient, no mount at all without WebGPU or for reduced motion, with its telemetry behaviour written down."
 source_ids: [shaders-com]
 pattern_ids: [shaders-com-layered-background]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # shaders.com layered background

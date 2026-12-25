@@ -4,7 +4,7 @@ kind: component-library
 summary: "Map of the Vengeance UI repository (MIT): animated React and Tailwind components and state icons installed by copy-paste through a shadcn-style registry, plus docs site, CLI and MCP server. Covers install flow, counts, notable components, design language, dependencies, accessibility, pitfalls and reuse limits."
 source_ids: [vengeance-ui]
 pattern_ids: [vengeance-ui-registry-copy-paste-install, vengeance-ui-agent-skill-mcp-cli, vengeance-ui-theme-token-layer, vengeance-ui-animated-cta-buttons, vengeance-ui-liquid-metal-button, vengeance-ui-gooey-text-reveal, vengeance-ui-kinetic-text-effects, vengeance-ui-landing-navbars, vengeance-ui-floating-dock-navigation, vengeance-ui-bento-grids, vengeance-ui-3d-image-carousels, vengeance-ui-three-js-scenes, vengeance-ui-cursor-image-trails, vengeance-ui-aurora-hero-backgrounds]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Vengeance UI
@@ -13,7 +13,7 @@ Read at the pinned commit `bef59e3` (see `catalog/sources.yaml`). Everything bel
 
 ## What it is
 
-- A set of animated React components for landing pages, written in TypeScript with Tailwind CSS and delivered as source the consumer copies into their own project (`vengeance-ui:README.md`).
+- Animated React components for landing pages, written in TypeScript with Tailwind CSS and delivered as source the consumer copies into their own project (`vengeance-ui:README.md`).
 - Since the previous pin the repository also ships 162 animated icons and brand logos, five more catalog components and an MCP tool to search the icons.
 - The repository is one Next.js application (docs site and live demos), a registry of JSON files in `vengeance-ui:public/r/`, and two small workspaces for agent tooling, `vengeance-ui:packages/cli/package.json` and `vengeance-ui:packages/mcp/package.json`. The agent side is covered in `knowledge/components/vengeance-ui-agent-interfaces.md`.
 - One maintainer, Ashutosh Singh, per `vengeance-ui:funding.json`; `vengeance-ui:LICENSE` still names `Ashutoshx7` while links and registry URLs in the code now use the account `Ashutoshx11`. Some components carry contributor credits (see Licence).
@@ -22,7 +22,7 @@ Read at the pinned commit `bef59e3` (see `catalog/sources.yaml`). Everything bel
 ## How a consumer obtains components
 
 1. Have a Tailwind CSS v4 project with shadcn set up. The docs run `npx shadcn@latest init` (answers shown: New York, Zinc, CSS variables), recommend the App Router, TypeScript and the `@/*` alias, and add a `cn` helper from `clsx` and `tailwind-merge` (`vengeance-ui:src/app/docs/cli/page.tsx`, `vengeance-ui:src/app/docs/install-nextjs/page.tsx`, `vengeance-ui:src/app/docs/add-utilities/page.tsx`).
-2. Add by URL: `npx shadcn@latest add <base>/<componentName>.json`. The base in code is `https://raw.githubusercontent.com/Ashutoshx11/VengeanceUI/main/public/r` (`vengeance-ui:src/lib/registry.ts`); the CLI templates and the MCP index use the same base. Both the new and the old account path answered HTTP 200 for `animated-button.json` on 2026-12-24. The in-repo Cursor skill still shows `https://www.vengenceui.com/r/` (`vengeance-ui:.cursor/skills/vengeance-ui/install.md`), and `vengeance-ui:next.config.ts` serves `/r/*` with CORS and cache headers, so both hosts look intended; the docs site host was not tested.
+2. Add by URL: `npx shadcn@latest add <base>/<componentName>.json`. The base in code is `https://raw.githubusercontent.com/Ashutoshx11/VengeanceUI/main/public/r` (`vengeance-ui:src/lib/registry.ts`); the CLI templates and the MCP index use the same base. Old and new account paths both answered HTTP 200 for `animated-button.json` on 2026-12-24. The in-repo Cursor skill still shows `https://www.vengenceui.com/r/` (`vengeance-ui:.cursor/skills/vengeance-ui/install.md`), and `vengeance-ui:next.config.ts` serves `/r/*` with CORS and cache headers, so both hosts look intended; the docs site host was not tested.
 3. Or register an alias: a `registries` entry named `@vengeanceui` in `components.json`, then `shadcn add @vengeanceui/<componentName>` (same docs page).
 4. Optional theme item `vengeance-theme` (type `registry:theme`) adds `--vng-*` tokens (`vengeance-ui:public/r/vengeance-theme.json`).
 5. Manual route: install the npm packages and paste `files[].content` of the item JSON into `components/ui/`. An item has `name`, `type`, `dependencies` and `files` with `path`, `content`, `target` (`vengeance-ui:public/r/animated-button.json`).
@@ -140,7 +140,7 @@ Node `^22.13.0 || >=24.0.0` for the repo. Site-only packages (`stripe`, `@vercel
 
 ## Pitfalls
 
-- What `shadcn add` installs is the JSON, and 13 of the 306 `registry:ui` items publish a payload that differs from the source file of the same name (for example the published candy button lacks `tone`, `asChild` and the focus ring). `vengeance-ui:docs/dependency-validation.md` says the installers read `public/r`, not the source files.
+- What `shadcn add` installs is the JSON, and 13 of the 306 `registry:ui` items publish a payload that differs from its namesake source file (for example the published candy button lacks `tone`, `asChild` and the focus ring). `vengeance-ui:docs/dependency-validation.md` says the installers read `public/r`, not the source files.
 - Six catalog items have no JSON in `public/r`: image-collage, cylinder-carousel, ripple-displacement-slider, solar-system, why-us-bento, magnetic-spotlight-marquee. Four more have JSON but are missing from `registry.json` (liquid-button, model-viewer, scroll-dissolve-reveal, books-showcase).
 - Do not trust the install strings on the docs pages: ten of the 81 omit a package the in-tree file imports (staggered-grid omits gsap, imagesloaded and react-icons; liquid-ocean lists Paper shaders instead of three and R3F). At this pin the registry items' own `dependencies` cover every npm package their payloads import (scripted check of the 306 `registry:ui` items on 2026-12-25). Still check the imports after each install.
 - Some items rely on CSS that lives only in the site's `globals.css`: flip-text, glass-dock, glow-border-card, perspective-grid, spotlight-navbar, stacked-logos, animated-rays, social-flip-button. The `logo-slider` rules were not found in any file. Detail and a check are in `knowledge/implementation-recipes/vengeance-ui-install-and-verify-component.md`.

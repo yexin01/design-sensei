@@ -4,7 +4,7 @@ kind: guide
 summary: "Process counter-techniques to generic UI, drawn across sources: divergence before commitment, material inventory, surface modes, colour strategy, tiered gates, isolated critique, fresh-context verdicts, redesign inventory, data stress, triage and script basics."
 source_ids: [impeccable, hallmark, anthropic-frontend-design, emil-skills, taste-skill, taste-skill-classics, open-design, unslop]
 pattern_ids: [mirror-test-divergence, material-inventory, surface-mode-ambition, colour-strategy-first, isolated-dual-critique, fresh-context-review-verdict, redesign-preservation-inventory, rendered-page-verification]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Anti-slop process
@@ -54,7 +54,7 @@ Produce at least three directions that differ on a **named axis** (composition, 
 not three recolourings, then choose and say why (`impeccable:skill/reference/new-work.md`,
 `emil-skills:skills/prototype/SKILL.md`). Set aside the page you would make anyway
 (`hallmark:skills/hallmark/references/direction.md`). Run the **mirror test**: would a similar brief in this category get
-the same combination? A review of the plan against the brief before code catches the same drift
+the same combination? A review of the plan, held up to the brief ahead of the code, catches the same drift
 (`anthropic-frontend-design:skills/frontend-design/SKILL.md`). For a tiny change to an established system, skip this and
 inherit the system.
 

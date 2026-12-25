@@ -9,7 +9,7 @@ patterns:
   - id: design-md-spec
     title: DESIGN.md design-system file
     category: design-system
-    summary: A plain-text design system for coding agents that pairs YAML design tokens (colors, typography, rounded, spacing, motion, components) with ten ordered prose sections, so agents get exact values and the intent behind them.
+    summary: A design system, written as plain text for coding agents, that pairs YAML design tokens (colors, typography, rounded, spacing, motion, components) with ten ordered prose sections, so agents get exact values and the intent behind them.
     provenance: mixed
     tags: [design-md, design-tokens, front-matter, specification, agent-context]
     source_ids: [design-md]

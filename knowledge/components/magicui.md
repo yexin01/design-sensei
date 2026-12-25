@@ -4,13 +4,13 @@ kind: component-library
 summary: "Magic UI: MIT animated components installed through a shadcn registry; verified behaviour of border beam, animated beam, globe, animated list, marquee, scroll progress and number ticker, including which of them ignore reduced motion."
 source_ids: [magicui]
 pattern_ids: [magicui-border-beam, magicui-animated-beam, magicui-webgl-globe, magicui-live-activity-feed, magicui-scroll-progress-bar, magicui-marquee-logo-wall, magicui-number-ticker]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Magic UI
 
-Animated marketing-page components for React and Tailwind, mostly built on Motion, copied into your project by the shadcn
-CLI from the `@magicui` registry (`https://magicui.design/r/{name}.json`). MIT, copyright Magic UI
+Animated marketing-page components for React and Tailwind, mostly built on Motion, which the shadcn
+CLI copies into your project out of the `@magicui` registry (`https://magicui.design/r/{name}.json`). MIT, copyright Magic UI
 (`magicui:LICENSE.md`). The repository has no package version; pin the commit you copied from. It ships its own agent
 skill (`magicui:skills/magic-ui/SKILL.md`, with `components.md` and `recipes.md` references) that says to preview with
 `--dry-run` before writing.

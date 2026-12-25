@@ -285,7 +285,7 @@ patterns:
     accessibility:
       motion: none
       reduced_motion_alternative: true
-      notes: Any movement added by the redesign gets a reduced-motion path.
+      notes: Any movement added by the redesign gets reduced-motion handling.
     source_paths:
       - hallmark:skills/hallmark/references/redesign.md
       - taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md
@@ -296,7 +296,7 @@ patterns:
   - id: triage-before-redesign
     title: Triage before redesigning
     category: workflow
-    summary: Decide first whether a screen needs nothing, targeted polish, a restyle or a full redesign, and leave a good screen alone instead of changing it just to make it different.
+    summary: Decide first whether a screen needs nothing, targeted polish, a restyle or a full redesign, and leave a good screen alone instead of changing it for novelty alone.
     provenance: mixed
     tags: [triage, redesign, scope, polish, restyle]
     source_ids: [hallmark, impeccable, unslop]
@@ -374,7 +374,7 @@ patterns:
     performance:
       gpu_intensity: none
       fallback_required: false
-      notes: Keep skeletons the size of the content to avoid layout shift.
+      notes: Size skeletons like the content they stand in for, to avoid layout shift.
     accessibility:
       motion: subtle
       reduced_motion_alternative: true
@@ -547,7 +547,7 @@ patterns:
   - id: form-error-recovery
     title: Form errors that keep input and point to the fix
     category: workflow
-    summary: Validate on blur and submit, keep what was typed, focus the first invalid field, say what happened and how to fix it, disable submit only while pending and report success only when the server confirms.
+    summary: Validate on blur and submit, keep what was typed, move focus to the first field in error, explain the problem and the remedy, disable submit only while pending and report success only when the server confirms.
     provenance: mixed
     tags: [forms, validation, errors, aria, focus-management]
     source_ids: [web-interface-guidelines, open-design]
@@ -610,7 +610,7 @@ patterns:
   - id: cjk-typography-basics
     title: CJK typography settings
     category: typography
-    summary: Use a font drawn for the script with the right lang, more line height than Latin, no negative tracking or fake italics, keep-all line breaking for Korean and strict line breaking for Japanese and Chinese.
+    summary: Use a font designed for that script and set the right lang; give more line height than Latin, no negative tracking or fake italics, keep-all line breaking for Korean and strict line breaking for Japanese and Chinese.
     provenance: mixed
     tags: [cjk, korean, japanese, chinese, line-height, i18n]
     source_ids: [open-design, unslop]
@@ -714,7 +714,7 @@ patterns:
     dependencies: []
     implementation_status: recipe_available
     use_cases:
-      - turn make it look like this into concrete numbers
+      - turn a visual reference into concrete numbers
       - document an existing product style before changing it
       - compare a build against a reference
     fit:
@@ -737,7 +737,7 @@ patterns:
   - id: prompt-enhancement-for-ui
     title: Sharpen a UI generation prompt
     category: workflow
-    summary: Before generating a screen, name the platform and page type, list components and a short mood, lay out numbered sections, give colours by name, hex and role, and change one thing at a time when editing.
+    summary: Before generating a screen, name the platform and page type, list components and a short mood, lay out numbered sections, give colours by name, hex and role, and alter a single thing per edit.
     provenance: upstream
     tags: [prompting, generation, stitch, brief, editing]
     source_ids: [stitch-skills]

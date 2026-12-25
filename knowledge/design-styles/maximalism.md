@@ -4,7 +4,7 @@ kind: design-style
 summary: "More-is-more design built from layered collage, pattern on pattern, saturated clashing colour and mixed type at extreme scales, held together by a hidden grid, rest areas and a clear reading path. Includes the legibility, motion and weight risks."
 source_ids: [fancy]
 pattern_ids: [style-maximalism]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Maximalism
@@ -41,7 +41,7 @@ Maximalism is abundance with control. Layered imagery, ornament, pattern, satura
 - Provide at least one calm region per viewport for the headline and the call to action.
 - Alternate dense screens with plain "rest" screens as you scroll.
 - On phones, recompose rather than shrink: keep two or three overlaps and drop purely decorative layers below about 640 px.
-- Cut-outs as transparent WebP, AVIF or SVG, lazy-loaded below the fold, with reserved dimensions to avoid layout shift.
+- Cut-outs as transparent WebP, AVIF or SVG, loaded on demand further down, with reserved dimensions to avoid layout shift.
 
 ## Interaction and motion
 - One hero motion at a time. Everything else static or very slow: ticker bands on 20-60 s loops, cursor parallax on two or three layers, 200 ms wiggles on sticker hover.
@@ -70,7 +70,7 @@ Maximalism is abundance with control. Layered imagery, ornament, pattern, satura
 - Pattern: `style-maximalism`. Build the calm layout first (grid, type, content), then add decoration in tiers, then check at greyscale and at 320 px.
 - Ticker bands: `fancy:src/fancy/components/blocks/simple-marquee.tsx` (Motion-based; options include `direction`, `baseVelocity` (5 px/s default), `slowdownOnHover`, `draggable`, `repeat`). It has no pause control or reduced-motion branch, so add both.
 - Inline media between two text runs: `fancy:src/fancy/components/blocks/media-between-text.tsx` (`firstText`, `secondText`, `mediaUrl`, `mediaType` image or video).
-- Cursor depth parallax: `fancy:src/fancy/components/image/parallax-floating.tsx` (`sensitivity`, `easingFactor`); also without a reduced-motion path.
+- Cursor depth parallax: `fancy:src/fancy/components/image/parallax-floating.tsx` (`sensitivity`, `easingFactor`); and likewise nothing for reduced motion.
 - A shared grain overlay (see grain-and-texture) unifies mismatched layers cheaply.
 
 ## Sources
