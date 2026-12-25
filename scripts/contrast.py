@@ -7,6 +7,8 @@ normal text, large text (at least 24px, or 18.66px bold) and UI components, and,
 target is missed, the nearest foreground lightness in OKLCH (same hue and chroma) that
 reaches it. A translucent foreground is composited over the background first.
 
+``light-dark()`` colours are judged in both colour schemes and the worse one is reported.
+
 A colour outside sRGB is flagged "out of sRGB". Browsers may clip it (Chromium does) or
 gamut map it, so both renderings are measured and the lower ratio is the verdict.
 
@@ -49,6 +51,17 @@ def analyse(foreground: str, background: str, target: float = 4.5) -> Dict[str, 
             raise ValueError("cannot read colour %r (var(), currentColor and color-mix() cannot be resolved here)" % raw)
     assert fg is not None and bg is not None
     notes: List[str] = []
+    schemes = None  # type: Optional[Dict[str, float]]
+    if fg.dark is not None or bg.dark is not None:
+        pairs = {"light": (fg._replace(dark=None), bg._replace(dark=None)), "dark": (fg.dark or fg, bg.dark or bg)}
+        canvas = {"light": color.Color(1.0, 1.0, 1.0), "dark": color.Color(0.0, 0.0, 0.0)}
+        ratios_by_scheme = {}
+        for name, (one, two) in pairs.items():
+            two = color.composite(two, canvas[name]) if two.a < 1 else two
+            ratios_by_scheme[name] = color.contrast_ratio(color.composite(one, two) if one.a < 1 else one, two)
+        schemes = {name: color.display_ratio(value) for name, value in ratios_by_scheme.items()}
+        fg, bg = pairs[min(ratios_by_scheme, key=ratios_by_scheme.__getitem__)]
+        notes.append("light-dark(): light scheme %.2f:1, dark scheme %.2f:1; the verdict uses the lower ratio" % (schemes["light"], schemes["dark"]))
     if bg.a < 1:
         bg = color.composite(bg, color.Color(1.0, 1.0, 1.0))
         notes.append("background is translucent: composited over white")
@@ -76,7 +89,7 @@ def analyse(foreground: str, background: str, target: float = 4.5) -> Dict[str, 
             suggestion = _describe("", better)
             del suggestion["input"]
             suggestion["ratio"] = color.display_ratio(color.contrast_ratio(better, bg))
-    return {"foreground": _describe(foreground, shown_fg, worse), "background": _describe(background, bg, worse),
+    return {"schemes": schemes, "foreground": _describe(foreground, shown_fg, worse), "background": _describe(background, bg, worse),
             "ratio": color.display_ratio(ratio), "ratios": ratios, "out_of_srgb": ratios is not None,
             "target": target, "meets_target": ratio >= target, "passes": {name: ratio >= need for name, need in LEVELS},
             "suggestion": suggestion, "notes": notes}
