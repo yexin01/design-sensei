@@ -1,0 +1,6 @@
+# The same bytes on every platform: licence checksums, the generated indexes and the
+# token budgets are computed over file contents, and shebang launchers need LF.
+* text=auto eol=lf
+# cmd.exe mis-parses labels in batch files with LF endings.
+*.cmd text eol=crlf
+*.bat text eol=crlf

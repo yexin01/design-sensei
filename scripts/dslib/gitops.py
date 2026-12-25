@@ -2,8 +2,14 @@
 
 Safety properties relied on by the sync tool:
   * never prompts for credentials (``GIT_TERMINAL_PROMPT=0``), never smudges LFS
-  * never runs hooks from the repository being managed (``core.hooksPath=/dev/null``)
+  * never runs hooks (``core.hooksPath=/dev/null``) or a file system monitor
   * never initializes submodules and never runs any script from a downloaded repository
+  * only https (and ssh, reachable solely through the user's own ``url.insteadOf``)
+    transports; ``file`` only when the caller asks for it; never ``ext::``
+  * URLs, refs and commit ids are validated and passed after ``--``, so a value from
+    the catalog can never be read as an option
+  * ``GIT_DIR`` and friends of the calling process are ignored and git never looks
+    for a repository above the directory it was given
   * every network operation can be retried on transient failures
 """
 
@@ -13,12 +19,31 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
+import threading
 import time
 from typing import Callable, Dict, List, Optional, Sequence, TypeVar
 
 T = TypeVar("T")
 
-DEFAULT_TIMEOUT = int(os.environ.get("DESIGN_SENSEI_GIT_TIMEOUT", "900"))
+_timeout = os.environ.get("DESIGN_SENSEI_GIT_TIMEOUT", "").strip()
+DEFAULT_TIMEOUT = int(_timeout) if _timeout.isdigit() and int(_timeout) > 0 else 900
+
+_COMMIT_RE = re.compile(r"^[0-9a-f]{40}(?:[0-9a-f]{24})?\Z")
+# A conservative reading of `git check-ref-format`; a leading "-" would be an option.
+_BAD_REF_RE = re.compile(r"^-|\.\.|@\{|[\x00-\x20\x7f~^:?*\[\\]")
+_BAD_URL_RE = re.compile(r"[\x00-\x20\x7f]")
+_PROTOCOLS = ("https", "ssh")
+_SAFE_CONFIG = (
+    "core.hooksPath=/dev/null", "core.fsmonitor=false", "advice.detachedHead=false", "gc.auto=0",
+    "submodule.recurse=false", "fetch.recurseSubmodules=false", "protocol.ext.allow=never",
+    "filter.lfs.smudge=", "filter.lfs.process=", "filter.lfs.required=false",
+)
+# Variables that would point git at another repository than the one it was given.
+_REPOSITORY_ENV = (
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_COMMON_DIR", "GIT_NAMESPACE", "GIT_PREFIX",
+)
 
 _TRANSIENT_MARKERS = (
     "could not resolve host",
@@ -45,12 +70,17 @@ _NOT_FOUND_MARKERS = ("repository not found", "not found", "does not appear to b
 _AUTH_MARKERS = ("authentication failed", "terminal prompts disabled", "permission denied", "could not read username")
 
 
+# Set while parallel work is being interrupted: worker threads must not start further git commands
+# (Ctrl-C kills the running ones, after which a fallback fetch would otherwise start a new download).
+CANCELLED = threading.Event()
+
+
 class GitError(RuntimeError):
     def __init__(self, message: str, returncode: int = 1, stderr: str = "", kind: str = "git_error"):
         super().__init__(message)
         self.returncode = returncode
         self.stderr = stderr
-        self.kind = kind  # network | not_found | auth | timeout | git_error | missing_git
+        self.kind = kind  # network | not_found | auth | timeout | git_error | missing_git | policy | interrupted
 
 
 def git_executable() -> Optional[str]:
@@ -79,8 +109,35 @@ def classify_error(stderr: str) -> str:
     return "git_error"
 
 
-def _env() -> Dict[str, str]:
+def is_commit_id(value: str) -> bool:
+    """A full (SHA-1 or SHA-256) commit id."""
+    return bool(_COMMIT_RE.match(value))
+
+
+def ref_problem(ref: str) -> Optional[str]:
+    if ref == "" or _BAD_REF_RE.search(ref):
+        return "%r is not a safe git ref name" % ref
+    return None
+
+
+def url_problem(url: str, allow_local: bool = False) -> Optional[str]:
+    if _BAD_URL_RE.search(url):
+        return "%r contains spaces or control characters" % url
+    if url.startswith("https://") or (allow_local and url.startswith("file://")):
+        return None
+    return "%r is not an https URL" % url
+
+
+def _env(cwd: Optional[str], allow_local: bool) -> Dict[str, str]:
     env = dict(os.environ)
+    for name in _REPOSITORY_ENV:
+        env.pop(name, None)
+    allowed = list(_PROTOCOLS) + (["file"] if allow_local else [])
+    if "GIT_ALLOW_PROTOCOL" in env:  # the user may narrow the list, never widen it
+        allowed = [p for p in allowed if p in env["GIT_ALLOW_PROTOCOL"].split(":")]
+    env["GIT_ALLOW_PROTOCOL"] = ":".join(allowed)
+    if cwd:
+        env["GIT_CEILING_DIRECTORIES"] = os.path.dirname(os.path.realpath(cwd))
     env.update({
         "GIT_TERMINAL_PROMPT": "0",
         "GIT_LFS_SKIP_SMUDGE": "1",
@@ -91,26 +148,33 @@ def _env() -> Dict[str, str]:
     return env
 
 
-def run_git(args: Sequence[str], cwd: Optional[str] = None, timeout: Optional[int] = None, check: bool = True) -> "subprocess.CompletedProcess[str]":
+def run_git(args: Sequence[str], cwd: Optional[str] = None, timeout: Optional[int] = None, check: bool = True,
+            allow_local: bool = False) -> "subprocess.CompletedProcess[str]":
     """Run ``git`` with safe defaults. Raises GitError on failure when ``check`` is true."""
+    if CANCELLED.is_set():
+        raise GitError("interrupted", 130, "", "interrupted")
     exe = git_executable()
     if not exe:
         raise GitError("git is not installed or not on PATH", 127, "", "missing_git")
-    cmd = [exe, "-c", "core.hooksPath=/dev/null", "-c", "advice.detachedHead=false", "-c", "gc.auto=0"] + list(args)
+    cmd = [exe]
+    for setting in _SAFE_CONFIG + (("core.longpaths=true",) if os.name == "nt" else ()):
+        cmd += ["-c", setting]
+    cmd += list(args)
     try:
         proc = subprocess.run(
             cmd,
             cwd=cwd,
-            env=_env(),
+            env=_env(cwd, allow_local),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            universal_newlines=True,
+            encoding="utf-8",  # what git writes, whatever the platform's locale
+            errors="replace",
             timeout=timeout or DEFAULT_TIMEOUT,
         )
     except subprocess.TimeoutExpired as exc:
-        raise GitError("git %s timed out after %ss" % (args[0], exc.timeout), 124, "", "timeout")
+        raise GitError("git %s timed out after %ss" % (args[0], exc.timeout), 124, "", "timeout") from exc
     except OSError as exc:
-        raise GitError("could not run git: %s" % exc, 127, "", "missing_git")
+        raise GitError("could not run git: %s" % exc, 127, "", "missing_git") from exc
     if check and proc.returncode != 0:
         stderr = (proc.stderr or "").strip()
         raise GitError("git %s failed: %s" % (args[0], stderr.splitlines()[-1] if stderr else "exit %d" % proc.returncode), proc.returncode, stderr, classify_error(stderr))
@@ -120,6 +184,7 @@ def run_git(args: Sequence[str], cwd: Optional[str] = None, timeout: Optional[in
 def with_retries(fn: Callable[[], T], attempts: int = 3, base_delay: float = 1.5, sleep: Callable[[float], None] = time.sleep) -> T:
     """Retry ``fn`` on transient network ``GitError`` values with exponential back-off."""
     last = None  # type: Optional[GitError]
+    attempts = max(1, attempts)
     for attempt in range(attempts):
         try:
             return fn()
@@ -134,8 +199,14 @@ def with_retries(fn: Callable[[], T], attempts: int = 3, base_delay: float = 1.5
 
 def ls_remote(url: str, ref: str = "HEAD", attempts: int = 3) -> Optional[str]:
     """Resolve ``ref`` on the remote to a commit hash (None when the ref does not exist)."""
+    problem = url_problem(url, allow_local=True) or ref_problem(ref)  # listing refs of a local repository runs nothing
+    if problem:
+        raise GitError("refusing to contact the remote: %s" % problem, 2, "", "policy")
+
     def op() -> Optional[str]:
-        out = run_git(["ls-remote", url, ref], timeout=120).stdout
+        # An empty directory, so the configuration of whatever repository the user is in plays no part.
+        with tempfile.TemporaryDirectory(prefix="ds-ls-remote-") as neutral:
+            out = run_git(["ls-remote", "--", url, ref], cwd=neutral, timeout=120, allow_local=url.startswith("file://")).stdout
         for line in out.splitlines():
             sha, _, name = line.partition("\t")
             if re.match(r"^[0-9a-f]{40}$", sha):

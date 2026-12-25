@@ -3,12 +3,51 @@
 from __future__ import annotations
 
 import argparse
+import codecs
+import errno
 import json
+import os
 import sys
-from typing import Any, Iterable, List, Sequence
+from typing import Any, Callable, List, Mapping, Optional, Sequence
 
-from . import EXIT_FAILURE
+from . import EXIT_FAILURE, EXIT_OK, EXIT_USAGE
+from .catalog import CatalogError
+from .gitops import GitError
+from .jsonschema_lite import SchemaError
 from .paths import Layout, LayoutError, resolve_layout
+from .yamlite import YamlError
+
+DEBUG_ENV = "DESIGN_SENSEI_DEBUG"
+# Failures with a message that already explains itself to the user.
+_USER_ERRORS = (CatalogError, GitError, LayoutError, SchemaError, YamlError)
+# Readable stand-ins for the punctuation Design Sensei prints, on terminals that cannot show it.
+_FALLBACKS = {
+    "\u00a0": " ", "\u00d7": "x", "\u2013": "-", "\u2014": "-", "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"',
+    "\u2022": "*", "\u2026": "...", "\u2192": "->", "\u2264": "<=", "\u2265": ">=",
+}
+_ENCODING_ERRORS = "design_sensei_replace"
+
+
+def _replace_unencodable(error: UnicodeError) -> Any:
+    chunk = error.object[error.start:error.end]  # type: ignore[attr-defined]
+    return "".join(_FALLBACKS.get(ch, "?") for ch in chunk), error.end  # type: ignore[attr-defined]
+
+
+codecs.register_error(_ENCODING_ERRORS, _replace_unencodable)
+
+
+def configure_output() -> None:
+    """Never let a character the terminal cannot encode (ASCII or cp1252 pipes) crash a command.
+
+    Only the error handler changes, not the encoding. stderr already uses
+    ``backslashreplace`` and is left alone.
+    """
+    reconfigure = getattr(sys.stdout, "reconfigure", None)  # absent on replaced streams (tests, IDEs)
+    if reconfigure is not None and getattr(sys.stdout, "errors", None) != _ENCODING_ERRORS:
+        try:
+            reconfigure(errors=_ENCODING_ERRORS)
+        except (OSError, ValueError):
+            pass
 
 
 def add_global_options(parser: argparse.ArgumentParser) -> None:
@@ -16,6 +55,7 @@ def add_global_options(parser: argparse.ArgumentParser) -> None:
     group = parser.add_argument_group("global options")
     group.add_argument("--home", metavar="DIR", default=None, help="library home holding sources/ and .state/ (default: see docs/installation.md)")
     group.add_argument("--root", metavar="DIR", default=None, help=argparse.SUPPRESS)
+    group.add_argument("--debug", action="store_true", help="show the Python traceback when a command fails (also: %s=1)" % DEBUG_ENV)
 
 
 def layout_from_args(args: argparse.Namespace) -> Layout:
@@ -23,8 +63,12 @@ def layout_from_args(args: argparse.Namespace) -> Layout:
 
 
 def print_json(data: Any) -> None:
-    json.dump(data, sys.stdout, indent=2, sort_keys=True, ensure_ascii=False)
-    sys.stdout.write("\n")
+    text = json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False)
+    try:
+        text.encode(getattr(sys.stdout, "encoding", None) or "utf-8")
+    except (LookupError, UnicodeError):
+        text = json.dumps(data, indent=2, sort_keys=True, ensure_ascii=True)  # \uXXXX escapes lose nothing
+    sys.stdout.write(text + "\n")
 
 
 def eprint(*parts: Any) -> None:
@@ -36,13 +80,78 @@ def fail(message: str, code: int = EXIT_FAILURE) -> int:
     return code
 
 
-def run_with_layout(args: argparse.Namespace, fn) -> int:
-    """Resolve the layout and call ``fn(layout, args)``; layout problems become clean errors."""
+def debug_requested(args: Optional[argparse.Namespace] = None, env: Optional[Mapping[str, str]] = None) -> bool:
+    env = os.environ if env is None else env
+    return bool(getattr(args, "debug", False)) or env.get(DEBUG_ENV, "") not in ("", "0")
+
+
+def _broken_pipe() -> int:
+    """The reader went away (``| head``): silence the interpreter's final flush and succeed."""
     try:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+    except (AttributeError, OSError, ValueError):
+        pass
+    return EXIT_OK
+
+
+def guard(fn: Callable[[], int], debug: bool = False) -> int:
+    """Run a command; every failure becomes a one-line message and an exit code (traceback with ``debug``)."""
+    try:
+        code = fn()
+        try:
+            sys.stdout.flush()  # surface a broken pipe here rather than at interpreter exit
+        except BrokenPipeError:
+            _broken_pipe()  # the command already finished: keep its exit code
+        return code
+    except KeyboardInterrupt:
+        eprint("interrupted")
+        return 130
+    except BrokenPipeError:
+        return _broken_pipe()
+    except OSError as exc:
+        if os.name == "nt" and exc.errno == errno.EINVAL and exc.filename is None:
+            return _broken_pipe()  # how Windows reports a closed pipe
+        if debug:
+            raise
+        return fail("%s: %s" % (exc.strerror or exc, exc.filename) if exc.filename else str(exc))
+    except UnicodeDecodeError as exc:
+        if debug:
+            raise
+        return fail("a file is not valid UTF-8 (%s at byte %d); run again with --debug to find it" % (exc.reason, exc.start))
+    except Exception as exc:
+        if debug:
+            raise
+        if isinstance(exc, _USER_ERRORS):
+            return fail(str(exc))
+        return fail("unexpected %s: %s (please report it; --debug shows the traceback)" % (type(exc).__name__, " ".join(str(exc).split())[:300]))
+
+
+def _argument_problem(args: argparse.Namespace) -> Optional[str]:
+    """Directory options that would otherwise be ignored silently."""
+    for name in ("home", "root", "project"):
+        if getattr(args, name, None) == "":
+            return "--%s needs a directory, not an empty string" % name
+    project = getattr(args, "project", None)
+    if project is not None and not os.path.isdir(project):
+        return "--project %s is not an existing directory" % project
+    return None
+
+
+def run_with_layout(args: argparse.Namespace, fn) -> int:
+    """Resolve the layout and call ``fn(layout, args)``; bad options and failures become clean errors."""
+    configure_output()
+
+    def run() -> int:
+        problem = _argument_problem(args)
+        if problem:
+            return fail(problem, EXIT_USAGE)
         layout = layout_from_args(args)
-    except LayoutError as exc:
-        return fail(str(exc))
-    return fn(layout, args)
+        broken_home = layout.home_problem()
+        if broken_home and not getattr(args, "accepts_broken_home", False):  # doctor reports it itself
+            return fail(broken_home, EXIT_USAGE)
+        return fn(layout, args)
+
+    return guard(run, debug_requested(args))
 
 
 def format_table(rows: Sequence[Sequence[str]], headers: Sequence[str] = ()) -> str:

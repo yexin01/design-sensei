@@ -24,7 +24,7 @@ from typing import Any, Dict, List, Optional, Sequence
 if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from dslib import EXIT_FAILURE, EXIT_OK
+from dslib import EXIT_OK
 from dslib import catalog, gitops
 from dslib.cli import add_global_options, print_json, run_with_layout
 from dslib.paths import Layout
@@ -151,7 +151,7 @@ def analyse_file(path: Path, rel: str, kind: str) -> Dict[str, Any]:
         if kind == "script" and "glsl" in tags:
             entry["kind"] = "shader"
     if kind in ("component", "script"):
-        names = []  # type: List[str]
+        names: List[str] = []
         for match in EXPORT_RE.finditer(head):
             if match.group(1) not in names:
                 names.append(match.group(1))
@@ -207,8 +207,8 @@ def index_source(layout: Layout, src: Dict[str, Any]) -> Optional[Dict[str, Any]
     root = layout.source_path(src)
     if src["acquisition_method"] == "reference_only" or not root.is_dir():
         return None
-    files = []  # type: List[Dict[str, Any]]
-    packages = []  # type: List[Dict[str, Any]]
+    files: List[Dict[str, Any]] = []
+    packages: List[Dict[str, Any]] = []
     kinds = {}  # type: Dict[str, int]
     media = {}  # type: Dict[str, int]
     readme = None  # type: Optional[Dict[str, str]]
@@ -286,7 +286,7 @@ def write_index(layout: Layout, index: Dict[str, Any]) -> Path:
 
 def load_index(layout: Layout) -> Optional[Dict[str, Any]]:
     try:
-        with open(str(layout.source_index_path), "r", encoding="utf-8") as handle:
+        with open(str(layout.source_index_path), encoding="utf-8") as handle:
             data = json.load(handle)
     except (OSError, ValueError):
         return None

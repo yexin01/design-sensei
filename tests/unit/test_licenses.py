@@ -4,7 +4,7 @@ import unittest
 from tests import helpers
 from tests.helpers import make_source
 import check_licenses as cl
-from dslib import catalog, yamlite
+from dslib import catalog
 
 MIT_TEXT = """MIT License
 

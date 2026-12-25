@@ -1,0 +1,57 @@
+# Metadata and developer-tool settings only. Design Sensei is used as a Claude Code plugin or from a
+# checkout and cannot be installed with pip or pipx: the command reads catalog/, knowledge/ and skills/
+# next to scripts/, which a wheel built from this layout would not contain. That is why there is no
+# [build-system] and no [project.scripts].
+[project]
+name = "design-sensei"
+version = "0.1.0"
+description = "Design intelligence for Claude Code: art direction, a searchable pattern catalog and traceable open-source implementations."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = []
+
+[tool.ruff]
+target-version = "py39"
+extend-include = ["bin/design-sensei", "skills/design-sensei/scripts/design-sensei"]
+extend-exclude = ["sources", "examples"]
+
+[tool.ruff.lint]
+# Real mistakes (pyflakes, bugbear, syntax) plus the pyupgrade rules that cause no churn on 3.9.
+select = ["E4", "E7", "E9", "F", "B", "UP009", "UP010", "UP012", "UP015", "UP018", "UP024", "UP025", "UP034", "UP036"]
+
+# Findings that predate this configuration. Remove an entry when its file is cleaned up.
+# Note: ruff does not read "# type:" comments, so check them before removing an "unused" typing import.
+[tool.ruff.lint.per-file-ignores]
+"scripts/build_index.py" = ["F401"]
+"scripts/search_patterns.py" = ["F401", "F841"]
+"scripts/dslib/catalog.py" = ["B904", "UP015"]
+"scripts/dslib/knowledge.py" = ["F401"]
+"tests/design-evaluations/test_design_evaluations.py" = ["E731"]
+"tests/unit/test_compact_output.py" = ["E741"]
+"tests/unit/test_plugin_entrypoints.py" = ["F401"]
+"tests/unit/test_repo_hygiene.py" = ["F401"]
+
+[tool.mypy]
+# Lenient on purpose: it checks the core modules listed here; other files are followed, not reported.
+python_version = "3.10"
+mypy_path = "scripts"
+follow_imports = "silent"
+ignore_missing_imports = true
+files = [
+    "scripts/dslib/cli.py",
+    "scripts/dslib/config.py",
+    "scripts/dslib/gitops.py",
+    "scripts/dslib/jsonschema_lite.py",
+    "scripts/dslib/paths.py",
+    "scripts/dslib/yamlite.py",
+    "scripts/build_portable_skill.py",
+    "scripts/check_licenses.py",
+    "scripts/design_sensei.py",
+    "scripts/doctor.py",
+    "scripts/index_sources.py",
+    "scripts/read_doc.py",
+    "scripts/sync_sources.py",
+    "scripts/token_report.py",
+    "scripts/validate_catalog.py",
+]

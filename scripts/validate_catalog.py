@@ -163,6 +163,11 @@ def validate_sources(report: Report, layout: Layout, data: Dict[str, Any], stric
         if stype == "git_repository" and method == "reference_only":
             report.note("%s is a git repository registered as reference-only (never cloned)" % sid)
         if method in ("git_shallow", "git_sparse"):
+            if gitops.url_problem(str(src.get("url", ""))):
+                report.error(where, "git sources are cloned over https only: %s" % gitops.url_problem(str(src.get("url", ""))))
+            branch = src.get("default_branch")
+            if branch is not None and gitops.ref_problem(str(branch)):
+                report.error(where, "default_branch: %s" % gitops.ref_problem(str(branch)))
             if stype != "git_repository":
                 report.error(where, "acquisition_method %s requires type git_repository" % method)
             if not src.get("pinned_commit"):
@@ -174,7 +179,7 @@ def validate_sources(report: Report, layout: Layout, data: Dict[str, Any], stric
             if not paths:
                 report.error(where, "git_sparse requires a non-empty sparse_paths list")
             for rel in paths:
-                reason = catalog.unsafe_relative_path(str(rel))
+                reason = catalog.unsafe_relative_path(str(rel)) or ("must not start with '-'" if str(rel).startswith("-") else None)
                 if reason:
                     report.error(where, "sparse path %r %s" % (rel, reason))
         elif src.get("sparse_paths"):
@@ -208,9 +213,9 @@ def validate_sources(report: Report, layout: Layout, data: Dict[str, Any], stric
                 report.warn(where, "no review entry in licenses.yaml (run: design-sensei licenses scan %s --write)" % sid)
             elif review.get("reviewed_commit") != src.get("pinned_commit"):
                 report.warn(where, "license review was done at %s but the pin is %s" % ((review.get("reviewed_commit") or "-")[:7], str(src.get("pinned_commit"))[:7]))
-    for sid, review in reviews.items():
-        if sid not in index:
-            report.error("licenses.yaml[%s]" % sid, "review refers to an unknown source")
+    for reviewed in reviews:
+        if reviewed not in index:
+            report.error("licenses.yaml[%s]" % reviewed, "review refers to an unknown source")
     required = set(REQUIRED_SOURCE_URLS)
     missing = sorted(required - set(seen_urls))
     for url in missing:
@@ -257,12 +262,12 @@ def validate_patterns(report: Report, layout: Layout, data: Dict[str, Any], sour
             report.error(where, "license_status %s does not match the status derived from its sources (%s)" % (pat["license_status"], derived))
         status = pat.get("implementation_status")
         for field in ("knowledge_doc", "recipe"):
-            rel = pat.get(field)
-            if rel:
-                if catalog.unsafe_relative_path(str(rel)) or not str(rel).startswith("knowledge/"):
-                    report.error(where, "%s %r must be a path under knowledge/" % (field, rel))
-                elif not (layout.root / str(rel)).is_file():
-                    report.error(where, "%s %r does not exist" % (field, rel))
+            target = pat.get(field)
+            if target:
+                if catalog.unsafe_relative_path(str(target)) or not str(target).startswith("knowledge/"):
+                    report.error(where, "%s %r must be a path under knowledge/" % (field, target))
+                elif not (layout.root / str(target)).is_file():
+                    report.error(where, "%s %r does not exist" % (field, target))
         if status in ("recipe_available", "verified_example") and not pat.get("recipe"):
             report.error(where, "implementation_status %s requires a recipe path" % status)
         access = pat.get("accessibility") or {}
@@ -313,15 +318,14 @@ def validate_docs(report: Report, layout: Layout, sources: Dict[str, Dict[str, A
     for pid, pat in patterns.items():
         doc_rel = pat.get("knowledge_doc")
         if doc_rel:
-            doc = next((d for d in docs if d.rel == doc_rel), None)
-            if doc is not None and doc.meta and pid not in (doc.meta.get("pattern_ids") or []):
+            linked = next((d for d in docs if d.rel == doc_rel), None)
+            if linked is not None and linked.meta and pid not in (linked.meta.get("pattern_ids") or []):
                 report.warn("patterns.yaml[%s]" % pid, "knowledge_doc %s does not list this pattern in its pattern_ids" % doc_rel)
     report.note("%d knowledge note(s); %d file citation(s) verified, %d not checkable" % (len(docs), cited, unchecked))
 
 
 def validate_skill_docs(report: Report, layout: Layout, sources: Dict[str, Dict[str, Any]], patterns: Dict[str, Dict[str, Any]]) -> None:
     """Skill references and playbooks: [[pattern-id]] links, `source:path` citations and relative links must resolve."""
-    import re
     base = layout.skill_dir
     count = 0
     for sub in ("references", "patterns"):
@@ -331,7 +335,11 @@ def validate_skill_docs(report: Report, layout: Layout, sources: Dict[str, Dict[
         for path in sorted(folder.glob("*.md")):
             count += 1
             rel = path.relative_to(base if layout.is_bundle() else layout.root).as_posix()  # a bundle's skill folder is outside its toolkit root
-            text = path.read_text(encoding="utf-8")
+            try:
+                text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError as exc:
+                report.error(rel, "not valid UTF-8: %s" % exc)
+                continue
             for pid in re.findall(r"\[\[([a-z0-9-]+)\]\]", text):
                 if pid not in patterns:
                     report.error(rel, "[[%s]] is not a pattern id" % pid)
@@ -346,7 +354,7 @@ def validate_skill_docs(report: Report, layout: Layout, sources: Dict[str, Dict[
 
 
 def check_coverage(report: Report, sources: Dict[str, Dict[str, Any]], patterns: Dict[str, Dict[str, Any]], layout: Layout, strict: bool) -> None:
-    used = set()  # type: Set[str]
+    used: Set[str] = set()
     for pat in patterns.values():
         used.update(pat.get("source_ids") or [])
     for doc in knowledge.iter_docs(layout):

@@ -1,5 +1,8 @@
 """`design-sensei read`: card, toc, section, max-tokens, lines, target resolution and the licence header."""
 
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -59,8 +62,8 @@ class RealNotesTests(unittest.TestCase):
         code, out, _ = call_main(rd.main, ["ref:typography", "--toc"])
         self.assertEqual(code, 0)
         text = (helpers.ROOT / "skills" / "design-sensei" / "references" / "typography.md").read_text(encoding="utf-8")
-        heads = [l[3:].strip() for l in text.splitlines() if l.startswith("## ")]
-        listed = [l.split("  (~")[0].strip() for l in out.splitlines() if "(~" in l and "tok" in l and not l.startswith("[")]
+        heads = [line[3:].strip() for line in text.splitlines() if line.startswith("## ")]
+        listed = [line.split("  (~")[0].strip() for line in out.splitlines() if "(~" in line and "tok" in line and not line.startswith("[")]
         self.assertEqual([h for h in listed if h in heads], heads)
 
     def test_style_pattern_id_and_slug_resolve_to_same_file(self):
@@ -165,6 +168,69 @@ class FixtureTests(unittest.TestCase):
         except OSError:
             self.skipTest("no symlinks")
         self.assertEqual(read(self.layout, "knowledge/link.md")[0], 2)
+
+    def link(self, at, target):
+        try:
+            at.symlink_to(target)
+        except OSError:
+            self.skipTest("no symlinks")
+
+    def test_note_names_cannot_reach_through_a_symlink(self):
+        outside = Path(self._tmp.name) / "outside.md"
+        outside.write_text("# TOP SECRET\n", encoding="utf-8")
+        self.link(self.layout.root / "knowledge" / "animations" / "sneaky.md", outside)
+        for target in ("sneaky", "note:sneaky", "sneak", "knowledge/animations/sneaky.md"):
+            with self.subTest(target=target):
+                code, out, err = read(self.layout, target, "--full")
+                self.assertEqual(code, 2, out + err)
+                self.assertNotIn("TOP SECRET", out + err)
+
+    def test_git_internals_and_secret_files_are_refused_inside_the_roots(self):
+        planted = [self.layout.root / ".git" / "config", self.layout.root / ".env", self.layout.root / "knowledge" / "server.pem",
+                   self.layout.sources_dir / "alpha" / ".git" / "config", self.layout.sources_dir / "alpha" / ".env.local"]
+        for path in planted:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("token = hunter2\n", encoding="utf-8")
+        for target in [str(p) for p in planted] + ["alpha:.git/config", "alpha:.env.local"]:
+            with self.subTest(target=target):
+                code, out, err = read(self.layout, target)
+                self.assertEqual(code, 2, out + err)
+                self.assertNotIn("hunter2", out + err)
+
+    def test_a_catalog_local_path_cannot_widen_what_is_readable(self):
+        outside = Path(self._tmp.name) / "elsewhere"
+        outside.mkdir()
+        (outside / "a.txt").write_text("hunter2\n", encoding="utf-8")
+        for local in (str(outside), "../../elsewhere"):
+            with self.subTest(local=local):
+                layout = make_toolkit(Path(self._tmp.name), sources=[make_source("bad", local_path=local)])
+                code, out, err = read(layout, "bad:a.txt")
+                self.assertEqual(code, 2, out + err)
+                self.assertNotIn("hunter2", out + err)
+
+    def test_directories_and_huge_files_are_clear_errors(self):
+        big = self.layout.sources_dir / "alpha" / "big.js"
+        big.write_text("x" * (9 * 1024 * 1024), encoding="utf-8")
+        for target, needle in (("alpha:src", "not a file"), ("alpha:big.js", "too large")):
+            with self.subTest(target=target):
+                code, out, err = read(self.layout, target, "--full")
+                self.assertEqual(code, 1, err)
+                self.assertIn(needle, err)
+                self.assertEqual(out, "")
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "no named pipes here")
+    def test_a_named_pipe_does_not_hang(self):
+        os.mkfifo(str(self.layout.sources_dir / "alpha" / "pipe.js"))
+        proc = subprocess.run([sys.executable, str(helpers.SCRIPTS / "design_sensei.py"), "read", "alpha:pipe.js",
+                               "--root", str(self.layout.root), "--home", str(self.layout.home)],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=30)
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertIn("not a file", proc.stderr)
+
+    def test_backslash_targets_are_paths_not_names(self):
+        code, _, err = read(self.layout, "knowledge\\nothing here")
+        self.assertEqual(code, 1)
+        self.assertIn("file not found", err)
 
     def test_ambiguity_lists_candidates_and_exits_2(self):
         code, out, err = read(self.layout, "note:dup")

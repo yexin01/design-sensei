@@ -96,6 +96,15 @@ class Layout(object):
         return self.skill_dir / "config" / "defaults.yaml"
 
     # library (writable) ------------------------------------------------------
+    def home_problem(self) -> Optional[str]:
+        """Why the library home can never work (it, or a parent of it, is a file), else None."""
+        probe = self.home
+        while probe.parent != probe and not os.path.lexists(str(probe)):
+            probe = probe.parent
+        if probe.exists() and not probe.is_dir():
+            return "library home %s (%s): %s is not a directory" % (self.home, self.home_reason, probe)
+        return None
+
     @property
     def sources_dir(self) -> Path:
         return self.home / SOURCES_DIRNAME
@@ -156,16 +165,48 @@ def resolve_layout(
         home_path, reason = root_path, "development checkout (sources/ inside the repository, git-ignored)"
     else:
         home_path, reason = Path.home() / ".design-sensei", "default user library (~/.design-sensei)"
-    return Layout(root_path, home_path.resolve() if home_path.exists() else home_path.absolute(), reason)
+    # os.path.exists: an inaccessible home is reported by the command using it, not raised here
+    return Layout(root_path, home_path.resolve() if os.path.exists(str(home_path)) else home_path.absolute(), reason)
+
+
+def user_home() -> Optional[Path]:
+    try:
+        return Path.home().resolve()
+    except (OSError, RuntimeError):
+        return None
+
+
+def project_scope(start: Path) -> "list[Path]":
+    """Directories that belong to the project containing ``start`` (an absolute path), nearest first.
+
+    The walk upwards stops at the project boundary: the nearest directory that contains ``.git``
+    (a folder, or a file in worktrees and submodules). Without one it stops at the user's home
+    directory. It never goes above home and never reaches the file system root; outside both a
+    repository and home, only ``start`` itself counts. A file left higher up (in ``/``, ``/tmp``
+    or a shared parent folder) therefore cannot change how a project behaves.
+    """
+    home = user_home()
+    scope = []  # type: list[Path]
+    for directory in [start] + list(start.parents):
+        if directory == directory.parent:  # the file system root
+            break
+        scope.append(directory)
+        if directory == home or os.path.lexists(str(directory / ".git")):
+            return scope
+    return scope[:1]
 
 
 def find_project_config(start: Optional[Path] = None) -> Optional[Path]:
-    """Walk up from ``start`` (default: cwd) looking for ``.design-sensei.yaml``."""
-    current = Path(start or Path.cwd()).resolve()
-    for directory in [current] + list(current.parents):
+    """The nearest ``.design-sensei.yaml`` from ``start`` (default: cwd) within :func:`project_scope`.
+
+    Settings for every project belong in the user layer (``config.yaml`` in the library home).
+    """
+    for directory in project_scope(Path(start or Path.cwd()).resolve()):
         candidate = directory / ".design-sensei.yaml"
-        if candidate.is_file():
+        try:
+            found = candidate.is_file()
+        except OSError:  # an unreadable directory holds no settings
+            found = False
+        if found:
             return candidate
-        if directory == Path.home():
-            break
     return None

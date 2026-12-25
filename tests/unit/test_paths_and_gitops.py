@@ -1,9 +1,11 @@
 import os
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests import helpers
 from dslib import gitops
+from dslib import paths
 from dslib.paths import LayoutError, find_project_config, resolve_layout
 
 
@@ -41,14 +43,64 @@ class LayoutTests(helpers.TempDirTest):
     def test_project_config_discovery_walks_up(self):
         project = self.tmp / "proj"
         (project / "a" / "b").mkdir(parents=True)
+        (project / ".git").mkdir()
         (project / ".design-sensei.yaml").write_text("motion_intensity: 3\n")
         self.assertEqual(find_project_config(project / "a" / "b"), (project / ".design-sensei.yaml").resolve())
-        self.assertIsNone(find_project_config(self.tmp / "nowhere") if (self.tmp / "nowhere").exists() else None)
 
     def test_pattern_files_include_drop_ins_sorted(self):
         layout = helpers.make_toolkit(self.tmp, pattern_files={"b.yaml": [], "a.yaml": []})
         names = [p.name for p in layout.pattern_files()]
         self.assertEqual(names, ["patterns.yaml", "a.yaml", "b.yaml"])
+
+
+class ProjectBoundaryTests(helpers.TempDirTest):
+    """A .design-sensei.yaml outside the project must never apply to it."""
+
+    def config(self, directory):
+        directory.mkdir(parents=True, exist_ok=True)
+        path = directory / ".design-sensei.yaml"
+        path.write_text("motion_intensity: 3\n", encoding="utf-8")
+        return path.resolve()
+
+    def home(self, path):
+        return mock.patch.object(Path, "home", return_value=path)
+
+    def test_nothing_above_a_git_root_is_read(self):
+        self.config(self.tmp / "outer")
+        for kind in ("folder", "file"):  # worktrees and submodules have a .git file
+            with self.subTest(git=kind):
+                repo = self.tmp / "outer" / kind
+                (repo / "a" / "b").mkdir(parents=True)
+                if kind == "folder":
+                    (repo / ".git").mkdir()
+                else:
+                    (repo / ".git").write_text("gitdir: elsewhere\n", encoding="utf-8")
+                self.assertIsNone(find_project_config(repo / "a" / "b"))
+                own = self.config(repo)
+                self.assertEqual(find_project_config(repo / "a" / "b"), own)
+
+    def test_without_git_the_search_stops_at_home(self):
+        self.config(self.tmp)  # above home
+        home = self.tmp / "home"
+        (home / "work" / "app").mkdir(parents=True)
+        with self.home(home):
+            self.assertIsNone(find_project_config(home / "work" / "app"))
+            own = self.config(home)
+            self.assertEqual(find_project_config(home / "work" / "app"), own)
+
+    def test_outside_home_and_git_only_the_directory_itself_is_read(self):
+        self.config(self.tmp)
+        (self.tmp / "sub").mkdir()
+        with self.home(self.tmp / "home"):
+            self.assertIsNone(find_project_config(self.tmp / "sub"))
+            own = self.config(self.tmp / "sub")
+            self.assertEqual(find_project_config(self.tmp / "sub"), own)
+
+    def test_the_file_system_root_is_never_searched(self):
+        root = Path(self.tmp.anchor)
+        self.assertEqual(paths.project_scope(root), [])
+        for start in (self.tmp, self.tmp / "a" / "b"):
+            self.assertNotIn(root, paths.project_scope(start.resolve()))
 
 
 class GitOpsTests(unittest.TestCase):

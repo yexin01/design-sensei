@@ -1,4 +1,9 @@
-"""Project configuration: defaults < user config < project ``.design-sensei.yaml``."""
+"""Project configuration: defaults < user config < project ``.design-sensei.yaml``.
+
+The user layer is ``config.yaml`` in the library home. The project file is searched only inside
+the project: up to the nearest directory with ``.git``, otherwise up to the user's home, and never
+above home or in the file system root (see :func:`dslib.paths.project_scope`).
+"""
 
 from __future__ import annotations
 
@@ -33,6 +38,9 @@ def load_layers(layout: Layout, project_dir: Optional[Path] = None) -> Tuple[Dic
             data = load_yaml(path) or {}
         except CatalogError as exc:
             problems.append(str(exc))
+            continue
+        except OSError as exc:
+            problems.append("cannot read %s: %s" % (path, exc.strerror or exc))
             continue
         if not isinstance(data, dict):
             problems.append("%s must be a mapping" % path)
