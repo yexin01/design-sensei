@@ -33,6 +33,9 @@ def skipped_summary(ctx_project) -> str:
                      % (skipped["too_complex"], MAX_ELEMENTS, MAX_BLOCKS, _names(ctx_project, "too_complex")))
     if skipped["unreadable"]:
         parts.append("%d unreadable file(s) skipped%s" % (skipped["unreadable"], _names(ctx_project, "unreadable")))
+    if skipped["failed"]:
+        failed = ["%s (%s)" % (item["path"], item["reason"]) for item in ctx_project.skipped_files if item["reason"] not in skipped]
+        parts.append("could not be analysed: " + "; ".join(failed[:NAMED_SKIPS]) + (", and %d more" % (len(failed) - NAMED_SKIPS) if len(failed) > NAMED_SKIPS else ""))
     return "; ".join(parts)
 
 
@@ -50,6 +53,3 @@ def check(ctx: Context) -> None:
         placeholders = [n for n in scan.nodes if n.lname == "a" and is_dom(n, source.dialect) and n.static("href") == "#"]
         if len(placeholders) > 3:
             ctx.add("TECH-003", source.rel, placeholders[3].line, "%d links with href=\"#\"" % len(placeholders))
-    message = skipped_summary(ctx.project)
-    if message:
-        ctx.add("TECH-006", ".", 1, message)

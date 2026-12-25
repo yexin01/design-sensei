@@ -122,12 +122,21 @@ class Project(object):
         self.root = root
         self.sources = sources
         self.files = [s.path for s in sources]
-        self.texts = {s.path: s.text for s in sources}
-        self.skipped = skipped  # over_file_limit, too_large, too_complex, unreadable
+        self.skipped = skipped  # over_file_limit, too_large, too_complex, unreadable, failed
         self.skipped_files = skipped_files  # {"path", "reason"} for each file read but not (or never) evaluated
         self.total = total  # supported files found, scanned or not
         self.suppressed = 0
         self.unverified_contrast = 0  # text elements whose colours could not be resolved
+
+    def give_up(self, rel: str, why: str) -> None:
+        """Leave a file (or a check) out because analysing it raised ``why``."""
+        self.sources = [s for s in self.sources if s.rel != rel]
+        self.files = [s.path for s in self.sources]
+        self.skipped["failed"] += 1
+        self.skipped_files.append({"path": rel, "reason": why})
+
+    def only(self, source: SourceFile) -> "Project":
+        return Project(self.root, [source], dict(self.skipped), 1, [])
 
     @property
     def base(self) -> Path:
@@ -167,7 +176,7 @@ def load_project(target: Path) -> Project:
                 p = Path(dirpath) / name
                 if is_supported(p) and not _MINIFIED.search(name) and not p.is_symlink():
                     paths.append(p)
-    skipped = {"over_file_limit": max(0, len(paths) - MAX_FILES), "too_large": 0, "too_complex": 0, "unreadable": 0}
+    skipped = {"over_file_limit": max(0, len(paths) - MAX_FILES), "too_large": 0, "too_complex": 0, "unreadable": 0, "failed": 0}
     base = target if target.is_dir() else target.parent
     sources = []  # type: List[SourceFile]
     skipped_files = []  # type: List[Dict[str, str]]

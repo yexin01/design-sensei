@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, List
 
 from . import a11y, colors, layout, motion, performance, provenance, slop, technical
 from .context import Context
 from .project import MAX_BYTES, MAX_FILES, Project, load_project
 from .rules import CATEGORIES, RULES, SEVERITIES, Finding
+from .technical import skipped_summary
+
+CHECKS = (a11y.check, colors.check, motion.check, performance.check, layout.check, slop.check, provenance.check)
 
 _IGNORE = re.compile(r"design-sensei-ignore[ \t:]+([A-Z][A-Z0-9]*-\d{3}(?:[ \t,]+[A-Z][A-Z0-9]*-\d{3})*)")
 
@@ -30,10 +33,42 @@ def _suppress(project: Project, findings: List[Finding]) -> List[Finding]:
     return kept
 
 
+def _failure(run: Callable[[], object]) -> str:
+    """Why ``run`` raised, or "". One odd file must not end the whole run."""
+    try:
+        run()
+    except Exception as exc:
+        return "%s: %s" % (type(exc).__name__, " ".join(str(exc).split())[:200])
+    return ""
+
+
+def _checked(project: Project, config: Dict[str, Any], catalog_sources: Dict[str, Dict[str, Any]]) -> Context:
+    """Run every check, leaving out (and naming) whatever one of them cannot get through."""
+    for source in list(project.sources):
+        why = _failure(lambda s=source: (s.scan, s.sheets))
+        if why:
+            project.give_up(source.rel, why)
+    broken = set()  # type: set  # checks that fail although no single file makes them
+    while True:
+        ctx = Context(project, config, catalog_sources)
+        for check in (c for c in CHECKS + (technical.check,) if c not in broken):
+            why = _failure(lambda c=check, x=ctx: c(x))
+            if why:
+                break
+        else:
+            return ctx
+        culprits = [s for s in project.sources if _failure(lambda s=s, c=check: c(Context(project.only(s), config, catalog_sources)))]
+        for source in culprits:
+            project.give_up(source.rel, why)
+        if not culprits:
+            broken.add(check)
+            project.give_up(check.__module__.rsplit(".", 1)[-1] + " checks", why)
+
+
 def evaluate(project: Project, config: Dict[str, Any], catalog_sources: Dict[str, Dict[str, Any]]) -> List[Finding]:
-    ctx = Context(project, config, catalog_sources)
-    for check in (a11y, colors, motion, performance, layout, slop, provenance, technical):
-        check.check(ctx)
+    ctx = _checked(project, config, catalog_sources)
+    if skipped_summary(project):
+        ctx.add("TECH-006", ".", 1, skipped_summary(project))
     findings = _suppress(project, ctx.findings)
     return sorted(findings, key=lambda f: (CATEGORIES.index(f.category), f.path, f.line, f.code, f.message))
 

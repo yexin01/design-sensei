@@ -20,8 +20,9 @@ Silence one finding with a comment on the same or the previous line:
 ``design-sensei-ignore A11Y-001`` (in any comment syntax).
 
 Exit codes: 0 nothing at the failing level, 1 errors (with ``--strict`` or
-``--fail-on warning`` also warnings), 2 usage error or nothing could be scanned.
-Advisory findings never fail a run.
+``--fail-on warning`` also warnings), 2 usage error or nothing could be scanned,
+3 nothing at the failing level but something could not be analysed (it is named in
+the report). Advisory findings never fail a run.
 
 This is a *linter*, not a judge: it can show that something obviously required is
 missing, never that a design is good. It cannot see rendered output, layout quality or
@@ -41,7 +42,7 @@ from typing import Optional, Sequence, Set
 if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from dslib import EXIT_FAILURE, EXIT_OK, EXIT_USAGE, __version__
+from dslib import EXIT_FAILURE, EXIT_OK, EXIT_PARTIAL, EXIT_USAGE, __version__
 from dslib import catalog
 from dslib.cli import add_global_options, csv_list, fail, print_json, printable, run_with_layout
 from dslib.config import effective_config
@@ -118,11 +119,14 @@ def cmd_eval(layout: Layout, args: argparse.Namespace) -> int:
             print(printable(report.as_github(project, findings)))
     else:
         print(printable(report.as_text(str(target), project, findings, config, args.verbose)))
-    if not project.files:  # everything was skipped (the report says why): that is not a pass
+    failed = project.skipped["failed"]
+    if not project.files and not failed:  # everything was skipped (the report says why): that is not a pass
         return EXIT_USAGE
     fail_on = args.fail_on or ("warning" if args.strict else "error")
     levels = {"error": ("error",), "warning": ("error", "warning"), "never": ()}[fail_on]
-    return EXIT_FAILURE if any(f.level in levels for f in findings) else EXIT_OK
+    if any(f.level in levels and not (failed and f.code == "TECH-006") for f in findings):
+        return EXIT_FAILURE
+    return EXIT_PARTIAL if failed else EXIT_OK
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:

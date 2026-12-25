@@ -5,11 +5,13 @@ import re
 import shutil
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests.helpers import ROOT, TempDirTest, call_main, run_cli
 
 import design_eval as de
-from dslib.evaluation import report
+from dslib import evaluation
+from dslib.evaluation import colors, report
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -66,6 +68,39 @@ class CliTests(TempDirTest):
         return code, json.loads(out)
 
     WARN_ONLY = ".a { transition: all 0.2s; }\n"
+
+    def test_colour_values_that_overflow_or_recurse_are_left_alone(self):
+        root = self.project(a__css=".a{color:oklch(0.5 1e999 30);background:#fff}\n.b{color:oklab(0.5 1e200 0);background:#fff}\n.c{color:"
+                                   + "light-dark(" * 1200 + "#fff" + ",#000)" * 1200 + ";background:#fff}\n")
+        code, data = self.report(root, "--select", "A11Y-016")
+        self.assertEqual((code, data["findings"], data["skipped"]["failed"]), (0, [], 0))
+
+    def test_one_file_that_cannot_be_analysed_is_named_and_the_rest_still_checked(self):
+        original = colors.check
+
+        def breaks_on_b(ctx):
+            if any(s.rel == "b.css" for s in ctx.sources):
+                raise ZeroDivisionError("boom")
+            original(ctx)
+
+        root = self.project(a__css="p { color: #999999; background: #ffffff; }", b__css=".b { transition: all 1s }")
+        with mock.patch.object(evaluation, "CHECKS", tuple(breaks_on_b if c is original else c for c in evaluation.CHECKS)):
+            code, data = self.report(root)
+            self.assertEqual(code, 3)
+            self.assertEqual(data["skipped_files"], [{"path": "b.css", "reason": "ZeroDivisionError: boom"}])
+            self.assertIn("A11Y-016", [f["rule"] for f in data["findings"]])
+            self.assertEqual(self.report(root, "--strict")[0], 1)
+            self.assertIn("could not be analysed: b.css (ZeroDivisionError: boom)", self.run_eval(root)[1])
+
+    def test_a_check_that_no_single_file_breaks_is_named_and_dropped(self):
+        def breaks_together(ctx):
+            if len(ctx.sources) > 1:
+                raise RecursionError("deep")
+
+        root = self.project(a__css="a{}", b__css="b{}")
+        with mock.patch.object(evaluation, "CHECKS", (breaks_together,) + evaluation.CHECKS):
+            code, data = self.report(root)
+        self.assertEqual((code, data["skipped_files"][0]["reason"], data["scanned_files"]), (3, "RecursionError: deep", 2))
 
     def test_fail_on_and_strict(self):
         root = self.project(a__css=self.WARN_ONLY)
