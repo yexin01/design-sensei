@@ -1,11 +1,13 @@
 # Examples
 
-## 1. `glass-hero/` - a verified example of the `liquid-glass-css-fallback` approach
+## 1. `glass-hero/` - one glass panel, with its fallbacks
 
-A static hero section (HTML + CSS, no JavaScript, no dependencies, no images): frosted glass panels over three blurred blobs that drift once and settle in under five seconds.
-It is original work written for this repository following the plain-CSS glass guidance in
-[`knowledge/implementation-recipes/liquid-glass-ui-with-css-fallback.md`](../knowledge/implementation-recipes/liquid-glass-ui-with-css-fallback.md) and the playbook
-[`skills/design-sensei/patterns/liquid-glass.md`](../skills/design-sensei/patterns/liquid-glass.md). The studio and its figures are fictional and the page says so.
+A static hero section (HTML, CSS and inline SVG; no JavaScript, dependencies or image files): one frosted panel holding sample
+tide times over an original drawing of an invented harbour. The glass has a job (an overlay on a map should not hide it), and
+the colours, names and data come from the subject. It is original work written for this repository, following
+[`knowledge/implementation-recipes/liquid-glass-ui-with-css-fallback.md`](../knowledge/implementation-recipes/liquid-glass-ui-with-css-fallback.md)
+and the playbook [`skills/design-sensei/patterns/liquid-glass.md`](../skills/design-sensei/patterns/liquid-glass.md). The studio,
+harbour and figures are fictional and the page says so.
 
 Open `glass-hero/index.html` in a browser.
 
@@ -13,13 +15,14 @@ What was checked (2026-12-25):
 
 | Check | Result |
 | --- | --- |
-| `design-sensei eval examples/glass-hero --verbose` | no findings in any category |
-| Chromium 159, 375x812 and 1280x800, light and dark preference, reduced motion on and off | screenshots inspected; no horizontal overflow; no console messages or failed requests |
-| `browser-audit.js` | no small tap targets, missing focus styles, heading or naming issues; no animation running under reduced motion, or after five seconds without it |
-| Text contrast | the audit cannot resolve it over the gradients and blurred blobs. Computed from the colours for the worst surface behind the text: primary text 6.4:1, secondary 4.9:1; the demo note 4.6:1 or better over the blobs before its scrim (WCAG AA needs 4.5:1) |
-| Fallbacks | `@supports not (backdrop-filter ...)` solid surface and `forced-colors` rules present (not exercised in a browser) |
+| `design-sensei eval examples/glass-hero --verbose` | 0 errors, 0 warnings; one info (ART-003, colours written outside tokens: the chart fills) |
+| Chromium 159 at 320, 375, 768, 1280 and 1920 px, reduced motion off and on | screenshots inspected at 320, 375 and 1280; no horizontal overflow; no console messages or failed requests |
+| `browser-audit.js` at the same widths | no low-contrast text, small tap targets, missing focus styles, heading or naming issues; nothing still moving after 1.6 s |
+| Text on the glass | computed for the darkest colour the chart could put behind it: main text 8.5:1, secondary 5.6:1 (WCAG AA needs 4.5:1) |
+| Keyboard | Tab reaches the skip link, three navigation links and both actions, each with a visible outline |
+| Fallbacks | `prefers-reduced-transparency`, `prefers-contrast: more` and `forced-colors` emulated: the panel turns solid; the `@supports not (backdrop-filter ...)` rule is present but cannot be emulated |
 
-Not checked: other browsers, real devices, screen readers, `prefers-contrast` and `prefers-reduced-transparency` (the playbook lists them as gaps), performance measurement beyond the absence of images and scripts.
+Not checked: other browsers, real devices, screen readers, performance measurement beyond the absence of image files and scripts.
 
 ## 2. `native-motion/` - platform features instead of libraries
 

@@ -23,12 +23,12 @@ Organic-tactile design aims for warmth and physicality: earth tones, humanist or
 - Supporting influences that work: claymorphism, grain-and-texture, retro-vintage, soft editorial, minimalism with warmth. Avoid cyberpunk, futurism and brutalism.
 
 ## Typography
-- Choose by the [typography method](../../skills/design-sensei/references/typography.md). Candidates with a hand-made or bookish construction: Alegreya, Literata or Young Serif for display; Alegreya Sans, Karla or Atkinson Hyperlegible for text. A hand-lettered accent for one or two words at most.
+- Choose by the typography method (`ref:typography`). Candidates with a hand-made or bookish construction: Alegreya, Literata or Young Serif for display; Alegreya Sans, Karla or Atkinson Hyperlegible for text. A hand-lettered accent for one or two words at most.
 - Display 40-88 px at weight 500-700, tracking -0.01em. Body 17-19 px with generous 1.55-1.7 leading.
 - Avoid thin weights on textured grounds.
 
 ## Colour
-- Name the material first, then take the ground from it. Cream, terracotta and a soft serif is the stock answer to "warm" ([anti-slop](../../skills/design-sensei/references/anti-slop.md)); use it only when the subject's materials are those.
+- Name the material first, then take the ground from it. Cream, terracotta and a soft serif is the stock answer to "warm" (`ref:anti-slop`); use it only when the subject's materials are those.
 - Different starting points, not presets: leaf and lichen (ground #DDE3D5, text #22301F, 10.61:1); indigo-dyed cloth (ground #1F2A44, text #EAE6DA, 11.43:1); wet slate (field #3E5660, text #F4F6F5, 7.15:1).
 - Muted accents are the trap: sage #8FA886 on that lichen ground is 1.97:1, so keep it for fills and shapes and use a deeper green such as #3F5A37 (5.87:1) for text and icons.
 - Tint shadows toward the ground colour; avoid neutral grey shadows on a tinted ground.
