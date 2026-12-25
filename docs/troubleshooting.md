@@ -12,6 +12,7 @@ Start with `design-sensei doctor`. It checks Python, git, the toolkit, the catal
 | after updating the toolkit, `setup --full` or `catalog validate` report that cited files do not exist | existing checkouts are still at the previous pins | `design-sensei sources sync --all`, then run the command again |
 | `sources sync` exits 3 | some sources failed (network, disk, blocked checkout) | read the printed reasons; rerun for just those ids, one failing source never stops the others |
 | `blocked: ... locally modified file(s)` | you edited a file inside a clone | the clone is never touched; commit or discard your change inside it, or delete the clone (it is a cache) and sync again |
+| `status` reports `custom_config`, or sync says a checkout has its own settings | the clone's `.git` holds settings, links or other files that sync does not create, so git is not run on it | delete the clone (it is a cache) and sync again, or move it elsewhere |
 | `blocked: ... exists but is not a git checkout` | a directory with the same name is in the library | move it away or change `local_path` |
 | `pinned commit ... is not reachable` | the upstream rewrote history or deleted the commit | `design-sensei sources sync <id> --update --write-pins`, then review the diff and revalidate |
 | `only N MB free ... need 1024 MB` | the disk-space guard | free space or lower `--min-free-mb` |
