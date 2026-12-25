@@ -459,6 +459,22 @@ class B11Provenance(Base):
                 site = self.site(dict(files, **{"a.js": self.CREDIT}), name="named%d" % number)
                 self.assertNotIn("PROV-001", self.codes(site))
 
+    def test_a_notice_and_a_package_file_at_the_project_root_count_for_what_is_below(self):
+        root = self.site({"THIRD_PARTY_NOTICES.md": "alpha", "src/a.js": self.CREDIT, "package.json": '{"dependencies": {"gsap": "3"}}',
+                          "src/b.js": "export const b = 1\n"}, name="repo")
+        (root / ".git").mkdir()
+        for target in (root / "src", root / "src" / "a.js"):
+            with self.subTest(target.name):
+                self.assertEqual(self.codes(target) & {"PROV-001", "PROV-003"}, {"PROV-003"})
+
+    def test_an_id_that_is_an_ordinary_word_needs_the_repository_or_the_full_name(self):
+        self.sources = {"motion": make_source("motion", name="Motion"), "fancy": make_source("fancy", name="Fancy Components")}
+        words = "// colours based on motion preferences\n// Copied from fancy lighting\n// derived from motion output\n"
+        self.assertNotIn("PROV-001", self.codes(self.site({"a.js": words}, name="w")))
+        for n, credit in enumerate(("// adapted from example/motion", "// adapted from Fancy Components", "// ported from https://github.com/example/fancy")):
+            with self.subTest(credit):
+                self.assertIn("PROV-001", self.codes(self.site({"a.js": credit + "\n"}, name="c%d" % n)))
+
     def test_dependency_and_import_evidence(self):
         site = self.site({"a.js": "import gsap from 'gsap';\ngsap.to('.x', {x: 1});\n"})
         self.assertIn("PROV-003", self.codes(site))

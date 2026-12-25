@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 from urllib.parse import parse_qs, urlsplit
 
@@ -239,26 +240,24 @@ def _pixel_ratio(ctx: Context) -> None:
 
 # --- package.json ------------------------------------------------------------------
 
-def read_dependencies(ctx: Context) -> Set[str]:
-    """Names in package.json "dependencies"; problems with the file become findings, never crashes."""
-    path = ctx.project.base / "package.json"
+def read_dependencies(ctx: Context, above: Optional[Path] = None) -> Set[str]:
+    """Names in package.json "dependencies"; problems with the evaluated project's file become findings, never crashes."""
+    path = (above or ctx.project.base) / "package.json"
     if not path.is_file():
         return set()
+    problem, data = "", None
     try:
         data = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, UnicodeDecodeError, ValueError, RecursionError):
-        ctx.add("TECH-004", "package.json", 1, "package.json is not readable JSON")
-        return set()
-    if not isinstance(data, dict):
-        ctx.add("TECH-004", "package.json", 1, "package.json is not a JSON object")
-        return set()
-    deps = data.get("dependencies")
-    if deps is None:
-        return set()
-    if not isinstance(deps, dict):
-        ctx.add("TECH-004", "package.json", 1, "\"dependencies\" in package.json is not an object")
-        return set()
-    return set(str(k) for k in deps)
+        problem = "package.json is not readable JSON"
+    deps = data.get("dependencies") if isinstance(data, dict) else None
+    if not problem and not isinstance(data, dict):
+        problem = "package.json is not a JSON object"
+    elif deps is not None and not isinstance(deps, dict):
+        problem = "\"dependencies\" in package.json is not an object"
+    if problem and above is None:
+        ctx.add("TECH-004", "package.json", 1, problem)
+    return set(str(k) for k in deps) if isinstance(deps, dict) else set()
 
 
 def _allowed_dependencies(ctx: Context, deps: Set[str]) -> None:
