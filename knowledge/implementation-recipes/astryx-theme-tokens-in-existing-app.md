@@ -124,7 +124,7 @@ together. `@astryxdesign/cli` is optional.
      name: 'brand',
      extends: neutralTheme,
      color: {accent: ['#9a3412', '#fdba74'], neutralStyle: 'warm'},
-     typography: {scale: {base: 16, ratio: 1.25}, heading: {family: 'Fraunces', fallbacks: 'Georgia, serif'}},
+     typography: {scale: {base: 16, ratio: 1.25}, heading: {family: 'Literata', fallbacks: 'Georgia, serif'}},
      radius: {base: 4, multiplier: 1.5},
    });
    ```

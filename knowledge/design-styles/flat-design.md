@@ -25,7 +25,7 @@ Flat design removes every cue that pretends an element is a physical object: bev
 - Supporting influences that work: minimalism, swiss-international-typographic, product-led-saas, bento-layouts, bauhaus. Avoid skeuomorphism, glassmorphism, neumorphism and liquid-materials, which all depend on simulated depth.
 
 ## Typography
-- Neutral humanist or grotesque sans-serifs: Inter, Source Sans 3, Work Sans, Nunito Sans or the system UI stack. One family is enough.
+- Neutral humanist or grotesque sans-serifs: the project's face first, then Source Sans 3, Work Sans, Public Sans or the system UI stack. One family is enough.
 - Use only three weights: 400 for body, 600 for labels and buttons, 700 for headings. Avoid weights below 400 on coloured fills.
 - Body 16-18 px at line-height 1.5; headings 28-56 px at 1.1-1.2 with tracking 0 to -0.02em; small labels 12-13 px at +0.02em, never below 12 px.
 - Since there is no depth to rank things, give each role a distinct size and weight pair and keep it fixed across the product.
@@ -78,7 +78,7 @@ Flat design removes every cue that pretends an element is a physical object: bev
 ```css
 :root { --ink: #1B2A38; --ground: #EEF2F5; --card: #FFFFFF; --edge: #5F6C79;
   --brand: #0F5BC4; --brand-hover: #0B4AA2; --brand-press: #083A82; }
-body { background: var(--ground); color: var(--ink); font: 400 1rem/1.5 Inter, system-ui, sans-serif; }
+body { background: var(--ground); color: var(--ink); font: 400 1rem/1.5 system-ui, sans-serif; }
 .card { background: var(--card); border-radius: 8px; padding: 24px; }
 .btn { background: var(--brand); color: #fff; font-weight: 600; padding: 12px 20px;
   border: 2px solid transparent; border-radius: 6px; transition: background-color .15s ease-out; }

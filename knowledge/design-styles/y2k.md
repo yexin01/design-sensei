@@ -24,7 +24,7 @@ Y2K design recalls the turn of the millennium: techno-optimism, translucent colo
 - Supporting influences that work: liquid-materials, maximalism, vaporwave, a restrained glassmorphism, neo-brutalism for the pop end. Avoid minimalism, dark-technical-developer-tools and art-deco.
 
 ## Typography
-- Rounded or geometric sans for text and headings (Nunito, Quicksand, Poppins), bold weights 600-800, with a serif or an extended techno face for contrast. Overused techno faces (Orbitron, Michroma) belong in one accent role only.
+- Rounded or geometric sans for text and headings (Nunito, Quicksand, Comfortaa), bold weights 600-800, with a serif or an extended techno face for contrast. Overused techno faces (Orbitron, Michroma) belong in one accent role only.
 - Display 48-96 px; lowercase headings are on-style. Tracking -0.01 to +0.02em; do not letter-space chrome text.
 - Pixel fonts (VT323, Press Start 2P) as small accents, sized in multiples of their design grid to stay crisp.
 - Chrome text via `background-clip: text` only for one or two short display words, with a solid `color` fallback for forced-colors mode.

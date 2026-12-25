@@ -24,7 +24,7 @@ This is the visual language of terminals, editors, observability dashboards and 
 
 ## Typography
 - UI sans at 13-14 px in product (16 px on marketing pages), weights 400-600, tracking 0 to -0.01em. Mono at 12-13 px, line-height 1.5-1.6; enable tabular numerals and, where wanted, programming ligatures.
-- Candidate families: Inter or Geist for UI; JetBrains Mono, IBM Plex Mono or Geist Mono for code.
+- UI: the product's own face first; otherwise one with distinct 0/O and 1/l/I and tabular figures (check the glyphs; IBM Plex Sans and Source Sans 3 are candidates). Code: JetBrains Mono, IBM Plex Mono or Geist Mono.
 - Do not set paragraphs in monospace. Use mono for data and the technical voice only.
 
 ## Colour

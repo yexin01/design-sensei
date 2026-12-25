@@ -24,7 +24,7 @@ Claymorphism makes interface elements look like pieces of modelling clay: puffy,
 - Supporting influences that work: organic-tactile, bento-layouts, y2k for a glossier cousin, neumorphism only in small doses. Avoid dark-technical-developer-tools, swiss-international-typographic, brutalism and art-deco.
 
 ## Typography
-- Rounded, friendly faces: Nunito, Fredoka, Baloo 2, DM Sans. Weights 600-800 for headings and buttons, 400-500 for body.
+- Rounded, friendly faces: Nunito, Fredoka, Baloo 2, Quicksand. Weights 600-800 for headings and buttons, 400-500 for body.
 - Headings 32-72 px, tracking 0 to -0.01em; body 16-18 px with leading 1.5. Round terminals match the shapes, so avoid sharp grotesques.
 
 ## Colour

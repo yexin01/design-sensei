@@ -26,7 +26,7 @@ Memphis takes its name from a Milan design collective that launched in 1981 and 
 
 ## Typography
 - Display: chunky, rounded or quirky faces such as Rubik, Lilita One, Bowlby One, Fredoka, Dela Gothic One or Syne ExtraBold at weight 700-900, set in short lines.
-- Body: a plain geometric or humanist sans such as DM Sans, Work Sans or Nunito Sans at 400-500. Do not use the display face for paragraphs.
+- Body: a plain geometric or humanist sans such as Karla, Work Sans or Nunito Sans at 400-500. Do not use the display face for paragraphs.
 - Sizes: display `clamp(2.5rem, 8vw, 7rem)` with line-height 0.95-1.05; body 16-18 px at 1.5.
 - A tilt of -2 to -5 degrees on one display word gives energy; keep paragraphs, forms and navigation upright.
 - Limit to two families and three weights so the visual noise is carried by shapes, not type.
@@ -82,7 +82,7 @@ Memphis takes its name from a Milan design collective that launched in 1981 and 
 
 ```css
 :root { --ink: #161616; --paper: #FFF6E0; --pink: #FF6FB5; --teal: #2ED1C8; --yellow: #FFD93B; --violet: #5B35D5; }
-body { background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.5 "DM Sans", system-ui, sans-serif; }
+body { background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.5 "Work Sans", system-ui, sans-serif; }
 h1 { font: 900 clamp(2.5rem, 8vw, 7rem)/1 Rubik, system-ui, sans-serif; transform: rotate(-3deg); }
 .hero { position: relative; isolation: isolate; overflow: clip; background: var(--yellow); padding: 48px 24px; }
 .hero::before, .hero::after { content: ""; position: absolute; z-index: -1; pointer-events: none; }

@@ -25,7 +25,7 @@ Isometric illustration draws objects as if seen along a diagonal with the vanish
 
 ## Typography
 - Keep type flat and upright. Skewing text onto an isometric plane is acceptable for a single display word on a face; everything else belongs in HTML beside the drawing.
-- Neutral geometric or humanist sans such as DM Sans, Manrope or Plus Jakarta Sans for headings and callouts, with a mono (JetBrains Mono, IBM Plex Mono) for technical tags. Headings 32-56 px at weight 600-700, tracking -0.01 to -0.02em.
+- Neutral geometric or humanist sans such as Manrope, Public Sans or Albert Sans for headings and callouts, with a mono (JetBrains Mono, IBM Plex Mono) for technical tags. Headings 32-56 px at weight 600-700, tracking -0.01 to -0.02em.
 - Callout labels 13-14 px minimum at weight 500-600; numbered badges 24-28 px circles; connect labels to objects with leader lines instead of squeezing text onto faces.
 
 ## Colour

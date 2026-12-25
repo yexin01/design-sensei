@@ -24,7 +24,7 @@ Neumorphism, or soft UI, makes elements look pressed out of (or into) a single-c
 - Supporting influences that work: minimalism, claymorphism, organic-tactile. Avoid dark-technical-developer-tools, glassmorphism and brutalism.
 
 ## Typography
-- A rounded or geometric sans (Nunito, Poppins, DM Sans, Manrope). Because shapes are quiet, type carries the interface: weight 500-700 for labels, 14 px or larger.
+- A rounded or geometric sans (Nunito, Manrope, Quicksand). Because shapes are quiet, type carries the interface: weight 500-700 for labels, 14 px or larger.
 - Dark slate text: #2E3440 on #E0E5EC is 9.87:1, #4A5568 is 5.94:1; a mid grey such as #8A94A6 is 2.42:1 and fails.
 - Spell out state in words ("On", "Off", "Muted") instead of relying on the shape alone.
 

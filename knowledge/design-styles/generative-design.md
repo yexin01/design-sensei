@@ -24,7 +24,7 @@ In generative design the designer authors a system (a palette, a set of constrai
 - Supporting influences that work: swiss-international-typographic, minimalism (the generative layer as the only ornament), grain-and-texture, aurora-gradient-mesh, futurism, liquid-materials. Avoid skeuomorphism.
 
 ## Typography
-- Let the generated layer carry interest and keep type neutral: a grotesque (Inter, Space Grotesk) with mono labels (JetBrains Mono, IBM Plex Mono).
+- Let the generated layer carry interest and keep type neutral: a grotesque (the project's face, Public Sans, IBM Plex Sans) with mono labels (JetBrains Mono, IBM Plex Mono).
 - Expose the system: small mono captions such as `seed 4172 / density 0.62` at 11-13 px with tabular numerals make the origin explicit.
 - Place text on calm areas. Mask quiet zones in the generated layer or use a solid panel.
 - Display sizes 48-120 px; do not apply the generative effect to the text itself unless a legible fallback exists.

@@ -24,7 +24,7 @@ Luxury and high-fashion sites signal exclusivity by getting out of the way. The 
 - Supporting influences that work: editorial, minimalism, art-deco, grain-and-texture, motion-led-storytelling, a single-product experimental-3d scene. Avoid neo-brutalism, y2k and claymorphism.
 
 ## Typography
-- Display: a Didone or transitional serif (Bodoni Moda, Playfair Display, Cormorant, Newsreader; commercial options include Didot and Canela) or a light, wide grotesque. 48-120 px at weight 300-400, tracking -0.01 to -0.03em for serifs.
+- Display: a Didone or transitional serif (Bodoni Moda, Libre Caslon Display, Cormorant, Newsreader; commercial options include Didot and Canela) or a light, wide grotesque. 48-120 px at weight 300-400, tracking -0.01 to -0.03em for serifs.
 - Navigation and labels: uppercase sans at 12 px or larger, tracking +0.12 to +0.3em, weight 400-500, five to seven items at most.
 - Body 15-17 px at line-height 1.7, weight 400. Weights below 400 fail over photography and on low-density screens.
 - Hairline Didone strokes vanish at small sizes; use an optical-size cut or switch to a sturdier family below about 28 px. No script faces, no all-caps paragraphs.

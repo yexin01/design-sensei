@@ -23,7 +23,7 @@ Product-led SaaS design lets the product speak. The page states one clear promis
 - Supporting influences that work: minimalism, bento-layouts, dark-technical-developer-tools, swiss-international-typographic, restrained glassmorphism or aurora-gradient-mesh as a hero backdrop. Avoid maximalism and vaporwave.
 
 ## Typography
-- A neutral grotesque (Inter, Geist, Public Sans) plus mono for code and identifiers.
+- The product's own face first; otherwise a neutral grotesque checked for tabular figures (Public Sans, IBM Plex Sans, Source Sans 3), plus mono for code and identifiers.
 - H1 48-72 px at weight 600-700, line-height 1.05-1.1, tracking -0.02 to -0.04em; section titles 28-40 px; body 16-18 px at 1.5-1.6; maximum 12-14 words in the H1.
 - Use `text-wrap: balance` for headings and tabular numerals for pricing and metrics.
 

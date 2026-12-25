@@ -24,7 +24,7 @@ Retro design borrows the logic of printing and analogue media from roughly the 1
 - Supporting influences that work: grain-and-texture, editorial, organic-tactile, art-deco, maximalism. Avoid futurism, glassmorphism and dark-technical-developer-tools.
 
 ## Typography
-- Choose one era and stay in it. 1950s: script plus condensed sans. 1960s-70s: soft serifs (Fraunces with its SOFT axis, Young Serif) and slabs (Zilla Slab, Roboto Slab, Arvo). 1980s computing: monospace and bitmap faces (VT323, Press Start 2P), used for labels and display only.
+- Choose one era and stay in it. 1950s: script plus condensed sans. 1960s-70s: soft serifs (Young Serif, Caprasimo) and slabs (Zilla Slab, Roboto Slab, Arvo). 1980s computing: monospace and bitmap faces (VT323, Press Start 2P), used for labels and display only.
 - Display 56-120 px; slab and soft serifs at tracking -0.01 to -0.02em; condensed poster sans uppercase at +0.02em; mono labels at +0.05em.
 - Body set in a robust text face (Source Serif 4, Libre Baskerville, or a humanist sans) at 17-19 px. Never set body text in a distressed or display face.
 - Apply rough-edge or distress treatments to display only and keep counters open. Use old-style numerals (`onum`) where the font offers them.

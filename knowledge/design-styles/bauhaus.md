@@ -25,7 +25,7 @@ Bauhaus was a German school of art, craft and design, founded in 1919 and closed
 - Supporting influences that work: swiss-international-typographic, minimalism, editorial, flat-design, retro-vintage. Avoid glassmorphism, aurora-gradient-mesh, vaporwave, skeuomorphism and high-fashion-luxury.
 
 ## Typography
-- Geometric sans-serifs with circular bowls: Jost, Josefin Sans, Outfit, Poppins, League Spartan, or Futura where licensed. Use a neutral system sans for body text if the display face is too distinctive for reading.
+- Geometric sans-serifs with circular bowls: Jost, Josefin Sans, League Spartan, or Futura where licensed. Use a neutral system sans for body text if the display face is too distinctive for reading.
 - Display: weight 700-800, `clamp(3rem, 9vw, 8rem)`, line height 0.95, tracking -0.02em. Lowercase headings are a legitimate Bauhaus move (the school explored a single-case alphabet); keep sentences and body copy in normal case, and set `lang` correctly.
 - Body 17-18 px at 1.5, measure 55-65 characters, flush left and ragged right.
 - Rotated labels via `writing-mode: vertical-rl` are good for margin captions of three or four words; never for paragraphs.
