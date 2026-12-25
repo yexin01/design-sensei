@@ -59,11 +59,11 @@ patterns:
     related: [webgpu-safe-boot]
 
   - id: webgpu-capability-gate
-    title: Probe WebGPU before building UI around it
+    title: Detect WebGPU support before building UI around it
     category: workflow
     summary: "Use the three.js capabilities helper or navigator.gpu to choose a path before downloading a WebGPU-only chunk, remembering that an adapter can still be refused."
     provenance: mixed
-    tags: [webgpu, feature-detection, capability, adapter]
+    tags: [webgpu, detect, support, feature-detection, capability, adapter]
     source_ids: [threejs]
     frameworks: [javascript, typescript, three, webgpu, webgl]
     dependencies: [three]
