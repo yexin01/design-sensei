@@ -98,7 +98,10 @@ def guard(fn: Callable[[], int], debug: bool = False) -> int:
     """Run a command; every failure becomes a one-line message and an exit code (traceback with ``debug``)."""
     try:
         code = fn()
-        sys.stdout.flush()  # surface a broken pipe here rather than at interpreter exit
+        try:
+            sys.stdout.flush()  # surface a broken pipe here rather than at interpreter exit
+        except BrokenPipeError:
+            _broken_pipe()  # the command already finished: keep its exit code
         return code
     except KeyboardInterrupt:
         eprint("interrupted")

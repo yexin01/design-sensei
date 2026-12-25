@@ -258,6 +258,14 @@ class GuardTests(unittest.TestCase):
                 self.assertIn(needle, err)
                 self.assertLessEqual(err.count("\n"), 1, err)
 
+    def test_a_pipe_closed_at_the_end_keeps_the_failure_code(self):
+        class Closed(io.StringIO):
+            def flush(self):
+                raise BrokenPipeError()
+
+        with redirect_stdout(Closed()):
+            self.assertEqual(cli.guard(lambda: 1), 1)
+
     def test_debug_shows_the_traceback(self):
         with self.assertRaises(ValueError):
             self.call(self.raising(ValueError("odd")), debug=True)
