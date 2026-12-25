@@ -65,7 +65,8 @@ A  Booking board          B  Glaze sample wall        C  Documentary
 [ SAT 17  10:00  9 ]      [ price on the tile     ]   [                        ]
 ```
 
-3. Choose one against the inventory, the mode and the audience, and write the reason. Note what you rejected.
+3. Choose one against the inventory, the mode and the audience, and write the reason. Note what you rejected. Name the one element
+   that carries the idea and keep everything around it quiet: several competing ideas read as none.
 4. Run the two-guess test in [anti-slop](anti-slop.md), then the **swap test**: put a competitor's name on your headline and
    layout; if nothing feels wrong, it is not specific yet. Write down one choice a stranger could not predict from the category.
 
