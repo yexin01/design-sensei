@@ -59,6 +59,8 @@ def as_text(target: str, project: Project, findings: Sequence[Finding], config: 
     lines = ["scanned %d file(s) in %s" % (len(project.files), target)]
     if skipped_summary(project):
         lines.append("INCOMPLETE: " + skipped_summary(project))
+    if project.skipped["excluded"]:
+        lines.append("not read: %d test, story, fixture, mock, generated, minified or excluded file(s); name a file to read it" % project.skipped["excluded"])
     summary = summarize(findings)
     hidden = 0
     current = None

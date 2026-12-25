@@ -5,8 +5,9 @@ from __future__ import annotations
 import os
 import re
 import stat
+from fnmatch import fnmatchcase
 from pathlib import Path
-from typing import Dict, List, NamedTuple, Optional
+from typing import Dict, List, NamedTuple, Optional, Sequence
 
 from .. import cssscan, htmlscan
 
@@ -22,7 +23,10 @@ MAX_BYTES = 600_000
 # The per-file complexity budget: far above what people write, low enough that every check finishes in seconds
 MAX_ELEMENTS = 20_000  # opening tags in a markup or script file
 MAX_BLOCKS = 20_000  # "{" in a stylesheet, or in the <style> elements of a page
-_MINIFIED = re.compile(r"\.min\.(?:js|css|mjs|cjs)$", re.IGNORECASE)
+# left out of a directory scan (a file named on the command line is always read)
+_NOT_PRODUCT = re.compile(r"(?:^|/)(?:__tests__|__mocks__|__fixtures__|__generated__|tests?|e2e|cypress|playwright|fixtures|mocks|generated)/"
+                          r"|\.(?:test|spec|stories|story|cy|e2e|mock|fixture|generated|gen|min)\.[A-Za-z]+$", re.IGNORECASE)
+_GENERATED_MARK = re.compile(r"@generated\b|\bDO NOT EDIT\b|\bCode generated\b")
 
 
 class Sheet(NamedTuple):
@@ -178,9 +182,34 @@ def _decode(raw: bytes) -> Optional[str]:
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
-def load_project(target: Path) -> Project:
-    """Read up to MAX_FILES supported files below ``target`` (or ``target`` itself). Unsupported files are ignored."""
+def _generated(text: str) -> bool:
+    """Marked as generated in its first lines, or minified."""
+    return bool(_GENERATED_MARK.search("\n".join(text[:600].split("\n")[:5]))) or len(text) > 5000 and len(text) > 1000 * (text.count("\n") + 1)
+
+
+def _matches(names: List[str], pattern: List[str]) -> bool:
+    """A glob against the parts of a path: "**" is any number of folders, and a matched folder takes what is below it."""
+    at = {0}
+    for name in names + [""]:
+        for j in range(len(pattern)):
+            if j in at and pattern[j] == "**":
+                at.add(j + 1)
+        if len(pattern) in at:
+            return True
+        at = {j for j in at if pattern[j] == "**"} | {j + 1 for j in at if pattern[j] != "**" and fnmatchcase(name, pattern[j])}
+    return False
+
+
+def load_project(target: Path, exclude: Sequence[str] = (), root: Optional[Path] = None) -> Project:
+    """Read up to MAX_FILES supported files below ``target`` (or ``target`` itself). Unsupported files are ignored.
+
+    ``exclude`` holds globs relative to ``target`` or to ``root``, the project it belongs to; one without a "/" matches
+    a name at any depth.
+    """
+    globs = [(["**"] if "/" not in p.strip("/") else []) + [part for part in p.split("/") if part not in ("", ".")] for p in exclude]
+    above = target.resolve().relative_to(root.resolve()).as_posix() + "/" if root and target.is_dir() else ""
     paths = []  # type: List[Path]
+    excluded = 0
     if target.is_file():
         paths = [target] if is_supported(target) else []
     else:
@@ -188,10 +217,14 @@ def load_project(target: Path) -> Project:
             dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
             for name in sorted(filenames):
                 p = Path(dirpath) / name
-                if is_supported(p) and not _MINIFIED.search(name) and not p.is_symlink():
-                    paths.append(p)
+                if is_supported(p) and not p.is_symlink():
+                    rel = p.relative_to(target).as_posix()
+                    if _NOT_PRODUCT.search(rel) or any(_matches(path.split("/"), g) for path in (rel, above.replace("./", "") + rel) for g in globs):
+                        excluded += 1
+                    else:
+                        paths.append(p)
     paths.sort(key=lambda p: p.suffix.lower() not in READ_FIRST)
-    skipped = {"over_file_limit": max(0, len(paths) - MAX_FILES), "too_large": 0, "too_complex": 0, "unreadable": 0, "failed": 0}
+    skipped = {"over_file_limit": max(0, len(paths) - MAX_FILES), "too_large": 0, "too_complex": 0, "unreadable": 0, "failed": 0, "excluded": excluded}
     base = target if target.is_dir() else target.parent
     sources = []  # type: List[SourceFile]
     skipped_files = []  # type: List[Dict[str, str]]
@@ -212,6 +245,9 @@ def load_project(target: Path) -> Project:
         if reason:
             skipped[reason] += 1
             skipped_files.append({"path": rel, "reason": reason})
+            continue
+        if target.is_dir() and _generated(text or ""):
+            skipped["excluded"] += 1
             continue
         sources.append(SourceFile(p, rel, (text or "").lstrip("\ufeff")))
     project = Project(target, sorted(sources, key=lambda s: s.rel.split("/")), skipped, len(paths), skipped_files)

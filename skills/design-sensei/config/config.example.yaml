@@ -55,6 +55,10 @@ reduced_motion: respect
 # offline    never touch the network; use only what is already downloaded
 source_acquisition_mode: on_demand
 
+# Files `eval` leaves out, as globs relative to the project, e.g. ["legacy/**", "*.email.html"].
+# Tests, stories, fixtures, mocks, generated and minified files are left out without being listed.
+eval_exclude: []
+
 # Size of `recommend` / `search` text output (the --detail flag wins):
 # brief   ids and one line each, cheapest
 # normal  trimmed summaries, paths relative to one root (default)

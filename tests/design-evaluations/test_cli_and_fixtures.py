@@ -72,7 +72,7 @@ class CliTests(TempDirTest):
     def test_colour_values_that_overflow_or_recurse_are_left_alone(self):
         root = self.project(a__css=".a{color:oklch(0.5 1e999 30);background:#fff}\n.b{color:oklab(0.5 1e200 0);background:#fff}\n.c{color:"
                                    + "light-dark(" * 1200 + "#fff" + ",#000)" * 1200 + ";background:#fff}\n")
-        code, data = self.report(root, "--select", "A11Y-016")
+        code, data = self.report(root / "a.css", "--select", "A11Y-016")
         self.assertEqual((code, data["findings"], data["skipped"]["failed"]), (0, [], 0))
 
     def test_one_file_that_cannot_be_analysed_is_named_and_the_rest_still_checked(self):
@@ -101,6 +101,26 @@ class CliTests(TempDirTest):
         with mock.patch.object(evaluation, "CHECKS", (breaks_together,) + evaluation.CHECKS):
             code, data = self.report(root)
         self.assertEqual((code, data["skipped_files"][0]["reason"], data["scanned_files"]), (3, "RecursionError: deep", 2))
+
+    def test_a_directory_scan_leaves_out_what_is_not_product_code(self):
+        bad = "<img src=x.png>"
+        root = self.tmp / "site"
+        names = ("a.html", "tests/t.html", "src/__tests__/t.jsx", "src/Card.test.jsx", "Card.stories.tsx", "fixtures/f.html", "__mocks__/m.js",
+                 "x.min.js", "api.generated.ts", "legacy/old.html", "deep/er/mail.email.html")
+        for name in names:
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(bad, encoding="utf-8")
+        (root / "gen.html").write_text("<!-- @generated -->\n" + bad, encoding="utf-8")
+        (root / "bundle.js").write_text("var a=1;" * 2000, encoding="utf-8")
+        data = self.report(root)[1]
+        self.assertEqual((data["scanned_files"], data["skipped"]["excluded"]), (3, 10))
+        data = self.report(root, "--exclude", "legacy/", "--exclude", "*.email.html")[1]
+        self.assertEqual((data["scanned_files"], data["skipped"]["excluded"]), (1, 12))
+        (root / ".design-sensei.yaml").write_text('eval_exclude: ["**/*.html"]\n', encoding="utf-8")
+        code, _, err = self.run_eval(root)  # the project's own globs now match every page
+        self.assertEqual(code, 2)
+        self.assertIn("13 excluded", err)
+        self.assertEqual(self.report(root / "tests" / "t.html")[1]["scanned_files"], 1)  # named: always read
 
     def test_fail_on_and_strict(self):
         root = self.project(a__css=self.WARN_ONLY)

@@ -3,7 +3,9 @@
 
 ``design-sensei eval <path>`` scans HTML, CSS/SCSS/Less, JS/TS, JSX/TSX, Vue, Svelte and
 Astro files (at most 600 files of at most 600 kB, 20,000 elements and 20,000 style blocks
-each; anything left out is reported by name) and
+each; anything left out is reported by name). In a directory, tests, stories, fixtures,
+mocks, generated and minified files and ``--exclude``/``eval_exclude`` matches are not
+read and are counted; a file named on the command line is always read. It
 lists findings for accessibility (including computed text contrast), motion,
 performance, responsive behaviour, typography, art direction, source provenance,
 technical hygiene and advisory "AI-slop" style tells. Every finding has a rule id, a
@@ -50,7 +52,7 @@ from dslib.evaluation import CATEGORIES, MAX_BYTES, MAX_FILES, RULES, Finding, e
 from dslib.evaluation import report
 from dslib.evaluation.project import EXTS, is_supported
 from dslib.evaluation.report import summarize
-from dslib.paths import Layout
+from dslib.paths import Layout, find_project_config, project_scope
 
 __all__ = ["CATEGORIES", "MAX_BYTES", "MAX_FILES", "RULES", "Finding", "evaluate", "load_project", "summarize", "add_arguments", "main"]
 
@@ -102,12 +104,16 @@ def cmd_eval(layout: Layout, args: argparse.Namespace) -> int:
             return fail("%s is larger than %d kB and is not scanned" % (target, MAX_BYTES // 1000), EXIT_USAGE)
     elif not target.is_dir():
         return fail("not a regular file or directory: %s" % target, EXIT_USAGE)
-    project = load_project(target.resolve())
-    if not project.files and not project.skipped_files:
-        return fail("no HTML/CSS/JS/TS/JSX/TSX/Vue/Svelte/Astro files found under %s" % target, EXIT_USAGE)
-    config, _, problems = effective_config(layout, target if target.is_dir() else target.parent)
+    base = (target if target.is_dir() else target.parent).resolve()
+    config, _, problems = effective_config(layout, base)
     if problems:
         return fail("invalid Design Sensei configuration: %s" % problems[0])
+    settings = find_project_config(base)
+    project = load_project(target.resolve(), list(config.get("eval_exclude") or ()) + (args.exclude or []),
+                           settings.parent if settings else project_scope(base)[-1])
+    if not project.files and not project.skipped_files:
+        return fail("no HTML/CSS/JS/TS/JSX/TSX/Vue/Svelte/Astro files found under %s%s"
+                    % (target, " (%d excluded)" % project.skipped["excluded"] if project.skipped["excluded"] else ""), EXIT_USAGE)
     sources = catalog.by_id(catalog.load_sources(layout))
     findings = [f for f in evaluate(project, config, sources) if f.code in selected]  # type: ignore[arg-type]
     if output == "json":
@@ -136,6 +142,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--verbose", action="store_true", help="also print informational findings and every repeat")
     parser.add_argument("--json", action="store_true", help="same as --format json")
     parser.add_argument("--format", choices=("text", "json", "sarif", "github"), default="text", help="output format (github: workflow annotations)")
+    parser.add_argument("--exclude", action="append", metavar="GLOB", help="also leave out matching files (repeatable; config key eval_exclude)")
     parser.add_argument("--select", metavar="RULE,...", help="report only these rule ids or prefixes (for example A11Y,MOT-001)")
     parser.add_argument("--ignore", metavar="RULE,...", help="leave out these rule ids or prefixes")
     parser.add_argument("--rules", action="store_true", help="list every rule with its severity and description")

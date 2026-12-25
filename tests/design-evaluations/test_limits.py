@@ -53,7 +53,8 @@ class HostileInput(helpers.TempDirTest):
         (site / name).write_text(content, encoding="utf-8")
         env = dict(os.environ, DESIGN_SENSEI_HOME=str(self.tmp / "home"), PYTHONDONTWRITEBYTECODE="1")
         try:
-            return subprocess.run([sys.executable, SCRIPT, str(site)] + list(extra), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            # the file is named: a directory scan would leave out the one-line inputs as minified
+            return subprocess.run([sys.executable, SCRIPT, str(site / name)] + list(extra), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                   encoding="utf-8", env=env, timeout=timeout)
         except subprocess.TimeoutExpired:
             self.fail("eval did not finish within %ds" % timeout)
