@@ -19,6 +19,8 @@ WEBGL_PACKAGES = re.compile(r"^(?:three(?:/.*)?|@react-three/.+|ogl|pixi\.js|@pi
 _WEBGL_CDN = re.compile(r"(?:^|/)(?:three|pixi|ogl|babylon|regl|vanta)(?:\.min|\.module)?\.js\b|/(?:three|ogl|pixi\.js|babylonjs|vanta|shadergradient)@|/ajax/libs/(?:three\.js|pixi\.js|babylonjs|vanta)/", re.IGNORECASE)
 _HERO = re.compile(r"(?<![a-z])(?:hero|banner|masthead|jumbotron|splash)(?![a-z])", re.IGNORECASE)
 _DPR_CAP = re.compile(r"\b(?:Math\.min|clamp)\s*\([^;{}]{0,120}devicePixelRatio|devicePixelRatio[^;{}]{0,60}\bMath\.min\b|\bdpr\s*[=:]\s*\{?\s*\[")
+_PROBE = re.compile(r"\)$|test|probe|detect|support", re.IGNORECASE)
+_TYPE_IMPORT = re.compile(r"""\bimport\s+type\b[^;'"]{0,500}?from\s*["']([^"']+)["']""")
 _FONT_URL = re.compile(r"""https?://fonts\.googleapis\.com/(?:css2?|icon)\?[^\s"'()<>]+""")
 
 
@@ -147,21 +149,21 @@ def font_requests(ctx: Context) -> List[Tuple[SourceFile, int, str]]:
 
 
 def _fonts(ctx: Context) -> None:
-    families, weights = set(), set()  # type: Set[str], Set[Tuple[str, str]]
-    requests = font_requests(ctx)
-    for source, line, url in requests:
-        url = url.replace("&amp;", "&")
+    requests = [(source.rel, line, url.replace("&amp;", "&")) for source, line, url in font_requests(ctx)]
+    for rel, line, url in requests:
         if "/icon" not in url and not re.search(r"[?&]display=(?:swap|optional|fallback)\b", url):
-            ctx.add("PERF-008", source.rel, line)
-        for spec in parse_qs(urlsplit(url).query).get("family", []):
-            for part in spec.split("|"):
-                name, _, axes = part.partition(":")
-                families.add(name)
-                values = axes.split("@")[-1] if axes else "400"
-                weights.update((name, v) for v in re.split(r"[;,]", values) if v)
-    if requests and (len(families) > 2 or len(weights) > 6):
-        source, line, _ = requests[0]
-        ctx.add("PERF-012", source.rel, line, "%d web font families and %d styles requested" % (len(families), len(weights)))
+            ctx.add("PERF-008", rel, line)
+    for page in ctx.per_page(requests):
+        families, weights = set(), set()  # type: Set[str], Set[Tuple[str, str]]
+        for _, _, url in page:
+            for spec in parse_qs(urlsplit(url).query).get("family", []):
+                for part in spec.split("|"):
+                    name, _, axes = part.partition(":")
+                    families.add(name)
+                    values = axes.split("@")[-1] if axes else "400"
+                    weights.update((name, v) for v in re.split(r"[;,]", values) if v)
+        if len(families) > 2 or len(weights) > 6:
+            ctx.add("PERF-012", page[0][0], page[0][1], "%d web font families and %d styles requested" % (len(families), len(weights)), once=True)
     for source in ctx.scripted():
         if not source.is_document:
             continue
@@ -181,8 +183,9 @@ def _will_change(ctx: Context) -> None:
     for source, node in ctx.nodes():
         found.extend((source.rel, d.line) for d in inline_decls(node) if d.prop == "will-change" and d.value != "auto")
         found.extend((source.rel, node.line) for u in (split_variants(t)[1] for t in ctx.tokens(node)) if u.startswith("will-change-") and u != "will-change-auto")
-    if len(found) > 3:
-        ctx.add("PERF-003", found[3][0], found[3][1], "%d will-change declarations in the project" % len(found))
+    for page in ctx.per_page(found):
+        if len(page) > 3:
+            ctx.add("PERF-003", page[3][0], page[3][1], "%d will-change declarations on one page or file" % len(page), once=True)
 
 
 def _webgl(ctx: Context, dependencies: Set[str]) -> None:
@@ -192,17 +195,21 @@ def _webgl(ctx: Context, dependencies: Set[str]) -> None:
     for source in ctx.scripted():
         scan = source.scan
         receivers = set()  # type: Set[str]
+        contexts, renderers = [], []  # type: List[Tuple[str, int, str]], List[Tuple[str, int, str]]
         for offset, line, value in scan.strings:
             if value in ("webgl", "webgl2", "experimental-webgl"):
                 m = re.search(r"([\w$.\]\)]*?)\??\.getContext\(\s*$", source.text[max(0, offset - 60):offset])
-                if m and m.group(1) not in receivers:
+                # a context taken from a throwaway or a test canvas only asks whether WebGL works
+                if m and m.group(1) not in receivers and not _PROBE.search(m.group(1)):
                     receivers.add(m.group(1))
-                    canvases.append((source.rel, line, "getContext(%s)" % value))
+                    contexts.append((source.rel, line, "getContext(%s)" % value))
         for first, block in scan.code_blocks:
             lines = cssscan.Lines(block, first)
             for m in re.finditer(r"\bnew\s+(?:THREE\.)?WebGLRenderer\s*\(|\bnew\s+PIXI\.Application\s*\(|\bVANTA\.\w+\s*\(", block):
-                canvases.append((source.rel, lines.at(m.start()), m.group(0).rstrip("( ")))
-        imported = [(spec, line) for spec, line in scan.imports if WEBGL_PACKAGES.match(spec)]
+                renderers.append((source.rel, lines.at(m.start()), m.group(0).rstrip("( ")))
+        canvases.extend(max(renderers, contexts, key=len))  # a renderer and the context it is given are one canvas
+        types = {m.group(1) for m in _TYPE_IMPORT.finditer(source.text)}
+        imported = [(spec, line) for spec, line in scan.imports if WEBGL_PACKAGES.match(spec) and spec not in types]
         specs = {spec for spec, _ in scan.imports}
         for node in scan.nodes:
             if (node.name == "Canvas" and "@react-three/fiber" in specs) or node.name in ("ShaderGradientCanvas", "Spline"):
@@ -221,9 +228,9 @@ def _webgl(ctx: Context, dependencies: Set[str]) -> None:
             ctx.add("PERF-005", "package.json", 1, "3D libraries are dependencies while webgl_enabled is false: %s" % ", ".join(libs), severity="warning")
         return
     budget = (ctx.config.get("performance_budget") or {}).get("max_webgl_canvases", 1)
-    if isinstance(budget, int) and len(canvases) > budget:
-        path, line, _ = canvases[budget]
-        ctx.add("PERF-004", path, line, "%d WebGL canvases found (budget %d)" % (len(canvases), budget))
+    for page in ctx.per_page(canvases) if isinstance(budget, int) else ():
+        if len(page) > budget:
+            ctx.add("PERF-004", page[budget][0], page[budget][1], "%d WebGL canvases on one page or file (budget %d)" % (len(page), budget), once=True)
 
 
 def _pixel_ratio(ctx: Context) -> None:

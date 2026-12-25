@@ -128,8 +128,9 @@ def _glass_and_glow(ctx: Context, variables: Dict[str, str]) -> None:
     for source, node in ctx.nodes():
         if any(u.startswith(("backdrop-blur", "shadow-[0_0_", "drop-shadow-[0_0_")) and u != "backdrop-blur-none" for _, u in map(split_variants, ctx.tokens(node))):
             places.append((source.rel, node.line))
-    if len(places) >= 4:
-        ctx.add("SLOP-003", places[3][0], places[3][1], _heuristic("blur or glow surfaces in %d places" % len(places)))
+    for page in ctx.per_page(places):
+        if len(page) >= 4:
+            ctx.add("SLOP-003", page[3][0], page[3][1], _heuristic("blur or glow surfaces in %d places" % len(page)), once=True)
 
 
 def _centred(ctx: Context, node: Node, centering: List[Tuple[str, StyleEntry]]) -> bool:
@@ -216,8 +217,9 @@ def _cards(ctx: Context) -> None:
         if all(v and v not in ("none", "0") for v in recipe) and entry.is_base():
             recipes.setdefault(recipe, []).append((entry.source.rel, entry.rule.line))
     for places in recipes.values():
-        if len(places) >= 4:
-            ctx.add("SLOP-005", places[3][0], places[3][1], _heuristic("the same radius + shadow + border recipe in %d rules" % len(places)))
+        for page in ctx.per_page(places):
+            if len(page) >= 4:
+                ctx.add("SLOP-005", page[3][0], page[3][1], _heuristic("the same radius + shadow + border recipe in %d rules" % len(page)), once=True)
     utility = {}  # type: Dict[Tuple[str, ...], List[Tuple[str, int]]]
     for source, node in ctx.nodes():
         if _card_like(ctx, node):
@@ -227,8 +229,9 @@ def _cards(ctx: Context) -> None:
             if key:
                 utility.setdefault(key, []).append((source.rel, node.line))
     for places in utility.values():
-        if len(places) >= 6:
-            ctx.add("SLOP-005", places[5][0], places[5][1], _heuristic("the same card utilities repeated %d times" % len(places)))
+        for page in ctx.per_page(places):
+            if len(page) >= 6:
+                ctx.add("SLOP-005", page[5][0], page[5][1], _heuristic("the same card utilities repeated %d times" % len(page)), once=True)
 
 
 def _emoji_icons(ctx: Context) -> None:
@@ -323,31 +326,27 @@ def _side_tabs(ctx: Context, variables: Dict[str, str]) -> None:
 
 
 def _uniform_spacing(ctx: Context) -> None:
-    gaps, spacing = [], set()  # type: ignore[var-annotated]
+    spacing = []  # type: List[Tuple[str, int, object, bool]]  # (file, line, step, whether it is a gap)
     for entry, d in ctx.declarations():
         if entry.keyframes() or not (d.prop in ("gap", "row-gap", "column-gap", "grid-gap") or d.prop.startswith(("padding", "margin"))):
             continue
-        if "var(" in d.value:
-            spacing.update(("token", d.value))  # a token scale is a decision
-            continue
-        for part in d.value.split():
-            px = length_px(part)
-            if px:
-                spacing.add(px)
-                if "gap" in d.prop:
-                    gaps.append((px, entry.source.rel, d.line))
-    if len(gaps) >= 6 and len({g[0] for g in gaps}) == 1 and len(spacing) <= 2:
-        ctx.add("SLOP-010", gaps[5][1], gaps[5][2], _heuristic("every gap, padding and margin uses the same %gpx rhythm" % gaps[0][0]))
-    utility_gaps, scale = [], set()
+        # a token scale is a decision
+        steps = ("token", d.value) if "var(" in d.value else [px for px in map(length_px, d.value.split()) if px]
+        spacing.extend((entry.source.rel, d.line, step, "gap" in d.prop and "var(" not in d.value) for step in steps)
+    for page in ctx.per_page(spacing):
+        gaps = [item for item in page if item[3]]
+        if len(gaps) >= 6 and len({g[2] for g in gaps}) == 1 and len({item[2] for item in page}) <= 2:
+            ctx.add("SLOP-010", gaps[5][0], gaps[5][1], _heuristic("every gap, padding and margin uses the same %gpx rhythm" % gaps[0][2]), once=True)
+    utilities = []  # type: List[Tuple[str, int, str, bool]]
     for source, node in ctx.nodes():
         for _, u in map(split_variants, ctx.tokens(node)):
             m = re.match(r"^(gap|p[xytrbl]?|m[xytrbl]?|space-[xy])-(\d+(?:\.5)?)$", u)
             if m and m.group(2) != "0":
-                scale.add(m.group(2))
-                if m.group(1) == "gap":
-                    utility_gaps.append((source.rel, node.line, m.group(2)))
-    if len(utility_gaps) >= 8 and len({g[2] for g in utility_gaps}) == 1 and len(scale) <= 2:
-        ctx.add("SLOP-010", utility_gaps[7][0], utility_gaps[7][1], _heuristic("gap-%s everywhere and almost no other spacing step" % utility_gaps[0][2]))
+                utilities.append((source.rel, node.line, m.group(2), m.group(1) == "gap"))
+    for page in ctx.per_page(utilities):
+        gaps = [item for item in page if item[3]]
+        if len(gaps) >= 8 and len({g[2] for g in gaps}) == 1 and len({item[2] for item in page}) <= 2:
+            ctx.add("SLOP-010", gaps[7][0], gaps[7][1], _heuristic("gap-%s everywhere and almost no other spacing step" % gaps[0][2]), once=True)
 
 
 def _copy(source: SourceFile):
@@ -465,21 +464,24 @@ def _art_direction(ctx: Context, variables: Dict[str, str]) -> None:
                 found = re.findall(r"#[0-9a-fA-F]{3,8}\b|(?:rgb|hsl|oklch)\([^()/,]*(?:,[^()/,]*){0,2}\)", d.value)
                 if any(f.lower() not in ("#fff", "#ffffff", "#000", "#000000") for f in found):
                     hard.append((entry.source.rel, d.line))
-        if len(hard) >= 8:
-            ctx.add("ART-003", hard[7][0], hard[7][1], "%d hard-coded colours although %d colour tokens exist" % (len(hard), tokens))
+        for page in ctx.per_page(hard):
+            if len(page) >= 8:
+                ctx.add("ART-003", page[7][0], page[7][1], "%d hard-coded colours although %d colour tokens exist" % (len(page), tokens), once=True)
 
-    layers = {}  # type: Dict[int, Tuple[str, int]]
+    stacked = []  # type: List[Tuple[str, int, int]]
     for entry, d in ctx.declarations():
         if d.prop == "z-index" and re.match(r"^\d+$", d.value.strip()) and int(d.value) >= 100:
-            layers.setdefault(int(d.value), (entry.source.rel, d.line))
+            stacked.append((entry.source.rel, d.line, int(d.value)))
     for source, node in ctx.nodes():
         for _, u in map(split_variants, ctx.tokens(node)):
             m = re.match(r"^z-\[(\d{3,})\]$", u)
             if m:
-                layers.setdefault(int(m.group(1)), (source.rel, node.line))
-    if len(layers) >= 4 or sum(1 for z in layers if z >= 999) >= 3:
-        path, line = layers[max(layers)]
-        ctx.add("ART-004", path, line, "%d different large z-index values (up to %d)" % (len(layers), max(layers)))
+                stacked.append((source.rel, node.line, int(m.group(1))))
+    for page in ctx.per_page(stacked):
+        layers = {item[2]: item for item in reversed(page)}
+        if len(layers) >= 4 or sum(1 for z in layers if z >= 999) >= 3:
+            top = layers[max(layers)]
+            ctx.add("ART-004", top[0], top[1], "%d different large z-index values (up to %d)" % (len(layers), top[2]), once=True)
 
 
 def _color_scheme(ctx: Context, variables: Dict[str, str]) -> None:

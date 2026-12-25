@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from .. import cssscan
 from .colors import resolve, root_variables
@@ -172,10 +172,10 @@ def _family(value: str, variables) -> str:
     return parts[0].strip().strip("'\"") if parts else ""
 
 
-def font_families(ctx: Context) -> dict:
-    """Named (non-generic) primary families in use -> (file, line)."""
+def font_families(ctx: Context) -> List[Tuple[str, int, str]]:
+    """(file, line, family) of every named (non-generic) primary family in use."""
     variables = root_variables(ctx.entries)
-    out = {}  # type: dict
+    out = []  # type: List[Tuple[str, int, str]]
     for entry, d in ctx.declarations():
         if entry.rule.selectors[0] == "@font-face":
             continue
@@ -187,7 +187,7 @@ def font_families(ctx: Context) -> dict:
             value = _family(m.group(1), variables) if m else ""
         low = value.lower()
         if value and low not in _GENERIC_FAMILIES and "var(" not in low and not re.search(r"icon|awesome|emoji|^\$|^@", low):
-            out.setdefault(value, (entry.source.rel, d.line))
+            out.append((entry.source.rel, d.line, value))
     for source in ctx.scripted():
         lines = None  # type: Optional[cssscan.Lines]
         for m in _NEXT_FONT.finditer(source.text):
@@ -195,28 +195,35 @@ def font_families(ctx: Context) -> dict:
             for name in m.group(1).split(","):
                 name = name.split(" as ")[0].strip()
                 if name:
-                    out.setdefault(name.replace("_", " "), (source.rel, lines.at(m.start())))
+                    out.append((source.rel, lines.at(m.start()), name.replace("_", " ")))
     return out
 
 
 def _typography(ctx: Context) -> None:
     variables = root_variables(ctx.entries)
     families = font_families(ctx)
-    named = sorted({f.lower(): f for f in families}.values(), key=str.lower)
-    if len(named) > 3:
-        path, line = families[named[3]]
-        ctx.add("TYPO-001", path, line, "%d different font families: %s" % (len(named), ", ".join(named[:6])))
-    text_families = [f for f in named if not re.search(r"mono|code|courier|consolas|menlo", f, re.IGNORECASE)]
-    if text_families and all(f.lower() in _REFLEX for f in text_families):
-        path, line = families[text_families[0]]
-        ctx.add("TYPO-005", path, line, "heuristic: the only typefaces are default or reflex choices (%s)" % ", ".join(text_families))
+    for page in ctx.per_page(families):
+        first: Dict[str, Tuple[str, int, str]] = {}
+        for item in page:
+            first.setdefault(item[2].lower(), item)
+        if len(first) > 3:
+            fourth, names = list(first.values())[3], sorted((item[2] for item in first.values()), key=str.lower)
+            ctx.add("TYPO-001", fourth[0], fourth[1], "%d different font families on one page or file: %s" % (len(first), ", ".join(names[:6])), once=True)
+    used: Dict[str, Tuple[str, int, str]] = {}
+    for item in families:
+        used.setdefault(item[2].lower(), item)
+    text_families = [used[low] for low in sorted(used) if not re.search(r"mono|code|courier|consolas|menlo", low)]
+    if text_families and all(item[2].lower() in _REFLEX for item in text_families):
+        path, line, _ = text_families[0]
+        ctx.add("TYPO-005", path, line, "heuristic: the only typefaces are default or reflex choices (%s)" % ", ".join(item[2] for item in text_families))
 
     fixed = []
     for entry, d in ctx.declarations():
         if d.prop == "font-size" and re.match(r"^\d+(?:\.\d+)?px$", d.value.strip()):
             fixed.append((entry.source.rel, d.line))
-    if len(fixed) > 10:
-        ctx.add("TYPO-002", fixed[10][0], fixed[10][1], "%d fixed px font sizes" % len(fixed))
+    for page in ctx.per_page(fixed):
+        if len(page) > 10:
+            ctx.add("TYPO-002", page[10][0], page[10][1], "%d fixed px font sizes" % len(page), once=True)
 
     for entry in ctx.entries:
         if (entry.rule.selectors[0] == "@font-face" and not any(d.prop == "font-display" for d in entry.rule.decls)
@@ -256,5 +263,5 @@ def check(ctx: Context) -> None:
     _typography(ctx)
 
 
-__all__ = ["check", "font_families"]
+__all__ = ["check"]
 

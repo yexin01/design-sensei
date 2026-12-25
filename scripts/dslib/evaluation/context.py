@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import posixpath
 import re
-from typing import Any, Dict, Iterator, List, NamedTuple, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, Iterator, List, NamedTuple, Optional, Set, Tuple
 
 from .. import cssscan
 from ..htmlscan import Node
@@ -62,18 +63,57 @@ class Context(object):
                 self.keyframes.setdefault(name, []).append(entry)
         self._tokens = {}  # type: Dict[int, List[str]]
         self._all_tokens = None  # type: Optional[List[str]]
+        self._pages = None  # type: Optional[List[List[SourceFile]]]
 
     # -- findings ----------------------------------------------------------------
-    def add(self, rule_id: str, path: str, line: int, message: Optional[str] = None, hint: Optional[str] = None, severity: Optional[str] = None) -> None:
+    def add(self, rule_id: str, path: str, line: int, message: Optional[str] = None, hint: Optional[str] = None, severity: Optional[str] = None,
+            once: bool = False) -> None:
+        """``once``: one finding per place, however the message counts it (a sheet shared by several pages)."""
         if rule_id not in RULES:
             raise KeyError(rule_id)
         finding = make(rule_id, path, line, message, hint, severity)
-        key = (finding.code, finding.path, finding.line, finding.message)
+        key = (finding.code, finding.path, finding.line, "" if once else finding.message)
         if key not in self._seen:
             self._seen.add(key)
             self.findings.append(finding)
 
     # -- views of the project ------------------------------------------------------
+    def linked(self, document: SourceFile) -> Tuple[List[SourceFile], bool]:
+        """The document and the local files it loads; True when one of its stylesheets cannot be read."""
+        by_rel = {s.rel: s for s in self.sources}
+        used, external = [document], False
+        for node in document.scan.find("link", "script"):
+            sheet = node.lname == "link"
+            if sheet and "stylesheet" not in (node.static("rel") or "").lower():
+                continue
+            href = (node.static("href" if sheet else "src") or "").split("?")[0].split("#")[0]
+            if not href:
+                continue
+            if re.match(r"^(?:[a-z]+:)?//|^data:", href, re.IGNORECASE):
+                external = external or sheet and "fonts.googleapis" not in href
+                continue
+            rel = href.lstrip("/") if href.startswith("/") else posixpath.normpath(posixpath.join(posixpath.dirname(document.rel), href))
+            target = by_rel.get(rel) or by_rel.get("public/" + rel)
+            if target is None:
+                external = external or sheet  # styles we cannot see
+            elif target not in used:
+                used.append(target)
+        return used, external
+
+    def per_page(self, items: Iterable[Tuple]) -> Iterator[List[Tuple]]:
+        """``items`` are (file, ...) tuples; yields those of each page: a document with what it links, or else one
+        file. Budgets belong to a page, never to a whole project."""
+        if self._pages is None:
+            pages = [self.linked(s)[0] for s in self.sources if s.is_document]
+            placed = {s.rel for page in pages for s in page}
+            self._pages = pages + [[s] for s in self.sources if s.rel not in placed]
+        by_file = {}  # type: Dict[str, List[Tuple]]
+        for item in items:
+            by_file.setdefault(item[0], []).append(item)
+        for page in self._pages:
+            found = [item for source in page for item in by_file.get(source.rel, ())]
+            if found:
+                yield found
     @property
     def sources(self) -> List[SourceFile]:
         return self.project.sources

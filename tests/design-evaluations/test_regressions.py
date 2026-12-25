@@ -528,6 +528,37 @@ class TruncatedScans(Base):
         self.assertEqual(self.codes(site), {"TECH-006"})
 
 
+class BudgetsBelongToOnePage(Base):
+    PAGE = "<!doctype html><html lang=en><head><title>t</title><meta name=viewport content='width=device-width'>%s</head><body><h1>t</h1>%s</body></html>"
+    FACES = ".%s{font-family:%s} .%s2{font-family:%s}"
+
+    def test_the_parts_of_a_project_are_not_added_up(self):
+        link = "<link rel=stylesheet href=%s><script src=%s></script>"
+        gl = "const c = document.querySelector('canvas');\nconst gl = c.getContext('webgl2');\n"
+        site = {"a.html": self.PAGE % (link % ("a.css", "a.js"), "<canvas></canvas>"), "a.css": self.FACES % ("a", "Lora", "a", "Karla"), "a.js": gl,
+                "b.html": self.PAGE % (link % ("b.css", "b.js"), "<canvas></canvas>"), "b.css": self.FACES % ("b", "Manrope", "b", "Fraunces"), "b.js": gl}
+        self.assertEqual(self.codes(self.site(site)) & {"TYPO-001", "PERF-004"}, set())
+
+    def test_one_page_with_what_it_links_is_one_budget(self):
+        link = "<link rel=stylesheet href=a.css><link rel=stylesheet href=b.css><script src=a.js></script><script src=b.js></script>"
+        gl = "const c%d = document.querySelector('canvas');\nconst gl = c%d.getContext('webgl2');\n"
+        site = {"a.html": self.PAGE % (link, "<canvas></canvas>"), "a.css": self.FACES % ("a", "Lora", "a", "Karla"), "a.js": gl % (1, 1),
+                "b.css": self.FACES % ("b", "Manrope", "b", "Fraunces"), "b.js": gl % (2, 2)}
+        self.assertEqual(self.codes(self.site(site, name="one")) & {"TYPO-001", "PERF-004"}, {"TYPO-001", "PERF-004"})
+
+    def test_a_probe_a_type_import_and_a_renderer_with_its_context_are_one_canvas_at_most(self):
+        js = ("import type { WebGLRendererParameters } from 'three';\nimport * as THREE from 'three';\n"
+              "export const ok = !!document.createElement('canvas').getContext('webgl2');\n"
+              "const context = canvas.getContext('webgl2');\nnew THREE.WebGLRenderer({ canvas, context });\n")
+        self.assertNotIn("PERF-004", self.codes(self.site({"a.js": js})))
+
+    def test_a_shared_sheet_is_reported_once(self):
+        link = "<link rel=stylesheet href=s.css>"
+        css = "".join(".c%d{z-index:%d}" % (i, 1000 + i) for i in range(5))
+        site = self.site({"a.html": self.PAGE % (link, ""), "b.html": self.PAGE % (link, ""), "s.css": css})
+        self.assertEqual([f.code for f in self.findings(site)].count("ART-004"), 1)
+
+
 class OwnGuidance(Base):
     """Snippets the skill recommends must not be reported by its own tool."""
 

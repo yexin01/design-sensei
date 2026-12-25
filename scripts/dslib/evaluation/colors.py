@@ -261,27 +261,6 @@ class _Style(object):
             setattr(self, name, getattr(parent, name) if parent is not None else None)
 
 
-def _linked_sheets(ctx: Context, document: SourceFile):
-    by_rel = {s.rel: s for s in ctx.sources}
-    used, external = [document], False
-    for node in document.scan.find("link"):
-        if "stylesheet" not in (node.static("rel") or "").lower():
-            continue
-        href = (node.static("href") or "").split("?")[0].split("#")[0]
-        if not href:
-            continue
-        if re.match(r"^(?:[a-z]+:)?//|^data:", href, re.IGNORECASE):
-            external = external or "fonts.googleapis" not in href
-            continue
-        rel = href.lstrip("/") if href.startswith("/") else posixpath.normpath(posixpath.join(posixpath.dirname(document.rel), href))
-        target = by_rel.get(rel) or by_rel.get("public/" + rel)
-        if target is None:
-            external = True  # styles we cannot see
-        else:
-            used.append(target)
-    return used, external
-
-
 # Utilities that start with text- or bg- and set no colour. Every other one is a colour we may not know.
 _TEXT_NEUTRAL = re.compile(r"^text-(?:left|center|right|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip|shadow(?:-.*)?|box-.*|\[clamp\(.*\)\])$")
 _TEXT_SIZE = re.compile(r"^(text-(?:xs|sm|base|lg|xl|[2-9]xl))(?:/.*)?$")
@@ -530,7 +509,8 @@ def _matched_decls(cascade: _Cascade, matched: List[Tuple[_Rule, bool]]) -> list
 def _document_pass(ctx: Context, document: SourceFile, by_source: dict, report: _Reporter, used_entries: set, budget: List[int], cache: dict,
                    unseen: bool) -> None:
     """``unseen``: the project loads styles that cannot be read here (another package's stylesheet or plugin)."""
-    sources, external = _linked_sheets(ctx, document)
+    loaded, external = ctx.linked(document)
+    sources = [s for s in loaded if s is document or s.is_style]
     key = tuple(s.rel for s in sources)
     if key not in cache:  # pages that share their stylesheets share one index
         cache[key] = _Cascade(sources, by_source)
