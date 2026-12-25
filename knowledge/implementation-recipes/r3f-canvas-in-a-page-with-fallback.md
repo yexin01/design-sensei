@@ -182,14 +182,22 @@ Note on `fallback`: if you pass `<Canvas fallback={...}>` it becomes the content
 
 ## Verification checklist
 
-- Responsive: 360 px, 768 px and 1440 px widths; no layout shift when the poster swaps for the canvas.
-- Reduced motion: emulate `prefers-reduced-motion: reduce` in the browser devtools; the sphere stays still.
-- No WebGL: disable WebGL in the browser or run with GPU acceleration off; the poster stays and no uncaught error appears (browsers may still log their own warning).
-- Network: the scene chunk loads only after the section approaches the viewport.
-- Idle: with the section scrolled away, the performance panel shows no rendering work.
-- Console: no errors on mount, unmount or route changes; no warnings about too many WebGL contexts.
-- Accessibility: poster has meaningful alt text; the canvas wrapper has `role="img"` and a label; no keyboard traps.
-- Mobile: test on a real mid-range phone with the chosen `dpr` cap.
+Lines marked (run) behaved as written on 2026-12-25 in headless Chromium 159 (software WebGL) with `three` 0.186.1,
+`@react-three/fiber` 9.8.2 and React 19.3 (Strict Mode), bundled with esbuild code splitting. Next.js was not run. That
+version pair logs a `THREE.Clock` deprecation warning.
+
+- Responsive: 360 px, 768 px and 1440 px widths (not verified); no layout shift when the poster swaps for the canvas
+  (run).
+- Reduced motion: emulate `prefers-reduced-motion: reduce` in the browser devtools, also with the page already open;
+  the sphere stays still (run).
+- No WebGL: disable WebGL in the browser or run with GPU acceleration off; the poster stays and no uncaught error
+  appears (run by making `getContext` return null). A lost context or a failing renderer also shows the poster (run).
+- Network: the scene chunk loads only after the section approaches the viewport (run).
+- Idle: with the section scrolled away, no frames are drawn (run).
+- Console: no errors on mount or unmount and no "too many WebGL contexts" warning after repeated mounts (run).
+- Accessibility: poster has meaningful alt text; the canvas wrapper has `role="img"` and a label (run); no keyboard
+  traps (not verified).
+- Mobile: test on a real mid-range phone with the chosen `dpr` cap (not verified).
 
 ## Upstream references
 
