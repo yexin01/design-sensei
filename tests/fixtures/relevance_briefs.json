@@ -473,6 +473,18 @@
   {"brief": "luxury watch brand, elegant", "blind": 2,
    "primary": ["high-fashion-luxury", "art-deco", "minimalism", "japanese-minimalism", "editorial"],
    "forbidden": ["memphis", "brutalism"],
-   "patterns": {"no_categories": ["data-visualization"], "no_gpu": ["high"]}}
+   "patterns": {"no_categories": ["data-visualization"], "no_gpu": ["high"]}},
+  {"brief": "bookshop weekly readings",
+   "primary": null,
+   "forbidden": [],
+   "patterns": {"max": 0}},
+  {"brief": "a landing page for a neighbourhood bookshop in Lisbon: weekly readings, a hero with the next event, a list of new arrivals, visit info",
+   "primary": null,
+   "forbidden": [],
+   "patterns": {"forbidden_ids": ["css-scroll-progress-bar", "magicui-scroll-progress-bar", "magicui-live-activity-feed", "gsap-split-text-reveal", "vengeance-ui-aurora-hero-backgrounds"]}},
+  {"brief": "plumber website with opening hours and a list of services",
+   "primary": null,
+   "forbidden": [],
+   "patterns": {"max": 0}}
  ]
 }

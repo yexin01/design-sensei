@@ -261,6 +261,34 @@ class BehaviourTests(RealCatalog):
         # the penalty is not applied once a mood is asked for
         self.assertNotIn("no mood stated", " ".join(self.recommend("loud university website")["style"]["primary"]["why"]))
 
+    def test_one_word_out_of_a_title_is_not_a_reason_to_show_a_pattern(self):
+        # "weekly readings" is not a reading progress bar, and a list of services is not a list animation
+        for brief in ("bookshop weekly readings", "plumber website with opening hours and a list of services", "a page listing our team members"):
+            self.assertEqual(self.ids(self.recommend(brief)), [], brief)
+        # the same word beside what it describes, or a word that is one of the pattern's own keywords, still counts
+        self.assertEqual(self.ids(self.recommend("reading progress bar for long blog articles"))[0], "css-scroll-progress-bar")
+        self.assertIn("accordion-interpolate-size", self.ids(self.recommend("accordion")))
+        self.assertIn("sonner-toast-feedback", self.ids(self.recommend("toast")))
+        # "animate" asks for motion, so it is not one stray word among unknown ones
+        self.assertIn("motion-presence-exit", self.ids(self.recommend("animate list items when they are added or removed")))
+
+    def test_hero_alone_does_not_answer_a_brief_about_things_the_catalog_does_not_know(self):
+        brief = ("a landing page for a neighbourhood bookshop in Lisbon: weekly readings, a hero with the next event, "
+                 "a list of new arrivals, visit info")
+        rec = self.recommend(brief)
+        for pattern in rec["patterns"]:
+            self.assertEqual(pattern["match"], "domain", pattern)  # only plain defaults for the domain, nothing on the word "hero"
+            self.assertFalse([w for w in pattern["why"] if w.startswith(("words:", "surface:"))], pattern)
+        self.assertTrue(any("generic word" in n for n in rec["notes"]), rec["notes"])
+        short = self.recommend("plumbing company in Leeds with opening hours, testimonials and a hero")
+        self.assertFalse([p for p in short["patterns"] if "surface:hero" in p["why"]], self.ids(short))
+
+    def test_a_focused_hero_brief_still_gets_hero_patterns(self):
+        for brief in ("hero for a climate tech startup", "a hero for a reusable water bottle brand", "a bookshop landing page with a hero"):
+            rec = self.recommend(brief)
+            self.assertGreaterEqual(len(rec["patterns"]), 2, brief)
+            self.assertIn("hero", rc.pattern_surfaces(self.patterns[self.ids(rec)[0]]), brief)
+
     def test_one_shared_word_is_too_weak_for_a_decorative_effect(self):
         for brief in ("university admissions portal", "portal for tenants"):
             self.assertNotIn("vengeance-ui-cursor-image-trails", self.ids(self.recommend(brief)), brief)
