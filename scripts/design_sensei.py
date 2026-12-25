@@ -40,7 +40,7 @@ import validate_catalog
 from dslib import (EXIT_ENVIRONMENT, EXIT_FAILURE, EXIT_OK, EXIT_USAGE, __version__)
 from dslib import catalog, config as ds_config, gitops
 from dslib.cli import add_global_options, configure_output, csv_list, debug_requested, eprint, fail, guard, print_json, run_with_layout
-from dslib.paths import Layout
+from dslib.paths import Layout, project_scope, user_home
 
 
 def cmd_setup(layout: Layout, args: argparse.Namespace) -> int:
@@ -107,8 +107,31 @@ def cmd_config_show(layout: Layout, args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+# Any of these makes a directory look like a project that may receive a configuration file.
+_PROJECT_MARKERS = (".git", "package.json", "pyproject.toml", "index.html", "deno.json", "composer.json", "Gemfile", "Cargo.toml", "go.mod")
+
+
+def config_init_problem(directory: Path, explicit: bool) -> Optional[str]:
+    """Why ``config init`` should not write into ``directory`` (absolute) unless forced."""
+    if directory == directory.parent:
+        return "%s is the file system root, not a project" % directory
+    home = user_home()
+    if directory == home:
+        return "%s is your home directory, not a project (settings for all projects go in config.yaml in the library home)" % directory
+    if explicit:
+        return None
+    for folder in project_scope(directory):
+        if folder != home and any(os.path.lexists(str(folder / marker)) for marker in _PROJECT_MARKERS):
+            return None
+    return "%s does not look like a project (no %s ...)" % (directory, ", ".join(_PROJECT_MARKERS[:3]))
+
+
 def cmd_config_init(layout: Layout, args: argparse.Namespace) -> int:
-    target = (Path(args.project).resolve() if args.project else Path.cwd()) / ".design-sensei.yaml"
+    directory = Path(args.project or os.getcwd()).resolve()
+    problem = None if args.force else config_init_problem(directory, explicit=args.project is not None)
+    if problem:
+        return fail("%s; name the project with --project DIR, or pass --force to write there anyway" % problem, EXIT_USAGE)
+    target = directory / ".design-sensei.yaml"
     if target.is_symlink():  # would write wherever the link points
         return fail("%s is a symbolic link; remove it first" % target)
     if target.exists() and not args.force:
@@ -174,8 +197,8 @@ def build_parser() -> argparse.ArgumentParser:
     add_global_options(q)
     q.set_defaults(func=lambda a: run_with_layout(a, cmd_config_show))
     q = esub.add_parser("init", help="write a commented .design-sensei.yaml into a project")
-    q.add_argument("--project", metavar="DIR", help="project directory (default: current directory)")
-    q.add_argument("--force", action="store_true", help="overwrite an existing file")
+    q.add_argument("--project", metavar="DIR", help="project directory (default: current directory, if it looks like a project)")
+    q.add_argument("--force", action="store_true", help="overwrite an existing file, or write outside a project (home, file system root)")
     add_global_options(q)
     q.set_defaults(func=lambda a: run_with_layout(a, cmd_config_init))
 

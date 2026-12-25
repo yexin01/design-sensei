@@ -1,4 +1,9 @@
-"""Project configuration: defaults < user config < project ``.design-sensei.yaml``."""
+"""Project configuration: defaults < user config < project ``.design-sensei.yaml``.
+
+The user layer is ``config.yaml`` in the library home. The project file is searched only inside
+the project: up to the nearest directory with ``.git``, otherwise up to the user's home, and never
+above home or in the file system root (see :func:`dslib.paths.project_scope`).
+"""
 
 from __future__ import annotations
 
