@@ -15,6 +15,8 @@ patterns:
     dependencies: [shadcn]
     implementation_status: recipe_available
     use_cases: [adding a component safely, exploring registries, comparing local files with upstream]
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -43,6 +45,8 @@ patterns:
     dependencies: [cmdk]
     implementation_status: recipe_available
     use_cases: [app wide actions, documentation search, jumping between records]
+    fit:
+      surfaces: [navigation, dashboard, docs]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -70,6 +74,8 @@ patterns:
     dependencies: [shadcn]
     implementation_status: reference_only
     use_cases: [admin apps, documentation shells, internal tools]
+    fit:
+      surfaces: [navigation, dashboard]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -95,6 +101,8 @@ patterns:
     dependencies: [recharts]
     implementation_status: reference_only
     use_cases: [dashboards, usage reports, admin analytics]
+    fit:
+      surfaces: [chart, dashboard]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -120,6 +128,8 @@ patterns:
     dependencies: ["@base-ui/react"]
     implementation_status: recipe_available
     use_cases: [dialogs and popovers, menus and tooltips, design system defaults]
+    fit:
+      surfaces: [motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -147,6 +157,8 @@ patterns:
     dependencies: ["@base-ui/react"]
     implementation_status: recipe_available
     use_cases: [mobile filters and actions, map detail sheets, side panels]
+    fit:
+      surfaces: [navigation]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -175,6 +187,8 @@ patterns:
     dependencies: ["@base-ui/react"]
     implementation_status: recipe_available
     use_cases: [save and undo feedback, upload progress, background job results]
+    fit:
+      surfaces: [motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -202,6 +216,8 @@ patterns:
     dependencies: ["@base-ui/react"]
     implementation_status: reference_only
     use_cases: [picking users or projects, address and product lookup, large reference lists]
+    fit:
+      surfaces: [form]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -227,6 +243,8 @@ patterns:
     dependencies: ["@base-ui/react"]
     implementation_status: reference_only
     use_cases: [author or reference previews, glossary links, issue links in dashboards]
+    fit:
+      surfaces: [navigation, docs]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -252,6 +270,8 @@ patterns:
     dependencies: ["@base-ui/react"]
     implementation_status: reference_only
     use_cases: [sign up and settings forms, server validated forms, multi field wizards]
+    fit:
+      surfaces: [form]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -278,6 +298,8 @@ patterns:
     dependencies: [sonner]
     implementation_status: recipe_available
     use_cases: [save confirmations, undo after delete, async action status]
+    fit:
+      surfaces: [motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -305,6 +327,8 @@ patterns:
     dependencies: [tailwindcss]
     implementation_status: recipe_available
     use_cases: [setting up a design system, dark mode, replacing hard coded colours]
+    fit:
+      surfaces: [theming]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -333,6 +357,8 @@ patterns:
     dependencies: []
     implementation_status: recipe_available
     use_cases: [brand palettes, accessible dark themes, perceptually even gradients]
+    fit:
+      surfaces: [theming]
     performance:
       gpu_intensity: none
       fallback_required: false

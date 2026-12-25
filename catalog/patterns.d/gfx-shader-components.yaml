@@ -15,6 +15,8 @@ patterns:
     dependencies: ["@paper-design/shaders-react"]
     implementation_status: recipe_available
     use_cases: [hero background, launch page, section accent]
+    fit:
+      surfaces: [background, hero]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -43,6 +45,8 @@ patterns:
     dependencies: ["@paper-design/shaders-react"]
     implementation_status: recipe_available
     use_cases: [editorial hero, album or event page, brand poster]
+    fit:
+      surfaces: [background, hero]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -69,6 +73,8 @@ patterns:
     dependencies: ["@paper-design/shaders-react"]
     implementation_status: recipe_available
     use_cases: [brand hero, loading screen, launch moment]
+    fit:
+      surfaces: [logo, hero]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -95,6 +101,8 @@ patterns:
     dependencies: [shaders]
     implementation_status: recipe_available
     use_cases: [hero background, designer-made effects, cursor trail accent]
+    fit:
+      surfaces: [background, hero]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -124,6 +132,8 @@ patterns:
     dependencies: [ogl]
     implementation_status: recipe_available
     use_cases: [custom hero shader, landing page backdrop]
+    fit:
+      surfaces: [background, hero]
     performance:
       gpu_intensity: low
       fallback_required: true
@@ -152,6 +162,8 @@ patterns:
     dependencies: [ogl]
     implementation_status: recipe_available
     use_cases: [image hover effect, interactive hero]
+    fit:
+      surfaces: [cursor, gallery]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -178,6 +190,8 @@ patterns:
     dependencies: ["@react-three/postprocessing", postprocessing, three]
     implementation_status: recipe_available
     use_cases: [cinematic hero, product glow, stylised scene]
+    fit:
+      surfaces: [3d]
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -206,6 +220,8 @@ patterns:
     dependencies: ["@react-three/postprocessing", postprocessing, three]
     implementation_status: recipe_available
     use_cases: [highlight a product, neon sign, data point emphasis]
+    fit:
+      surfaces: [3d]
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -233,6 +249,8 @@ patterns:
     dependencies: ["@react-three/postprocessing", postprocessing, three]
     implementation_status: recipe_available
     use_cases: [sharp edges with post effects, mobile scenes]
+    fit:
+      surfaces: [3d]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -259,6 +277,8 @@ patterns:
     dependencies: ["@samasante/liquid-glass"]
     implementation_status: reference_only
     use_cases: [floating toolbar, media controls, card accent]
+    fit:
+      surfaces: [navigation, cards]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -286,6 +306,8 @@ patterns:
     dependencies: ["@samasante/liquid-glass"]
     implementation_status: reference_only
     use_cases: [video player controls, media hero]
+    fit:
+      surfaces: [hero, button]
     performance:
       gpu_intensity: medium
       fallback_required: true
