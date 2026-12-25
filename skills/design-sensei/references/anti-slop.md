@@ -36,7 +36,7 @@ These mislead people, so no art direction justifies them.
 - One typeface at default sizes, hierarchy made only by bold.
 - Centred hero, then three identical icon-title-text cards, then a testimonial strip, then a gradient call-to-action band.
 - Glass, glow or soft shadow on every container, so nothing stands out.
-- A pill badge above the headline announcing something that is not news.
+- An announcement chip over the headline that carries no news.
 - Stock-icon rows, emoji used as icons, sparkle glyphs for "AI".
 
 ## Reflex: second-generation tells
@@ -50,7 +50,7 @@ The replacements that now read just as automatic.
 | Hairline broadsheet: rules everywhere, zero radius, dense columns | editorial costume on non-editorial content | is there editorial structure to express? |
 | Tracked all-caps eyebrow above every heading | ornament that repeats the heading | can the heading carry it alone? |
 | One headline word in another colour, italic or weight | a focal trick with no meaning | what does the whole sentence need? |
-| Meta strings joined with middle dots; "WORD / fragment" labels | filler that looks like data | is this real information, and is it one item? |
+| `·`-separated meta lines; "WORD / fragment" labels | filler that looks like data | is this real information, and is it one item? |
 | Arrows appended to every link and button | decoration posing as affordance | does the label already say what happens? |
 | Monospace on labels and metadata that are not code | "technical" costume | is this code, a figure or a measurement? |
 | Reflex fonts (see below) | chosen because they feel chosen | what made this face right here? |
@@ -64,10 +64,10 @@ that they look designed. Method: [typography](typography.md).
 - Icon in a rounded tile stacked above a title, repeated in a grid.
 - A coloured bar down one side of a rounded card or callout.
 - Cards inside cards; a card where space and a heading would group the content.
-- One radius on everything regardless of size; the same soft grey shadow under every box.
-- Big number, small label, supporting stats and an accent as the opening composition.
+- The same corner radius on chips and panels alike; an identical faint shadow under every box.
+- Opening with an oversized figure, a caption, a few secondary numbers and a splash of accent colour.
 - Numbered section markers (01, 02, 03) on content that is not a sequence.
-- Every section fading up on scroll; hover lift on things that are not clickable.
+- Every section fading up on scroll; cards that lift on hover but cannot be clicked.
 - Content invisible until script or an observer runs.
 - Hover effects that change size and move neighbours.
 

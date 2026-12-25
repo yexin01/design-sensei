@@ -54,7 +54,7 @@ failures are yours to fix, and never edit a test to make a redesign pass.
 
 ## Ordered passes
 
-Work one dimension at a time across the whole screen. Fixing everything in one component at once hides which change helped and
+Take a single dimension per pass and apply it to the entire screen. Fixing everything in one component at once hides which change helped and
 produces local taste instead of a system.
 
 | # | Pass | Check |
@@ -70,7 +70,7 @@ produces local taste instead of a system.
 | 8 | Visuals | imagery, illustration, charts, decoration that earns its place |
 | 9 | Motion | only where it explains a change; reduced-motion path |
 
-Order matters: spacing and colour are cheap and reveal whether layout is really the problem. Stop early if the screen is already
+Order matters: spacing and colour are cheap and reveal whether layout is really the problem. Finish as soon as the screen reads
 right. Copy changes that alter meaning need the owner's approval; never reword legal or consent text.
 
 ## Keep the system
