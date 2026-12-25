@@ -31,15 +31,16 @@ In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 - Status as word plus shape or icon, not colour alone. Keep one accent for actions.
 
 ```css
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow: auto; max-block-size: 70svh; }   /* <div class="table-wrap" tabindex="0" role="region" aria-label="Orders"> */
 table { border-collapse: separate; border-spacing: 0; inline-size: 100%; }
 th, td { padding: var(--space-2) var(--space-3); text-align: start; }
 td.num, th.num { text-align: end; font-variant-numeric: tabular-nums; }
 thead th { position: sticky; top: 0; background: var(--surface); }
 ```
 
-A `position: sticky` header sticks inside the nearest scrolling ancestor; if the wrapper scrolls only sideways, give it a
-`max-height` or make the page the vertical scroller.
+A sticky header sticks to its nearest scrolling ancestor, and `overflow-x: auto` alone already makes the wrapper one: the header
+then leaves the screen as the page scrolls. So the wrapper scrolls both ways within a height, or, when the table fits the width,
+there is no wrapper and the page scrolls. The focusable, named region lets keyboard users scroll it.
 
 ## Sorting, filtering, selection
 

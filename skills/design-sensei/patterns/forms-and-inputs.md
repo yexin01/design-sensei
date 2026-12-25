@@ -32,7 +32,7 @@ In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 - Ask only what is needed; drop or defer the rest. Prefill what you know. In one flow never ask twice (WCAG 3.3.7).
 
 ```html
-<label for="email">Email</label>
+<label for="email">Email (required)</label>
 <input id="email" name="email" type="email" autocomplete="email" inputmode="email"
        aria-describedby="email-hint" required>
 <p id="email-hint">We send the receipt here.</p>

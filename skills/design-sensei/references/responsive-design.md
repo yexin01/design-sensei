@@ -60,6 +60,14 @@ scale ([design principles](design-principles.md)).
 Never put information or actions behind hover only. Touch targets 24 px minimum, 44 recommended. Inputs at 16 px or more.
 Do not hijack wheel or touch scrolling ([Lenis](../../../knowledge/animations/lenis.md) leaves touch native unless `syncTouch`).
 
+## Scroll containment and touch gestures
+
+- `overscroll-behavior: contain` on every scroller that sits inside or over a page (drawer, sheet, dialog body, chat or log pane,
+  side panel; `overscroll-behavior-x` on a carousel): reaching its end then does not scroll the page behind or navigate back.
+- A modal `dialog` does not stop the page scrolling: add `:root:has(dialog:modal) { overflow: hidden; }`.
+- `touch-action` says which gestures the browser keeps: `pan-y` on a horizontal drag or swipe area so the page still scrolls,
+  `none` only on a handle or canvas that needs both axes, never on the page; `manipulation` on controls tapped repeatedly.
+
 ## Images and media
 
 - Intrinsic `width` and `height` or `aspect-ratio` on every image (PERF-001).
