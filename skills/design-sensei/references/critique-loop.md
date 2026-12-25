@@ -12,7 +12,7 @@ nothing. The scored ten-category rubric and browser procedure live in [design QA
 
 | Tier | Rule | Examples |
 | --- | --- | --- |
-| **Floor** | unwaivable; a failure blocks "done" | keyboard reachable and visible focus; 4.5:1 text, 3:1 control edges and focus; accessible names; reduced-motion path; zoom not blocked; no invented metrics, quotes or logos; links, forms and handlers still work; LCP element not lazy or hidden; media space reserved; GPU effects have a static layer; empty, loading, error, long-text and 320 px states hold; licence class respected |
+| **Floor** | unwaivable; a failure blocks "done" | keyboard reachable and visible focus; 4.5:1 text; 3:1 for the focus indicator and for what identifies a control or its state; accessible names; reduced-motion path; zoom not blocked; no invented metrics, quotes or logos; links, forms and handlers still work; LCP element not lazy or hidden; media space reserved; GPU effects have a static layer; empty, loading, error, long-text and 320 px states hold; licence class respected |
 | **Reflex** | a default; fix it or waive it with a one-line reason | [anti-slop](anti-slop.md) tells; more than one action accent; mixed radius rules; a second component, token or animation system; a new dependency; motion without a purpose |
 | **Finish** | advisory; report, do not block | optical alignment; tabular numerals; balanced headings; themed selection, caret and scrollbars; consistent quotes and ellipses |
 
@@ -31,7 +31,8 @@ Use a browser tool if the session has one. Settle fonts and animations first, th
 
 With a browser tool, also run [browser-audit.js](../scripts/browser-audit.js) in the page at 375 and 1280 (how:
 [design QA](design-qa.md)). Its `summary` counts are measured evidence for the Floor: horizontal overflow, low contrast, small
-tap targets, missing alt, missing focus style, heading order, unnamed controls and animations that move.
+tap targets, missing alt, missing focus style, heading order, unnamed controls and animations that move. Stop any server you
+started once the captures are done.
 
 Without a browser, read the code for the same items and say the visual half is **not verified**. Do not describe how it looks.
 
@@ -41,7 +42,8 @@ Look at the screenshots **before** rereading your code, so intent does not fill 
 
 1. **Five seconds:** what is this, what should I do? Blur the image: are focal element and primary action still first?
 2. **Brief:** is each decision visible? Name the ones that drifted.
-3. **Sameness:** would this screenshot pass for a competitor's page? Name one choice a stranger could not predict.
+3. **Sameness** (new persuade and experience pages): would this screenshot pass for a competitor's page? Name one choice a
+   stranger could not predict.
 4. **Structure:** grouping by space, alignment edges, rhythm, line length, orphaned items, empty halves.
 5. **States and widths:** clipping, overflow, awkward 768, overlapping sticky bars.
 6. **Details:** the Finish tier.
@@ -55,8 +57,9 @@ Stop when all of these hold, or after **three rounds**:
 
 - no Floor failure;
 - every Reflex finding is fixed or waived with a reason;
-- you can name one choice a stranger could not predict from the category (if not, change structure, type or imagery: tidying
-  will not help);
+- on a new persuade or experience page, you can name one choice a stranger could not predict from the category (if not, change
+  structure, type or imagery: tidying will not help). Operate and read screens, and work inside an existing system, are meant to
+  be predictable;
 - the last round produced only Finish items.
 
 After three rounds, stop and report what remains. A further round that resolves nothing is churn: the problem is usually the
@@ -74,8 +77,8 @@ you are proud of. Ask for:
 3. No edits.
 
 The cap forces ranking; twenty findings hide the three that matter. Treat the verdict as evidence: fix what you agree with, say why
-you disagree with the rest. One fix round, then one re-check of the same findings. If no separate context is available, run the
-critique yourself and label it self-review.
+you disagree with the rest. One fix round, then one re-check of the same findings. With no separate context or no screenshots,
+run the critique yourself and label it self-review.
 
 ## Stress test with worst-case data
 
@@ -93,12 +96,13 @@ user could produce or the schema allows:
 | Conditions | slow network, request error, offline, expired session |
 | Settings | 200% zoom, user text spacing, forced colours, 320 px |
 
-Fix with `min-width: 0` on flex children, `overflow-wrap: anywhere` for unbreakable strings, `line-clamp` with a way to read the
-rest, `tabular-nums`, and reserved space. Details: [states](../patterns/states-empty-loading-error.md).
+Fix with `min-width: 0` on flex children, `overflow-wrap: anywhere` for unbreakable strings, `tabular-nums`, reserved space, and
+clamped lines only with a way to read the rest (`-webkit-line-clamp` with `display: -webkit-box; -webkit-box-orient: vertical;
+overflow: hidden`). Details: [states](../patterns/states-empty-loading-error.md).
 
 ## Closing report
 
-Use the five-line block in [SKILL.md](../SKILL.md), step 5. Only list as verified what you ran or saw. A clean `design-sensei eval` verifies source patterns, not appearance, contrast or
+Use the report block in [SKILL.md](../SKILL.md), step 5. Only list as verified what you ran or saw. A clean `design-sensei eval` verifies source patterns, not appearance, contrast or
 behaviour. Avoid "beautiful", "polished" or "premium": name the checkable change instead.
 
 ## Checklist before saying done

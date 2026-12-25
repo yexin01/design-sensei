@@ -68,7 +68,8 @@ A  Booking board          B  Glaze sample wall        C  Documentary
 3. Choose one against the inventory, the mode and the audience, and write the reason. Note what you rejected. Name the single element
    the idea rests on and calm the rest of the page: several competing ideas read as none.
 4. Run the two-guess test in [anti-slop](anti-slop.md), then the **swap test**: put a competitor's name on your headline and
-   layout; if nothing feels wrong, it is not specific yet. Write down one choice a stranger could not predict from the category.
+   layout; if nothing feels wrong, it is not specific yet. For a new persuade or experience page, write down one choice a stranger
+   could not predict from the category.
 
 Why this is mandatory: the first direction that comes to mind is the average of everything seen for that category. Writing a second
 and third forces the choice to be a choice.
@@ -193,7 +194,7 @@ tokens, type, layout and surfaces; if a decision stopped fitting, change it deli
 
 - [ ] Inventory written; no invented facts; drafts and slots listed
 - [ ] Surface mode named; ambition and density match it
-- [ ] Two or three directions with different structures, one chosen with a reason; one unpredictable choice named
+- [ ] Two or three directions with different structures, one chosen with a reason; on persuade or experience pages, one unpredictable choice named
 - [ ] Colour strategy and scheme decided before hex values; tokens exist and components read them
 - [ ] One action accent, one radius rule, one edge language
 - [ ] Squint test: blurred screenshot still shows hierarchy and primary action

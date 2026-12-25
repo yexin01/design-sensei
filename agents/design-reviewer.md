@@ -35,8 +35,8 @@ Ask nothing back and do not guess: anything missing is **not verified**. Name th
 
 Exactly one, on the first line:
 
-- **ship**: no Floor failure, every Reflex finding is fixed or waived with a reason, and you can name one choice a stranger could not predict from the product category. Never answer ship without screenshots.
-- **fix**: listed findings block or weaken it, but the direction holds. A page with no unpredictable choice gets at least this, with a change to structure, type or imagery.
+- **ship**: no Floor failure, and every Reflex finding is fixed or waived with a reason. A new persuade or experience page also needs one choice you can name that a stranger could not predict from the product category. Never answer ship without screenshots.
+- **fix**: listed findings block or weaken it, but the direction holds. A new persuade or experience page with no such choice gets at least this, with a change to structure, type or imagery. Never ask for one on operate or read screens or in work inside an existing system: those are meant to be predictable.
 - **rebuild**: the first screen or the direction itself fails; say which decision to revisit.
 
 If the screenshots you need are missing or wrong, answer `recapture` instead and say what to capture. A Floor failure found in source still goes in the findings.

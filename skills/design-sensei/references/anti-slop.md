@@ -11,7 +11,8 @@ that asks for one of them wins.
 
 ## The principle
 
-A look is generic when it can be predicted without seeing the brief. Test twice:
+A look is generic when it can be predicted without seeing the brief. For a new persuade or experience page, test twice (operate
+and read screens, and work inside an existing system, are meant to be predictable):
 
 1. **Category guess.** Given only the product category, would a stranger predict this palette, type and layout?
 2. **Category plus avoidance.** Told "not the usual one for this category", would they predict this instead?
