@@ -59,7 +59,9 @@ imports. Defaults: duration 1000 ms, ease `out(2)`, no loop (`animejs:src/core/g
 Nothing in `src/` reads `prefers-reduced-motion`; every animation runs at full motion unless you decide otherwise. A scope
 handles this and cleanup together: `createScope({ root, mediaQueries: { reducedMotion: '(prefers-reduced-motion)' } })`,
 then `.add(self => { const { reducedMotion } = self.matches; ... })`. When a query changes the scope reverts what it made
-and runs the constructor again; `scope.revert()` undoes everything (`animejs:src/scope/scope.js`). `root` accepts a React
+and runs the constructor again; `scope.revert()` reverts what the scope created (`animejs:src/scope/scope.js`). Reverting is
+not the same as restoring the original markup: a drawable is left at a zero-length draw, so set the end state explicitly in
+the reduced-motion branch. `root` accepts a React
 ref, so call `revert()` in the effect cleanup.
 
 Reduced-motion alternatives per feature, all behind one `matchMedia('(prefers-reduced-motion: reduce)')` check or the scope

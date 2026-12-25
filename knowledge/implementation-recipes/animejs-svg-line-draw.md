@@ -29,7 +29,7 @@ Short, meaningful drawings. CSS `stroke-dashoffset` with `pathLength="1"` is eno
 ```tsx
 'use client'
 import { useEffect, useRef } from 'react'
-import { animate, createDrawable, createScope, stagger } from 'animejs'
+import { animate, createDrawable, createScope, stagger, utils } from 'animejs'
 
 export function Diagram() {
   const root = useRef<HTMLDivElement>(null)
@@ -39,7 +39,10 @@ export function Diagram() {
       root,
       mediaQueries: { reducedMotion: '(prefers-reduced-motion: reduce)' },
     }).add((self) => {
-      if (self!.matches.reducedMotion) return  // leave the SVG fully drawn
+      if (self!.matches.reducedMotion) {
+        utils.set(createDrawable('.draw'), { draw: '0 1' })  // set the end state: revert() restores '0 0'
+        return
+      }
       animate(createDrawable('.draw'), {
         draw: ['0 0', '0 1'],
         duration: 1200,
@@ -64,13 +67,15 @@ export function Diagram() {
 
 ## Reduced motion
 
-The media query leaves the markup untouched, so the drawing is complete. When the preference changes the scope reverts
-and runs again.
+The reduced branch sets every path to fully drawn and animates nothing. It cannot simply return: when the preference changes
+during a visit, the scope reverts the drawable, and the revert leaves `stroke-dasharray` at a zero-length draw, so an early
+`return` blanks the diagram (checked in Chromium with `animejs` 5.1.0 by switching the preference on a loaded page).
 
 ## Verification checklist
 
-- [ ] With reduced motion the whole drawing is visible at once.
-- [ ] No leftover dash attributes after unmount in strict mode double mounting.
+- [ ] With reduced motion the whole drawing is visible, both on load and after switching the preference on an open page.
+- [ ] Under React strict mode double mounting the drawing still ends complete. `revert()` leaves dash attributes behind,
+      so do not reuse the same SVG nodes for a static copy.
 - [ ] The SVG has a text alternative.
 
 ## Upstream references
