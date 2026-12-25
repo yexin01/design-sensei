@@ -1,6 +1,6 @@
 {
   "skill_name": "design-sensei",
-  "description": "Behavioural evals for the design-sensei skill, in skill-creator's evals.json format. Authored but not yet run. Each eval is a realistic task prompt plus verifiable expectations; grade them against the transcript and outputs of a with-skill run, and compare with a baseline run of the same prompt without the skill. Input file paths are relative to the repository root.",
+  "description": "Behavioural evals for the design-sensei skill, in skill-creator's evals.json format. Two were run once on 2026-12-25 without a no-skill baseline, and no outcomes are recorded here. Each eval is a realistic task prompt plus verifiable expectations; grade them against the transcript and outputs of a with-skill run, and compare with a baseline run of the same prompt without the skill. Input file paths are relative to the repository root.",
   "evals": [
     {
       "id": 1,
@@ -45,7 +45,7 @@
       ],
       "expectations": [
         "Inspects the existing index.html and styles.css and extends them instead of rewriting the page from scratch",
-        "Provides a static fallback (CSS gradient or the existing blobs) that is used when WebGL is unavailable or the context is lost",
+        "Provides a static fallback (CSS gradient or the existing chart drawing) that is used when WebGL is unavailable or the context is lost",
         "Honours prefers-reduced-motion by not animating, or by rendering a single still frame",
         "Limits GPU cost for mobile (for example capped device pixel ratio, low-resolution render target, or a small number of noise octaves) and says what it chose",
         "Pauses rendering when the canvas is offscreen or the tab is hidden, and cleans up its animation frame and GPU resources",
