@@ -527,6 +527,18 @@ def cmd_list(layout: Layout, args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def refresh_index(layout: Layout, changed: Sequence[str]) -> None:
+    """Keep an existing file index in step with the sources a sync changed (no index yet: `setup` or `index build` makes it)."""
+    import index_sources  # local import: only needed after a sync changed something
+
+    if not changed or index_sources.load_index(layout) is None:
+        return
+    try:
+        index_sources.write_index(layout, index_sources.update_index(layout, changed))
+    except OSError as exc:
+        eprint("the file index could not be refreshed (%s): run design-sensei index build" % exc)
+
+
 def cmd_sync(layout: Layout, args: argparse.Namespace) -> int:
     if args.all and args.ids:
         return fail("give source ids or --all, not both", EXIT_USAGE)
@@ -551,6 +563,7 @@ def cmd_sync(layout: Layout, args: argparse.Namespace) -> int:
     if opts.offline:
         eprint("offline mode: the network will not be used")
     results = sync_many(layout, selected, opts, jobs=args.jobs)
+    refresh_index(layout, [r.id for r in results if r.status in (ACQUIRED, UPDATED)])
     pins_written = []  # type: List[str]
     if args.write_pins and not args.dry_run:
         today = datetime.date.today().isoformat()

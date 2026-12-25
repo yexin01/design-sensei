@@ -57,6 +57,17 @@ class AcquireTests(SyncBase):
         res = ss.sync_one(self.layout, src, self.opts)
         self.assertEqual((res.status, res.commit), (ss.UP_TO_DATE, self.c1))
 
+    def test_a_sync_refreshes_an_existing_file_index(self):
+        import index_sources as ix
+        src = self.make()
+        ss.sync_one(self.layout, src, self.opts)
+        ix.write_index(self.layout, ix.build_index(self.layout))
+        ss.sync_one(self.layout, dict(src, pinned_commit=self.c2), self.opts)
+        ss.refresh_index(self.layout, ["alpha"])
+        entry = ix.load_index(self.layout)["sources"]["alpha"]
+        self.assertEqual(entry["commit"], self.c2)
+        self.assertIn("extra.txt", [f["path"] for f in entry["files"]])
+
     def test_unpinned_source_resolves_branch_tip(self):
         src = self.make()
         src["pinned_commit"] = None

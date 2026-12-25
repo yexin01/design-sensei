@@ -24,7 +24,7 @@ import index_sources
 import sync_sources
 import validate_catalog
 from dslib import EXIT_FAILURE, EXIT_OK
-from dslib import catalog, gitops, knowledge
+from dslib import catalog, compact, gitops, knowledge
 from dslib.cli import add_global_options, print_json, run_with_layout
 from dslib.config import effective_config
 from dslib.paths import Layout
@@ -231,7 +231,7 @@ def check_index(layout: Layout, present: int) -> List[Check]:
             if entry is None or entry.get("commit") != head:
                 stale.append(s["id"])
     if stale:
-        return [Check(WARN, "index", "stale or missing for: %s" % ", ".join(stale), "design-sensei index build")]
+        return [Check(WARN, "index", "stale or missing for %d source(s): %s" % (len(stale), compact.capped(stale, 6)), "design-sensei index build")]
     return [Check(OK, "index", "source index current (%d source(s))" % len(index["sources"]))]
 
 
