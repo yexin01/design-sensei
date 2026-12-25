@@ -49,12 +49,13 @@ function morph(from: HTMLElement, to: HTMLElement, update: () => void) {
   transition.finished.finally(() => { to.style.viewTransitionName = '' })
 }
 
-const open = () => morph(card, dialog, () => dialog.showModal())
-const close = () => morph(dialog, card, () => dialog.close())
+// Not named open and close: in a plain script those collide with window.open and window.close.
+const openDetail = () => morph(card, dialog, () => dialog.showModal())
+const closeDetail = () => morph(dialog, card, () => dialog.close())
 
-card.addEventListener('click', open)
-dialog.addEventListener('cancel', (event) => { event.preventDefault(); close() })
-dialog.querySelector('form')!.addEventListener('submit', (event) => { event.preventDefault(); close() })
+card.addEventListener('click', openDetail)
+dialog.addEventListener('cancel', (event) => { event.preventDefault(); closeDetail() })
+dialog.querySelector('form')!.addEventListener('submit', (event) => { event.preventDefault(); closeDetail() })
 ```
 
 ```css
@@ -68,9 +69,12 @@ The dialog opens and closes immediately; behaviour is otherwise identical.
 
 ## Verification checklist
 
-- [ ] The background is not reachable while open; Escape closes; focus returns to the card.
-- [ ] The dialog is announced with its title.
-- [ ] In a browser without view transitions everything still works.
+Lines marked (run) behaved as written in headless Chromium 159 on 2026-12-25.
+
+- [ ] The background is not reachable while open; Escape closes; focus returns to the card (run).
+- [ ] The dialog is exposed with its title as its name (run); that a screen reader announces it: not verified.
+- [ ] In a browser without view transitions everything still works (run by removing `startViewTransition`; Safari and
+      Firefox were not run).
 
 ## Upstream references
 

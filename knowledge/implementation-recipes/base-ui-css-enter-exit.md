@@ -49,12 +49,15 @@ export function ArchiveDialog({ onConfirm }: { onConfirm: () => void }) {
 .backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.4); transition: opacity 150ms; }
 .popup {
   position: fixed; top: 50%; left: 50%; translate: -50% -50%;
-  width: min(28rem, calc(100vw - 2rem)); padding: 1.5rem; border-radius: 0.75rem; background: Canvas; color: CanvasText;
+  box-sizing: border-box; width: min(28rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto;
+  padding: 1.5rem; border-radius: 0.75rem; background: Canvas; color: CanvasText;
   transition: opacity 150ms ease, scale 150ms ease;
 }
 .backdrop[data-starting-style], .backdrop[data-ending-style],
 .popup[data-starting-style], .popup[data-ending-style] { opacity: 0; }
 .popup[data-starting-style], .popup[data-ending-style] { scale: 0.96; }
+/* Let a click reach the page while the dialog fades out, so it can be reopened at once. */
+.backdrop[data-ending-style], .popup[data-ending-style] { pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .popup { transition: opacity 100ms linear; }
@@ -70,9 +73,13 @@ Only opacity changes. Base UI still waits for that transition before unmounting.
 
 ## Verification checklist
 
-- [ ] Focus moves into the dialog and returns to the trigger.
-- [ ] Escape and backdrop click close it, and the exit transition is visible.
-- [ ] Reopening during the exit reverses smoothly.
+Lines marked (run) behaved as written in headless Chromium 159 with `@base-ui/react` 1.10.0 and React 19.3 (Strict
+Mode) on 2026-12-25.
+
+- [ ] Focus moves into the dialog and returns to the trigger (run).
+- [ ] Escape and backdrop click close it, and the exit transition is visible (run).
+- [ ] Clicking the trigger again during the exit reverses smoothly (run).
+- [ ] A 320 px wide, short screen: the popup stays inside it and scrolls if its copy is long (run).
 
 ## Upstream references
 
