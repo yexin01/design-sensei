@@ -187,7 +187,7 @@ SURFACE_WORDS = {
     "logo": "logo|wordmark|brand mark",
     "3d": "3d|webgl|three|threejs|glb|gltf",
     "theming": "theme|theming|token|design token|dark mode|design system",
-    "motion": "animation|animated|motion|transition",
+    "motion": "animation|animate|animated|motion|transition",
     "docs": "documentation|docs",
     "review": "review|audit|redesign|checklist|workflow|testing|lint|polish|polishing|critique|restyle|restyling|revamp|generic|slop|qa|improve|fix|ai generated|ai looking|before we ship|ready to ship|before launch|pre launch",
 }
