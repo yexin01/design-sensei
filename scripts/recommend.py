@@ -525,6 +525,20 @@ def headline_words(p: Mapping[str, Any], brief_tokens: Sequence[str]) -> set:
     return (set(tokenize(p["id"])) | set(tokenize(p["title"])) | tag_words(p, brief_tokens)) - {"style"}
 
 
+MOTION_WORDS = frozenset(["animation", "animate", "animated", "motion"])
+
+
+def ruled_out_by(p: Mapping[str, Any], intent: Intent) -> Optional[str]:
+    """The negated name this entry answers to ("no glassmorphism", "without liquid glass", "no animation"), or None."""
+    for phrase in intent.negated_phrases:
+        if len(phrase) == 1 and phrase[0] in GENERIC_TOKENS:
+            continue
+        words = headline_words(p, phrase) | set(tokenize(p.get("category", "")))
+        if set(phrase) <= words or (set(phrase) <= MOTION_WORDS and words & MOTION_WORDS):
+            return " ".join(phrase)
+    return None
+
+
 def split_words(intent: Intent, framework_words: set) -> Tuple[List[str], List[str]]:
     """(words of the brief the vocabulary knows, words it does not), leaving out the ones that only phrase a request."""
     content = [t for t in unique(intent.tokens) if t not in PATTERN_GENERIC_TOKENS]
@@ -567,6 +581,9 @@ def _block_reason(cand: Candidate, intent: Intent, settings: Mapping[str, Any]) 
     style, fit = cand.style, cand.style.get("fit") or {}
     acc = style.get("accessibility") or {}
     motion = acc.get("motion", "none")
+    named_out = ruled_out_by(style, intent)
+    if named_out:
+        return "the brief rules out %s" % named_out
     if (settings["no_webgl"] or settings["max_gpu"] in ("none", "low", "medium") or "no-webgl" in intent.constraints) and is_3d_bound_style(style):
         return "needs WebGL/3D"
     if "low-power" in intent.constraints and _gpu(style) == "high" and not cand.named:
@@ -920,7 +937,7 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
         boost.setdefault(rid, factor)
 
     def usable(r: Mapping[str, Any]) -> bool:
-        if r["category"] in NON_IMPLEMENTATION_CATEGORIES:
+        if r["category"] in NON_IMPLEMENTATION_CATEGORIES or ruled_out_by(r, intent):
             return False
         if (settings["no_webgl"] or "no-webgl" in intent.constraints) and uses_webgl(r):
             return False
@@ -1214,13 +1231,13 @@ def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dic
     opts = opts or Options()
     settings = resolve_settings(layout, opts)
     query = clean_query(brief)
-    intent = extract_intent(brief)
-    framework_from = "option" if settings["frameworks"] else "default"
-    if not settings["frameworks"] and intent.frameworks:
-        settings["frameworks"], framework_from = [normalize_framework(f) for f in intent.frameworks], "brief"
     sources = catalog.by_id(catalog.load_sources(layout))
     policy = DependencyPolicy(settings["allowed_dependencies"], settings["project_dependencies"])
     entries = search_patterns.pattern_entries(layout, sources)
+    intent = extract_intent(brief, [name for e in entries if e.payload["category"] == STYLE_CATEGORY for name in _style_names(e.payload)])
+    framework_from = "option" if settings["frameworks"] else "default"
+    if not settings["frameworks"] and intent.frameworks:
+        settings["frameworks"], framework_from = [normalize_framework(f) for f in intent.frameworks], "brief"
     universe = _run_search(layout, entries, sources, settings)
     styles = pick_styles(universe, intent, settings)
     held_back = []  # type: List[str]

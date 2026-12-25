@@ -233,18 +233,28 @@ _COMPOUND_MASKS = {("long", "form"): 1, ("art", "deco"): 0, ("pixel", "art"): 1,
 _COMPOUND_MASKS.update({(first, "bar"): 1 for first in ("progress", "nav", "navigation", "side", "app", "tool", "search", "status", "scroll", "tab", "menu", "top", "bottom")})
 _COMPOUND_MASKS.update({(first, "library"): 1 for first in ("javascript", "js", "positioning", "component", "ui", "animation", "motion", "chart", "icon", "source")})
 _COMPOUND_MASKS.update({("sticky", "header"): 1, ("site", "header"): 1, ("weak", "hardware"): 1, ("old", "hardware"): 1,
-                        ("ai", "generated"): 0, ("ai", "looking"): 0, ("ai", "slop"): 0, ("table", "of"): 0})
+                        ("ai", "generated"): 0, ("ai", "looking"): 0, ("ai", "slop"): 0, ("table", "of"): 0,
+                        ("scroll", "jacking"): 0, ("scroll", "hijacking"): 0})
 
 # UI frameworks a brief can name. "react" followed by to/when/as/on is the verb; "angular" alone is a shape.
 _FRAMEWORK_RE = re.compile(
-    r"(?<![a-z0-9])(?P<negated>(?:no|not|without)\s+)?(?:(?P<vue>vue(?:\.?js)?)|(?P<nuxt>nuxt(?:\.?js)?)|(?P<svelte>svelte(?:kit)?)|(?P<nextjs>next\.?js)"
+    r"(?<![a-z0-9])(?P<negated>(?:no|not|without)\s+(?:(?:use|using|want|need|require)\s+)?)?(?:(?P<vue>vue(?:\.?js)?)|(?P<nuxt>nuxt(?:\.?js)?)|(?P<svelte>svelte(?:kit)?)|(?P<nextjs>next\.?js)"
     r"|(?P<react>react(?:\.?js)?(?!\s+(?:to|when|as|on)(?![a-z])))|(?P<angular>angular(?=\s+(?:app|project|site|frontend|component))))(?![a-z0-9])")
 _NO_FRAMEWORK_RE = re.compile(r"(?<![a-z0-9])(?:vanilla(?:\s+(?:js|javascript))?|plain\s+(?:html|css|javascript|js)|(?:no|without(?:\s+a)?)\s+(?:js\s+|javascript\s+)?framework)(?![a-z0-9])")
 
 
+_CONTRACTION_RE = re.compile(r"(?<=[a-z])n['\u2019]t(?![a-z])", re.IGNORECASE)
+_BARE_CONTRACTION_RE = re.compile(r"(?<![a-z0-9])(?:(?:do|does|did|is|are|was|were|should|would|could|must|need|has|have|ca|wo)nt|cannot)(?![a-z0-9])", re.IGNORECASE)
+
+
+def expand_contractions(text: str) -> str:
+    """"don't" -> "do not": the negation must survive tokenizing."""
+    return _BARE_CONTRACTION_RE.sub(" not ", _CONTRACTION_RE.sub(" not", text or ""))
+
+
 def frameworks_in(brief: str) -> List[str]:
     """UI frameworks the brief asks for, in order; ``["javascript"]`` when it asks for none ("vanilla", "no react")."""
-    text = fold(brief or "").lower()
+    text = fold(expand_contractions(brief)).lower()
     named, ruled_out = [], False  # type: List[str], bool
     for match in _FRAMEWORK_RE.finditer(text):
         if match.group("negated"):
@@ -256,7 +266,14 @@ def frameworks_in(brief: str) -> List[str]:
     return unique(named)
 
 _NEGATORS = frozenset(["no", "not", "without", "avoid", "never"])
-_NEGATION_FILLERS = frozenset(["any", "too", "much", "heavy", "a", "an", "the", "so", "very", "big", "overly", "lot", "of"])
+_NEGATION_FILLERS = frozenset(["any", "too", "much", "heavy", "a", "an", "the", "so", "very", "big", "overly", "lot", "of",
+                              # what stands between the negator and the thing: "do not want to use any X"
+                              "use", "using", "used", "want", "wanting", "need", "needing", "include", "including", "add", "adding", "have", "having",
+                              "do", "doing", "make", "making", "show", "put", "be", "it", "to", "for", "with", "more", "some", "look", "looking",
+                              "feel", "like", "kind", "sort", "fan"])
+# Names of more than one word that are negated as a whole ("without liquid glass"); style names are added by the caller.
+_NEGATABLE_NAMES = (("liquid", "glass"), ("glass", "morphism"), ("scroll", "jacking"), ("scroll", "hijacking"), ("smooth", "scroll"), ("neo", "brutalism"),
+                    ("art", "deco"), ("dark", "mode"), ("stock", "photo"))
 
 VOCABULARIES = {"domains": DOMAIN_WORDS, "moods": MOOD_WORDS, "audiences": AUDIENCE_WORDS, "surfaces": SURFACE_WORDS, "constraints": CONSTRAINT_WORDS}
 
@@ -291,6 +308,7 @@ class Intent(object):
         self.constraints = []  # type: List[str]
         self.negated = []  # type: List[str]
         self.negated_terms = []  # type: List[str]
+        self.negated_phrases = []  # type: List[Tuple[str, ...]]  # what was ruled out, a multi-word name kept together
         self.tokens = []  # type: List[str]
         self.words = {}  # type: Dict[str, List[str]]
         self.frameworks = []  # type: List[str]
@@ -340,13 +358,16 @@ class Intent(object):
                 "constraints": list(self.constraints), "negated": list(self.negated), "frameworks": list(self.frameworks)}
 
 
-def _split_negated(tokens: Sequence[str]) -> Tuple[List[str], List[str]]:
-    """(tokens with negators and negated words blanked, negated words). "no 3d or animation" negates both."""
+def _split_negated(tokens: Sequence[str], names: Sequence[Tuple[str, ...]] = ()) -> Tuple[List[str], List[Tuple[str, ...]]]:
+    """(tokens with negators and negated words blanked, negated phrases). "no 3d or animation" negates both."""
     kept = list(tokens)
-    negated = []  # type: List[str]
+    negated = []  # type: List[Tuple[str, ...]]
+    compounds = set(_NEGATABLE_NAMES) | set(_COMPOUND_MASKS) | {p for phrases in _COMPILED.values() for _, p in phrases if len(p) > 1}
+    compounds.update(tuple(n) for n in names if len(n) > 1)
+    by_length = sorted(compounds, key=len, reverse=True)
     i = 0
     while i < len(tokens):
-        if tokens[i] not in _NEGATORS:
+        if tokens[i] not in _NEGATORS or tuple(tokens[i:i + 2]) == ("no", "code"):  # "no-code" is a kind of product
             i += 1
             continue
         kept[i] = ""
@@ -357,8 +378,10 @@ def _split_negated(tokens: Sequence[str]) -> Tuple[List[str], List[str]]:
                 j += 1
             if j >= len(tokens) or tokens[j] in _NEGATORS:
                 break
-            negated.append(tokens[j])
-            kept[j] = ""
+            phrase = next((c for c in by_length if tuple(tokens[j:j + len(c)]) == c), (tokens[j],))
+            negated.append(phrase)
+            kept[j:j + len(phrase)] = [""] * len(phrase)
+            j += len(phrase) - 1
             if j + 2 < len(tokens) and tokens[j + 1] in ("or", "nor"):
                 kept[j + 1] = ""
                 j += 2
@@ -369,12 +392,16 @@ def _split_negated(tokens: Sequence[str]) -> Tuple[List[str], List[str]]:
     return kept, negated
 
 
-def extract_intent(brief: str) -> Intent:
-    """Map the words of a brief to domains, moods, audiences, surfaces and constraints (pure and deterministic)."""
+def extract_intent(brief: str, names: Sequence[Tuple[str, ...]] = ()) -> Intent:
+    """Map the words of a brief to domains, moods, audiences, surfaces and constraints (pure and deterministic).
+
+    ``names`` are further multi-word names (tokenized) that a negation covers as a whole.
+    """
     intent = Intent()
-    tokens = tokenize(brief)
-    kept, negated = _split_negated(tokens)
-    intent.negated = unique(negated)
+    tokens = tokenize(expand_contractions(brief))
+    kept, phrases = _split_negated(tokens, names)
+    intent.negated_phrases = list(unique(phrases))  # type: ignore[arg-type]
+    intent.negated = unique(word for phrase in phrases for word in phrase)
     intent.tokens = [t for t in kept if t and t not in STOPWORDS]
 
     def found(kind: str, source: Sequence[str]) -> List[str]:
@@ -410,7 +437,9 @@ def extract_intent(brief: str) -> Intent:
         constraint = NEGATED_CONSTRAINTS.get(word)
         if constraint and constraint not in intent.constraints:
             intent.constraints.append(constraint)
-    intent.negated_terms = unique(c for kind in ("domains", "moods", "audiences", "surfaces") for c in found(kind, intent.negated))
+    # "no scroll jacking" asks to leave scrolling alone, not to have no scroll effects at all
+    ruled_out = unique(word for phrase in phrases if not phrase[-1].endswith("jacking") for word in phrase)
+    intent.negated_terms = unique(c for kind in ("domains", "moods", "audiences", "surfaces") for c in found(kind, ruled_out))
     if "accessible" not in intent.constraints and (set(intent.domains) & set(ACCESSIBLE_DOMAINS) or "older-adults" in intent.audiences):
         intent.constraints.append("accessible")
     return intent
