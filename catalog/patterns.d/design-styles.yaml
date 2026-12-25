@@ -206,7 +206,7 @@ patterns:
     source_paths:
       - react-bits:src/content/Animations/Noise/Noise.jsx
       - react-bits:src/content/Backgrounds/CRTWarp/CRTWarp.jsx
-      - react-bits:src/tools/texture-lab/types.js
+      - react-bits:src/tools/texture-lab/looks.js
       - taste-skill:skills/brutalist-skill/SKILL.md
     knowledge_doc: knowledge/design-styles/retro-vintage.md
     related: [webgl-effect-fallback-and-reduced-motion]
@@ -365,7 +365,7 @@ patterns:
     accessibility:
       motion: moderate
       reduced_motion_alternative: true
-      notes: "Spotlight, tilt and particle effects and autoplay stop under reduced motion; MagicBento exposes disableAnimations but does not read the media query."
+      notes: "Spotlight, tilt and particle effects and autoplay stop under reduced motion; MagicBento reads the media query and also exposes disableAnimations."
     source_paths:
       - react-bits:src/content/Components/MagicBento/MagicBento.jsx
       - react-bits:src/content/Components/MagicBento/MagicBento.css
@@ -746,7 +746,7 @@ patterns:
     source_paths:
       - react-bits:src/content/Animations/Noise/Noise.jsx
       - react-bits:src/content/Backgrounds/Grainient/Grainient.jsx
-      - react-bits:src/tools/texture-lab/types.js
+      - react-bits:src/tools/texture-lab/effects/index.js
       - shadergradient:packages/shadergradient/src/types.ts
       - taste-skill:skills/soft-skill/SKILL.md
     knowledge_doc: knowledge/design-styles/grain-and-texture.md

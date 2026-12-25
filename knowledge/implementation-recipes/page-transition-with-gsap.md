@@ -4,7 +4,7 @@ kind: recipe
 summary: "Original curtain transition for a fetch-and-swap router: GSAP cover and reveal timelines, per-page gsap.context cleanup, Lenis stop and reset, focus and title announcement, and an instant swap under reduced motion."
 source_ids: [gsap, lenis]
 pattern_ids: [page-transition-gsap]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Recipe: Page transition with GSAP
@@ -26,8 +26,8 @@ not covered here, so check support before relying on them.
 
 ## Prerequisites
 
-- `gsap` 3.15.0 (`gsap:package.json`). Custom licence: see `knowledge/animations/gsap.md` and https://gsap.com/standard-license.
-- Optional `lenis` 1.3.26 (`lenis:package.json`) for the scroll reset. Without it the code uses `window.scrollTo`.
+- `gsap` 3.15.1 (`gsap:package.json`). Custom licence: see `knowledge/animations/gsap.md` and https://gsap.com/standard-license.
+- Optional `lenis` 1.3.32 (`lenis:package.json`) for the scroll reset. Without it the code uses `window.scrollTo`.
 - The shared `lib/gsap` registration module (see `gsap-text-reveal-and-stagger`) and a page helper that builds animations,
   such as its `revealCards`.
 - Server-rendered pages that each contain the same outlet element, for example `<main id="main">`.

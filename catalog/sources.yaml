@@ -184,7 +184,7 @@ sources:
     category: ui_components
     acquisition_method: git_shallow
     default_branch: main
-    pinned_commit: 87f5a77651ce4de28eec0566ec0f81967dcd69d5
+    pinned_commit: bef59e3bc95ee6f4bc17376152e7ff9a567e567b
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
@@ -192,7 +192,7 @@ sources:
     local_path: vengeance-ui
     frameworks: [react, nextjs, tailwind, typescript]
     tags: [components, animated-ui, landing-page]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
       Copy-and-paste animated components for landing pages (src/components, a
@@ -207,7 +207,7 @@ sources:
     category: ui_components
     acquisition_method: git_shallow
     default_branch: main
-    pinned_commit: f9f62c61207b2dd3210476dd98af3c9a5be24094
+    pinned_commit: adde0decb77b0e7e12886f9bbdab9eee1660fae5
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
@@ -215,7 +215,7 @@ sources:
     local_path: fancy
     frameworks: [react, nextjs, tailwind, typescript]
     tags: [components, animation, typography]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
       React component collection (src/, public/); GitHub shows no repository
@@ -227,9 +227,9 @@ sources:
     type: git_repository
     category: ui_components
     acquisition_method: git_sparse
-    sparse_paths: [src, scripts]
+    sparse_paths: [src, scripts, skills]
     default_branch: main
-    pinned_commit: d86fccbd477786f94ca7eb891fbe0ec039d3cd3b
+    pinned_commit: fe3cfe81771372a90ca7803d36b487f7c51a0abf
     license: LicenseRef-MIT-Commons-Clause
     license_status: custom_terms
     redistribution_status: license_specific
@@ -237,14 +237,16 @@ sources:
     local_path: react-bits
     frameworks: [react, typescript, tailwind, css]
     tags: [components, animated-ui, backgrounds, text-animations]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
       LICENSE.md is "MIT + Commons Clause License Condition v1.0": free to use in an
       application, website or product, but not to sell, sublicense or redistribute
-      the components themselves, alone, in a bundle or as a ported version.
-      GitHub reports NOASSERTION. Never bundle or republish its components;
-      sparse checkout skips public/ (about 4,000 media and registry files).
+      the components themselves, alone, in a bundle or as a ported version. Since
+      the previous review the same restriction also covers the React Bits tools and
+      sounds, and exports made with the tools may not be sold on their own. GitHub
+      reports NOASSERTION. Never bundle or republish its components, tools or
+      sounds; sparse checkout skips public/ and worker/.
 
   - id: animmaster-lib
     name: Animmaster Lib
@@ -278,9 +280,9 @@ sources:
     type: git_repository
     category: ui_components
     acquisition_method: git_sparse
-    sparse_paths: [docs, packages/core, packages/themes, packages/charts, packages/lab, packages/richtext, internal/a11y-spec, apps/docsite/src]
+    sparse_paths: [docs, packages/core, packages/themes, packages/charts, packages/lab, packages/richtext, packages/cli, plugins, internal/a11y-spec, apps/docsite/src]
     default_branch: main
-    pinned_commit: 2531d8d238bc5ca11b5c2437970b396f439c096a
+    pinned_commit: 5493a463ea85ff5e61f13f40692dd94b8fcad8b3
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
@@ -288,15 +290,18 @@ sources:
     local_path: astryx
     frameworks: [react, typescript]
     tags: [design-system, accessibility, themes, agent-ready]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
       An open source design system described by GitHub as fully customizable and
-      agent ready. The repository is roughly 1.2 GB with about 7,000 files, so only
-      the design-relevant directories are checked out (docs, core, themes, charts,
-      lab, richtext, the accessibility spec and the docs site source). packages/cli,
-      visual baselines, Storybook, test fixtures and the docs site media in
-      apps/docsite/public (about 230 MB) are skipped.
+      agent ready. The repository is large, so only the design-relevant directories
+      are checked out (docs, core, themes, charts, lab, richtext, the CLI, the
+      plugin folder, the accessibility spec and the docs site source). Visual
+      baselines, Storybook, the React Native packages and the docs site media in
+      apps/docsite/public are skipped. The manifests now name github.com/meta/astryx;
+      the facebook/astryx URL still resolves to it. Core is 0.7.36 at the pin and
+      was published on npm as a canary of this commit (latest was 0.7.35 on
+      2026-12-24).
 
   # --- C. Three-dimensional graphics, shaders and rendering ---------------
   - id: react-three-fiber
@@ -398,7 +403,7 @@ sources:
     category: animation
     acquisition_method: git_shallow
     default_branch: main
-    pinned_commit: bc152f90d7c9b04ef372718350e2f616f3c706b2
+    pinned_commit: 49f9539f2974271aff4fff0acc03012150b52a1c
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
@@ -406,10 +411,11 @@ sources:
     local_path: lenis
     frameworks: [javascript, typescript, react, vue]
     tags: [smooth-scroll, scroll, gsap-integration]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
-      Smooth scroll library (packages/, playground/).
+      Smooth scroll library (packages/, playground/). At 1.3.32 the repository also
+      ships an official agent skill (skills/lenis/SKILL.md) with a plugin manifest.
 
   - id: gsap
     name: GSAP (GreenSock Animation Platform)
@@ -418,7 +424,7 @@ sources:
     category: animation
     acquisition_method: git_shallow
     default_branch: master
-    pinned_commit: 13e2b790546426a1a2e0e9b409f3f8dc6d6611f2
+    pinned_commit: 5e6c35ff8eedea12d4f229129def635277d8b0f2
     license: LicenseRef-GSAP-Standard-No-Charge
     license_status: custom_terms
     redistribution_status: license_specific
@@ -426,15 +432,16 @@ sources:
     local_path: gsap
     frameworks: [javascript, typescript]
     tags: [timeline, scrolltrigger, tweening, animation-engine]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
       The GitHub repository is greensock/GSAP (canonical casing); the supplied
       lowercase URL redirects to it. There is no LICENSE file in the repository:
       package.json states "Standard 'no charge' license: https://gsap.com/standard-license"
       and the README links the same page. That license is custom, not an OSI open
-      source license, so GitHub reports no license. The terms page was read on
-      2026-10-09: it grants a non-exclusive license to use GSAP on websites and
+      source license, so GitHub reports no license. The terms page was last read
+      on 2026-10-09 (it could not be re-read on 2026-12-24 because gsap.com is
+      blocked in the environment used for that update): it grants a non-exclusive license to use GSAP on websites and
       applications, prohibits use in visual no-code animation builders that
       compete with Webflow, and states that Webflow owns the software and may amend
       the terms. Use the published npm package, do not copy or bundle GSAP source

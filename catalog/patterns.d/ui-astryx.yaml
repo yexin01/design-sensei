@@ -2,7 +2,7 @@
 #
 # Patterns derived from Astryx (https://github.com/facebook/astryx, MIT, Meta Platforms).
 # Every source_paths entry was read in the pinned sparse checkout (sources/astryx).
-# Astryx is 0.6.x and README-labelled beta; charts, lab and richtext ship only under the npm @canary tag.
+# Astryx is 0.7.x and README-labelled beta; charts and lab ship only under the npm @canary tag.
 schema_version: 1
 patterns:
   - id: astryx-design-system-react
@@ -23,7 +23,7 @@ patterns:
     accessibility:
       motion: subtle
       reduced_motion_alternative: true
-      notes: "Components guard transitions with prefers-reduced-motion (Button, Dialog, Toast, Skeleton). Accessibility is tested per ARIA pattern with recorded known failures; see the accessibility guide. Version 0.6.x, beta."
+      notes: "Components handle prefers-reduced-motion (Button, Dialog cross-fade, Toast, ProgressBar, Spinner). Accessibility is tested per ARIA pattern with recorded known failures; see the accessibility guide. Version 0.7.x, beta."
     source_paths:
       - astryx:README.md
       - astryx:packages/core/README.md
@@ -37,7 +37,7 @@ patterns:
   - id: astryx-theme-token-system
     title: Astryx semantic tokens, defineTheme and Theme provider
     category: design-system
-    summary: "A vocabulary of 188 core tokens (colour with light-dark(), spacing, size, radius, shadow, motion, type, focus ring) plus defineTheme and a Theme provider that compile to scoped, layered CSS, with theme extension, per-component overrides, mode-aware surfaces and ordered adaptations."
+    summary: "A vocabulary of 213 core tokens (colour with light-dark(), spacing, size, radius, shadow, motion, type, focus ring) plus defineTheme and a Theme provider that compile to scoped, layered CSS, with theme extension, per-component overrides, mode-aware surfaces and ordered adaptations."
     provenance: upstream
     tags: [design-tokens, theming, dark-mode, css-custom-properties, light-dark, define-theme, css-layers]
     source_ids: [astryx]
@@ -77,7 +77,7 @@ patterns:
     performance:
       gpu_intensity: none
       fallback_required: false
-      notes: "Each package ships theme.css and a fonts.css that imports Google Fonts; fonts are named, never bundled, and the system stack is the documented fallback."
+      notes: "Each package ships theme.css plus a fonts.css with local woff2 files (SIL OFL texts included), loaded only if imported; nothing comes from a third party and the system stack is the documented fallback."
     accessibility:
       motion: subtle
       reduced_motion_alternative: true
@@ -90,7 +90,7 @@ patterns:
     knowledge_doc: knowledge/components/astryx-themes-and-tokens.md
     recipe: knowledge/implementation-recipes/astryx-theme-tokens-in-existing-app.md
     related: [astryx-theme-token-system, astryx-typography-scale]
-    notes: "Theme README snippets still show XDSTheme; the exported provider is Theme. Palettes and exact values are in each src/<name>Theme.ts."
+    notes: "Palettes and exact values are in each src/<name>Theme.ts."
 
   - id: astryx-typography-scale
     title: Astryx geometric type scale and semantic text roles
@@ -195,7 +195,7 @@ patterns:
     accessibility:
       motion: subtle
       reduced_motion_alternative: false
-      notes: "ClickableCard lets nested buttons and links work independently; SelectableCard toggles with Space or Enter. The 0.6.6 changelog fixes disabled ClickableCard links keeping an activatable destination."
+      notes: "ClickableCard lets nested buttons and links work independently; SelectableCard toggles with Space or Enter."
     source_paths:
       - astryx:packages/core/src/Card/Card.doc.mjs
       - astryx:packages/core/src/ClickableCard/ClickableCard.doc.mjs
@@ -220,11 +220,11 @@ patterns:
     performance:
       gpu_intensity: none
       fallback_required: false
-      notes: "Pressed feedback uses a delegated touch press model under coarse pointers and :active under a mouse (0.6.6 changelog)."
+      notes: "Pressed feedback uses a touch press model under coarse pointers and :active under a mouse (see Button.tsx)."
     accessibility:
       motion: subtle
       reduced_motion_alternative: true
-      notes: "Button transitions drop to 0s under prefers-reduced-motion. Known failure: a pending clickAction makes Button natively disabled, which removes keyboard focus; isInterruptible keeps it clickable. Icon-only buttons need a label and a tooltip."
+      notes: "Button transitions drop to 0s under prefers-reduced-motion. Disabled and pending states use aria-disabled, so the button stays focusable; isInterruptible keeps a pending action clickable. Icon-only buttons need a label and a tooltip."
     source_paths:
       - astryx:docs/families/buttons.md
       - astryx:packages/core/src/Button/Button.doc.mjs
@@ -261,7 +261,7 @@ patterns:
     knowledge_doc: knowledge/components/astryx.md
     recipe: knowledge/implementation-recipes/astryx-charts-dashboard-section.md
     related: [astryx-kpi-stat-row, astryx-card-and-grid-collections, astryx-theme-token-system]
-    notes: "Published only under the npm @canary tag; peer-pins @astryxdesign/core to 0.6.6. Mark objects are single-use per Chart. Lab has an older composable Chart API with a different shape."
+    notes: "Published only under the npm @canary tag; peer-pins @astryxdesign/core to the exact core version. Mark objects are single-use per Chart. Lab has an older composable Chart API with a different shape."
 
   - id: astryx-kpi-stat-row
     title: Astryx KPI tile row (Grid and Card, or lab Stat)
@@ -318,10 +318,10 @@ patterns:
       - astryx:internal/a11y-spec/src/patterns/button.ts
     knowledge_doc: knowledge/components/astryx-accessibility-spec.md
     related: [astryx-button-family, astryx-app-shell-navigation]
-    notes: "14 patterns, 192 expectations at the pinned commit. The README still mentions two listbox failures although the known-failure list is empty."
+    notes: "30 patterns at the pinned commit. The README still mentions two listbox failures although that known-failure list is empty."
 
   - id: astryx-agent-ready-workflow
-    title: Agent-ready design system workflow (AGENTS.md, doc files, CLI, MCP)
+    title: Agent-ready design system workflow (AGENTS.md, doc files, CLI, MCP, skill)
     category: workflow
     summary: "Make an AI coding agent build with a design system by reading its docs: a canonical AGENTS.md, per-component .doc.mjs files with do and do-not lists, a non-interactive CLI, llms.txt and an MCP route, paired with project rules and a small checker script."
     provenance: upstream
@@ -334,14 +334,16 @@ patterns:
     performance:
       gpu_intensity: none
       fallback_required: false
-      notes: "Commands are deterministic and offline per the project. packages/cli is not in the checkout, so CLI behaviour is as documented, not read from code."
+      notes: "Commands are deterministic and offline per the project; the CLI source is checked out but was not run."
     accessibility:
       motion: none
       reduced_motion_alternative: false
       notes: "Rules should also require keyboard, focus, dark mode and reduced-motion checks in review; the checker covers only mechanical prop mistakes."
     source_paths:
       - astryx:AGENTS.md
-      - astryx:packages/core/scripts/agent-doc-state.mjs
+      - astryx:packages/cli/foundation/agent-docs/agent-doc-state.mjs
+      - astryx:packages/cli/clients/cli/commands/mcp.doc.mjs
+      - astryx:plugins/astryx/skills/astryx/SKILL.md
       - astryx:apps/docsite/src/app/mcp/route.ts
       - astryx:apps/docsite/src/app/llms.txt/route.ts
     knowledge_doc: knowledge/components/astryx.md

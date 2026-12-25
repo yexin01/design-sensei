@@ -4,12 +4,12 @@ kind: component-library
 summary: "Source-verified map of Fancy Components, a copy-and-paste React, Tailwind and Motion collection of text effects, cursor trails, physics, marquees and 3D blocks: how it is installed, what each family does, performance and accessibility findings, pitfalls and MIT reuse terms."
 source_ids: [fancy]
 pattern_ids: [fancy-letter-swap-text, fancy-vertical-cut-reveal, fancy-text-rotate, fancy-scramble-text, fancy-variable-font-text, fancy-text-highlighter, fancy-cursor-proximity-text, fancy-image-trail, fancy-pixel-trail, fancy-matter-gravity, fancy-stacking-cards, fancy-simple-marquee, fancy-box-carousel, fancy-animated-gradient-svg, fancy-svg-filters]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Fancy Components
 
-Read from the checkout pinned in `catalog/sources.yaml` (commit `f9f62c6`). Nothing was executed; every statement below comes from reading files.
+Read from the checkout pinned in `catalog/sources.yaml` (commit `adde0de`). Nothing was executed; every statement below comes from reading files.
 
 ## What it is
 
@@ -107,7 +107,7 @@ Hooks in `fancy:src/hooks/`: `use-mouse-position-ref` (pointer in a ref, no re-r
 | `clsx` and `tailwind-merge` | the `cn` helper imported by most components |
 | `lenis` | demos only (`fancy:src/fancy/examples/text/scroll-and-swap-text-demo.tsx`), not the components |
 
-The docs site itself runs on React `^19.2.1`, Next.js `^16.0.7` and Tailwind `^4.1.0`. `fancy:CONTRIBUTING.md` still says React 19 is unsupported; test your React version.
+The docs site itself runs on React `^19.2.1`, Next.js `^16.4.6` and Tailwind `^4.1.0` and now asks for Node `26.x`. `fancy:CONTRIBUTING.md` still says React 19 is unsupported; test your React version.
 
 ## Performance observations
 

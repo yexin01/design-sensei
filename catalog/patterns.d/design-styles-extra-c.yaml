@@ -27,10 +27,10 @@ patterns:
       - vengeance-ui:src/components/ui/ascii-glitch-ripple.tsx
       - react-bits:src/content/TextAnimations/GlitchText/GlitchText.css
       - react-bits:src/content/TextAnimations/FuzzyText/FuzzyText.jsx
-      - react-bits:src/tools/texture-lab/shaders.js
+      - react-bits:src/tools/texture-lab/effects/glitch.js
     knowledge_doc: knowledge/design-styles/glitch.md
     related: [fancy-scramble-text, vengeance-ui-kinetic-text-effects, webgl-effect-fallback-and-reduced-motion]
-    notes: "The local components are references with gaps (live scrambled text, mouse-only triggers, infinite loops, no reduced-motion branch); the note contains an original state-triggered CSS recipe. react-bits is MIT with the Commons Clause, so its files are described, not copied."
+    notes: "The local components are references with gaps (live scrambled text, mouse-only triggers, infinite loops, missing reduced-motion branches in some); the note contains an original state-triggered CSS recipe. react-bits is MIT with the Commons Clause, so its files are described, not copied."
 
   - id: style-line-art-outline
     title: "Line art and outline"
@@ -76,13 +76,13 @@ patterns:
       reduced_motion_alternative: true
       notes: "Colourway swaps and dither drift are static under reduced motion and must not strobe between light and dark pairs. Keep text off image midtones (compute the worst region), give adjacent tone steps 3:1 where tone is the only cue, and carry status with icon and label."
     source_paths:
-      - react-bits:src/tools/texture-lab/shaders.js
+      - react-bits:src/tools/texture-lab/effects/gradient.js
       - react-bits:src/content/Animations/HalftoneReveal/HalftoneReveal.jsx
       - react-bits:src/content/Animations/DitherVeil/DitherVeil.jsx
       - fancy:src/fancy/components/filter/gooey-svg-filter.tsx
     knowledge_doc: knowledge/design-styles/duotone-monochrome.md
     related: [fancy-svg-filters, webgl-effect-fallback-and-reduced-motion]
-    notes: "The texture-lab duotone shader, the halftone and dither modes and the hidden-SVG-filter component pattern are references only; the note's SVG feComponentTransfer recipe is original. react-bits is MIT with the Commons Clause, so its files are described, not copied."
+    notes: "The texture-lab gradient-map effect, the halftone and dither modes and the hidden-SVG-filter component pattern are references only; the note's SVG feComponentTransfer recipe is original. react-bits is MIT with the Commons Clause, so its files are described, not copied."
 
   - id: style-japanese-minimalism
     title: "Japanese minimalism (ma, wabi-sabi)"

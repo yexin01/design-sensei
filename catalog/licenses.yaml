@@ -168,7 +168,7 @@ reviews:
       - Copyright (c) 2025-2026 Ashutoshx7
     package_manifest_licenses:
       - MIT
-    reviewed_commit: 87f5a77651ce4de28eec0566ec0f81967dcd69d5
+    reviewed_commit: bef59e3bc95ee6f4bc17376152e7ff9a567e567b
     review_status: auto_checked
     attribution_required: true
     restrictions: []
@@ -182,26 +182,28 @@ reviews:
     copyright:
       - Copyright (c) 2024 Daniel Petho
     package_manifest_licenses: []
-    reviewed_commit: f9f62c61207b2dd3210476dd98af3c9a5be24094
+    reviewed_commit: adde0decb77b0e7e12886f9bbdab9eee1660fae5
     review_status: auto_checked
     attribution_required: true
     restrictions: []
   - source_id: react-bits
     license_files:
       - path: LICENSE.md
-        sha256: f4c33af6739191537738662d223b68d77bc226f4b57ea883e16481d8cc5c73c9
+        sha256: 4bdd1fa59a6b7d5954bc3b213dbc34e455c635a94bbcecf9293553797d0fad02
     license_url: https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md
     spdx_detected: LicenseRef-MIT-Commons-Clause
-    detection: manual
+    detection: heuristic
     copyright:
       - Copyright (c) 2026 David Haz
     package_manifest_licenses: []
-    reviewed_commit: d86fccbd477786f94ca7eb891fbe0ec039d3cd3b
+    reviewed_commit: fe3cfe81771372a90ca7803d36b487f7c51a0abf
     review_status: needs_human_review
     attribution_required: true
     restrictions:
-      - "Commons Clause: the software may not be sold, sublicensed or redistributed as such"
-    notes: "LICENSE.md reads \"MIT + Commons Clause License Condition v1.0\": use in applications, websites and products is allowed, including commercial use, but selling, sublicensing or redistributing the components themselves (alone, in a bundle or as a port) is not. Design Sensei links to react-bits and describes it but never bundles or republishes its components."
+      - "Commons Clause: components may not be sold, sublicensed or redistributed (alone, bundled or ported)"
+      - The React Bits tools and sounds may not be sold, sublicensed or redistributed, nor offered as a hosted service
+      - Exports made with the tools may be used in products but not sold or redistributed on their own
+    notes: "LICENSE.md reads \"MIT + Commons Clause License Condition v1.0\": use in applications, websites and products is allowed, including commercial use, but selling, sublicensing or redistributing the components themselves (alone, in a bundle or as a port) is not; the same covers the tools and sounds, and tool exports may not be sold on their own. Design Sensei links to react-bits and describes it but never bundles or republishes its components, tools or sounds."
   - source_id: astryx
     license_files:
       - path: LICENSE
@@ -213,7 +215,7 @@ reviews:
       - Copyright (c) 2026 Meta Platforms, Inc.
     package_manifest_licenses:
       - MIT
-    reviewed_commit: 2531d8d238bc5ca11b5c2437970b396f439c096a
+    reviewed_commit: 5493a463ea85ff5e61f13f40692dd94b8fcad8b3
     review_status: auto_checked
     attribution_required: true
     restrictions: []
@@ -286,7 +288,7 @@ reviews:
       - Copyright (c) 2024 darkroom.engineering
     package_manifest_licenses:
       - MIT
-    reviewed_commit: bc152f90d7c9b04ef372718350e2f616f3c706b2
+    reviewed_commit: 49f9539f2974271aff4fff0acc03012150b52a1c
     review_status: auto_checked
     attribution_required: true
     restrictions: []
@@ -298,7 +300,7 @@ reviews:
     copyright: []
     package_manifest_licenses:
       - "Standard 'no charge' license: https://gsap.com/standard-license."
-    reviewed_commit: 13e2b790546426a1a2e0e9b409f3f8dc6d6611f2
+    reviewed_commit: 5e6c35ff8eedea12d4f229129def635277d8b0f2
     review_status: needs_human_review
     attribution_required: true
     restrictions:
@@ -307,4 +309,4 @@ reviews:
       - The page summary says commercial use is free as long as end users are not charged a fee; Business membership applies otherwise
       - Terms may be amended by Webflow by posting revised terms
       - No LICENSE file ships in the repository
-    notes: Terms page https://gsap.com/standard-license read on 2026-10-09 (summary and legal text quoted loosely above). Use the published npm package; never copy or bundle GSAP source into other repositories. A person must review the current terms before relying on this summary.
+    notes: Terms page https://gsap.com/standard-license read on 2026-10-09 (summary and legal text quoted loosely above); it could not be re-read on 2026-12-24 because gsap.com is blocked in the environment used for that update, while package.json and README at the pinned commit still point to it. Use the published npm package; never copy or bundle GSAP source into other repositories. A person must review the current terms before relying on this summary.

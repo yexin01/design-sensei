@@ -22,7 +22,7 @@ patterns:
     performance:
       gpu_intensity: none
       fallback_required: false
-      notes: "No runtime cost. The cost is drift: item dependency arrays and docs install strings are hand-maintained, 24 ui items import packages they do not list, and 15 payloads differ from the in-tree files."
+      notes: "No runtime cost. The cost is drift: item dependency arrays and docs install strings are hand-maintained, 24 ui items import packages they do not list, and 17 payloads differ from the in-tree files."
     accessibility:
       motion: none
       reduced_motion_alternative: false

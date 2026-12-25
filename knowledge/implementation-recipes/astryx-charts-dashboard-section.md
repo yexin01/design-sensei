@@ -4,7 +4,7 @@ kind: recipe
 summary: "Compose a themed metrics section: a Grid of KPI cards plus a bar-and-line Chart with axes, grid, legend and tooltip, using the canary-only charts package, with locale-aware tick formats, accessibility notes and checks."
 source_ids: [astryx]
 pattern_ids: [astryx-charts-config-model, astryx-kpi-stat-row, astryx-card-and-grid-collections]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Build a KPI and chart section with @astryxdesign/charts
@@ -27,9 +27,9 @@ package has `RadialChart` (`astryx:packages/lab/src/Radial/RadialChart.tsx`), `S
 
 | Package | Version in the checkout | Notes |
 |---|---|---|
-| `@astryxdesign/charts` | 0.1.9, canary | dependencies `d3-array`, `d3-scale`, `d3-shape`; peers `react >=19`, `@stylexjs/stylex >=0.10.0`, `@astryxdesign/core` exactly `0.6.6` |
-| `@astryxdesign/core` | 0.6.6 | `Card`, `Grid`, `Text`, hooks, theme tokens |
-| a theme such as `@astryxdesign/theme-neutral` | 0.6.6 | peer-pins core to `0.6.6`; see `knowledge/implementation-recipes/astryx-theme-tokens-in-existing-app.md` for the base setup |
+| `@astryxdesign/charts` | 0.1.9, canary | dependencies `d3-array`, `d3-scale`, `d3-shape`; peers `react >=19`, `@stylexjs/stylex >=0.10.0`, `@astryxdesign/core` exactly `0.7.36` |
+| `@astryxdesign/core` | 0.7.36 | `Card`, `Grid`, `Text`, hooks, theme tokens |
+| a theme such as `@astryxdesign/theme-neutral` | 0.7.36 | peer-pins core to `0.7.36`; see `knowledge/implementation-recipes/astryx-theme-tokens-in-existing-app.md` for the base setup |
 
 The README tells you to install `npm install @astryxdesign/charts@canary @astryxdesign/core@canary` and to pin exact versions because
 canary builds "can break between any two versions". A stable theme package pins core exactly, so mixing it with canary core may
