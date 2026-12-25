@@ -94,7 +94,7 @@ Ratios are against `bg`, except `on-accent`, which is against `accent`.
 | --- | --- |
 | Body text | 4.5:1 |
 | Large text (24 px, or 18.66 px bold) | 3:1 |
-| Control edges, meaningful icons, chart marks, focus indicator | 3:1 |
+| What identifies a control or its state (a field's edge), meaningful icons, chart marks, focus indicator | 3:1 |
 
 Check every pair that actually renders: text on surface, raised, hover and selected fills, in both schemes; the focus ring against
 both the control and the page. Run `design-sensei contrast <fg> <bg>` for token pairs, then measure computed styles in the browser.
@@ -163,7 +163,7 @@ for unrelated series. Detail: [data visualization](../patterns/data-visualizatio
 - [ ] Strategy and scheme decided with a reason before any hex value
 - [ ] Components read semantic tokens only
 - [ ] Every rendered pair measured in both schemes, including states and focus
-- [ ] Control edges and meaningful graphics 3:1; meaning never carried by hue alone
+- [ ] Control identifiers, states and meaningful graphics 3:1; meaning never carried by hue alone
 - [ ] No grey text on coloured surfaces; dark scheme designed, not inverted
 
 ## Common mistakes

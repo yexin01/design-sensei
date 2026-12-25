@@ -37,7 +37,7 @@ units (`cqi`) scale type or padding to the slot (check Baseline for your targets
 ## Fluid type and space
 
 `clamp(min, rem + vw, max)`, always keeping a `rem` part so zoom works (1.4.4). Keep the largest within about 2.5 times the smallest
-for predictability. Fluid for display type and section padding; fixed `rem` steps for body and UI. Derive spacing from the same
+for predictability. Fluid for display type and section padding; fixed `rem` steps for UI and dense screens. Derive spacing from the same
 scale ([design principles](design-principles.md)).
 
 ## Viewport units and safe areas

@@ -25,8 +25,8 @@ Editorial design takes its structure from magazines, newspapers and long-form jo
 
 ## Typography
 - Display face: a serif with stroke contrast (transitional, old-style or Didone: Newsreader, Source Serif 4, Literata, Libre Caslon Display, Bodoni Moda; commercial options include Tiempos and GT Sectra. Playfair Display, Fraunces and Instrument Serif are now stock picks: take one only for a stated reason) or a heavy grotesque. 56-120 px on desktop via `clamp()`, line-height 0.95-1.1, tracking -0.01 to -0.03em.
-- Text face: 17-20 px, line-height 1.5-1.65, weight 400, measure 60-72 characters (`max-width: 68ch`). Prefer fonts with an optical-size axis (Newsreader, Literata, Source Serif 4) so small sizes get sturdier forms.
-- Kickers, bylines and captions: sans or mono at 11-13 px, uppercase only for two to four words, tracking +0.06 to +0.12em, weight 500-600.
+- Text face: 17-20 px, line-height 1.5-1.65, weight 400, measure 60-72 characters (about `max-width: 55ch`). Prefer fonts with an optical-size axis (Newsreader, Literata, Source Serif 4) so small sizes get sturdier forms.
+- Kickers, bylines and captions: sans or mono at 12-13 px, uppercase only for two to four words, tracking +0.06 to +0.12em, weight 500-600.
 - Reserve the display face for display sizes and let section headings use the text family. The Astryx gothic theme does exactly this: its distressed face is limited to the three display roles (`astryx:packages/themes/gothic/src/gothicTheme.ts`).
 - Balance headlines with `text-wrap: balance` and body with `text-wrap: pretty` where supported. Left-aligned, ragged-right text is the safe default on the web.
 

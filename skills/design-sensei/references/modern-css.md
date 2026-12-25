@@ -97,6 +97,7 @@ Accordion ([[accordion-interpolate-size]]):
 :root { interpolate-size: allow-keywords; }
 details::details-content { block-size: 0; overflow: clip; transition: block-size .25s, content-visibility .25s allow-discrete; }
 details[open]::details-content { block-size: auto; }
+@media (prefers-reduced-motion: reduce) { details::details-content { transition: none; } }
 ```
 
 Layout recipes, tested in Chromium 159: [scroll reveal](../../../knowledge/implementation-recipes/native-scroll-reveal-and-progress.md), [cards, `:has()` and tokens](../../../knowledge/implementation-recipes/native-container-cards-has-and-tokens.md), [form and text polish](../../../knowledge/implementation-recipes/native-form-and-text-polish.md), [sticky header](../../../knowledge/implementation-recipes/native-sticky-header-scroll-state.md), [accordion](../../../knowledge/implementation-recipes/native-accordion-and-disclosure.md), [carousel](../../../knowledge/implementation-recipes/native-scroll-snap-carousel.md). Other engines were not tested here.

@@ -73,7 +73,7 @@ scale from the dials; [[astryx-typography-scale]] shows semantic roles over a ba
 
 | Property | Value |
 | --- | --- |
-| Line length | 55-75 characters (`max-width: 65ch`); up to about 90 for wide data notes |
+| Line length | 55-75 characters; `max-width: 55ch` gives about 65-70 in common faces (`ch` is the width of a 0, wider than an average character); up to about 90 for wide data notes |
 | Body leading | 1.45-1.65; more for long lines, serifs and scripts with marks |
 | Heading leading | 1.05-1.25, tighter as size grows |
 | Tracking | display slightly negative (about -0.01 to -0.03em); body 0; uppercase labels +0.05em or more |

@@ -26,7 +26,7 @@ Web brutalism rejects polish. Structure is exposed, defaults are kept, contrast 
 ## Typography
 - Raw flavour: system stacks (`"Times New Roman", serif`, `"Courier New", monospace`, `Arial, sans-serif`) with default link styling left intact.
 - Industrial flavour: a heavy grotesque for display (Archivo Black, Anton, Inter Black) with a mono for data (JetBrains Mono, IBM Plex Mono, Space Mono).
-- Scale contrast does the work: display at `clamp(4rem, 12vw, 14rem)` with line-height 0.85-0.95 and tracking -0.03 to -0.06em; body 14-18 px at 1.4 or more; small uppercase labels at +0.05 to +0.1em.
+- Scale contrast does the work: display at `clamp(4rem, 1rem + 10vw, 10rem)` with line-height 0.85-0.95 and tracking -0.03 to -0.06em; body 14-18 px at 1.4 or more; small uppercase labels at +0.05 to +0.1em.
 - Use two weights only, 400 and 900. Keep text as real text; overlap it through layout, never by flattening it into images.
 
 ## Colour

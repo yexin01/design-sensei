@@ -23,7 +23,7 @@ Skeuomorphic design borrows the look and behaviour of physical objects: a brushe
 - Supporting influences that work: retro-vintage, organic-tactile, grain-and-texture, art-deco. Avoid minimalism, swiss-international-typographic and neo-brutalism.
 
 ## Typography
-- Legends like device labels: condensed or geometric sans, uppercase at 10-12 px with +0.06 to +0.12em tracking, weight 500-700. Keep any readable content (values, names) at 14 px or more.
+- Legends like device labels: condensed or geometric sans, uppercase at 12 px with +0.06 to +0.12em tracking, weight 500-700. Keep any readable content (values, names) at 14 px or more.
 - Emboss with a one-pixel light `text-shadow` below and a dark one above; legibility cannot depend on the effect.
 - Numeric displays: seven-segment or mono faces with tabular numerals.
 

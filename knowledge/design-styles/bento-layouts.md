@@ -26,7 +26,7 @@ A bento layout arranges content as tightly packed, rounded tiles of varied sizes
 ## Typography
 - Tile title 18-24 px at weight 600, one or two lines; tile body 14-16 px, three lines at most. The hero tile may carry a 40-72 px number or phrase at tracking -0.02em.
 - One type scale for all tiles. If copy does not fit, shorten the copy instead of shrinking the type below 14 px.
-- Tabular numerals for statistics. Use `line-clamp` only with an accessible way to expand.
+- Tabular numerals for statistics. Clamp lines (`-webkit-line-clamp`) only with an accessible way to expand.
 
 ## Colour
 - Tile surfaces one or two steps from the page (for example #0F1115 page, #171A21 tile in dark; #F6F6F4 page, #FFFFFF tile in light).

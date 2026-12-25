@@ -14,7 +14,7 @@ Maximalism is abundance with control. Layered imagery, ornament, pattern, satura
 ## Visual characteristics
 - Collage: overlapping cut-outs, stickers, textures and patterns with changes of scale and rotation.
 - Saturated, clashing palettes with a dominant hue and deliberate accents; pattern sitting on pattern.
-- Two or three type families at extreme sizes; outlined, stacked, rotated or path-bound display type.
+- Two type families at extreme sizes; outlined, stacked, rotated or path-bound display type.
 - Ornament as content: borders, badges, tickers, repeating motifs.
 - High information and event density per screen.
 
@@ -24,8 +24,8 @@ Maximalism is abundance with control. Layered imagery, ornament, pattern, satura
 - Supporting influences that work: retro-vintage, y2k, vaporwave, kinetic-typography, grain-and-texture, generative-design. Avoid minimalism, swiss-international-typographic and dark-technical-developer-tools.
 
 ## Typography
-- Two or three families with separate jobs: an expressive display face (Bricolage Grotesque, Syne, Unbounded), a plain text face (Source Serif 4, Public Sans, Karla), and optionally a mono or script for accents. At least 90% of reading text uses the plain face.
-- Scale extremes: display 10-20vw, body 14-18 px. Display line-height 0.8-0.95 for stacked words.
+- Two families with separate jobs: an expressive display face (Bricolage Grotesque, Syne, Unbounded), a plain text face (Source Serif 4, Public Sans, Karla), plus an optional mono for accents. At least 90% of reading text uses the plain face.
+- Scale extremes: very large display (`clamp()` with a `rem` term, never `vw` alone), body 14-18 px. Display line-height 0.8-0.95 for stacked words.
 - Outlined text (`-webkit-text-stroke`), rotation and text on paths only for five words or fewer, never for paragraphs.
 - Variable fonts with a width axis give a wide expressive range from one file.
 - Body copy always sits on a solid or near-solid ground.
@@ -58,7 +58,7 @@ Maximalism is abundance with control. Layered imagery, ornament, pattern, satura
 ## Common mistakes
 - Every element at the same loudness, so nothing leads the eye.
 - No rest areas, which produces fatigue within seconds.
-- Text on busy pattern; five or more type families with no roles.
+- Text on busy pattern; more than two families plus a mono.
 - A desktop collage scaled down on a phone; huge PNGs; layout shift as images load.
 
 ## Typical mistakes of AI-generated versions
