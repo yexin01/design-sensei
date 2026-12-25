@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Six web platform features shown working, each with its support status and what happens in a browser that lacks it.">
+  <title>Six things the browser does without a library</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="progress" aria-hidden="true"></div>
+
+  <header class="bar" id="top">
+    <a class="brand" href="#top">Native first</a>
+    <button type="button" class="menu-button" popovertarget="contents">Contents</button>
+    <nav id="contents" class="menu" popover aria-label="Contents">
+      <ul>
+        <li><a href="#scroll">Scroll-driven animation</a></li>
+        <li><a href="#transition">View transitions</a></li>
+        <li><a href="#popover">Popover and anchor positioning</a></li>
+        <li><a href="#container">Container queries</a></li>
+        <li><a href="#colour">One token for both schemes</a></li>
+        <li><a href="#wrap">Balanced headings</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="intro" aria-labelledby="title">
+      <div class="intro-inner">
+      <h1 id="title">Six things the browser does without a library</h1>
+      <div class="intro-body">
+      <p class="lede">Each one runs on this page with no dependencies. If your browser lacks a feature, or you ask for reduced motion, all of the content is still here.</p>
+      <div class="index">
+        <ul>
+          <li><a href="#scroll">Scroll-driven animation</a><span>instead of reveal and progress scripts</span><span class="status">newly, Oct 2026</span></li>
+          <li><a href="#transition">View transitions</a><span>instead of hand-written layout animation</span><span class="status">newly, Oct 2025</span></li>
+          <li><a href="#popover">Popover and anchors</a><span>instead of a dropdown and positioning library</span><span class="status">newly, Dec 2026</span></li>
+          <li><a href="#container">Container queries</a><span>instead of resize observers for layout</span><span class="status">widely, Aug 2025</span></li>
+          <li><a href="#colour">light-dark() and OKLCH</a><span>instead of a second dark stylesheet</span><span class="status">widely, Nov 2026</span></li>
+          <li><a href="#wrap">text-wrap: balance</a><span>instead of a line-balancing script</span><span class="status">widely, Nov 2026</span></li>
+        </ul>
+      </div>
+      </div>
+      </div>
+    </section>
+
+    <section class="exhibit" id="scroll" aria-labelledby="scroll-h">
+      <div class="exhibit-grid">
+        <div class="text">
+          <h2 id="scroll-h">Scroll-driven animation</h2>
+          <p>An animation follows the scroll position instead of a clock. The line at the top of the window and the bars in this section are driven this way, with no scroll listener.</p>
+          <dl class="facts">
+            <div><dt>Support</dt><dd>Baseline newly available since October 2026</dd></div>
+            <div><dt>Without it</dt><dd>The bars are drawn in full and the top line is not shown.</dd></div>
+          </dl>
+          <pre><code>.bar-fill {
+  animation: fill linear both;
+  animation-timeline: view();
+  animation-range: entry;
+}</code></pre>
+        </div>
+        <div class="stage">
+          <p class="stage-note">Each bar fills during the view-timeline range named beside it. Scroll and compare.</p>
+          <ul class="ranges">
+            <li><span class="track"><span class="bar-fill"></span></span><code>cover</code></li>
+            <li><span class="track"><span class="bar-fill"></span></span><code>contain</code></li>
+            <li><span class="track"><span class="bar-fill"></span></span><code>entry</code></li>
+            <li><span class="track"><span class="bar-fill"></span></span><code>exit</code></li>
+            <li><span class="track"><span class="bar-fill"></span></span><code>entry-crossing</code></li>
+            <li><span class="track"><span class="bar-fill"></span></span><code>exit-crossing</code></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="exhibit" id="transition" aria-labelledby="transition-h">
+      <div class="exhibit-grid">
+        <div class="text">
+          <h2 id="transition-h">View transitions</h2>
+          <p>The browser takes a picture of the old state, you change the page, and it animates between the two. Elements that share a name travel to their new place. The colour scheme switch further down uses it too.</p>
+          <dl class="facts">
+            <div><dt>Support</dt><dd>Same-document transitions, newly available since October 2025</dd></div>
+            <div><dt>Without it</dt><dd>The layout changes instantly. So does it with reduced motion.</dd></div>
+          </dl>
+          <pre><code>const update = () =&gt;
+  list.classList.toggle('rows');
+if (still.matches ||
+    !document.startViewTransition) {
+  update();
+} else {
+  document.startViewTransition(update);
+}</code></pre>
+        </div>
+        <div class="stage">
+          <ul class="tiles" id="tiles">
+            <li>Scroll</li>
+            <li>Transition</li>
+            <li>Popover</li>
+            <li>Container</li>
+            <li>Colour</li>
+            <li>Wrap</li>
+          </ul>
+          <button type="button" class="control" id="rearrange" aria-controls="tiles" hidden>Show as rows</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="exhibit" id="popover" aria-labelledby="popover-h">
+      <div class="exhibit-grid">
+        <div class="text">
+          <h2 id="popover-h">Popover and anchor positioning</h2>
+          <p>A panel that opens above everything else, closes on Escape or a click outside, and stays against the button that opened it. <code>@starting-style</code> gives it an entrance.</p>
+          <dl class="facts">
+            <div><dt>Support</dt><dd><code>popover</code> since January 2025, anchor positioning since December 2026 (both newly available)</dd></div>
+            <div><dt>Without it</dt><dd>With no anchor support the panel opens in the middle of the window. With no popover support it is shown as ordinary text.</dd></div>
+          </dl>
+          <pre><code>.button { anchor-name: --button; }
+.panel {
+  position-anchor: --button;
+  position-area: block-end;
+  position-try-fallbacks: flip-block;
+}</code></pre>
+        </div>
+        <div class="stage stage-center">
+          <p class="stage-note">Open it, then scroll: the panel stays with its button.</p>
+          <button type="button" class="control demo-anchor" popovertarget="rules">What closes this panel?</button>
+          <div id="rules" class="panel" popover>
+            <p><strong>Any of these:</strong></p>
+            <ul>
+              <li>the Escape key</li>
+              <li>a click or tap outside it</li>
+              <li>the button below</li>
+            </ul>
+            <button type="button" class="control" popovertarget="rules" popovertargetaction="hide">Close</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="exhibit" id="container" aria-labelledby="container-h">
+      <div class="exhibit-grid">
+        <div class="text">
+          <h2 id="container-h">Container queries</h2>
+          <p>A component asks how wide its own box is, not how wide the window is. Narrow the box with its slider and the card rearranges itself.</p>
+          <dl class="facts">
+            <div><dt>Support</dt><dd>Baseline widely available since August 2025</dd></div>
+            <div><dt>Without it</dt><dd>The card stays stacked, which reads fine at any width.</dd></div>
+          </dl>
+          <pre><code>.box { container-type: inline-size; }
+@container (inline-size &gt; 17rem) {
+  .card {
+    grid-template-columns: 5rem 1fr;
+  }
+}</code></pre>
+        </div>
+        <div class="stage">
+          <div class="box" id="box">
+            <div class="card">
+              <span class="card-art" aria-hidden="true"></span>
+              <div>
+                <p class="card-title">One card, two layouts</p>
+                <p>Stacked in a narrow box. Side by side once the box passes 17rem.</p>
+              </div>
+            </div>
+          </div>
+          <label class="width-control" hidden>Box width
+            <input type="range" id="box-width" min="45" max="100" value="100">
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="exhibit" id="colour" aria-labelledby="colour-h">
+      <div class="exhibit-grid">
+        <div class="text">
+          <h2 id="colour-h">One token for both schemes</h2>
+          <p><code>light-dark()</code> holds the light and the dark value in one declaration, and OKLCH makes lightness steps predictable. Change the scheme with the switch in this section and every colour on the page follows.</p>
+          <dl class="facts">
+            <div><dt>Support</dt><dd><code>light-dark()</code> since November 2026, <code>oklch()</code> since November 2025 (both widely available)</dd></div>
+            <div><dt>Without it</dt><dd>A <code>prefers-color-scheme</code> block supplies the same tokens and follows the system setting.</dd></div>
+          </dl>
+          <pre><code>:root {
+  color-scheme: light dark;
+  --field: light-dark(
+    oklch(66% 0.19 36),
+    oklch(44% 0.13 34));
+}</code></pre>
+        </div>
+        <div class="stage">
+          <fieldset class="scheme" hidden>
+            <legend class="visually-hidden">Colour scheme</legend>
+            <label><input type="radio" name="scheme" value="auto" checked><span>Auto</span></label>
+            <label><input type="radio" name="scheme" value="light"><span>Light</span></label>
+            <label><input type="radio" name="scheme" value="dark"><span>Dark</span></label>
+          </fieldset>
+          <ul class="swatches">
+            <li><span class="chip chip-ground" aria-hidden="true"></span><span>Ground</span><code>97.5% / 17%</code></li>
+            <li><span class="chip chip-raised" aria-hidden="true"></span><span>Raised</span><code>100% / 23%</code></li>
+            <li><span class="chip chip-ink" aria-hidden="true"></span><span>Ink</span><code>22% / 93%</code></li>
+            <li><span class="chip chip-muted" aria-hidden="true"></span><span>Muted</span><code>45% / 75%</code></li>
+            <li><span class="chip chip-field" aria-hidden="true"></span><span>Field</span><code>66% / 44%</code></li>
+          </ul>
+          <p class="stage-note">OKLCH lightness of each token, light scheme first.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="exhibit" id="wrap" aria-labelledby="wrap-h">
+      <div class="exhibit-grid">
+        <div class="text">
+          <h2 id="wrap-h">Balanced headings</h2>
+          <p><code>text-wrap: balance</code> evens out the lines of a short block, so a heading is less likely to end on a single word. Use it on headings, not on body text.</p>
+          <dl class="facts">
+            <div><dt>Support</dt><dd>Baseline widely available since November 2026</dd></div>
+            <div><dt>Without it</dt><dd>The text wraps the usual way.</dd></div>
+          </dl>
+          <pre><code>h1, h2 { text-wrap: balance; }</code></pre>
+        </div>
+        <div class="stage">
+          <div class="compare">
+            <figure>
+              <p class="sample sample-plain">The last line of a heading should not hold one word</p>
+              <figcaption>Without</figcaption>
+            </figure>
+            <figure>
+              <p class="sample sample-balanced">The last line of a heading should not hold one word</p>
+              <figcaption>With <code>balance</code></figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Support statuses come from the web-features data (commit 45d176f, dated 18 December 2026). Newly available means all major engines have the feature; widely available means they have had it for 30 months. Check again before you rely on them.</p>
+    <p>An example from the Design Sensei repository: original code, MIT licence.</p>
+  </footer>
+</body>
+</html>
