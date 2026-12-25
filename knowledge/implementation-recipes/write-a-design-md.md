@@ -4,7 +4,7 @@ kind: recipe
 summary: "Step-by-step recipe to create a DESIGN.md for a project from the verified spec: inspect the project, write tokens including motion, write the ten sections including voice, validate by hand or with the optional CLI, and wire the file into agent workflows."
 source_ids: [design-md]
 pattern_ids: [design-md-spec, design-md-lint-and-export, design-md-motion-and-voice]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Write and validate a DESIGN.md
@@ -222,6 +222,10 @@ warning. `export` supports `json-tailwind`, `css-tailwind`, `dtcg` and `css-vars
 when the source has lint errors. `diff` exits 1 when the new file has more errors or warnings; it does not compare motion
 tokens, so review motion changes by eye.
 
+Run on 2026-12-25 with `@google/design.md` 0.5.0: the skeleton lints with no errors or warnings, the `lint`, `export` and
+`diff` behaviour above was reproduced on edited copies of it (a duplicated heading and a nearly transparent text colour
+passed without a warning), and the `css-tailwind` output built with Tailwind 4.3.5.
+
 Only `json-tailwind` exports motion tokens. For CSS, write them yourself (original snippet):
 
 ```css
@@ -242,6 +246,8 @@ Only `json-tailwind` exports motion tokens. For CSS, write them yourself (origin
 ```
 
 ## Verify after use
+
+These apply to the pages you generate from the file; no sample page was generated here.
 
 - Generate a sample page from the file and grep it for hard-coded colours, fonts or radii that are not in DESIGN.md.
 - Check 375, 768 and 1280 px widths, console errors, keyboard focus, and contrast on real backgrounds.

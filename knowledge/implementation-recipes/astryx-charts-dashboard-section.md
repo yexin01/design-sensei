@@ -4,7 +4,7 @@ kind: recipe
 summary: "Compose a themed metrics section: a Grid of KPI cards plus a bar-and-line Chart with axes, grid, legend and tooltip, using the canary-only charts package, with locale-aware tick formats, accessibility notes and checks."
 source_ids: [astryx]
 pattern_ids: [astryx-charts-config-model, astryx-kpi-stat-row, astryx-card-and-grid-collections]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Build a KPI and chart section with @astryxdesign/charts
@@ -27,19 +27,20 @@ package has `RadialChart` (`astryx:packages/lab/src/Radial/RadialChart.tsx`), `S
 
 | Package | Version in the checkout | Notes |
 |---|---|---|
-| `@astryxdesign/charts` | 0.1.9, canary | dependencies `d3-array`, `d3-scale`, `d3-shape`; peers `react >=19`, `@stylexjs/stylex >=0.10.0`, `@astryxdesign/core` exactly `0.7.36` |
-| `@astryxdesign/core` | 0.7.36 | `Card`, `Grid`, `Text`, hooks, theme tokens |
-| a theme such as `@astryxdesign/theme-neutral` | 0.7.36 | peer-pins core to `0.7.36`; see `knowledge/implementation-recipes/astryx-theme-tokens-in-existing-app.md` for the base setup |
+| `@astryxdesign/charts` | `0.7.36-canary.g5493a46` on npm (the source manifest says 0.1.9) | dependencies `d3-array`, `d3-scale`, `d3-shape`; peers `react >=19`, `@stylexjs/stylex >=0.10.0`, and `@astryxdesign/core` at the same canary version exactly |
+| `@astryxdesign/core` | the same canary | `Card`, `Grid`, `Text`, hooks, theme tokens |
+| a theme such as `@astryxdesign/theme-neutral` | the same canary | peer-pins core exactly; see `knowledge/implementation-recipes/astryx-theme-tokens-in-existing-app.md` for the base setup |
 
 The README tells you to install `npm install @astryxdesign/charts@canary @astryxdesign/core@canary` and to pin exact versions because
-canary builds "can break between any two versions". A stable theme package pins core exactly, so mixing it with canary core may
-raise peer warnings (not verified: which canary versions satisfy the pin).
+canary builds "can break between any two versions". New canaries are published often, so install charts, core and theme
+with one exact version, for example `@astryxdesign/charts@0.7.36-canary.g5493a46` (the build of the pinned commit). A
+stable theme package pins a stable core, so do not mix it with canary core.
 
 ## Steps
 
 1. Import styles after the core ones, as the charts README shows (`astryx.css` then `charts.css`), and keep the theme CSS from the
-   base recipe. `dist/charts.css` is a build artifact absent from the checkout, so confirm in DevTools that its rules land in the
-   Astryx layers you expect.
+   base recipe. `dist/charts.css` is a build artifact absent from the checkout; in the published build above it declares the
+   `astryx-base` layer.
 2. Keep one fresh `series` array per chart. Mark objects are annotated during layout and are single-use, so never share them between
    two `Chart` elements (`astryx:packages/charts/src/Chart.doc.mjs`); `useMemo` keeps the array stable across renders.
 3. Compose the section. Original code against the verified API:
@@ -92,7 +93,7 @@ raise peer warnings (not verified: which canary versions satisfy the pin).
              axes={
                <>
                  <ChartAxis position="bottom" animated={!reduceMotion} />
-                 <ChartAxis position="left" tickFormat={currency('$', locale)} animated={!reduceMotion} />
+                 <ChartAxis position="left" formatTick={currency('$', locale)} animated={!reduceMotion} />
                </>
              }
              legend
@@ -106,7 +107,7 @@ raise peer warnings (not verified: which canary versions satisfy the pin).
 
    Props used: `Chart` takes `data`, `xKey`, `series`, `height` (default 300), `margin`, `yBaseline`, `yDomain`, `xDomain`, `grid`,
    `axes`, `legend`, `tooltip`, `interactions`, `title`, `subtitle`. `ChartAxis` takes `position`, `tickCount`, `maxTicks`,
-   `tickFormat`, `truncate`, `animated`, `showAxisLine`, `showTicks`. `Grid columns={{minWidth, max}}` makes fluid tracks.
+   `formatTick`, `truncate`, `animated`, `showAxisLine`, `showTicks`. `Grid columns={{minWidth, max}}` makes fluid tracks.
 4. Format values with the locale. `currency(symbol, locale)` returns a tick formatter; `compactNumber`, `percent`, `shortDate`
    and `monthYear` take `(value, locale)`; read the locale with `useLocale()` (`astryx:packages/charts/src/formatters.ts`).
 5. Colours: series without an explicit colour get slots from the theme's ten categorical data tokens in order (blue, orange, purple,
@@ -127,7 +128,8 @@ raise peer warnings (not verified: which canary versions satisfy the pin).
   surface `#1F1F22`; purple (`#6B1EFD`), the third slot, is 2.53:1 on the dark surface and 2.90:1 on the dark body, below the 3:1 the
   chart docs ask of meaningful graphics. On
   the light body `#F1F4F7` orange, pink, teal and indigo fall to about 2.8:1, which is why the chart sits in a white Card here. These
-  are my computations from the core defaults; check your theme, or set explicit colours.
+  are my computations from the core defaults; check your theme, or set explicit colours. `theme-neutral` overrides them with
+  separate light and dark values: measured against its card, all ten were 3.3:1 or more in both schemes.
 - `ChartAxis` tick motion is 150ms and its source has no `prefers-reduced-motion` guard, hence `animated={!reduceMotion}` above. The
   axis group label is the English text "<position> axis".
 
@@ -139,6 +141,13 @@ exist, but a readiness audit in the package marks `dotGLInteractive` and `heatma
 (`astryx:packages/charts/docs/CHARTV2_READINESS.md`, a historical snapshot). If you use them, provide an SVG or table fallback.
 
 ## Verification checklist
+
+Run on 2026-12-25 with the canary above and React 19.3.1 in headless Chromium 159 (no `next build` for this recipe): type
+check, console and peers; six and twelve rows at 320 px and 1440 px; light and dark; reduced motion switched live (no tick
+transition left; without the `animated` prop the ticks keep theirs); the accessibility tree (heading, named image with
+description, data table); a hidden table at 50 rows and none at 51; and server output with a 300 px box and no SVG. No
+element in the chart takes keyboard focus. Long category names at 320 px were rotated and cut to the same prefix, so give
+months short names. Not verified: a screen reader, touch, and contrast of text against your own surfaces.
 
 - Console clean; `series` not shared between charts; peer warnings reviewed.
 - 320px and 1440px: KPI row reflows, chart fills the card, long tick labels thin out (use `truncate` or `maxTicks`).

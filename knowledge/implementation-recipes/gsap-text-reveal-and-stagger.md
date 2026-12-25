@@ -4,7 +4,7 @@ kind: recipe
 summary: "Reveal card grids with batched ScrollTrigger staggers, split headlines into masked lines with SplitText, and compose a hero intro timeline with labels and positions, each with a reduced-motion branch and clean teardown."
 source_ids: [gsap]
 pattern_ids: [gsap-stagger-reveal, gsap-split-text-reveal, gsap-timeline-choreography]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: GSAP text reveal and stagger
@@ -28,6 +28,8 @@ Skip the recipe when `allowed_dependencies` forbids GSAP; use the IntersectionOb
   lists SplitText among the plugins available at no charge. GSAP has a custom licence: read `knowledge/animations/gsap.md`
   and https://gsap.com/standard-license before shipping.
 - Web fonts should be declared with `font-display` and preloaded when possible; line splitting depends on final metrics.
+- Status: parts A to C were run in headless Chromium 159 with `gsap` 3.15.1, in plain scripts and in React 19.3 Strict
+  Mode, on 2026-12-25. Not run: Safari, Firefox, a real screen reader, a web-font swap.
 
 ## Steps
 
@@ -40,6 +42,14 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { SplitText } from 'gsap/SplitText'
 
 if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger, SplitText)
+
+// `top <ratio of the viewport>`, but never later than the last scroll position, so an element near
+// the end of a page (or on a page that does not scroll) still fires.
+export const reachableStart = (ratio: number) => (self: ScrollTrigger) =>
+  Math.min(
+    self.trigger!.getBoundingClientRect().top + window.scrollY - window.innerHeight * ratio,
+    ScrollTrigger.maxScroll(window) - 1,
+  )
 
 export { gsap, ScrollTrigger, SplitText }
 ```
@@ -66,7 +76,7 @@ GSAP reveals the container itself with `autoAlpha`.
 ### 3. Part A: staggered reveal for repeated items
 
 ```js
-import { gsap, ScrollTrigger } from './lib/gsap'
+import { gsap, ScrollTrigger, reachableStart } from './lib/gsap'
 
 export function revealCards(root = document) {
   const mm = gsap.matchMedia()
@@ -75,27 +85,39 @@ export function revealCards(root = document) {
     const cards = gsap.utils.toArray('[data-card]', root)
     if (!cards.length) return
 
-    gsap.set(cards, { autoAlpha: 0, y: 28 })
+    // opacity, not autoAlpha: a link inside a waiting card must stay reachable with Tab
+    gsap.set(cards, { opacity: 0, y: 28 })
+    const show = (targets, duration, each) =>
+      gsap.to(targets, { opacity: 1, y: 0, duration, ease: 'power3.out', stagger: { each }, overwrite: true })
 
     ScrollTrigger.batch(cards, {
-      start: 'top 88%',
+      start: reachableStart(0.88), // cards at the very end of the page still fire
       once: true,
       batchMax: 8,
-      onEnter: (batch) =>
-        gsap.to(batch, {
-          autoAlpha: 1,
-          y: 0,
-          duration: 0.6,
-          ease: 'power3.out',
-          stagger: { each: 0.07 },
-          overwrite: true,
-        }),
+      onEnter: (batch) => show(batch, 0.6, 0.07),
     })
+
+    // keyboard focus can land on a card that has not been revealed yet
+    const onFocus = (event) => {
+      const card = event.target.closest('[data-card]')
+      if (card) show(card, 0.2, 0)
+    }
+    root.addEventListener('focusin', onFocus)
+
+    return () => {
+      root.removeEventListener('focusin', onFocus)
+      gsap.killTweensOf(cards)
+    }
   })
 
   return mm
 }
 ```
+
+Two details matter. A plain `top 88%` start is never reached by an element near the end of a page, which would stay
+invisible for good; `reachableStart` caps it at the last scroll position (`clamp()` is no substitute here: on a page
+that does not scroll it moves the start to 0, which never fires at load). And `autoAlpha` sets `visibility: hidden`,
+which takes links out of the Tab order, so use `opacity` for anything that holds controls.
 
 `ScrollTrigger.batch` creates one trigger per card and groups the callbacks that fire close together, so a row of cards
 staggers as one unit (`gsap:types/scroll-trigger.d.ts`: `BatchVars` has `interval`, `batchMax`, `onEnter`, `once`).
@@ -105,7 +127,7 @@ the cards stay as authored.
 ### 4. Part B: masked line reveal for a headline
 
 ```js
-import { gsap, SplitText } from './lib/gsap'
+import { gsap, SplitText, reachableStart } from './lib/gsap'
 
 export function revealHeadline(el) {
   const mm = gsap.matchMedia()
@@ -122,7 +144,7 @@ export function revealHeadline(el) {
           duration: 0.9,
           ease: 'power4.out',
           stagger: 0.08,
-          scrollTrigger: { trigger: el, start: 'top 85%', once: true },
+          scrollTrigger: { trigger: el, start: reachableStart(0.85), once: true },
         }),
     })
   })
@@ -144,6 +166,8 @@ How it behaves, from `gsap:src/SplitText.ts` and `gsap:types/split-text.d.ts`:
 - Accessibility: with `aria: 'auto'` (the default) the container receives an `aria-label` with the full text and each
   generated wrapper gets `aria-hidden="true"`. That is dependable on headings (`h1` to `h6`); on paragraphs a screen
   reader may ignore the label, so verify, and avoid splitting paragraph text.
+- Do not split text that contains a link or a button: in the Chromium run below, a link inside a split headline
+  disappeared from the accessibility tree (it sat in an `aria-hidden` wrapper) while staying focusable.
 
 ### 5. Part C: hero intro timeline
 
@@ -181,7 +205,7 @@ export function heroIntro(root = document) {
         .addLabel('title', '<0.1')
         .from(part('title'), { autoAlpha: 0, y: 28, duration: 0.8 }, 'title')
         .from(part('copy'), { autoAlpha: 0, y: 20 }, 'title+=0.2')
-        .from(part('action'), { autoAlpha: 0, y: 16, stagger: 0.06 }, '>-0.3')
+        .from(part('action'), { opacity: 0, y: 16, stagger: 0.06 }, '>-0.3') // links: keep them focusable
         .from(part('media'), { autoAlpha: 0, scale: 0.98, duration: 0.9 }, 'title+=0.1')
     },
   )
@@ -210,13 +234,23 @@ In React, create all three inside one `gsap.context(fn, scopeRef)` in `useEffect
 
 ## Verification checklist
 
-- [ ] JavaScript disabled: everything visible, in order.
-- [ ] `prefers-reduced-motion: reduce` emulated: no movement, no hidden content; toggling it live switches without reload.
-- [ ] Resize the window and swap fonts: lines re-split, no duplicate text in the DOM, mask padding keeps descenders intact.
-- [ ] After `revert()` the headline markup equals the original and `ScrollTrigger.getAll().length` is 0.
-- [ ] Screen reader reads the split headline once; text selection and copy work.
-- [ ] Timeline length and stagger spread respect the `motion_intensity` budget in `motion-principles-for-ui`.
-- [ ] No layout shift when the hero appears (check CLS); console is clean.
+Lines marked (run) behaved as written in the Chromium run above; repeat them in your app.
+
+- [ ] JavaScript disabled: everything visible, in order (run). If the bundle fails to run, the hero appears after 2.5 s
+      (run).
+- [ ] `prefers-reduced-motion: reduce` emulated: no movement, no hidden content; toggling it live switches without
+      reload (run).
+- [ ] Resize the headline's box: lines re-split with no duplicate text and nothing overflows the masks (run). Font swap
+      and how descenders look in your font: not verified.
+- [ ] Cards and headlines at the very end of the page, or on a page that does not scroll, still appear (run).
+- [ ] Keyboard: Tab reaches links in cards that have not been revealed, and the focused card becomes visible (run).
+- [ ] After `revert()` the headline markup equals the original and `ScrollTrigger.getAll().length` is 0 (run).
+- [ ] The accessibility tree holds the split headline once and selecting it returns the text once (run). Screen reader
+      and clipboard: not verified.
+- [ ] Timeline length and stagger spread respect the `motion_intensity` budget in `motion-principles-for-ui` (measured
+      here: children start at 0, 0.1, 0.2, 0.3 and 0.6 s, total 1.26 s).
+- [ ] No layout shift when the hero appears (run: CLS 0 on the test page); console is clean (run, with every
+      `data-hero-*` part present; GSAP warns about a missing one).
 
 ## Upstream references
 

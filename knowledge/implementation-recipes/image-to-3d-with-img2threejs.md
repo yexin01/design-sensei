@@ -4,7 +4,7 @@ kind: recipe
 summary: "Workflow for rebuilding the object in one reference image as a code-only Three.js model with the img2threejs skill, then mounting the generated factory in a React Three Fiber page with disposal, environment, framing and a static fallback."
 source_ids: [img2threejs, react-three-fiber]
 pattern_ids: [image-to-3d-img2threejs-pipeline]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Image to 3D with img2threejs and React Three Fiber
@@ -76,7 +76,7 @@ function ReadyFlag() {
 
 Render with `<Canvas dpr={1}>`, no controls, and a camera set from the named review view. Do not judge the model from a single front view.
 
-**6. Mount the generated factory in R3F.** The generator emits `create<Name>Model(options)` returning a `THREE.Group`, plus `create<Name>Environment(renderer)` and `frame<Name>Camera(camera, object, { margin, azimuthDeg, elevationDeg })` (`img2threejs:forge/stage3_build/generate_threejs_factory.py`). `<primitive>` objects are never disposed by R3F (`react-three-fiber:docs/API/objects.mdx`), and the factory builds canvas textures through the DOM, so create the model in an effect (never on the server) and dispose it yourself. Replace `Talon` with the generated name:
+**6. Mount the generated factory in R3F.** The generator emits `create<Name>Model(options)` returning a `THREE.Group`, plus `create<Name>Environment(renderer)` and `frame<Name>Camera(camera, object, { margin, azimuthDeg, elevationDeg })` (`img2threejs:forge/stage3_build/generate_threejs_factory.py`). `<primitive>` objects are never disposed by R3F (`react-three-fiber:docs/API/objects.mdx`), and the factory builds canvas textures through the DOM, so create the model in an effect (never on the server) and dispose it yourself. Two points in the generated helpers need handling: the environment function returns only a texture, so the render target behind it cannot be freed (build it once per renderer), and the framing helper fits the longest side at the object's centre, so a model with depth is cut off (pass it a margin computed from the bounding sphere). Replace `Talon` with the generated name:
 
 ```tsx
 import { useEffect, useState } from 'react'
@@ -99,11 +99,15 @@ function disposeObject(root: THREE.Object3D) {
   })
 }
 
+// Disposing the returned texture does not free its render target, so keep one per renderer and reuse it.
+const environments = new WeakMap<THREE.WebGLRenderer, THREE.Texture>()
+
 export function GeneratedModel(props: ThreeElements['group']) {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera)
   const invalidate = useThree((s) => s.invalidate)
+  const size = useThree((s) => s.size)
   const [model, setModel] = useState<THREE.Group | null>(null)
 
   useEffect(() => {
@@ -113,18 +117,25 @@ export function GeneratedModel(props: ThreeElements['group']) {
   }, [])
 
   useEffect(() => {
-    const env = createTalonEnvironment(gl)
+    let env = environments.get(gl)
+    if (!env) environments.set(gl, (env = createTalonEnvironment(gl)))
     scene.environment = env
     invalidate()
-    return () => { scene.environment = null; env.dispose() }
+    return () => { scene.environment = null }
   }, [gl, scene, invalidate])
 
   useEffect(() => {
-    if (model && (camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
-      frameTalonCamera(camera as THREE.PerspectiveCamera, model, { margin: 1.15, azimuthDeg: 25, elevationDeg: 12 })
+    const view = camera as THREE.PerspectiveCamera
+    if (model && view.isPerspectiveCamera) {
+      // Margin that keeps the whole bounding sphere inside the narrower of the two view angles.
+      const dims = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3())
+      const tan = Math.tan(THREE.MathUtils.degToRad(view.fov) / 2)
+      const half = Math.atan(tan * Math.min(1, size.width / size.height))
+      const margin = (1.05 * dims.length() * tan) / (Math.sin(half) * (Math.max(dims.x, dims.y, dims.z) || 1))
+      frameTalonCamera(view, model, { margin, azimuthDeg: 25, elevationDeg: 12 })
       invalidate()
     }
-  }, [model, camera, invalidate])
+  }, [model, camera, size, invalidate])
 
   return model ? <primitive object={model} {...props} /> : null
 }
@@ -147,6 +158,11 @@ export function GeneratedModel(props: ThreeElements['group']) {
 - Console: no errors on mount, unmount and route change; check for leaked textures after repeated mounts.
 - Fallback: the poster shows when WebGL is missing, the factory throws, or the context is lost.
 - Honesty: do not present the model as an exact copy; the project itself says a single image cannot show hidden sides.
+
+The img2threejs skill and its scripts were not run here, so the gates and compile lines are not verified. `ReadyFlag` and
+`GeneratedModel` were run on 2026-12-25 with `three` 0.186.1 and `@react-three/fiber` 9.8.2 against a small stand-in
+factory written to the helper signatures above: four box shapes stayed in frame at 360 px and wider, and repeated
+mounts left the GPU object counts unchanged. A generated factory may differ, so repeat both checks on yours.
 
 ## Upstream references
 

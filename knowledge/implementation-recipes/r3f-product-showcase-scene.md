@@ -4,7 +4,7 @@ kind: recipe
 summary: "A rotating, draggable product viewer in React Three Fiber built from documented primitives: GLTF loading with useLoader, a fitted turntable, studio lighting from a three.js room environment, on-demand rendering with controls, and a pause control."
 source_ids: [react-three-fiber, img2threejs]
 pattern_ids: [r3f-product-showcase-scene, r3f-gltf-loading-suspense, r3f-frame-loop-animation]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # R3F product showcase scene
@@ -40,6 +40,19 @@ import { usePrefersReducedMotion } from './guards' // from the canvas recipe
 
 const Controls = extend(OrbitControls)
 
+// On a canvas taller than it is wide the side edges are the tighter limit: zoom out by the aspect ratio.
+function FitNarrow() {
+  const camera = useThree((s) => s.camera)
+  const size = useThree((s) => s.size)
+  const invalidate = useThree((s) => s.invalidate)
+  useEffect(() => {
+    camera.zoom = Math.min(1, size.width / size.height)
+    camera.updateProjectionMatrix()
+    invalidate()
+  }, [camera, size, invalidate])
+  return null
+}
+
 function ViewerControls() {
   const camera = useThree((s) => s.camera)
   const gl = useThree((s) => s.gl)
@@ -49,8 +62,10 @@ function ViewerControls() {
     const controls = ref.current
     const onChange = () => invalidate()
     controls.addEventListener('change', onChange)
+    // OrbitControls sets touch-action: none, which traps a finger that is trying to scroll the page.
+    gl.domElement.style.touchAction = 'pan-y'
     return () => controls.removeEventListener('change', onChange)
-  }, [invalidate])
+  }, [gl, invalidate])
   return (
     <Controls
       ref={ref}
@@ -64,7 +79,7 @@ function ViewerControls() {
 }
 ```
 
-**2. Studio lighting.** A neutral room environment gives reflections to metal and glossy materials; one weak directional light adds a highlight. Values are starting points. The environment texture is disposed on cleanup.
+**2. Studio lighting.** A neutral room environment gives reflections to metal and glossy materials; one weak directional light adds a highlight. Values are starting points. The environment's render target is disposed on cleanup.
 
 ```tsx
 function Studio() {
@@ -73,11 +88,11 @@ function Studio() {
   const invalidate = useThree((s) => s.invalidate)
   useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl)
-    const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    const target = pmrem.fromScene(new RoomEnvironment(), 0.04)
     pmrem.dispose()
-    scene.environment = envMap
+    scene.environment = target.texture
     invalidate()
-    return () => { scene.environment = null; envMap.dispose() }
+    return () => { scene.environment = null; target.dispose() }
   }, [gl, scene, invalidate])
   return <directionalLight position={[2, 3, 4]} intensity={0.6} />
 }
@@ -86,14 +101,14 @@ function Studio() {
 **3. The model, fitted without mutating the cached asset.** `useLoader` caches by URL and suspends. Scaling and centring happen on a wrapper group, so the cached `gltf.scene` stays untouched. If the same URL is shown in two places, clone the scene first because an object can only live in one place (`react-three-fiber:docs/API/objects.mdx`).
 
 ```tsx
-function GltfProduct({ url, size = 1.6 }: { url: string; size?: number }) {
+function GltfProduct({ url, radius = 0.8 }: { url: string; radius?: number }) {
   const gltf = useLoader(GLTFLoader, url)
   const { scale, position } = useMemo(() => {
-    const box = new THREE.Box3().setFromObject(gltf.scene)
-    const dims = box.getSize(new THREE.Vector3())
-    const scale = size / (Math.max(dims.x, dims.y, dims.z) || 1)
-    return { scale, position: box.getCenter(new THREE.Vector3()).multiplyScalar(-scale) }
-  }, [gltf, size])
+    // Fit the bounding sphere, so that no angle of the turntable or the orbit can leave the frame.
+    const sphere = new THREE.Box3().setFromObject(gltf.scene).getBoundingSphere(new THREE.Sphere())
+    const scale = radius / (sphere.radius || 1)
+    return { scale, position: sphere.center.clone().multiplyScalar(-scale) }
+  }, [gltf, radius])
   return (
     <group scale={scale} position={position}>
       <primitive object={gltf.scene} />
@@ -137,6 +152,7 @@ export default function ProductViewer({ modelUrl, active = true }: { modelUrl?: 
         role="img"
         aria-label="Interactive 3D view of the product. Drag to rotate.">
         <Studio />
+        <FitNarrow />
         <Suspense fallback={null}>
           <Turntable spin={spin}>{modelUrl ? <GltfProduct url={modelUrl} /> : <Placeholder />}</Turntable>
         </Suspense>
@@ -152,7 +168,10 @@ export default function ProductViewer({ modelUrl, active = true }: { modelUrl?: 
 }
 ```
 
-Pass `active` from the shell's in-view flag. The 1.6-unit fitted size and the camera distance of 3.2 at 35 degrees leave a margin around the model.
+Pass `active` from the shell's in-view flag. A bounding sphere of radius 0.8 fits the 35 degree view from a distance of
+3.2 with a margin, whatever the model's shape. Flat or long models look smaller this way; raise `radius` only after
+checking a full turn. A finger or mouse can rotate the model, a keyboard cannot, so show other angles elsewhere if they
+matter.
 
 **5. Tune.**
 
@@ -163,13 +182,20 @@ Pass `active` from the shell's in-view flag. The 1.6-unit fitted size and the ca
 
 ## Verification checklist
 
-- Responsive: the model is fully visible and centred at 360 px and 1440 px.
-- Reduced motion: no rotation and no pause button; dragging still re-renders.
-- Pause: after pausing, the performance panel shows no continuous rendering.
-- Console: no errors when the model URL is missing or fails (wrap in the canvas recipe's boundary); no leaked contexts on route changes.
-- Touch: dragging the canvas on a phone behaves acceptably next to page scrolling (OrbitControls touch and wheel behaviour is three.js behaviour, not verified in these sources).
-- Performance: test the real model on a mid-range phone; check file size and texture sizes.
-- Accessibility: the label states the interaction, the pause button is reachable by keyboard, and the page offers the information shown only in 3D as text.
+Lines marked (run) behaved as written on 2026-12-25 in headless Chromium 159 (software WebGL) with `three` 0.186.1,
+`@react-three/fiber` 9.8.2 and React 19.3 (Strict Mode), with the placeholder and two small test models. That version
+pair logs a `THREE.Clock` deprecation warning.
+
+- Responsive: the model is fully visible and centred through a full turn at 360 px and 1440 px (run).
+- Reduced motion: no rotation and no pause button; dragging still re-renders (run).
+- Pause: after pausing, no frames are drawn until you drag (run).
+- Console: a model URL that fails shows the canvas recipe's boundary fallback instead of breaking the page (run; the
+  error is still logged). No "too many contexts" warning after repeated mounts (run).
+- Touch: a vertical swipe on the canvas scrolls the page and a horizontal drag rotates; the wheel scrolls the page (run
+  with emulated touch, not on a phone).
+- Performance: test the real model on a mid-range phone; check file size and texture sizes (not verified).
+- Accessibility: the label states the interaction, the pause button is reachable by keyboard (run), and the page offers
+  the information shown only in 3D as text.
 
 ## Upstream references
 

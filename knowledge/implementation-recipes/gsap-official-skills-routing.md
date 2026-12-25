@@ -4,7 +4,7 @@ kind: recipe
 summary: "Install GreenSock's skills, read the one that matches the task, then apply engine choice, reduced-motion, cleanup and licence checks before shipping GSAP code."
 source_ids: [gsap-skills, gsap]
 pattern_ids: [gsap-skills-routing]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: GSAP with the official skills
@@ -37,12 +37,24 @@ gsap.registerPlugin(ScrollTrigger)
 
 const mm = gsap.matchMedia()
 mm.add('(prefers-reduced-motion: no-preference)', () => {
-  gsap.from('.feature', {
-    autoAlpha: 0,
+  const list = document.querySelector('.features')!
+  const tween = gsap.from('.feature', {
+    opacity: 0, // not autoAlpha: links inside stay in the Tab order
     y: 24,
     stagger: 0.1,
-    scrollTrigger: { trigger: '.features', start: 'top 80%' },
+    scrollTrigger: {
+      trigger: list,
+      // 'top 80%', capped so that a list at the end of the page still fires
+      start: () =>
+        Math.min(
+          list.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.8,
+          ScrollTrigger.maxScroll(window) - 1,
+        ),
+    },
   })
+  const show = () => tween.progress(1)
+  list.addEventListener('focusin', show) // keyboard focus must never land on something invisible
+  return () => list.removeEventListener('focusin', show)
 })
 
 // on teardown
@@ -55,10 +67,15 @@ mm.revert()
 
 Without the matching condition nothing is created, so content is simply visible.
 
+The code in step 3 was run in headless Chromium 159 with `gsap` 3.15.1 on 2026-12-25. For step 4 a smaller reveal was run
+inside `useGSAP` (`@gsap/react` 2.1.2, React 19.3 Strict Mode). The skill install commands in step 1 were not run.
+
 ## Verification checklist
 
 - [ ] Plugin registered once; no `markers` left in production.
-- [ ] `mm.revert()` or `useGSAP` cleanup runs on unmount and route change.
+- [ ] `mm.revert()` or `useGSAP` cleanup runs on unmount and route change, leaving no triggers (run).
+- [ ] With reduced motion, also switched on while the page is open, every item is visible (run).
+- [ ] Items are visible when the list sits at the very end of the page, and a focused link is visible (run).
 - [ ] Licence checked at gsap.com/standard-license and recorded.
 
 ## Upstream references

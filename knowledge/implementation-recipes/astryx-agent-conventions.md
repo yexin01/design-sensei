@@ -4,7 +4,7 @@ kind: recipe
 summary: "Set up Astryx's agent tooling (CLI init, bootstrap commands), add a short project rules block built from its documented conventions, and enforce the mechanical ones with a small checker script that you run in CI."
 source_ids: [astryx]
 pattern_ids: [astryx-agent-ready-workflow, astryx-design-system-react, astryx-button-family]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Keep coding agents on-system with Astryx conventions
@@ -20,7 +20,7 @@ Use it in a project that already depends on `@astryxdesign/core`. It does not ma
 nightly "vibe test" runs where an agent hallucinated imports and props on a bad night and the scorecard dropped
 (`astryx:apps/docsite/src/content/blog/posts/vibe-tests.md`, self-reported). Treat the rules as guard rails, and review the result.
 The commands below are as documented in `astryx:AGENTS.md` and `astryx:packages/core/README.md`; the CLI source is in
-`astryx:packages/cli/`, and it was not run here.
+`astryx:packages/cli/`. What was run is listed under the verification checklist.
 
 ## Prerequisites
 
@@ -37,9 +37,10 @@ unrelated package until it is (`astryx:packages/core/docs.mjs`). A repo-level `"
    `AGENTS.md`, `CLAUDE.md`, `.claude/CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.hermes.md` and `HERMES.md`
    (`astryx:packages/cli/foundation/agent-docs/agent-doc-state.mjs`). Re-running or `astryx upgrade` replaces only the text
    between the markers (`astryx:packages/cli/foundation/agent-docs/agent-docs.mjs`,
-   `astryx:docs/architecture/cli-surface.md`, INV13), so keep your own rules outside them. A half-written block (a start marker
-   with no end) makes the command stop and ask you to clean it up. Nothing runs at install time any more; the CLI itself nudges a
-   project that has not run `init`.
+   `astryx:docs/architecture/cli-surface.md`, INV13), so keep your own rules outside them. With a half-written block (a start
+   marker with no end) 0.7.35 left the file alone, printed `Could not install agent docs` and still exited 0: remove the stray
+   marker yourself and run it again. Nothing runs at install time any more; the CLI itself nudges a project that has not run
+   `init`.
 2. Make the agent bootstrap on every branch, as `astryx:AGENTS.md` does for the Astryx repo: `astryx help`, `astryx docs`,
    `astryx docs principles --dense`, `astryx docs tokens`, `astryx docs theme --dense`, `astryx component --list`,
    `astryx template`, and `astryx docs <topic> --index` to jump to one section. Before editing a component run `astryx component <Name> --dense`; to find a starting point run
@@ -191,7 +192,13 @@ unrelated package until it is (`astryx:packages/core/docs.mjs`). A repo-level `"
 
 ## Verification checklist
 
-- `node scripts/check-astryx-usage.mjs src` exits 0 on the generated code, and a deliberate `gap="md"` makes it exit 1.
+Run on 2026-12-25 with `@astryxdesign/core` and `cli` 0.7.35 on Node 22: `init` (new project, re-run over an edited block,
+half-written block), the bootstrap commands of step 2 and `build`, `mcp` with and without `--docs-only`, and the checker on
+sample files with each mistake. Not run: an agent session, `astryx upgrade` across a real version change, and `npx astryx`
+without the CLI installed.
+
+- `node scripts/check-astryx-usage.mjs src` exits 0 on the generated code, and a deliberate `gap="md"` makes it exit 1. It
+  also reports tags that sit in comments.
 - TypeScript passes; props the docs list as required are present; no import path outside `@astryxdesign/*` exports.
 - Browser: keyboard path works, focus ring visible, dark mode, 320px width, reduced motion, no console errors.
 - The page has one h1, one main landmark and labelled navigation landmarks if it uses AppShell.

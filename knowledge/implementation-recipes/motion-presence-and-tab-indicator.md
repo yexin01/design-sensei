@@ -4,7 +4,7 @@ kind: recipe
 summary: "Accessible React tabs whose highlight slides with layoutId and whose panel cross-fades with AnimatePresence, with keyboard support and a reduced-motion setting at the root."
 source_ids: [motion]
 pattern_ids: [motion-presence-exit, motion-shared-layout-indicator, motion-reduced-motion-policy]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: tabs with a sliding indicator and exit transitions
@@ -29,7 +29,7 @@ plain CSS highlight is enough if the movement adds nothing.
 
 ```tsx
 'use client'
-import { useId, useState, type KeyboardEvent } from 'react'
+import { useId, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react'
 
 const tabs = [
@@ -38,7 +38,23 @@ const tabs = [
   { id: 'billing', label: 'Billing', body: 'Plan and invoices.' },
 ]
 
+const REDUCED = '(prefers-reduced-motion: reduce)'
+
+// Follows live changes. MotionConfig reducedMotion="user" reaches an element only when it mounts.
+function useReducedMotion() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia(REDUCED)
+      query.addEventListener('change', onChange)
+      return () => query.removeEventListener('change', onChange)
+    },
+    () => window.matchMedia(REDUCED).matches,
+    () => false,
+  )
+}
+
 export function ProjectTabs() {
+  const shift = useReducedMotion() ? 0 : 8
   const [active, setActive] = useState(tabs[0].id)
   const base = useId()
   const current = tabs.find((t) => t.id === active)!
@@ -79,9 +95,9 @@ export function ProjectTabs() {
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.p
             key={current.id}
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: shift }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
+            exit={{ opacity: 0, y: -shift }}
           >
             {current.body}
           </motion.p>
@@ -103,16 +119,19 @@ export function ProjectTabs() {
 
 ## Reduced motion
 
-`reducedMotion="user"` makes the indicator and the `y` offset jump while opacity still fades. Without it Motion animates
-regardless of the OS setting. Each element reads the setting when it mounts, so a change made while the page is open reaches
-only elements mounted afterwards ([live version](reduced-motion-paths-for-library-effects.md)).
+`reducedMotion="user"` makes the indicator jump while opacity still fades; without it Motion animates regardless of the
+OS setting. It reaches an element only when that element mounts, so the panel offset comes from a live media query.
 
 ## Verification checklist
 
-- [ ] Arrow keys, Home and End move selection and focus; only the selected tab is in the tab order.
-- [ ] With reduced motion emulated, nothing slides.
-- [ ] Two instances on one page keep separate indicators (the `LayoutGroup` id).
-- [ ] The panel height change does not move content the user is reading.
+Lines marked (run) behaved as written in headless Chromium 159 with `motion` 15.0.3 and React 19.3 (Strict Mode) on
+2026-12-25.
+
+- [ ] Arrow keys, Home and End move selection and focus; only the selected tab is in the tab order (run).
+- [ ] With reduced motion, also switched on while the page is open, nothing slides (run).
+- [ ] Two instances on one page keep separate indicators (the `LayoutGroup` id) (run).
+- [ ] The panel height change does not move content the user is reading. The code does not fix the height: a taller
+      panel pushes what follows, so set a `min-height` if that matters (not verified).
 
 ## Upstream references
 
