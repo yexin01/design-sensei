@@ -67,7 +67,7 @@ enter the synthesis, and a single-context run must open with a degraded marker. 
 
 ## Detector
 
-The registry holds 63 rules at the pin, 30 tagged slop and 33 quality (`impeccable:crates/foundation/src/registry.rs`;
+The registry holds 63 rules at the pin, 31 tagged slop and 32 quality (`impeccable:crates/foundation/src/registry.rs`;
 count made by reading the file, excluding its test entries). Examples of slop rules: `side-tab`, `gradient-text`,
 `icon-tile-stack`, `italic-serif-display`, `hero-eyebrow-chip`, `kicker-above-heading`, `numbered-section-labels`,
 `cream-palette`, `dark-glow`, `nested-cards`, `marquee`, `em-dash-overuse`, `marketing-buzzword`. Quality rules include

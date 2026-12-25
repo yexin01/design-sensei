@@ -84,7 +84,8 @@ the component ignores events from children.
 
 ## Reduced motion
 
-`reducedMotion="user"` removes the sliding of other items; the order still changes. The buttons never need motion.
+`reducedMotion="user"` removes the sliding of other items; the order still changes. The buttons never need motion. Rows read
+the setting when they mount; for a change on an open page see [live version](reduced-motion-paths-for-library-effects.md).
 
 ## Verification checklist
 

@@ -24,7 +24,9 @@ have checked.
 
 ## Steps
 
-1. `npm install @lottiefiles/dotlottie-react`.
+1. `npm install @lottiefiles/dotlottie-react @lottiefiles/dotlottie-web@0.85.0`. The second is the version
+   `dotlottie-react` 0.22.5 depends on; step 2 imports from it, which strict installers (pnpm) refuse unless it is a direct
+   dependency. Keep the two in step when upgrading.
 2. If your Content Security Policy or privacy rules forbid CDNs, copy `dotlottie-player.wasm` and
    `dotlottie-player.simd.wasm` from `@lottiefiles/dotlottie-web` (both are package exports) to your static folder.
    `setWasmUrl` turns off the automatic SIMD choice and CDN fallback, so choose yourself: call

@@ -512,7 +512,7 @@
 - License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
 - Acquisition: git_sparse; pinned commit: `95c12c662daf`
 - Patterns (10): `motion-drag-reorder`, `motion-gesture-feedback`, `motion-in-view-reveal`, `motion-layout-animation`, `motion-presence-exit`, `motion-reduced-motion-policy`, `motion-scroll-linked-progress`, `motion-shared-layout-indicator`, `motion-spring-presets`, `motion-view-transition`
-- Notes (5): [Motion (motion, framer-motion)](../animations/motion.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Recipe: accessible drag to reorder (Motion Reorder)](../implementation-recipes/motion-drag-reorder-accessible.md), [Recipe: tabs with a sliding indicator and exit transitions (Motion)](../implementation-recipes/motion-presence-and-tab-indicator.md), [Recipe: scroll progress bar, CSS first with a Motion fallback](../implementation-recipes/scroll-progress-css-first.md)
+- Notes (6): [Motion (motion, framer-motion)](../animations/motion.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Recipe: accessible drag to reorder (Motion Reorder)](../implementation-recipes/motion-drag-reorder-accessible.md), [Recipe: tabs with a sliding indicator and exit transitions (Motion)](../implementation-recipes/motion-presence-and-tab-indicator.md), [Recipe: reduced-motion paths for library effects](../implementation-recipes/reduced-motion-paths-for-library-effects.md), [Recipe: scroll progress bar, CSS first with a Motion fallback](../implementation-recipes/scroll-progress-css-first.md)
 
 ## Anime.js (`animejs`)
 
@@ -520,7 +520,7 @@
 - License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
 - Acquisition: git_sparse; pinned commit: `271ec6787976`
 - Patterns (6): `anime-auto-layout-transition`, `anime-draggable-snap`, `anime-scroll-observer`, `anime-svg-line-draw`, `anime-svg-shape-morph`, `anime-text-split-stagger`
-- Notes (3): [Anime.js v5](../animations/animejs.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Recipe: draw an SVG with Anime.js v5](../implementation-recipes/animejs-svg-line-draw.md)
+- Notes (4): [Anime.js v5](../animations/animejs.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Recipe: draw an SVG with Anime.js v5](../implementation-recipes/animejs-svg-line-draw.md), [Recipe: reduced-motion paths for library effects](../implementation-recipes/reduced-motion-paths-for-library-effects.md)
 
 ## NumberFlow (`number-flow`)
 
@@ -552,4 +552,4 @@
 - License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
 - Acquisition: git_shallow; pinned commit: `cdaef5660220`
 - Patterns (1): `auto-animate-list-transition`
-- Notes (1): [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md)
+- Notes (2): [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Recipe: reduced-motion paths for library effects](../implementation-recipes/reduced-motion-paths-for-library-effects.md)

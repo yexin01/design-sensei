@@ -40,6 +40,10 @@ This is the most important fact about Motion in a design review.
   `rotate`, `width`, `height`, `top`, `left`, ...) and layout animations jump to their end value, while opacity and
   colour still animate (`motion:packages/motion-dom/src/animation/interfaces/visual-element-target.ts`,
   `motion:packages/motion-dom/src/render/utils/keys-position.ts`).
+- The setting is read once per element, when it mounts (`motion:packages/motion-dom/src/render/VisualElement.ts`): switching
+  it on an open page left a mounted `layout` animation running (Chromium, 15.0.3). For live changes pass
+  `layout`/`transition` from your own `matchMedia` listener
+  ([recipe](../implementation-recipes/reduced-motion-paths-for-library-effects.md)).
 - `useReducedMotion()` returns the preference, but reads it once when the component mounts, despite its doc comment
   saying it updates (`motion:packages/framer-motion/src/utils/reduced-motion/use-reduced-motion.ts`).
 - `useAnimate` follows the `MotionConfig` setting (`motion:packages/framer-motion/src/animation/hooks/use-animate.ts`).

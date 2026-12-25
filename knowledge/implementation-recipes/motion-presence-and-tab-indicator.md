@@ -104,7 +104,8 @@ export function ProjectTabs() {
 ## Reduced motion
 
 `reducedMotion="user"` makes the indicator and the `y` offset jump while opacity still fades. Without it Motion animates
-regardless of the OS setting.
+regardless of the OS setting. Each element reads the setting when it mounts, so a change made while the page is open reaches
+only elements mounted afterwards ([live version](reduced-motion-paths-for-library-effects.md)).
 
 ## Verification checklist
 

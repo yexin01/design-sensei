@@ -203,10 +203,13 @@ the project's `allowed_dependencies` setting forbids a new dependency.
   and the repository has no LICENSE file.
 - The terms page was last read on 2026-10-09. It could not be re-read on 2026-12-24 because gsap.com is blocked by the
   network policy of the environment used for that update, so treat the summary below as possibly out of date.
-- The review entry in `catalog/licenses.yaml` (status `needs_human_review`) records: the licence
-  is owned by Webflow; use inside tools that let users build visual animations without code and compete with Webflow's
-  animation builder is prohibited; the page summary says commercial use is free when end users are not charged a fee, with a
-  business membership otherwise; terms can be amended by posting new terms.
+- The review entry in `catalog/licenses.yaml` (status `needs_human_review`) records, from that 2026-10-09 reading: the
+  licence is owned by Webflow; use inside tools that let users build visual animations without code and compete with
+  Webflow's animation builder is prohibited; commercial use is free while end users are not charged a fee, with a Business
+  membership otherwise; terms can be amended by posting new terms.
+- `gsap:README.md` at the pinned commit says the whole toolset, bonus plugins included, is free "even for commercial use".
+  That and the recorded fee condition may conflict after the 2025 licence change. Read https://gsap.com/standard-license
+  before relying on either.
 - Project policy: depend on the published npm package. Never copy GSAP source or its `dist/` files into this repository or
   into generated sites' vendored code. Recipes here contain only original code calling the public API.
 - A person must read the current terms before shipping. This note is a pointer, not legal advice.
