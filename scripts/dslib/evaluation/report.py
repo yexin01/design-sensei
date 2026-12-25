@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 from typing import Any, Dict, List, Sequence
+from urllib.parse import quote
 
 from .project import Project
 from .rules import ADVISORY, CATEGORIES, ERROR, INFO, RULES, SEVERITIES, WARNING, Finding
@@ -130,7 +131,7 @@ def as_sarif(project: Project, findings: Sequence[Finding], version: str) -> Dic
                 {"id": rid, "shortDescription": {"text": RULES[rid].description}, "help": {"text": RULES[rid].hint},
                  "properties": {"category": RULES[rid].category}} for rid in used]}},
             "results": [{"ruleId": f.code, "ruleIndex": used.index(f.code), "level": levels[f.level], "message": {"text": f.message},
-                         "locations": [{"physicalLocation": {"artifactLocation": {"uri": _relative(project, f.path)}, "region": {"startLine": f.line}}}]}
+                         "locations": [{"physicalLocation": {"artifactLocation": {"uri": quote(_relative(project, f.path))}, "region": {"startLine": f.line}}}]}
                         for f in findings],
         }],
     }

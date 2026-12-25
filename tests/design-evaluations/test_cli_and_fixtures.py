@@ -149,6 +149,14 @@ class CliTests(TempDirTest):
             self.assertGreaterEqual(result["locations"][0]["physicalLocation"]["region"]["startLine"], 1)
         self.assertIn("A11Y-001", ids)
 
+    def test_sarif_locations_are_uri_references(self):
+        root = self.tmp / "odd names"
+        root.mkdir()
+        (root / "my page #1.html").write_text("<img src=x.png>", encoding="utf-8")
+        run = json.loads(self.run_eval(root, "--format", "sarif")[1])["runs"][0]
+        uris = {r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] for r in run["results"]}
+        self.assertEqual({u.rsplit("/", 1)[-1] for u in uris}, {"my%20page%20%231.html"})
+
     def test_github_annotations_escape_their_fields(self):
         root = self.project(a__html="<img src=x.png>")
         code, out, _ = self.run_eval(root, "--format", "github")
