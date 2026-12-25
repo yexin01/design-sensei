@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>App shell</title>
+<style>
+  /* the usual app shell: the body is empty of height and hides overflow, everything sits in a positioned root */
+  body { margin: 0; overflow: hidden; background: #fff; color: #111; font: 16px sans-serif; }
+  .root { position: absolute; inset: 0; overflow: auto; }
+  p { color: #ccc; margin: 8px; }
+  .zero { overflow: hidden; height: 0; }
+  .zero p { position: absolute; top: 300px; left: 0; }
+  .holding { position: relative; overflow: hidden; height: 0; }
+  .holding p { position: absolute; top: 0; }
+  .collapsed { overflow: hidden; height: 0; }
+</style>
+</head>
+<body>
+<div class="root">
+  <h1>Title</h1>
+  <p id="shell">pale in the app shell</p>
+  <input id="nameless">
+  <div class="zero"><p id="escapes">pale text that escapes a zero-height wrapper</p></div>
+  <div class="holding"><p id="held">clipped by its containing block</p></div>
+  <div class="collapsed"><p id="folded">folded away</p></div>
+</div>
+</body>
+</html>

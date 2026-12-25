@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Huge page</title>
+<style>body { margin: 0; background: #fff; color: #111; font: 16px sans-serif; } p { margin: 0; color: #ccc; }</style>
+</head>
+<body>
+<h1>Title</h1>
+<div id="paragraphs"></div>
+<div id="filler"></div>
+<p>beyond the element limit</p>
+<script>
+  // more paragraphs than the audit judges, then more elements than it walks
+  document.getElementById("paragraphs").innerHTML = "<p>pale</p>".repeat(3100);
+  document.getElementById("filler").innerHTML = "<i></i>".repeat(40000);
+</script>
+</body>
+</html>

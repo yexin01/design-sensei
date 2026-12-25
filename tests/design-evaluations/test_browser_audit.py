@@ -14,7 +14,7 @@ from tests.helpers import ROOT
 
 HERE = Path(__file__).resolve().parent
 AUDIT = ROOT / "skills" / "design-sensei" / "scripts" / "browser-audit.js"
-PAGES = ("browser-audit", "bad-site", "good-site", "well-designed", "audit-cases")
+PAGES = ("browser-audit", "bad-site", "good-site", "well-designed", "audit-cases", "app-shell", "many-elements", "huge-page")
 OTHER_PAGES = (("svg-page", "index.svg"),)
 UNAVAILABLE = 77
 
@@ -129,7 +129,7 @@ class BrowserAuditTests(unittest.TestCase):
 
     def test_frames_are_counted_as_not_inspected(self):
         report = self.report("audit-cases")
-        self.assertEqual(report["notInspected"], {"frames": 1})
+        self.assertEqual(report["notInspected"], {"frames": 1, "elements": 0})
 
     def test_overflow_respects_containing_blocks(self):
         overflow = self.report("audit-cases")["overflow"]
@@ -142,6 +142,27 @@ class BrowserAuditTests(unittest.TestCase):
 
     def test_an_svg_document_is_audited(self):
         self.assertEqual(self.report("svg-page")["contrast"]["total"], 0)
+
+    def test_an_empty_body_that_hides_overflow_does_not_hide_the_app_inside_it(self):
+        report = self.report("app-shell")
+        found = {f["selector"].rsplit(" ", 1)[-1].split("#")[-1] for f in report["contrast"]["failures"]}
+        self.assertEqual(found, {"shell", "escapes"})  # not what a containing block really clips
+        self.assertEqual(len(report["names"]["controlsWithoutLabel"]), 1)
+        self.assertGreaterEqual(report["tapTargets"]["checked"], 1)
+
+    def test_elements_after_the_first_thousands_are_still_audited(self):
+        report = self.report("many-elements")
+        self.assertIn("late", self.selectors(report["contrast"]["failures"]))
+        self.assertEqual(len(report["names"]["controlsWithoutLabel"]), 1)
+        self.assertEqual(report["notInspected"]["elements"], 0)
+
+    def test_what_a_limit_leaves_out_is_counted(self):
+        report = self.report("huge-page")
+        contrast = report["contrast"]
+        self.assertEqual(contrast["checked"], 3000)
+        self.assertGreaterEqual(contrast["unverified"], 100)
+        self.assertGreater(report["notInspected"]["elements"], 3000)
+        self.assertEqual(report["summary"]["notInspected"], report["notInspected"]["elements"])
 
     def test_good_sites_have_nothing_to_report(self):
         for page in ("good-site", "well-designed"):
