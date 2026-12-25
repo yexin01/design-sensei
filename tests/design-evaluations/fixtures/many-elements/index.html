@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Many elements</title>
+<style>body { margin: 0; background: #fff; color: #111; font: 16px sans-serif; }</style>
+</head>
+<body>
+<h1>Title</h1>
+<p id="late" style="color: #ccc">pale text after many elements</p>
+<input id="nameless">
+<script>
+  const filler = document.createDocumentFragment();
+  for (let i = 0; i < 8500; i++) filler.appendChild(document.createElement("i"));
+  document.body.insertBefore(filler, document.getElementById("late"));
+</script>
+</body>
+</html>

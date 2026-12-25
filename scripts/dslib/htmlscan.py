@@ -34,6 +34,7 @@ _ATTR_NAME = re.compile(r"[^\s/=>\"'<{}]+")
 _WS = re.compile(r"\s*")
 _CODE_SIGNIFICANT = re.compile(r"""["'`{}/<]""")
 _JS_STRING = {'"': re.compile(r'"(?:\\.|[^"\\\n])*"', re.DOTALL), "'": re.compile(r"'(?:\\.|[^'\\\n])*'", re.DOTALL)}
+_JS_UNCLOSED = {'"': re.compile(r'"(?:\\.|[^"\\\n])*', re.DOTALL), "'": re.compile(r"'(?:\\.|[^'\\\n])*", re.DOTALL)}
 _REGEX_LITERAL = re.compile(r"/(?![*/\s])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/[a-z]*")
 _JSX_CHILD = re.compile(r"[<{]")
 _JSX_CLOSE = re.compile(r"</\s*([\w$.:-]*)\s*>")
@@ -497,12 +498,14 @@ class _Markup(object):
         text = self.text
         if self.dialect == "svelte" and text[i + 1:i + 2] in ("#", "/", ":", "@"):
             level, j = 0, i
+            dead = {'"': 0, "'": 0}  # no quote before this can close: a string ran out unclosed there
             while j < len(text):
-                if text[j] in "\"'":
+                if text[j] in "\"'" and j >= dead[text[j]]:
                     sm = _JS_STRING[text[j]].match(text, j)
                     if sm:
                         j = sm.end()
                         continue
+                    dead[text[j]] = _JS_UNCLOSED[text[j]].match(text, j).end()
                 level += {"{": 1, "}": -1}.get(text[j], 0)
                 j += 1
                 if level == 0:

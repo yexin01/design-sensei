@@ -245,10 +245,156 @@ class UnknownBackgrounds(Base):
                 messages, _ = self.contrast_of(files, "beside%d" % number)
                 self.assertEqual(len(messages), 1, messages)
 
+    def test_a_layer_that_is_not_shown_or_only_dims_the_page_hides_no_text_from_the_check(self):
+        text = '<p className="text-slate-300">Hi</p></div>'
+        beside = {
+            "hidden utility": '<div className="absolute inset-0 hidden bg-black" />',
+            "invisible utility": '<div className="absolute inset-0 invisible bg-black" />',
+            "hidden attribute": '<div hidden className="absolute inset-0 bg-black" />',
+            "modal backdrop": '{open && <div className="fixed inset-0 bg-black/40" />}',
+            "older backdrop utilities": '<div className="fixed inset-0 bg-gray-900 bg-opacity-50" />',
+            "inline backdrop": "<div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)' }} />",
+        }
+        for number, (name, layer) in enumerate(sorted(beside.items())):
+            with self.subTest(name):
+                messages, unverified = self.contrast_of(self.jsx('<div className="bg-white">' + layer + text), "shown%d" % number)
+                self.assertEqual((len(messages), unverified), (1, 0), messages)
+        behind = {
+            "hidden only on small screens": '<img className="absolute inset-0 hidden md:block" alt="" />',
+            "invisible until a state": '<div className="absolute inset-0 invisible group-hover:visible bg-black" />',
+            "conditional picture": '{src && <img className="absolute inset-0" alt="" />}',
+            "fixed picture": '<img className="fixed inset-0" alt="" />',
+            "translucent scrim in the section": '<div className="absolute inset-0 bg-black/40" />',
+        }
+        for number, (name, layer) in enumerate(sorted(behind.items())):
+            with self.subTest(name):
+                self.assertEqual(self.contrast_of(self.jsx('<div className="bg-white">' + layer + text), "behind%d" % number), ([], 1))
+
     def test_a_colour_only_a_browser_can_compute_is_counted_in_a_lone_stylesheet_too(self):
         _, unverified = self.contrast_of({"a.css": "p { color: color-mix(in srgb, #fff 90%, #000); background: #fff }\n"
                                                    "q { color: rgb(from #fff r g b) } s { color: inherit }"}, "mix")
         self.assertEqual(unverified, 2)
+
+
+class UnseenStyling(Base):
+    """Styling that cannot be read here (a binding, another library's class, a mixin) is unknown, never skipped over."""
+
+    jsx = staticmethod(UnknownBackgrounds.jsx)
+    page = staticmethod(UnknownBackgrounds.page)
+    contrast_of = UnknownBackgrounds.contrast_of
+
+    @staticmethod
+    def inside(attributes):
+        """White text in a box that may or may not be dark, inside a white one."""
+        return UnknownBackgrounds.jsx('<div className="bg-white"><div %s><p className="text-white">Hi</p></div></div>' % attributes)
+
+    @staticmethod
+    def bound(attributes, name="a.component.html"):
+        return {name: '<div class="bg-white"><div %s><p class="text-white">Hi</p></div></div>\n' % attributes}
+
+    def with_sheet(self, name, css):
+        files = self.inside('className="hero"')
+        return {"a.tsx": 'import "./%s";\n' % name + files["a.tsx"], name: css}
+
+    def test_unseen_styling_is_counted_and_never_guessed_past(self):
+        cases = {
+            "alpine class binding": self.page('<div class="bg-white"><div x-bind:class="open ? \'bg-black\' : \'bg-slate-900\'"><p class="text-white">Hi</p></div></div>'),
+            "alpine style binding": self.page('<div class="bg-white"><div x-bind:style="look"><p class="text-white">Hi</p></div></div>'),
+            "angular ngClass variable": self.bound('[ngClass]="classes"'),
+            "angular class binding": self.bound('[class.bg-black]="on"'),
+            "angular style binding": self.bound('[style.background]="colour"'),
+            "angular backgroundColor binding": self.bound('[style.backgroundColor]="colour"'),
+            "angular style object": self.bound('[ngStyle]="look"'),
+            "a component library class": self.jsx('<div className="bg-white"><button className="btn btn-primary text-white">Buy</button></div>'),
+            "a library class around the text": self.inside('className="card"'),
+            "sass include": self.with_sheet("a.scss", "@mixin darkbg { background: #000 }\n.hero { @include darkbg; }\n"),
+            "sass include with a block": self.with_sheet("a.scss", ".hero { @include dark { color: white; } }\n"),
+            "sass extend": self.with_sheet("a.scss", ".d { background: #000 }\n.hero { @extend .d; }\n"),
+            "less mixin call": self.with_sheet("a.less", ".darkbg() { background: #000 }\n.hero { .darkbg(); padding: 1rem }\n"),
+            "less mixin call in a namespace": self.with_sheet("a.less", ".hero { #theme.dark(); padding: 1rem }\n"),
+            "less mixin call without brackets": self.with_sheet("a.less", ".d { background: #000 }\n.hero { .d; padding: 1rem }\n"),
+            "less extend": self.with_sheet("a.less", ".d { background: #000 }\n.hero { &:extend(.d all); padding: 1rem }\n"),
+            "apply of a custom class": self.with_sheet("a.css", ".hero { @apply dark-surface; }\n"),
+            "an imported library": self.with_sheet("a.css", "@import 'some-lib/styles.css';\n"),
+            "css prop": self.inside("css={dark}"),
+            "linked library in a page": {"index.html": '<!doctype html><html lang=en><head><title>t</title><link rel="stylesheet" '
+                                                       'href="https://cdn.example.invalid/lib.min.css"></head><body class="bg-white">'
+                                                       '<nav class="navbar-dark"><span class="text-white">Hi</span></nav></body></html>'},
+            "apply of a custom class in a page": self.page('<div class="bg-white"><div class="hero"><p class="text-white">Hi</p></div></div>',
+                                                           ".hero { @apply dark-surface; }"),
+        }
+        for number, (name, files) in enumerate(sorted(cases.items())):
+            with self.subTest(name):
+                self.assertEqual(self.contrast_of(files, "unseen%d" % number), ([], 1))
+
+    def test_styling_that_can_be_read_is_still_judged(self):
+        cases = {
+            "arbitrary property": (self.inside('className="[background:#000]"'), 0),
+            "arbitrary property, light": (self.inside('className="[background-color:#fafafa]"'), 1),
+            "apply of a utility in a page": (self.page('<div class="hero"><p class="text-white">Hi</p></div>', ".hero { @apply bg-slate-900; }"), 0),
+            "apply of a light utility in a page": (self.page('<div class="hero"><p class="text-white">Hi</p></div>', ".hero { @apply bg-white p-4; }"), 1),
+            "ngClass object": (self.bound('[ngClass]="{\'bg-black\': true}"'), 0),
+            "ordinary utilities": (self.jsx('<div className="bg-white p-4 flex items-center gap-2 rounded-lg shadow-md max-w-3xl mx-auto -mt-2 sm:px-6">'
+                                            '<p className="text-slate-300 text-sm font-medium leading-6 tracking-tight truncate underline-offset-4 '
+                                            'group-hover:opacity-90 line-clamp-2 min-h-screen antialiased">Hi</p></div>'), 1),
+            "a project class without a background": (dict(self.jsx('<div className="bg-white"><div className="hero"><p className="text-slate-300">Hi</p></div></div>'),
+                                                          **{"a.css": ".hero { max-width: 40rem }"}), 1),
+            "a hook class on a plain page": (self.page('<div class="wrapper js-x"><p>Hi</p></div>', "p { color: #ccc }"), 1),
+            "an unrelated mixin": (dict(self.jsx('<div className="bg-white"><p className="text-slate-300">Hi</p></div>'),
+                                        **{"a.scss": ".other { @include x; }"}), 1),
+            "an attribute selector elsewhere": (dict(self.jsx('<div className="bg-white"><p className="text-gray-300">Hi</p></div>'),
+                                                     **{"a.css": "[data-state=active] { background: #111 }"}), 1),
+            "an attribute selector under a class": (dict(self.jsx('<div className="bg-white"><p className="text-gray-300">Hi</p></div>'),
+                                                         **{"a.css": ".tabs [role=tab] { background: #111 }"}), 1),
+        }
+        for number, (name, (files, expected)) in enumerate(sorted(cases.items())):
+            with self.subTest(name):
+                messages, unverified = self.contrast_of(files, "seen%d" % number)
+                self.assertEqual((len(messages), unverified), (expected, 0), messages)
+        page_only = "body { background: #ffffff } .muted { color: #cccccc }"
+        for number, files in enumerate(({"a.css": page_only, "main.js": 'import "@fontsource/inter/400.css";\nimport "normalize.css";\n'},
+                                        {"src/a.css": '@import "@/styles/tokens.css";\n' + page_only, "src/styles/tokens.css": ":root { --x: 1 }"},
+                                        {"a.scss": '@use "sass:math";\n@import "./tokens";\n' + page_only, "_tokens.scss": "$x: 1;"})):
+            with self.subTest(files):
+                self.assertEqual(len(self.contrast_of(files, "local%d" % number)[0]), 1)
+        matching = dict(self.jsx('<div className="bg-white"><p role="tab" className="text-gray-300">Hi</p></div>'), **{"a.css": ".tabs [role=tab] { background: #111 }"})
+        self.assertEqual(self.contrast_of(matching, "matching"), ([], 1))
+
+    def test_a_colour_only_rule_is_judged_or_counted_whatever_utilities_exist(self):
+        css = "body { background: #ffffff } .muted { color: #cccccc }"
+        messages, unverified = self.contrast_of({"a.css": css, "a.tsx": 'export default () => <div className="bg-blue-50" />'}, "tint")
+        self.assertEqual((len(messages), unverified), (1, 0), messages)
+        for number, files in enumerate(({"a.css": css, "a.tsx": 'export default () => <div className="bg-slate-900" />'},
+                                        {"a.css": css, "a.tsx": 'export default () => <div className="bg-primary" />'},
+                                        {"a.css": css + " .dark { background: #111111 }"},
+                                        {"a.css": css + " .hero { background: url(a.jpg) }"},
+                                        {"a.css": "body { background: #ffffff } .muted { color: #cccccc; @apply bg-primary; }"},
+                                        {"a.css": "body { background: #ffffff } .muted { color: #cccccc; @include surface; }"},
+                                        {"a.css": "body { background: #ffffff } .muted { color: #cccccc; background: url(a.jpg) }"},
+                                        {"a.css": "body { background: #ffffff } .muted { color: #cccccc; opacity: .9 }"})):
+            with self.subTest(files):
+                self.assertEqual(self.contrast_of(files, "only%d" % number), ([], 1))
+
+    def test_a_colour_scheme_for_part_of_a_page_does_not_replace_the_pages(self):
+        faint = "p { color: light-dark(#cccccc, #eeeeee); background: light-dark(#ffffff, #111111) }"
+        dim = "p { color: light-dark(#000000, #222222); background: light-dark(#ffffff, #000000) }"
+        for number, (css, dark) in enumerate(((".code { color-scheme: dark } " + faint, False),
+                                              ("@media (prefers-color-scheme: dark) { :root { color-scheme: dark } } " + faint, False),
+                                              ("@media (prefers-color-scheme: dark) { :root { color-scheme: dark } } " + dim, True),
+                                              ("html.dark { color-scheme: dark } " + dim, True),
+                                              ('[data-theme="dark"] { color-scheme: dark } ' + dim, True))):
+            for kind, files in (("page", self.page("<p>Hi</p>", css)), ("sheet", {"a.css": css})):
+                with self.subTest(css=css, kind=kind):
+                    messages, _ = self.contrast_of(files, "%s%d" % (kind, number))
+                    self.assertEqual(len(messages), 1, messages)
+                    self.assertEqual("in the dark scheme" in messages[0], dark, messages)
+        # an element of its own scheme
+        css = ".code { color-scheme: dark } .code p { color: light-dark(#000000, #222222); background: light-dark(#ffffff, #000000) }"
+        messages, _ = self.contrast_of(self.page('<div class="code"><p>Hi</p></div><p>Ho</p>', css), "scoped")
+        self.assertEqual(len(messages), 1, messages)
+        self.assertIn("in the dark scheme", messages[0])
+        outside = ".code { color-scheme: dark } " + dim
+        self.assertEqual(self.contrast_of(self.page("<p>Hi</p>", outside), "outside")[0], [])
 
 
 class OutOfGamutContrast(Base):

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from . import gitops, yamlite
-from .paths import Layout
+from .paths import SOURCES_DIRNAME, Layout
 
 # Ordered from least to most restrictive; used to derive a pattern's status from its sources.
 LICENSE_STATUS_ORDER = ["verified", "custom_terms", "pending_verification", "unknown", "not_found", "proprietary_terms"]
@@ -62,8 +62,33 @@ def load_json(path: Path) -> Any:
         raise CatalogError("invalid JSON in %s: %s" % (path, exc)) from exc
 
 
+def _load_toolkit_yaml(layout: Layout, path: Path) -> Any:
+    if layout.leaves_toolkit(path):  # a parse error quotes the file, so --root must not be able to point this anywhere
+        raise CatalogError("%s is a link that leaves the toolkit; not read" % path)
+    return load_yaml(path)
+
+
+def library_dir(layout: Layout) -> Optional[Path]:
+    """The real ``sources/`` folder of the library. None when it is a link: --home can name a folder that came with
+    an untrusted project, and a link there could point anywhere."""
+    path = layout.home.resolve() / SOURCES_DIRNAME
+    return None if path.is_symlink() else path
+
+
+def checkout_dir(layout: Layout, source: Mapping[str, Any]) -> Optional[Path]:
+    """Where a source's download really is, or None unless that is inside the library's ``sources/`` folder."""
+    library = library_dir(layout)
+    if library is None or unsafe_relative_path(str(source.get("local_path") or source["id"])):
+        return None
+    try:
+        real = layout.source_path(source).resolve()
+    except (OSError, RuntimeError):
+        return None
+    return real if library in real.parents else None
+
+
 def load_sources(layout: Layout) -> List[Dict[str, Any]]:
-    data = load_yaml(layout.sources_yaml)
+    data = _load_toolkit_yaml(layout, layout.sources_yaml)
     if not isinstance(data, dict) or not isinstance(data.get("sources"), list):
         raise CatalogError("%s must contain a 'sources' list" % layout.sources_yaml)
     return [s for s in data["sources"] if isinstance(s, dict)]
@@ -76,7 +101,7 @@ def load_patterns(layout: Layout) -> List[Dict[str, Any]]:
     if not files:
         raise CatalogError("missing file: %s" % layout.patterns_yaml)
     for path in files:
-        data = load_yaml(path)
+        data = _load_toolkit_yaml(layout, path)
         if not isinstance(data, dict) or not isinstance(data.get("patterns"), list):
             raise CatalogError("%s must contain a 'patterns' list" % path)
         merged.extend(p for p in data["patterns"] if isinstance(p, dict))
@@ -84,7 +109,7 @@ def load_patterns(layout: Layout) -> List[Dict[str, Any]]:
 
 
 def load_licenses(layout: Layout) -> Dict[str, Any]:
-    data = load_yaml(layout.licenses_yaml)
+    data = _load_toolkit_yaml(layout, layout.licenses_yaml)
     if not isinstance(data, dict):
         raise CatalogError("%s must be a mapping" % layout.licenses_yaml)
     return data

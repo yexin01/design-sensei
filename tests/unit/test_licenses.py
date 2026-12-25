@@ -111,6 +111,19 @@ class ScanTests(helpers.TempDirTest):
         scan = cl.scan_source(layout, make_source("alpha"))
         self.assertEqual([n["path"] for n in scan["nested_license_files"]], ["assets/LICENSE.txt"])
 
+    def test_notice_files_and_nested_package_licences_give_their_copyright_lines(self):
+        layout = helpers.make_toolkit(self.tmp)
+        self.make_clone(layout, files={"LICENSE": APACHE, "NOTICE": "Some Shaders\nCopyright 2026 Paper\n",
+                                       "packages/x/package.json": "{}", "packages/x/LICENSE.md": MIT_TEXT.replace("2024 Jane Doe", "2018 Framer B.V."),
+                                       "packages/y/NOTICE": "Copyright 2026 Paper\nCopyright 2020 Other\n",
+                                       "examples/thing/LICENSE": MIT_TEXT.replace("2024 Jane Doe", "2001 Vendored Author"),
+                                       "node_modules/dep/NOTICE": "Copyright 1999 Nobody\n",
+                                       "apps/examples/next/package.json": "{}", "apps/examples/next/LICENSE": MIT_TEXT.replace("2024 Jane Doe", "2012 Template")})
+        scan = cl.scan_source(layout, make_source("alpha"))
+        self.assertEqual(scan["copyright"], ["Copyright 2026 Paper", "Copyright (c) 2018 Framer B.V.", "Copyright 2020 Other"])
+        self.assertEqual([f["path"] for f in scan["license_files"]], ["LICENSE", "NOTICE"])
+        self.assertEqual(scan["spdx_detected"], "Apache-2.0")
+
     def findings(self, layout, src, scan, review=None):
         return {f.code: f for f in cl.check_source(layout, src, review, scan)}
 
@@ -263,6 +276,43 @@ class LedgerTests(helpers.TempDirTest):
         changed = cl.merge_review(reviewed, cl.scan_source(layout, src), src)
         self.assertEqual(changed["review_status"], "auto_checked")
         self.assertEqual(changed["notes"], "Checked by a person.")
+
+    def test_a_copyright_line_added_by_hand_stays_until_the_checkout_changes(self):
+        layout = helpers.make_toolkit(self.tmp)
+        root = layout.sources_dir / "alpha"
+        root.mkdir(parents=True)
+        (root / "LICENSE").write_text(MIT_TEXT)
+        src = make_source("alpha")
+        scan = cl.scan_source(layout, src)
+        reviewed = cl.merge_review(None, scan, src)
+        reviewed["copyright"] = reviewed["copyright"] + ["Copyright 2000 Header Author"]
+        again = cl.merge_review(reviewed, scan, src)
+        self.assertEqual(again["copyright"], ["Copyright (c) 2024 Jane Doe", "Copyright 2000 Header Author"])
+        self.assertEqual(cl.merge_review(again, scan, src), again)
+        (root / "LICENSE").write_text(MIT_TEXT + "\nchanged")
+        changed = cl.scan_source(layout, src)
+        self.assertEqual(cl.merge_review(reviewed, changed, src)["copyright"], ["Copyright (c) 2024 Jane Doe"])
+
+    def test_a_dropped_copyright_line_is_named(self):
+        layout = helpers.make_toolkit(self.tmp)
+        root = layout.sources_dir / "alpha"
+        root.mkdir(parents=True)
+        (root / "LICENSE").write_text(MIT_TEXT)
+        sources = catalog.load_sources(layout)
+        cl.write_ledger(layout, {"alpha": cl.scan_source(layout, sources[0])}, sources)
+        (root / "LICENSE").write_text(MIT_TEXT.replace("Jane Doe", "John Roe"))
+        _, _, err = helpers.call_main(lambda _: len(cl.write_ledger(layout, {"alpha": cl.scan_source(layout, sources[0])}, sources)) - 1, [])
+        self.assertIn("Jane Doe", err)
+
+    def test_control_characters_do_not_reach_the_terminal(self):
+        layout = helpers.make_toolkit(self.tmp)
+        root = layout.sources_dir / "alpha"
+        root.mkdir(parents=True)
+        (root / "LICENSE").write_text("Copyright (c) 2024 Jane \x1b]0;pwned\x07Doe\n")
+        code, out, err = helpers.call_main(cl.main, ["scan", "--root", str(layout.root), "--home", str(layout.home)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("Jane", out)
+        self.assertNotIn("\x1b", out)
 
     def test_write_ledger_round_trips_and_validates(self):
         layout = helpers.make_toolkit(self.tmp)

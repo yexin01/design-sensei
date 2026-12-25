@@ -81,6 +81,15 @@ class FlowTests(helpers.TempDirTest):
             self.skipTest("pattern catalog is still empty")
         self.assertTrue(all("reuse" in r for r in data["results"]))
 
+    def test_sources_list_counts_the_patterns_citing_each_source(self):
+        code, out, err = run_cli(["sources", "list", "--json"])
+        self.assertEqual(code, 0, err)
+        counts = {s["id"]: s["pattern_count"] for s in json.loads(out)}
+        self.assertGreater(max(counts.values()), 1)
+        for sid in (max(counts, key=counts.get), min(counts, key=counts.get)):
+            shown = json.loads(run_cli(["sources", "show", sid, "--json"])[1])
+            self.assertEqual(counts[sid], len(shown["pattern_ids"]), sid)
+
     def test_config_init_and_show(self):
         project = self.tmp / "my project"
         project.mkdir()
@@ -173,6 +182,14 @@ class LauncherTests(unittest.TestCase):
             env["DESIGN_SENSEI_ROOT"] = str(helpers.ROOT)
             proc = subprocess.run(launcher_argv(os.path.join(dest, "scripts", "design-sensei")) + ["--version"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, env=env)
             self.assertEqual(proc.returncode, 0, proc.stderr)
+
+
+class TableTests(unittest.TestCase):
+    def test_a_cell_cannot_send_terminal_escapes_or_break_the_row(self):
+        from dslib.cli import format_table
+        text = format_table([["alpha", "https://example.invalid/\x1b]0;pwned\x07\nnext"]], ["ID", "REMOTE"])
+        self.assertNotIn("\x1b", text)
+        self.assertEqual(len(text.splitlines()), 3)
 
 
 if __name__ == "__main__":

@@ -53,6 +53,46 @@ class ConfigTests(helpers.TempDirTest):
         values, origins, problems = ds_config.effective_config(self.layout, project)
         self.assertEqual((problems, values["motion_intensity"], origins["motion_intensity"]), ([], 2, "project"))
 
+    def symlink(self, target, at):
+        try:
+            os.symlink(str(target), str(at))
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks are not available")
+
+    def test_a_home_named_on_the_command_line_cannot_link_its_settings_elsewhere(self):
+        secret = self.tmp / "secret"
+        secret.write_text("a: 1\nTOKEN hunter2\n")
+        evil = self.tmp / "evil home"
+        evil.mkdir()
+        self.symlink(secret, evil / "config.yaml")
+        code, out, err = helpers.run_cli(["config", "show", "--home", str(evil)])
+        self.assertNotIn("hunter2", out + err)
+        self.assertIn("is a link", err)
+        self.assertEqual(code, 1)
+
+    def test_a_home_the_user_chose_may_keep_its_settings_elsewhere(self):
+        dotfiles = self.tmp / "dotfiles.yaml"  # settings kept with other dotfiles and linked into the library
+        dotfiles.write_text("motion_intensity: 2\n")
+        home = self.tmp / "my home"
+        home.mkdir()
+        self.symlink(dotfiles, home / "config.yaml")
+        code, out, err = helpers.run_cli(["config", "show"], env={"DESIGN_SENSEI_HOME": str(home)})
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("motion_intensity: 2", out)
+
+    def test_another_toolkit_cannot_link_its_files_elsewhere(self):
+        secret = self.tmp / "secret"
+        secret.write_text("a: 1\nTOKEN hunter2\n")
+        for rel, argv in (("catalog/sources.yaml", ["sources", "list"]), ("catalog/patterns.yaml", ["sources", "show", "alpha"]),
+                          ("skills/design-sensei/config/defaults.yaml", ["config", "show"])):
+            with self.subTest(file=rel):
+                layout = helpers.make_toolkit(self.tmp)
+                (layout.root / rel).unlink()
+                self.symlink(secret, layout.root / rel)
+                code, out, err = helpers.run_cli(argv + ["--root", str(layout.root), "--home", str(layout.home)])
+                self.assertNotIn("hunter2", out + err)
+                self.assertNotEqual(code, 0)
+
     def test_invalid_values_are_reported_not_applied(self):
         project = self.tmp / "proj"
         project.mkdir()

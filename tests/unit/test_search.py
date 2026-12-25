@@ -184,6 +184,29 @@ class SearchTests(helpers.TempDirTest):
     def test_accented_words_match_their_plain_form(self):
         self.assertIn("liquid-glass-button", self.ids(["gl\u00e1ss b\u00fctton"]))
 
+    def test_words_need_no_quotes(self):
+        self.assertEqual(self.ids(["liquid", "glass", "button"]), self.ids(["liquid glass button"]))
+        self.assertEqual(self.ids(["glass", "button", "--limit", "1"]), self.ids(["glass button", "--limit", "1"]))
+        code, out, err = helpers.run_cli(["search", "pin", "scroll", "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["query"], "pin scroll")
+
+    def test_content_search_stays_inside_the_library(self):
+        """`search` runs without a permission prompt, and --home may come from an untrusted project."""
+        outside = self.tmp / "private"
+        outside.mkdir()
+        (outside / "creds.txt").write_text("password hunter2\n")
+        self.layout.sources_dir.mkdir(parents=True)
+        try:
+            (self.layout.sources_dir / "alpha").symlink_to(outside)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks are not available")
+        results = self.run_search(["hunter2", "--content"])
+        self.assertEqual([r for r in results if r.get("kind") == "content-match"], [])
+        _, out, _ = self.text(["hunter2", "--content"])
+        self.assertNotIn("creds.txt", out)
+        self.assertIn("leaves the library: alpha", out)
+
     # -- content hits (B6) ----------------------------------------------------------------------
 
     def test_content_hits_are_not_truncated_away_by_catalog_results(self):
