@@ -48,7 +48,7 @@ Get one component into your own project as source you control, with every npm pa
    ```
 
    The in-repo skill shows `https://www.vengenceui.com/r/<name>.json` as an alternative host; the code default is the GitHub one (`vengeance-ui:src/lib/registry.ts`).
-5. **Check npm imports against `package.json`.** The item's `dependencies` array and the docs install string are both hand-maintained and incomplete in places, so read the imports. Save this as `scripts/check-imports.mjs` (original code; it reads only your own files):
+5. **Check npm imports against `package.json`.** The item's `dependencies` array and the docs install string are both hand-maintained and can drift from the code, so read the imports. Save this as `scripts/check-imports.mjs` (original code; it reads only your own files):
 
    ```js
    // Usage: node scripts/check-imports.mjs components/ui/staggered-grid.tsx [more files]
@@ -62,8 +62,15 @@ Get one component into your own project as source you control, with every npm pa
    ]);
    const nodeBuiltins = new Set(builtinModules);
 
+   // Match import statements only, so that Array.from("abc") or page copy is not read as a package name.
+   const importPatterns = [
+     /^[ \t]*(?:import|export)\b(?:[\w$\s{},*]|\/\/[^\n]*|\/\*[^]*?\*\/)*?\bfrom\s*["']([^"'\n]+)["']/gm,
+     /^[ \t]*import\s*["']([^"'\n]+)["']/gm, // import "a"
+     /\b(?:import|require)\s*\(\s*["']([^"'\n]+)["']/g, // import("a") and require("a")
+   ];
+
    function packageOf(specifier) {
-     if (specifier.startsWith(".") || specifier.startsWith("@/") || specifier.startsWith("node:")) return null;
+     if (specifier.startsWith(".") || specifier.startsWith("@/") || specifier.includes(":")) return null;
      const [first, second] = specifier.split("/");
      const name = specifier.startsWith("@") ? `${first}/${second}` : first;
      return nodeBuiltins.has(name) ? null : name;
@@ -73,9 +80,11 @@ Get one component into your own project as source you control, with every npm pa
    for (const file of process.argv.slice(2)) {
      const source = readFileSync(file, "utf8");
      const wanted = new Set();
-     for (const match of source.matchAll(/\b(?:from|import)\s*\(?\s*["']([^"']+)["']/g)) {
-       const name = packageOf(match[1]);
-       if (name) wanted.add(name);
+     for (const pattern of importPatterns) {
+       for (const match of source.matchAll(pattern)) {
+         const name = packageOf(match[1]);
+         if (name) wanted.add(name);
+       }
      }
      const missing = [...wanted].filter((name) => !installed.has(name));
      if (missing.length > 0) {
@@ -88,7 +97,8 @@ Get one component into your own project as source you control, with every npm pa
    process.exit(problems > 0 ? 1 : 0);
    ```
 
-   Run it on every file the CLI wrote. Known omissions are in the first table below.
+   Run it on every file the CLI wrote, and read each name before you install it: it is a pattern match, not a parser,
+   so an import written inside a string or a block comment is still counted.
 6. **Check local imports and types:** `npx tsc --noEmit`. Some published items import site modules they do not ship. `expandable-bento-grid` needs `@/hooks/use-outside-click` (`vengeance-ui:src/hooks/use-outside-click.ts` is the original; a click-outside hook of your own works). `notch-navbar` needs `@/components/theme-toggle` and `@/assets/logo/logo-icon`, which are site-specific; replace both. `sidebar` and several shadcn primitives import other primitives; add those first.
 7. **Check global CSS.** Some items rely on rules that live only in the site's `vengeance-ui:src/app/globals.css`; see the second table. Copy only the blocks you need, put the upstream's MIT notice in a comment above them, and prefer namespacing the class names so they cannot collide with yours.
 8. **Respect the client boundary.** Most animated items start with `"use client"` and can be imported from a server component. `next/dynamic` with `ssr: false` must be called from a client component, which is how the upstream demo renderer does it (`vengeance-ui:src/components/docs/demo-renderer.tsx`). Do this for GSAP-heavy and WebGL items.
@@ -99,20 +109,9 @@ Get one component into your own project as source you control, with every npm pa
 
 ## Known gaps found in the clone
 
-Packages that the published payload imports but does not list (besides `class-variance-authority`, missing from 12 shadcn primitives such as button, badge and toggle, which `shadcn init` normally provides; not verified):
-
-| Item | Also install |
-|---|---|
-| agent-bento-grid | `@phosphor-icons/react` |
-| staggered-grid | `imagesloaded`, `react-icons` |
-| liquid-ocean | `three`, `@react-three/fiber` |
-| liquid-text | `three` |
-| smooth-scroll | `lenis` |
-| social-flip-button, github-button, testinomial-card2 | `react-icons` |
-| calendar | `react-day-picker` |
-| code-block | `shiki` (it also uses Node `fs` and `path`, so server-only) |
-| chart | `recharts` |
-| resizable | `react-resizable-panels` |
+Packages: at the pinned commit, comparing the imports in every `registry:ui` item file with its `dependencies` array
+(2026-12-25) found no unlisted package. The CLI downloads from `main`, which may differ, so keep running the script.
+`code-block` also uses Node `fs` and `path`, so it is server-only.
 
 CSS the component needs but the registry item does not ship (all in `vengeance-ui:src/app/globals.css`):
 
@@ -131,6 +130,10 @@ CSS the component needs but the registry item does not ship (all in `vengeance-u
 
 ## Verification checklist
 
+Only the script was run (Node, 2026-12-25): on made-up files, and over the upstream component files read as text,
+where it was compared with the TypeScript 5.9 parser. No component was installed, built or opened in a browser, so
+the other lines are not verified.
+
 - [ ] `node scripts/check-imports.mjs` exits 0 for every installed file.
 - [ ] `npx tsc --noEmit` is clean and `next build` passes.
 - [ ] Console is free of errors and hydration warnings at 320, 768 and 1280 px (`animated-rays` returns nothing until mounted, which can shift layout).
@@ -144,7 +147,7 @@ CSS the component needs but the registry item does not ship (all in `vengeance-u
 
 ## Agent route
 
-`npx vengeanceui init claude` is the documented command for writing a skill, an MCP entry and a CLAUDE.md block into the project, but the npm registry had no `vengeanceui` package on 2026-12-24, so build the CLI from the repository; the tools then give search, props and the install command (`knowledge/components/vengeance-ui-agent-interfaces.md`). Run steps 5 to 7 anyway: the tool output copies the same incomplete dependency strings.
+`npx vengeanceui init claude` is the documented command for writing a skill, an MCP entry and a CLAUDE.md block into the project, but the npm registry had no `vengeanceui` package on 2026-12-24, so build the CLI from the repository; the tools then give search, props and the install command (`knowledge/components/vengeance-ui-agent-interfaces.md`). Run steps 5 to 7 anyway: the tool output copies the same hand-maintained dependency strings.
 
 ## Upstream references
 

@@ -78,14 +78,16 @@ Props, from the docs entry in `vengeance-ui:src/lib/component-docs.ts`: `mode` (
    ```
 
    Inside a modal or panel with its own scrollbar, pass that element or a ref as `scroller`.
-4. **Keep props stable.** The effect depends on `children`, `onComplete`, `scroller` and every tuning prop (see the dependency list in the component file). A parent that re-renders with new JSX children or an inline `onComplete` will rebuild the split and replay the reveal, as read from the code. Keep the parent a server component, or memoize the children and wrap callbacks in `useCallback`.
-5. **Reduced motion.** Nothing to add: the component leaves the text untouched when the media query matches. Use `disabled` if your site also has its own motion setting. The query is read once per effect run, so a user who changes the OS setting mid-visit sees the change on the next rebuild.
+4. **Keep props stable.** The effect depends on `children`, `onComplete`, `scroller` and every tuning prop (see the dependency list in the component file). A parent that re-renders with new JSX children or an inline `onComplete` will rebuild the split and replay the reveal (read from the code, not run). Keep the parent a server component, or memoize the children and wrap callbacks in `useCallback`.
+5. **Reduced motion.** Nothing to add: the component leaves the text untouched when the media query matches. Use `disabled` if your site also has its own motion setting. The query is read when the effect runs, not on the rebuilds after a resize or font load, so a user who changes the OS setting mid-visit keeps the old behaviour until a prop or the children change or the component remounts (read from the code).
 6. **Flash.** The server renders plain text; the blur is applied after hydration, so a brief unblurred frame is possible (not measured here). Options: accept it for below-the-fold use with `mode="scroll"`, or hide the block until mounted and accept that visitors without JavaScript then see nothing. Decide deliberately.
-7. **Fonts and layout.** Load fonts with `next/font` so the line split is right on first measure; the component re-splits when `document.fonts` finishes loading and on width changes, which keeps wrapping correct after resize.
+7. **Fonts and layout.** Load fonts with `next/font` so the line split is right on first measure; the component re-splits when `document.fonts` finishes loading and on width changes, which keeps wrapping correct after resize. Each of these rebuilds starts the reveal again. Put padding on a wrapper rather than on the component: its width observer compares the content width with the border-box width, so padding would trigger a rebuild right after mount (both read from the code, not run).
 8. **Safari and iOS.** The effect applies an SVG filter to HTML elements. The upstream's `gooey-search` sniffs the user agent and turns its blur off in Safari (`vengeance-ui:src/components/ui/gooey-search.tsx`), which suggests this class of effect needs testing there. `gooey-text-reveal` has no such guard.
-9. **Accessibility.** The component passes `aria: "auto"` to SplitText. Check the installed GSAP version's docs for what that does, then test with a screen reader that the heading reads as one phrase.
+9. **Accessibility.** The component passes `aria: "auto"` to SplitText. Check the installed GSAP version's docs for what that does, then test with a screen reader that the heading reads as one phrase. With `gsap` 3.15.1, a link inside split text was missing from Chromium's accessibility tree, so keep links out of the targets. ARIA also does not allow a label on a paragraph, so check that the second target is still read.
 
 ## Verification checklist
+
+None of these lines has been verified: the upstream component, the install command and the snippets above were not run.
 
 - [ ] `node scripts/check-imports.mjs components/ui/gooey-text-reveal.tsx` exits 0 and `next build` passes.
 - [ ] Console clean in development and in a production build. React Strict Mode runs effects twice in development; confirm the reveal still plays once.
