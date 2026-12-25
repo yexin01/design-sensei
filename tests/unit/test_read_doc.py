@@ -1,6 +1,8 @@
 """`design-sensei read`: card, toc, section, max-tokens, lines, target resolution and the licence header."""
 
 import os
+import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -77,6 +79,47 @@ class RealNotesTests(unittest.TestCase):
         self.assertIn("Glassmorphism", out)
 
 
+class SkillDocTests(unittest.TestCase):
+    """What the skill documents tell Claude to read or run must work when printed by `read`."""
+
+    SKILL = helpers.ROOT / "skills" / "design-sensei"
+
+    def mentioned_targets(self):
+        """{target: first file} for [[id]] links, prefixed targets and `design-sensei read X` commands in skills/."""
+        found = {}
+        for path in sorted(self.SKILL.rglob("*.md")):
+            text = path.read_text(encoding="utf-8")
+            for pattern in (r"\[\[([^\]\n]+)\]\]", r"(?<![\w/:-])((?:ref|playbook|recipe|style|note):[a-z0-9][a-z0-9-]*)",
+                            r"design-sensei read +([a-z0-9][\w:./-]*)"):
+                for target in re.findall(pattern, text):
+                    found.setdefault(target, path.name)
+        return found
+
+    def test_every_id_and_target_mentioned_in_the_skill_can_be_read(self):
+        targets = self.mentioned_targets()
+        self.assertGreater(len(targets), 100)
+        for target, where in sorted(targets.items()):
+            with self.subTest(target=target, mentioned_in=where):
+                code, out, err = call_main(rd.main, [target])
+                self.assertEqual(code, 0, err)
+                self.assertTrue(out.strip())
+
+    def test_read_prints_the_real_skill_folder_instead_of_the_variable(self):
+        launcher = (self.SKILL / "scripts" / "design-sensei").as_posix()
+        seen = 0
+        for directory, prefix in (("references", "ref"), ("patterns", "playbook")):
+            for path in sorted((self.SKILL / directory).glob("*.md")):
+                if "${CLAUDE_SKILL_DIR}" not in path.read_text(encoding="utf-8"):
+                    continue
+                seen += 1
+                with self.subTest(document=path.name):
+                    code, out, err = call_main(rd.main, ["%s:%s" % (prefix, path.stem), "--full"])
+                    self.assertEqual(code, 0, err)
+                    self.assertNotIn("CLAUDE_SKILL_DIR", out)
+                    self.assertIn(shlex.quote(launcher) if "scripts/design-sensei" in path.read_text(encoding="utf-8") else self.SKILL.as_posix(), out)
+        self.assertGreater(seen, 20)
+
+
 class FixtureTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -149,8 +192,49 @@ class FixtureTests(unittest.TestCase):
     def test_pattern_recipe_flag(self):
         code, out, _ = read(self.layout, "cool-effect", "--recipe", "--toc")
         self.assertTrue(out.startswith("[knowledge/implementation-recipes/cool.md"))
-        code, _, err = read(self.layout, "no-doc")
+        code, _, err = read(self.layout, "no-doc", "--recipe")
         self.assertEqual(code, 1)
+        self.assertIn("no recipe", err)
+
+    def test_a_pattern_without_a_note_opens_its_recipe(self):
+        patterns = [make_pattern("recipe-only", source_ids=["alpha"], recipe="knowledge/implementation-recipes/cool.md")]
+        layout = make_toolkit(Path(self._tmp.name), patterns=patterns, docs={"knowledge/implementation-recipes/cool.md": REF})
+        code, out, err = read(layout, "recipe-only", "--toc")
+        self.assertEqual(code, 0, err)
+        self.assertTrue(out.startswith("[knowledge/implementation-recipes/cool.md"), out)
+        self.assertIn("recipe-only has no knowledge note", out)
+
+    def test_a_pattern_with_neither_shows_its_catalog_entry(self):
+        code, out, err = read(self.layout, "no-doc")
+        self.assertEqual(code, 0, err)
+        entry = make_pattern("no-doc", source_ids=["alpha"])
+        for needle in (entry["title"], entry["summary"], "no knowledge note or recipe", "licence: MIT (verified)", "landing page"):
+            self.assertIn(needle, out)
+        code, out, err = read(self.layout, "no-doc", "--toc")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Catalog entry", out)
+
+    def test_skill_folder_variable_is_replaced_and_quoted(self):
+        doc = ("# Commands\n\nIn this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.\n\n"
+               "## Run\n\n```bash\n${CLAUDE_SKILL_DIR}/scripts/design-sensei search \"glass\"\n```\nSee ${CLAUDE_SKILL_DIR}.\n")
+        (self.layout.skill_dir / "references" / "commands.md").write_text(doc, encoding="utf-8")
+        launcher = (self.layout.skill_dir.resolve() / "scripts" / "design-sensei").as_posix()
+        self.assertIn(" ", launcher)  # the fixture toolkit sits in a folder with a space
+        for mode in (["--full"], ["--section", "run"], ["--lines", "1:12"], ["--card"], ["--max-tokens", "400"]):
+            with self.subTest(mode=mode):
+                code, out, err = read(self.layout, "ref:commands", *mode)
+                self.assertEqual(code, 0, err)
+                self.assertNotIn("CLAUDE_SKILL_DIR", out)
+        code, out, _ = read(self.layout, "ref:commands", "--full")
+        command = next(line for line in out.splitlines() if line.endswith('search "glass"'))
+        self.assertEqual(shlex.split(command), [launcher, "search", "glass"])
+        self.assertIn("See %s." % shlex.quote(self.layout.skill_dir.resolve().as_posix()), out)
+
+    def test_source_files_are_never_rewritten(self):
+        (self.layout.sources_dir / "alpha" / "src" / "env.md").write_text("Run ${CLAUDE_SKILL_DIR}/x\n", encoding="utf-8")
+        code, out, err = read(self.layout, "alpha:src/env.md", "--full")
+        self.assertEqual(code, 0, err)
+        self.assertIn("${CLAUDE_SKILL_DIR}/x", out)
 
     def test_traversal_and_outside_paths_refused_with_exit_2(self):
         outside = Path(self._tmp.name) / "outside.md"
