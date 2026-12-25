@@ -28,10 +28,28 @@ upstream license text before copying any code or assets.
 | [React Bits](https://github.com/DavidHDev/react-bits) | git_repository | LicenseRef-MIT-Commons-Clause | custom_terms | license_specific | `d86fccbd4777` |
 | [Animmaster Lib](https://animmasterlib.dev) | website | LicenseRef-Proprietary-Animmaster | proprietary_terms | reference_only | - |
 | [Astryx design system](https://github.com/facebook/astryx) | git_repository | MIT | verified | redistributable_with_notice | `2531d8d238bc` |
-| [React Three Fiber](https://github.com/pmndrs/react-three-fiber) | git_repository | MIT | verified | redistributable_with_notice | `d604b18bbda0` |
+| [React Three Fiber](https://github.com/pmndrs/react-three-fiber) | git_repository | MIT | verified | redistributable_with_notice | `d23a8b4b6415` |
 | [Liquid Glass JS](https://github.com/dashersw/liquid-glass-js) | git_repository | MIT | verified | redistributable_with_notice | `78cb6ccb0b99` |
 | [ShaderGradient](https://github.com/ruucm/shadergradient) | git_repository | MIT | unknown | license_specific | `68bdd740037a` |
-| [img2threejs](https://github.com/img2threejs/img2threejs) | git_repository | Apache-2.0 | verified | redistributable_with_notice | `d508b596cb22` |
+| [img2threejs](https://github.com/img2threejs/img2threejs) | git_repository | Apache-2.0 | verified | redistributable_with_notice | `d4a67955a83f` |
+| [three.js](https://github.com/mrdoob/three.js) | git_repository | MIT | verified | redistributable_with_notice | `0fe7e6bb9102` |
+| [drei (helpers for React Three Fiber)](https://github.com/pmndrs/drei) | git_repository | MIT | verified | redistributable_with_notice | `cde4f6aedb2a` |
+| [Paper Shaders](https://github.com/paper-design/shaders) | git_repository | Apache-2.0 | verified | redistributable_with_notice | `6a745ab08e96` |
+| [Shaders (shaders.com)](https://github.com/shader-effects-inc/shaders) | git_repository | MIT | verified | redistributable_with_notice | `bd4e43959cc4` |
+| [postprocessing](https://github.com/pmndrs/postprocessing) | git_repository | Zlib | verified | redistributable_with_notice | `a1f103559d15` |
+| [React Postprocessing](https://github.com/pmndrs/react-postprocessing) | git_repository | MIT | verified | redistributable_with_notice | `e07ef9a890c8` |
+| [Spark (3D Gaussian splatting for three.js)](https://github.com/sparkjsdev/spark) | git_repository | MIT | verified | redistributable_with_notice | `71fa92749a80` |
+| [model-viewer](https://github.com/google/model-viewer) | git_repository | Apache-2.0 | verified | redistributable_with_notice | `84aa2eb0c6b7` |
+| [OGL (minimal WebGL library)](https://github.com/oframe/ogl) | git_repository | Unlicense | unknown | license_specific | `385ce65c352c` |
+| [liquid-glass (DOM refraction lens)](https://github.com/samasante/liquid-glass) | git_repository | MIT | verified | redistributable_with_notice | `4e7b769e1df7` |
+| [pmndrs uikit](https://github.com/pmndrs/uikit) | git_repository | MIT | verified | redistributable_with_notice | `3663585411ab` |
+| [shader-skills (GLSL agent skill)](https://github.com/gokayfem/shader-skills) | git_repository | MIT | verified | redistributable_with_notice | `6b5b79a60355` |
+| [Threlte (three.js for Svelte)](https://github.com/threlte/threlte) | git_repository | MIT | verified | redistributable_with_notice | `a1e0018730b8` |
+| [TresJS (three.js for Vue)](https://github.com/Tresjs/tres) | git_repository | MIT | verified | redistributable_with_notice | `66804fb615f1` |
+| [LYGIA shader library](https://github.com/patriciogonzalezvivo/lygia) | git_repository | LicenseRef-Prosperity-3.0.0 | custom_terms | reference_only | - |
+| [Spline (hosted 3D design tool)](https://spline.design/) | website | NOASSERTION | unknown | reference_only | - |
+| [Unicorn Studio (hosted WebGL effects tool)](https://unicorn.studio/) | website | NOASSERTION | unknown | reference_only | - |
+| [web-features (Baseline status data)](https://github.com/web-platform-dx/web-features) | git_repository | Apache-2.0 | verified | redistributable_with_notice | `45d176fb90ef` |
 | [Lenis](https://github.com/darkroomengineering/lenis) | git_repository | MIT | verified | redistributable_with_notice | `bc152f90d7c9` |
 | [GSAP (GreenSock Animation Platform)](https://github.com/greensock/gsap) | git_repository | LicenseRef-GSAP-Standard-No-Charge | custom_terms | license_specific | `13e2b7905464` |
 
@@ -183,7 +201,7 @@ upstream license text before copying any code or assets.
 - License files at the pinned commit: `LICENSE`
 - Copyright notice: Copyright (c) 2019-2025 Poimandres
 - Review status: auto checked
-- Notes: React renderer for Three.js (packages/fiber, docs/, example/). Default branch is master, not main.
+- Notes: React renderer for Three.js (packages/fiber, docs/, example/). Default branch is master, not main. The pinned tree reports 9.8.1 while npm has 9.8.2. Upstream v10 (branch v10, 5818c9e) is a beta with a WebGPU default and is not pinned here.
 
 ### Liquid Glass JS (`liquid-glass-js`)
 
@@ -220,7 +238,216 @@ upstream license text before copying any code or assets.
 - License files at the pinned commit: `LICENSE`
 - Copyright notice: Copyright 2026 hoainho
 - Review status: auto checked
-- Notes: Agent skill and Python tooling that rebuilds an object in a reference image as a procedural, quality-gated, animation-ready Three.js model (SKILL.md, forge/, grimoire/, integrations/).
+- Notes: Agent skill and Python tooling that rebuilds an object in a reference image as a procedural, quality-gated, animation-ready Three.js model (SKILL.md, forge/, grimoire/, integrations/). Skill 2.5.0, installer 0.3.0 at the pin.
+
+### three.js (`threejs`)
+
+- URL: https://github.com/mrdoob/three.js
+- Attribution: three.js authors (https://github.com/mrdoob/three.js)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: src/renderers, src/nodes, examples/jsm/tsl, examples/jsm/capabilities, manual/pages, docs)
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright © 2010-2026 three.js authors
+- Review status: auto checked
+- Notes: 0.188.0 at the pin. WebGLRenderer (default) and WebGPURenderer (WebGL 2 fallback) with TSL, compute and RenderPipeline. Sparse checkout: renderers, nodes, TSL addons, capabilities, docs.
+
+### drei (helpers for React Three Fiber) (`drei`)
+
+- URL: https://github.com/pmndrs/drei
+- Attribution: drei by the Poimandres collective (https://github.com/pmndrs/drei)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_shallow
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright (c) 2020 react-spring
+- Review status: auto checked
+- Notes: Helpers for R3F 9. Peers: @react-three/fiber ^9.0.0, React 19, three >=0.159. Some defaults fetch Draco decoders (gstatic) and HDRI presets (raw.githack).
+
+### Paper Shaders (`paper-shaders`)
+
+- URL: https://github.com/paper-design/shaders
+- Attribution: Paper Shaders by Paper (https://github.com/paper-design/shaders), Apache-2.0; NOTICE: Powered by Paper Shaders https://shaders.paper.design
+- License: `Apache-2.0` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_shallow
+- License files at the pinned commit: `LICENSE`, `NOTICE`
+- Review status: auto checked
+- Review notes: NOTICE must travel with distributed copies: "Powered by Paper Shaders: https://shaders.paper.design".
+- Notes: 0.0.84; zero-dependency canvas shaders for React and vanilla. Pin exact versions (breaking changes under 0.0.x). Apache-2.0 with a NOTICE file that must travel with copies.
+
+### Shaders (shaders.com) (`shaders-com`)
+
+- URL: https://github.com/shader-effects-inc/shaders
+- Attribution: Shaders by Shader Effects Inc. (https://github.com/shader-effects-inc/shaders)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: packages/core, packages/react, packages/js, packages/shaders, packages/vue, skills)
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright (c) 2026 Shader Effects Inc.
+- Review status: auto checked
+- Notes: shaders 5.2.0, WebGPU only. Telemetry to https://shaders.com/api/telemetry is on by default (about 5 percent of loads on external hosts); set disableTelemetry. Read packages/core/src/telemetry/ before use.
+
+### postprocessing (`postprocessing`)
+
+- URL: https://github.com/pmndrs/postprocessing
+- Attribution: postprocessing, Copyright (c) 2015 Raoul van Rueschen (https://github.com/pmndrs/postprocessing), Zlib
+- License: `Zlib` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: src, types)
+- License files at the pinned commit: `LICENSE.md`
+- Copyright notice: Copyright © 2015 Raoul van Rüschen
+- Review status: auto checked
+- Review notes: Zlib: altered source versions must be plainly marked and the notice kept in source distributions.
+- Notes: 6.39.6, WebGL only; peer three >= 0.168.0 < 0.188.0, so it does not accept three 0.188. Zlib licence: mark altered source versions.
+
+### React Postprocessing (`react-postprocessing`)
+
+- URL: https://github.com/pmndrs/react-postprocessing
+- Attribution: React Postprocessing by the Poimandres collective (https://github.com/pmndrs/react-postprocessing)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_shallow
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright (c) 2020 react-spring
+- Review status: auto checked
+- Notes: @react-three/postprocessing 3.2.2 on top of postprocessing ^6.36.0; needs fiber >=9.7.0, React 19, three >=0.156.
+
+### Spark (3D Gaussian splatting for three.js) (`spark`)
+
+- URL: https://github.com/sparkjsdev/spark
+- Attribution: Spark, Copyright (c) 2025 World Labs Technologies, Inc. (https://github.com/sparkjsdev/spark)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: src, docs, examples/hello-world, examples/splat-reveal-effects, examples/splat-shader-effects, examples/splat-transitions, examples/streaming-lod, examples/on-demand)
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright © 2025 WORLD LABS TECHNOLOGIES, INC.
+- Review status: auto checked
+- Notes: @sparkjsdev/spark 2.4.0, Gaussian splat renderer for THREE.WebGLRenderer; three >=0.180.0. Captured splat assets have their own licences.
+
+### model-viewer (`model-viewer`)
+
+- URL: https://github.com/google/model-viewer
+- Attribution: model-viewer by Google (https://github.com/google/model-viewer), Apache-2.0
+- License: `Apache-2.0` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: packages/model-viewer/src)
+- License files at the pinned commit: `LICENSE`
+- Review status: auto checked
+- Notes: @google/model-viewer 4.4.0 web component; module build expects three ^0.183.0, the dist bundle carries its own. No prefers-reduced-motion handling in the source.
+
+### OGL (minimal WebGL library) (`ogl`)
+
+- URL: https://github.com/oframe/ogl
+- Attribution: OGL by oframe (https://github.com/oframe/ogl), declared Unlicense
+- License: `Unlicense` (status: unknown)
+- Redistribution: license_specific - License has special terms: read the license text and the review notes before copying anything.
+- Acquisition: git_shallow
+- License files at the pinned commit: none found
+- Review status: needs human review
+- Review notes: Unlicense text appears only in README.md and package.json; no LICENSE file at the pin. Do not copy source until confirmed.
+- Notes: 1.0.11 minimal WebGL library. README and package.json declare the Unlicense but there is no LICENSE file, so the licence is recorded as unverified: use as a dependency, do not copy source.
+
+### liquid-glass (DOM refraction lens) (`samasante-liquid-glass`)
+
+- URL: https://github.com/samasante/liquid-glass
+- Attribution: liquid-glass by Sam Asante (https://github.com/samasante/liquid-glass)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_shallow
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright (c) 2026 Sam Asante
+- Review status: auto checked
+- Notes: 0.1.1 React glass lens using SVG displacement filters. Bending the live backdrop behind a box works in Chromium only; other modes bend the element or a copy.
+
+### pmndrs uikit (`uikit`)
+
+- URL: https://github.com/pmndrs/uikit
+- Attribution: uikit by Bela Bohlender and contributors, with code from Coconut Capital (https://github.com/pmndrs/uikit)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: packages/uikit, packages/react, docs)
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright 2024 Bela Bohlender
+- Copyright notice: Copyright 2023 Coconut Capital
+- Review status: auto checked
+- Review notes: LICENSE names two copyright holders (Bela Bohlender 2024, Coconut Capital 2023); keep both.
+- Notes: pmndrs UI layout in three.js. Two copyright holders in LICENSE (Bela Bohlender, Coconut Capital); package.json says SEE LICENSE IN LICENSE. Canvas text is not accessible.
+
+### shader-skills (GLSL agent skill) (`shader-skills`)
+
+- URL: https://github.com/gokayfem/shader-skills
+- Attribution: shader-skills by gokayfem (https://github.com/gokayfem/shader-skills)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: skills)
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright (c) 2026 gokayfem
+- Review status: auto checked
+- Review notes: GLSL headers say functions are original and follow cited articles; the articles were not audited.
+- Notes: Agent skill with procedural GLSL for Shadertoy and WebGL2. Its GLSL says the functions are original and the maths follows cited articles; those articles were not audited.
+
+### Threlte (three.js for Svelte) (`threlte`)
+
+- URL: https://github.com/threlte/threlte
+- Attribution: Threlte, Copyright (c) 2022 Grischa Erbe (https://github.com/threlte/threlte)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: packages/core, packages/extras/src)
+- License files at the pinned commit: `LICENSE.md`
+- Copyright notice: Copyright (c) 2022 Grischa Erbe
+- Review status: auto checked
+- Notes: Svelte wrapper for three.js (@threlte/core 8.7.0, svelte >=5, three >=0.172) with a WebGPU Canvas entry.
+
+### TresJS (three.js for Vue) (`tresjs`)
+
+- URL: https://github.com/Tresjs/tres
+- Attribution: TresJS by Alvaro Saburido and Tres contributors (https://github.com/Tresjs/tres)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: packages/core)
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright (c) 2022-present, (alvarosabu) Alvaro Saburido and Tres contributors
+- Review status: auto checked
+- Notes: Vue wrapper for three.js (@tresjs/core 5.13.0, vue >=3.4) with a ./webgpu export.
+
+### LYGIA shader library (`lygia`)
+
+- URL: https://github.com/patriciogonzalezvivo/lygia
+- Attribution: LYGIA by Patricio Gonzalez Vivo (https://github.com/patriciogonzalezvivo/lygia) - link only
+- License: `LicenseRef-Prosperity-3.0.0` (status: custom_terms)
+- Redistribution: reference_only - Link and describe only: do not copy or redistribute any of its content.
+- Acquisition: reference_only
+- Notes: Reference only, never cloned. LICENSE read at commit 5a0a52309830c71c67782699d0e92d73f28f42ef: Prosperity Public License 3.0.0, non-commercial with a short commercial trial. Do not copy code.
+
+### Spline (hosted 3D design tool) (`spline`)
+
+- URL: https://spline.design/
+- Attribution: Spline (https://spline.design/) - link only
+- License: `NOASSERTION` (status: unknown)
+- Redistribution: reference_only - Link and describe only: do not copy or redistribute any of its content.
+- Acquisition: reference_only
+- Notes: Reference only. Hosted 3D editor; spline.design is denied by the research network policy, so terms were not read. npm @splinetool/runtime and react-spline declare no licence.
+
+### Unicorn Studio (hosted WebGL effects tool) (`unicorn-studio`)
+
+- URL: https://unicorn.studio/
+- Attribution: Unicorn Studio (https://unicorn.studio/) - link only
+- License: `NOASSERTION` (status: unknown)
+- Redistribution: reference_only - Link and describe only: do not copy or redistribute any of its content.
+- Acquisition: reference_only
+- Notes: Reference only. Hosted WebGL effects editor; unicorn.studio is denied by the research network policy, so nothing about terms or features was verified.
+
+### web-features (Baseline status data) (`web-features`)
+
+- URL: https://github.com/web-platform-dx/web-features
+- Attribution: web-features by the WebDX Community Group (https://github.com/web-platform-dx/web-features), Apache-2.0
+- License: `Apache-2.0` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: features)
+- License files at the pinned commit: `LICENSE.txt`
+- Review status: auto checked
+- Notes: Web Platform DX feature data (Apache-2.0). Baseline statuses in the platform notes were read from features/*.yml.dist at the pin (dated 2026-12-18).
 
 ### Lenis (`lenis`)
 

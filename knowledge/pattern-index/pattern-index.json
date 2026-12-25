@@ -1,6 +1,84 @@
 {
  "patterns": [
   {
+   "category": "animation",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "low",
+   "id": "accordion-interpolate-size",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/native-enter-exit-and-anchoring.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/native-accordion-and-disclosure.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/interpolate-size.yml",
+    "web-features:features/details-content.yml",
+    "web-features:features/details-name.yml",
+    "web-features:features/grid.yml"
+   ],
+   "summary": "Exclusive accordion built from details elements that animates height where interpolate-size exists and snaps open elsewhere, with a grid-rows variant.",
+   "tags": [
+    "accordion",
+    "details",
+    "interpolate-size",
+    "disclosure",
+    "grid-template-rows"
+   ],
+   "title": "Animated accordion with details and interpolate-size"
+  },
+  {
+   "category": "three-scene",
+   "dependencies": [
+    "@react-three/drei",
+    "@react-three/fiber",
+    "three"
+   ],
+   "frameworks": [
+    "react",
+    "r3f",
+    "three"
+   ],
+   "gpu_intensity": "none",
+   "id": "adaptive-dpr-performance-monitor",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/drei.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/r3f-adaptive-quality-drei.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "drei",
+    "react-three-fiber"
+   ],
+   "source_paths": [
+    "drei:src/core/PerformanceMonitor.tsx",
+    "react-three-fiber:docs/advanced/scaling-performance.mdx"
+   ],
+   "summary": "Step device pixel ratio up and down with drei PerformanceMonitor, start low on small devices and settle after repeated reversals.",
+   "tags": [
+    "performance",
+    "dpr",
+    "drei",
+    "adaptive",
+    "r3f",
+    "frame-rate"
+   ],
+   "title": "Adaptive pixel ratio from measured frame rate"
+  },
+  {
    "category": "workflow",
    "dependencies": [],
    "frameworks": [
@@ -512,6 +590,40 @@
    "title": "Astryx geometric type scale and semantic text roles"
   },
   {
+   "category": "responsive-layout",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "none",
+   "id": "auto-growing-textarea-field-sizing",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": null,
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/native-form-and-text-polish.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/field-sizing.yml"
+   ],
+   "summary": "Let a textarea grow with its content between a minimum and maximum height using field-sizing, with a small scrollHeight fallback.",
+   "tags": [
+    "textarea",
+    "field-sizing",
+    "form",
+    "autosize",
+    "css"
+   ],
+   "title": "Auto-growing textarea with field-sizing"
+  },
+  {
    "category": "workflow",
    "dependencies": [],
    "frameworks": [],
@@ -544,6 +656,284 @@
     "attribution"
    ],
    "title": "Mine a prompt library for art-direction vocabulary"
+  },
+  {
+   "category": "liquid-glass",
+   "dependencies": [
+    "@samasante/liquid-glass"
+   ],
+   "frameworks": [
+    "react",
+    "typescript",
+    "webgl"
+   ],
+   "gpu_intensity": "medium",
+   "id": "canvas-refraction-liquid-glass-video",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/shaders/liquid-glass.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "samasante-liquid-glass"
+   ],
+   "source_paths": [
+    "samasante-liquid-glass:src/glassWebGL.ts",
+    "samasante-liquid-glass:examples/GlassVideoControls.tsx"
+   ],
+   "summary": "Refract a video or canvas element with GPU sampling so several lenses, such as player controls, sit over moving media.",
+   "tags": [
+    "liquid-glass",
+    "video",
+    "canvas",
+    "webgl",
+    "media-controls"
+   ],
+   "title": "Glass lenses over video or canvas"
+  },
+  {
+   "category": "card-grid",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "none",
+   "id": "container-query-card",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": null,
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/native-container-cards-has-and-tokens.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/container-queries.yml"
+   ],
+   "summary": "Switch a card between stacked and side-by-side layout based on the width of its own slot using container queries.",
+   "tags": [
+    "container-queries",
+    "card",
+    "responsive",
+    "component",
+    "css"
+   ],
+   "title": "Container query card layout"
+  },
+  {
+   "category": "responsive-layout",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "none",
+   "id": "content-visibility-long-pages",
+   "implementation_status": "reference_only",
+   "knowledge_doc": null,
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/content-visibility.yml"
+   ],
+   "summary": "Defer layout and paint of off-screen sections on long pages with content-visibility auto plus contain-intrinsic-size to keep the scrollbar stable.",
+   "tags": [
+    "content-visibility",
+    "performance",
+    "long-pages",
+    "rendering"
+   ],
+   "title": "Skip off-screen rendering with content-visibility"
+  },
+  {
+   "category": "page-transition",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "low",
+   "id": "cross-document-view-transition-mpa",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/view-transitions.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": "knowledge/implementation-recipes/native-cross-document-view-transition.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/cross-document-view-transitions.yml"
+   ],
+   "summary": "Cross-fade and morph between ordinary same-origin HTML pages with the @view-transition at-rule, with a reduced-motion opt-out and no JavaScript.",
+   "tags": [
+    "view-transitions",
+    "mpa",
+    "static-site",
+    "page-transition",
+    "no-js"
+   ],
+   "title": "Cross-document view transitions for multi-page sites"
+  },
+  {
+   "category": "card-grid",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "low",
+   "id": "css-carousel-scroll-snap",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": null,
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/native-scroll-snap-carousel.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/scroll-snap.yml",
+    "web-features:features/scroll-buttons.yml",
+    "web-features:features/scroll-markers.yml"
+   ],
+   "summary": "A swipeable and keyboard-scrollable row using scroll-snap and scrollBy buttons, with no autoplay and no slider library.",
+   "tags": [
+    "carousel",
+    "scroll-snap",
+    "slider",
+    "keyboard",
+    "no-autoplay"
+   ],
+   "title": "Carousel built on scroll-snap with real buttons"
+  },
+  {
+   "category": "scroll",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "low",
+   "id": "css-scroll-progress-bar",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/css-scroll-driven-animations.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/native-scroll-reveal-and-progress.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/scroll-driven-animations.yml"
+   ],
+   "summary": "A top bar that scales with document scroll using animation-timeline scroll(), without a scroll listener or a script.",
+   "tags": [
+    "scroll-driven-animations",
+    "progress",
+    "css",
+    "no-js",
+    "reading-progress"
+   ],
+   "title": "Reading progress bar with a scroll timeline"
+  },
+  {
+   "category": "scroll",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "low",
+   "id": "css-scroll-reveal-view-timeline",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/css-scroll-driven-animations.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/native-scroll-reveal-and-progress.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/scroll-driven-animations.yml"
+   ],
+   "summary": "Fade and slide content in as it enters the viewport with animation-timeline view(), guarded by @supports and prefers-reduced-motion, with no script.",
+   "tags": [
+    "scroll-driven-animations",
+    "view-timeline",
+    "reveal",
+    "css",
+    "no-js",
+    "no-javascript",
+    "progressive-enhancement"
+   ],
+   "title": "Scroll reveal with a CSS view timeline"
+  },
+  {
+   "category": "animation",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "low",
+   "id": "css-spring-linear-easing",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": null,
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/native-spring-easing-and-stagger.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/linear-easing.yml"
+   ],
+   "summary": "Give a CSS transition an overshoot-and-settle curve by listing sampled spring points in linear(), with a fixed matching duration.",
+   "tags": [
+    "easing",
+    "linear-easing",
+    "spring",
+    "micro-interaction",
+    "css"
+   ],
+   "title": "Spring-like easing with linear()"
   },
   {
    "category": "workflow",
@@ -624,6 +1014,161 @@
     "agent-context"
    ],
    "title": "DESIGN.md design-system file"
+  },
+  {
+   "category": "animation",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "low",
+   "id": "dialog-enter-exit-discrete",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/native-enter-exit-and-anchoring.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/native-dialog-with-invoker-commands.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/dialog.yml",
+    "web-features:features/starting-style.yml",
+    "web-features:features/transition-behavior.yml",
+    "web-features:features/overlay.yml"
+   ],
+   "summary": "Animate a native modal dialog and its backdrop in and out with @starting-style and transition-behavior allow-discrete.",
+   "tags": [
+    "dialog",
+    "modal",
+    "starting-style",
+    "allow-discrete",
+    "backdrop"
+   ],
+   "title": "Modal dialog with entry and exit transitions"
+  },
+  {
+   "category": "liquid-glass",
+   "dependencies": [
+    "@samasante/liquid-glass"
+   ],
+   "frameworks": [
+    "react",
+    "typescript"
+   ],
+   "gpu_intensity": "medium",
+   "id": "dom-refraction-liquid-glass",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/shaders/liquid-glass.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "samasante-liquid-glass"
+   ],
+   "source_paths": [
+    "samasante-liquid-glass:src/Glass.tsx",
+    "samasante-liquid-glass:src/GlassMaterial.tsx",
+    "samasante-liquid-glass:BROWSERS.md"
+   ],
+   "summary": "A headless React lens that frosts any surface and bends its own children or a copy of the backdrop with an SVG displacement filter, keeping text selectable.",
+   "tags": [
+    "liquid-glass",
+    "refraction",
+    "svg-filter",
+    "react",
+    "dom"
+   ],
+   "title": "Liquid glass lens that refracts live DOM"
+  },
+  {
+   "category": "three-scene",
+   "dependencies": [
+    "@react-three/drei",
+    "@react-three/fiber"
+   ],
+   "frameworks": [
+    "react",
+    "r3f",
+    "three"
+   ],
+   "gpu_intensity": "none",
+   "id": "drei-adaptive-dpr-regress",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/drei.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "drei",
+    "react-three-fiber"
+   ],
+   "source_paths": [
+    "drei:src/core/AdaptiveDpr.tsx",
+    "drei:src/core/AdaptiveEvents.tsx",
+    "react-three-fiber:docs/advanced/scaling-performance.mdx"
+   ],
+   "summary": "Use AdaptiveDpr and performance.regress so resolution drops while controls move and recovers when they stop.",
+   "tags": [
+    "adaptive-dpr",
+    "regress",
+    "drei",
+    "controls",
+    "performance"
+   ],
+   "title": "Lower resolution during interaction with AdaptiveDpr"
+  },
+  {
+   "category": "three-scene",
+   "dependencies": [
+    "@react-three/drei",
+    "@react-three/fiber",
+    "three"
+   ],
+   "frameworks": [
+    "react",
+    "r3f",
+    "three"
+   ],
+   "gpu_intensity": "medium",
+   "id": "drei-view-many-canvases",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/drei.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/drei-view-multiple-scenes.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "drei",
+    "react-three-fiber"
+   ],
+   "source_paths": [
+    "drei:src/web/View.tsx",
+    "drei:docs/portals/view.mdx"
+   ],
+   "summary": "Render several DOM-slotted 3D scenes through a single fixed canvas using View and View.Port, avoiding one WebGL context per card.",
+   "tags": [
+    "drei",
+    "view",
+    "scissor",
+    "multiple-canvases",
+    "context-limit",
+    "cards"
+   ],
+   "title": "Many 3D views from one canvas with drei View"
   },
   {
    "category": "gradient",
@@ -1535,6 +2080,40 @@
    "title": "GSAP timeline choreography"
   },
   {
+   "category": "responsive-layout",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "none",
+   "id": "has-parent-state",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": null,
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/native-container-cards-has-and-tokens.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/has.yml"
+   ],
+   "summary": "Highlight a card or form row from the state of a checkbox or input inside it with the :has() selector instead of script.",
+   "tags": [
+    "has-selector",
+    "state",
+    "form",
+    "css",
+    "no-js"
+   ],
+   "title": "Style a parent from its child state with :has()"
+  },
+  {
    "category": "workflow",
    "dependencies": [],
    "frameworks": [
@@ -1703,6 +2282,41 @@
     "qa"
    ],
    "title": "Render-versus-reference review gates for generated 3D"
+  },
+  {
+   "category": "button",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "none",
+   "id": "invoker-commands-declarative-controls",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/native-enter-exit-and-anchoring.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/native-dialog-with-invoker-commands.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/invoker-commands.yml",
+    "web-features:features/dialog.yml"
+   ],
+   "summary": "Open and close dialogs or popovers from buttons with commandfor and command, with a few lines of script for engines without invoker commands.",
+   "tags": [
+    "invoker-commands",
+    "commandfor",
+    "dialog",
+    "popover",
+    "declarative"
+   ],
+   "title": "Invoker commands for buttons that open dialogs"
   },
   {
    "category": "scroll",
@@ -1908,6 +2522,43 @@
    "title": "Lenis for Vue and Nuxt"
   },
   {
+   "category": "design-system",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "none",
+   "id": "light-dark-oklch-tokens",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": null,
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/native-container-cards-has-and-tokens.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/light-dark.yml",
+    "web-features:features/color-mix.yml",
+    "web-features:features/relative-color.yml",
+    "web-features:features/oklab.yml"
+   ],
+   "summary": "Define light and dark values once with light-dark(), and derive tints and hover shades with color-mix() and relative colour syntax.",
+   "tags": [
+    "design-tokens",
+    "light-dark",
+    "oklch",
+    "color-mix",
+    "dark-mode"
+   ],
+   "title": "Colour tokens with light-dark(), oklch() and color-mix()"
+  },
+  {
    "category": "button",
    "dependencies": [
     "html2canvas"
@@ -2110,6 +2761,124 @@
    "title": "Export a WebGL canvas as PNG or MP4"
   },
   {
+   "category": "three-scene",
+   "dependencies": [
+    "@react-three/postprocessing",
+    "postprocessing",
+    "three"
+   ],
+   "frameworks": [
+    "react",
+    "three",
+    "r3f",
+    "webgl"
+   ],
+   "gpu_intensity": "high",
+   "id": "merged-effect-pass",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/shaders/postprocessing.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/r3f-merged-postprocessing.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "react-postprocessing",
+    "postprocessing"
+   ],
+   "source_paths": [
+    "react-postprocessing:src/EffectComposer.tsx",
+    "postprocessing:README.md",
+    "postprocessing:package.json"
+   ],
+   "summary": "Let @react-three/postprocessing group bloom, vignette and SMAA into as few passes as possible, with multisampling off and a three version pin.",
+   "tags": [
+    "postprocessing",
+    "effect-composer",
+    "bloom",
+    "vignette",
+    "r3f",
+    "passes"
+   ],
+   "title": "Merge post effects into one EffectPass"
+  },
+  {
+   "category": "product-showcase",
+   "dependencies": [
+    "@google/model-viewer"
+   ],
+   "frameworks": [
+    "html",
+    "javascript"
+   ],
+   "gpu_intensity": "low",
+   "id": "model-viewer-lazy-poster",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/model-viewer.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/model-viewer-product-viewer.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "model-viewer"
+   ],
+   "source_paths": [
+    "model-viewer:packages/model-viewer/src/features/loading.ts"
+   ],
+   "summary": "Show a poster and fetch the model only near the viewport or on request using loading and reveal attributes.",
+   "tags": [
+    "model-viewer",
+    "poster",
+    "lazy-loading",
+    "performance",
+    "lcp"
+   ],
+   "title": "Poster-first lazy model loading"
+  },
+  {
+   "category": "product-showcase",
+   "dependencies": [
+    "@google/model-viewer"
+   ],
+   "frameworks": [
+    "html",
+    "javascript",
+    "webgl"
+   ],
+   "gpu_intensity": "medium",
+   "id": "model-viewer-product-ar",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/model-viewer.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/model-viewer-product-viewer.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "model-viewer"
+   ],
+   "source_paths": [
+    "model-viewer:packages/model-viewer/src/features/ar.ts",
+    "model-viewer:packages/model-viewer/src/features/controls.ts",
+    "model-viewer:packages/model-viewer/src/features/staging.ts",
+    "model-viewer:packages/model-viewer/src/template.ts"
+   ],
+   "summary": "One web component shows a glTF product with orbit controls and AR modes for supported phones, with a custom AR button.",
+   "tags": [
+    "model-viewer",
+    "ar",
+    "product",
+    "gltf",
+    "webxr",
+    "quick-look"
+   ],
+   "title": "Product viewer with AR using model-viewer"
+  },
+  {
    "category": "animation",
    "dependencies": [],
    "frameworks": [
@@ -2140,6 +2909,80 @@
     "budget"
    ],
    "title": "Motion principles for interfaces"
+  },
+  {
+   "category": "cursor",
+   "dependencies": [
+    "ogl"
+   ],
+   "frameworks": [
+    "javascript",
+    "webgl"
+   ],
+   "gpu_intensity": "medium",
+   "id": "ogl-flowmap-cursor",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/shaders/ogl.md",
+   "license_status": "unknown",
+   "motion": "moderate",
+   "recipe": "knowledge/implementation-recipes/ogl-fullscreen-shader.md",
+   "redistribution_status": "license_specific",
+   "reduced_motion_alternative": true,
+   "reuse": "license_review_required",
+   "source_ids": [
+    "ogl"
+   ],
+   "source_paths": [
+    "ogl:src/extras/Flowmap.js",
+    "ogl:examples/mouse-flowmap.html"
+   ],
+   "summary": "Feed pointer velocity into a small ping-pong texture and sample it in a fragment shader to drag and distort an image on fine pointers.",
+   "tags": [
+    "ogl",
+    "flowmap",
+    "cursor",
+    "distortion",
+    "pointer"
+   ],
+   "title": "Pointer trail distortion with OGL Flowmap"
+  },
+  {
+   "category": "background-shader",
+   "dependencies": [
+    "ogl"
+   ],
+   "frameworks": [
+    "javascript",
+    "webgl"
+   ],
+   "gpu_intensity": "low",
+   "id": "ogl-fullscreen-triangle-shader",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/shaders/ogl.md",
+   "license_status": "unknown",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/ogl-fullscreen-shader.md",
+   "redistribution_status": "license_specific",
+   "reduced_motion_alternative": true,
+   "reuse": "license_review_required",
+   "source_ids": [
+    "ogl"
+   ],
+   "source_paths": [
+    "ogl:src/core/Renderer.js",
+    "ogl:src/extras/Triangle.js",
+    "ogl:src/index.js"
+   ],
+   "summary": "Draw one oversized triangle with OGL for a custom shader background in a small bundle, with context probe, offscreen pause and a frozen frame.",
+   "tags": [
+    "ogl",
+    "fragment-shader",
+    "background",
+    "webgl",
+    "small-bundle",
+    "triangle"
+   ],
+   "title": "Full-screen fragment shader with OGL"
   },
   {
    "category": "page-transition",
@@ -2180,6 +3023,195 @@
     "gsap-context"
    ],
    "title": "Curtain page transition with GSAP"
+  },
+  {
+   "category": "gradient",
+   "dependencies": [
+    "@paper-design/shaders-react"
+   ],
+   "frameworks": [
+    "react",
+    "typescript",
+    "webgl"
+   ],
+   "gpu_intensity": "medium",
+   "id": "paper-grain-gradient",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/shaders/paper-shaders.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/paper-mesh-gradient-with-fallback.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "paper-shaders"
+   ],
+   "source_paths": [
+    "paper-shaders:packages/shaders-react/src/shaders/grain-gradient.tsx",
+    "paper-shaders:packages/shaders/src/shader-mount.ts"
+   ],
+   "summary": "Grainy multi-colour gradient shapes from Paper Shaders for poster-like backgrounds, with the same CSS fallback and speed control.",
+   "tags": [
+    "paper-shaders",
+    "grain",
+    "gradient",
+    "background",
+    "react"
+   ],
+   "title": "Paper grain gradient"
+  },
+  {
+   "category": "interactive-logo",
+   "dependencies": [
+    "@paper-design/shaders-react"
+   ],
+   "frameworks": [
+    "react",
+    "typescript",
+    "webgl"
+   ],
+   "gpu_intensity": "medium",
+   "id": "paper-liquid-metal-logo",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/shaders/paper-shaders.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": "knowledge/implementation-recipes/paper-mesh-gradient-with-fallback.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "paper-shaders"
+   ],
+   "source_paths": [
+    "paper-shaders:packages/shaders-react/src/shaders/liquid-metal.tsx",
+    "paper-shaders:packages/shaders/src/shader-mount.ts"
+   ],
+   "summary": "Animate a logo image with the Paper LiquidMetal shader, keeping an ordinary img with alt text as the accessible and fallback version.",
+   "tags": [
+    "paper-shaders",
+    "liquid-metal",
+    "logo",
+    "react",
+    "webgl2"
+   ],
+   "title": "Liquid metal logo with Paper Shaders"
+  },
+  {
+   "category": "background-shader",
+   "dependencies": [
+    "@paper-design/shaders-react"
+   ],
+   "frameworks": [
+    "react",
+    "typescript",
+    "webgl"
+   ],
+   "gpu_intensity": "medium",
+   "id": "paper-mesh-gradient-with-css-fallback",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/shaders/paper-shaders.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/paper-mesh-gradient-with-fallback.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "paper-shaders"
+   ],
+   "source_paths": [
+    "paper-shaders:packages/shaders-react/src/shaders/mesh-gradient.tsx",
+    "paper-shaders:packages/shaders/src/shader-mount.ts",
+    "paper-shaders:packages/shaders-react/src/shader-mount.tsx",
+    "paper-shaders:NOTICE"
+   ],
+   "summary": "A Paper Shaders MeshGradient mounted only when WebGL2 works, over a CSS gradient in the same colours, with a pixel cap and speed zero for reduced motion.",
+   "tags": [
+    "paper-shaders",
+    "mesh-gradient",
+    "background",
+    "react",
+    "webgl2",
+    "fallback"
+   ],
+   "title": "Paper mesh gradient over a CSS gradient"
+  },
+  {
+   "category": "navigation",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "none",
+   "id": "popover-anchor-tooltip",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/native-enter-exit-and-anchoring.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/native-popover-menu-with-anchor.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/popover.yml",
+    "web-features:features/popover-hint.yml",
+    "web-features:features/anchor-positioning.yml"
+   ],
+   "summary": "Place a popover next to its trigger with CSS anchor positioning and flip fallbacks, without a positioning library.",
+   "tags": [
+    "popover",
+    "anchor-positioning",
+    "tooltip",
+    "hint",
+    "css"
+   ],
+   "title": "Popover tooltip placed with anchor positioning"
+  },
+  {
+   "category": "navigation",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "low",
+   "id": "popover-menu-starting-style",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/native-enter-exit-and-anchoring.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/native-popover-menu-with-anchor.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/popover.yml",
+    "web-features:features/starting-style.yml",
+    "web-features:features/transition-behavior.yml",
+    "web-features:features/anchor-positioning.yml",
+    "web-features:features/overlay.yml"
+   ],
+   "summary": "A dropdown built on the popover attribute with light dismiss, anchored to its button and animated with @starting-style and allow-discrete.",
+   "tags": [
+    "popover",
+    "menu",
+    "dropdown",
+    "starting-style",
+    "anchor-positioning",
+    "light-dismiss"
+   ],
+   "title": "Popover menu with enter and exit transitions"
   },
   {
    "category": "three-scene",
@@ -3452,6 +4484,157 @@
    "title": "UX Planet design styles article reference"
   },
   {
+   "category": "three-scene",
+   "dependencies": [
+    "three"
+   ],
+   "frameworks": [
+    "javascript",
+    "typescript",
+    "three",
+    "webgpu",
+    "webgl"
+   ],
+   "gpu_intensity": "high",
+   "id": "renderpipeline-bloom",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/threejs-webgpu-tsl.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "threejs"
+   ],
+   "source_paths": [
+    "threejs:src/renderers/common/RenderPipeline.js",
+    "threejs:examples/webgpu_postprocessing_bloom.html",
+    "threejs:examples/jsm/tsl/display/BloomNode.js"
+   ],
+   "summary": "Compose a scene pass and a TSL bloom node through THREE.RenderPipeline, the node-based replacement for EffectComposer on WebGPURenderer.",
+   "tags": [
+    "renderpipeline",
+    "bloom",
+    "post-processing",
+    "tsl",
+    "webgpu"
+   ],
+   "title": "Bloom with the WebGPU RenderPipeline"
+  },
+  {
+   "category": "page-transition",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "low",
+   "id": "same-document-view-transition",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/view-transitions.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": "knowledge/implementation-recipes/native-view-transition-same-document.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/view-transitions.yml"
+   ],
+   "summary": "Animate a DOM update with document.startViewTransition, skipping it for unsupported engines and reduced motion and moving focus to the new view.",
+   "tags": [
+    "view-transitions",
+    "spa",
+    "page-transition",
+    "navigation",
+    "progressive-enhancement"
+   ],
+   "title": "Same-document view transition"
+  },
+  {
+   "category": "three-scene",
+   "dependencies": [
+    "@react-three/postprocessing",
+    "postprocessing",
+    "three"
+   ],
+   "frameworks": [
+    "react",
+    "three",
+    "r3f",
+    "webgl"
+   ],
+   "gpu_intensity": "high",
+   "id": "selective-bloom-emissive",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/shaders/postprocessing.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/r3f-merged-postprocessing.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "react-postprocessing",
+    "postprocessing"
+   ],
+   "source_paths": [
+    "postprocessing:src/effects/BloomEffect.js",
+    "react-postprocessing:src/effects/SelectiveBloom.tsx",
+    "react-postprocessing:src/effects/Bloom.tsx"
+   ],
+   "summary": "Make only bright objects bloom by pushing emissive above the luminance threshold, or use SelectiveBloom with a selection.",
+   "tags": [
+    "bloom",
+    "selective",
+    "emissive",
+    "glow",
+    "postprocessing"
+   ],
+   "title": "Selective glow with a threshold or SelectiveBloom"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [
+    "glsl",
+    "webgl"
+   ],
+   "gpu_intensity": "unknown",
+   "id": "shader-art-coding-reference",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/shaders/tsl-fundamentals.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "shader-skills"
+   ],
+   "source_paths": [
+    "shader-skills:skills/shader-art-coding/SKILL.md",
+    "shader-skills:skills/shader-art-coding/glsl/noise.glsl"
+   ],
+   "summary": "An MIT agent skill for writing and checking procedural GLSL for Shadertoy and WebGL2, useful as technique reference when hand-writing shaders.",
+   "tags": [
+    "glsl",
+    "shader",
+    "sdf",
+    "noise",
+    "agent-skill",
+    "reference"
+   ],
+   "title": "Procedural GLSL reference skill"
+  },
+  {
    "category": "gradient",
    "dependencies": [],
    "frameworks": [
@@ -3633,6 +4816,81 @@
    "title": "ShaderGradient for Vue and Nuxt"
   },
   {
+   "category": "background-shader",
+   "dependencies": [
+    "shaders"
+   ],
+   "frameworks": [
+    "react",
+    "typescript",
+    "webgpu"
+   ],
+   "gpu_intensity": "medium",
+   "id": "shaders-com-layered-background",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/shaders/shaders-com.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/shaders-com-layered-background.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "shaders-com"
+   ],
+   "source_paths": [
+    "shaders-com:packages/react/src/engine/Shader.tsx",
+    "shaders-com:packages/core/src/gpu/support.ts",
+    "shaders-com:packages/core/src/telemetry/index.ts",
+    "shaders-com:packages/core/src/telemetry/config.ts"
+   ],
+   "summary": "Compose layers from the shaders package with disableTelemetry set, an onUnavailable fallback to CSS, and no mount without WebGPU or under reduced motion.",
+   "tags": [
+    "shaders",
+    "webgpu",
+    "layers",
+    "telemetry",
+    "privacy",
+    "background"
+   ],
+   "title": "Layered shaders background with telemetry disabled"
+  },
+  {
+   "category": "page-transition",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "low",
+   "id": "shared-element-morph-view-transition-name",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/view-transitions.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": "knowledge/implementation-recipes/native-view-transition-same-document.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/view-transitions.yml",
+    "web-features:features/view-transition-class.yml"
+   ],
+   "summary": "Morph one element, such as a card title, into its place on the next view by giving both a unique view-transition-name during the transition.",
+   "tags": [
+    "view-transitions",
+    "shared-element",
+    "morph",
+    "view-transition-name",
+    "view-transition-class"
+   ],
+   "title": "Shared element morph with view-transition-name"
+  },
+  {
    "category": "product-showcase",
    "dependencies": [
     "swiper"
@@ -3749,6 +5007,46 @@
    "title": "Theme toggle with View Transitions reveal (Skiper UI clone, reference only)"
   },
   {
+   "category": "three-scene",
+   "dependencies": [
+    "@react-three/postprocessing",
+    "postprocessing",
+    "three"
+   ],
+   "frameworks": [
+    "react",
+    "three",
+    "r3f",
+    "webgl"
+   ],
+   "gpu_intensity": "medium",
+   "id": "smaa-pass",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/shaders/postprocessing.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/r3f-merged-postprocessing.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "react-postprocessing",
+    "postprocessing"
+   ],
+   "source_paths": [
+    "react-postprocessing:src/effects/SMAA.tsx",
+    "postprocessing:README.md"
+   ],
+   "summary": "Replace multisampled buffers with an SMAA effect at the end of the chain when MSAA is too costly or unavailable.",
+   "tags": [
+    "smaa",
+    "anti-aliasing",
+    "postprocessing",
+    "r3f"
+   ],
+   "title": "SMAA anti-aliasing in the effect chain"
+  },
+  {
    "category": "scroll",
    "dependencies": [
     "lenis"
@@ -3787,6 +5085,192 @@
     "scroll-feel"
    ],
    "title": "Smooth scroll with Lenis"
+  },
+  {
+   "category": "product-showcase",
+   "dependencies": [
+    "@sparkjsdev/spark",
+    "three"
+   ],
+   "frameworks": [
+    "javascript",
+    "three",
+    "webgl"
+   ],
+   "gpu_intensity": "high",
+   "id": "splat-hero-poster-load-on-intent",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/spark-gaussian-splats.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": "knowledge/implementation-recipes/spark-splat-hero-on-intent.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "spark"
+   ],
+   "source_paths": [
+    "spark:README.md",
+    "spark:docs/docs/performance.md",
+    "spark:docs/docs/loading-splats.md",
+    "spark:src/SplatMesh.ts"
+   ],
+   "summary": "Show a poster and load three.js, Spark and the splat file only when the visitor asks, then dispose everything on close.",
+   "tags": [
+    "gaussian-splatting",
+    "splat",
+    "spark",
+    "lazy-load",
+    "intent",
+    "3d-capture"
+   ],
+   "title": "Gaussian splat hero loaded on intent"
+  },
+  {
+   "category": "three-scene",
+   "dependencies": [
+    "@sparkjsdev/spark",
+    "three"
+   ],
+   "frameworks": [
+    "javascript",
+    "three",
+    "webgl"
+   ],
+   "gpu_intensity": "low",
+   "id": "splat-on-demand-render",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/spark-gaussian-splats.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "spark"
+   ],
+   "source_paths": [
+    "spark:src/SparkRenderer.ts",
+    "spark:examples/on-demand/index.html"
+   ],
+   "summary": "Use SparkRenderer onDirty to schedule single frames so an idle splat view does not run a loop.",
+   "tags": [
+    "gaussian-splatting",
+    "on-demand",
+    "battery",
+    "render-loop",
+    "spark"
+   ],
+   "title": "Render splats only when something changes"
+  },
+  {
+   "category": "three-scene",
+   "dependencies": [
+    "@sparkjsdev/spark",
+    "three"
+   ],
+   "frameworks": [
+    "javascript",
+    "three",
+    "webgl"
+   ],
+   "gpu_intensity": "high",
+   "id": "splat-reveal-shader",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/spark-gaussian-splats.md",
+   "license_status": "verified",
+   "motion": "intense",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "spark"
+   ],
+   "source_paths": [
+    "spark:examples/splat-reveal-effects/index.html",
+    "spark:src/SplatMesh.ts"
+   ],
+   "summary": "Modify splats on the GPU with a dyno shader graph to reveal a capture progressively.",
+   "tags": [
+    "gaussian-splatting",
+    "reveal",
+    "dyno",
+    "shader-graph",
+    "transition"
+   ],
+   "title": "Animated reveal of a splat scene"
+  },
+  {
+   "category": "animation",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "low",
+   "id": "stagger-sibling-index",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": null,
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/native-spring-easing-and-stagger.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/sibling-count.yml"
+   ],
+   "summary": "Compute entrance delays from sibling-index() with an inline custom property as the fallback, so no script assigns indexes.",
+   "tags": [
+    "stagger",
+    "sibling-index",
+    "entrance",
+    "css",
+    "custom-properties"
+   ],
+   "title": "List stagger with sibling-index()"
+  },
+  {
+   "category": "navigation",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "low",
+   "id": "sticky-header-scroll-state",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": null,
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/native-sticky-header-scroll-state.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/container-scroll-state-queries.yml",
+    "web-features:features/sticky-positioning.yml"
+   ],
+   "summary": "Add shadow and compact spacing to a sticky header once it sticks, using a scroll-state container query with an IntersectionObserver fallback.",
+   "tags": [
+    "sticky-header",
+    "scroll-state",
+    "container-query",
+    "css",
+    "fallback"
+   ],
+   "title": "Sticky header styled when stuck"
   },
   {
    "category": "design-style",
@@ -5473,6 +6957,318 @@
    "title": "Three dials for art direction"
   },
   {
+   "category": "typography",
+   "dependencies": [],
+   "frameworks": [
+    "html",
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "none",
+   "id": "text-wrap-balance-headings",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": null,
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/native-form-and-text-polish.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-features"
+   ],
+   "source_paths": [
+    "web-features:features/text-wrap-balance.yml",
+    "web-features:features/text-wrap-pretty.yml"
+   ],
+   "summary": "Balance short headings with text-wrap balance and improve paragraph rag with text-wrap pretty where supported.",
+   "tags": [
+    "text-wrap",
+    "balance",
+    "pretty",
+    "typography",
+    "headings"
+   ],
+   "title": "Balanced headings with text-wrap"
+  },
+  {
+   "category": "three-scene",
+   "dependencies": [
+    "@threlte/core",
+    "three"
+   ],
+   "frameworks": [
+    "svelte",
+    "three",
+    "webgpu"
+   ],
+   "gpu_intensity": "medium",
+   "id": "threlte-webgpu-canvas",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/vue-svelte-3d-and-uikit.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "threlte"
+   ],
+   "source_paths": [
+    "threlte:packages/core/src/lib/webgpu/Canvas.svelte",
+    "threlte:packages/core/package.json"
+   ],
+   "summary": "Use the Threlte webgpu entry whose Canvas creates a WebGPURenderer and awaits init before using it.",
+   "tags": [
+    "threlte",
+    "svelte",
+    "webgpu",
+    "canvas"
+   ],
+   "title": "Svelte WebGPU canvas with Threlte"
+  },
+  {
+   "category": "three-scene",
+   "dependencies": [
+    "@react-three/drei",
+    "three"
+   ],
+   "frameworks": [
+    "react",
+    "r3f",
+    "three",
+    "webgl"
+   ],
+   "gpu_intensity": "high",
+   "id": "transmission-glass-object",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/drei.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "drei"
+   ],
+   "source_paths": [
+    "drei:src/core/MeshTransmissionMaterial.tsx"
+   ],
+   "summary": "Render frosted or clear glass objects with chromatic aberration using drei MeshTransmissionMaterial, on WebGLRenderer only.",
+   "tags": [
+    "glass",
+    "transmission",
+    "refraction",
+    "drei",
+    "material",
+    "webgl"
+   ],
+   "title": "Glass object with MeshTransmissionMaterial"
+  },
+  {
+   "category": "three-scene",
+   "dependencies": [
+    "@tresjs/core",
+    "three"
+   ],
+   "frameworks": [
+    "vue",
+    "three",
+    "webgpu"
+   ],
+   "gpu_intensity": "medium",
+   "id": "tresjs-webgpu-canvas",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/vue-svelte-3d-and-uikit.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "tresjs"
+   ],
+   "source_paths": [
+    "tresjs:packages/core/src/webgpu/index.ts",
+    "tresjs:packages/core/package.json"
+   ],
+   "summary": "Use the TresJS webgpu export for a TresCanvas backed by WebGPURenderer in Vue applications.",
+   "tags": [
+    "tresjs",
+    "vue",
+    "nuxt",
+    "webgpu",
+    "canvas"
+   ],
+   "title": "Vue WebGPU canvas with TresJS"
+  },
+  {
+   "category": "three-scene",
+   "dependencies": [
+    "three"
+   ],
+   "frameworks": [
+    "javascript",
+    "typescript",
+    "three",
+    "webgpu",
+    "webgl"
+   ],
+   "gpu_intensity": "high",
+   "id": "tsl-compute-particles",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/threejs-webgpu-tsl.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": "knowledge/implementation-recipes/tsl-compute-particles.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "threejs"
+   ],
+   "source_paths": [
+    "threejs:examples/webgpu_compute_particles.html",
+    "threejs:src/renderers/common/Renderer.js",
+    "threejs:src/nodes/shapes/Shapes.js"
+   ],
+   "summary": "Simulate thousands of particles with instancedArray and compute nodes, draw them as instanced sprites, with a particle budget per device tier.",
+   "tags": [
+    "tsl",
+    "compute",
+    "particles",
+    "webgpu",
+    "instancing",
+    "sprites"
+   ],
+   "title": "GPU particle field with TSL compute"
+  },
+  {
+   "category": "background-shader",
+   "dependencies": [
+    "three"
+   ],
+   "frameworks": [
+    "javascript",
+    "typescript",
+    "three",
+    "webgpu",
+    "webgl"
+   ],
+   "gpu_intensity": "medium",
+   "id": "tsl-fullscreen-background",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/shaders/tsl-fundamentals.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/tsl-animated-background.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "threejs"
+   ],
+   "source_paths": [
+    "threejs:src/renderers/common/QuadMesh.js",
+    "threejs:examples/webgpu_tsl_galaxy.html"
+   ],
+   "summary": "A noise gradient written once in TSL and drawn with QuadMesh on WebGPU or WebGL2, over a CSS gradient, with a controlled time uniform.",
+   "tags": [
+    "tsl",
+    "background",
+    "gradient",
+    "noise",
+    "webgpu",
+    "webgl2",
+    "quadmesh"
+   ],
+   "title": "Full-screen animated background in TSL"
+  },
+  {
+   "category": "three-scene",
+   "dependencies": [
+    "three"
+   ],
+   "frameworks": [
+    "javascript",
+    "typescript",
+    "three",
+    "webgpu",
+    "webgl"
+   ],
+   "gpu_intensity": "low",
+   "id": "tsl-vertex-displacement",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/shaders/tsl-fundamentals.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "threejs"
+   ],
+   "source_paths": [
+    "threejs:docs/llms.txt",
+    "threejs:src/Three.TSL.js"
+   ],
+   "summary": "Offset vertices along normals with noise in a positionNode, driven by your own time uniform so it can be frozen.",
+   "tags": [
+    "tsl",
+    "displacement",
+    "vertex",
+    "noise",
+    "node-material"
+   ],
+   "title": "Vertex displacement in TSL"
+  },
+  {
+   "category": "three-scene",
+   "dependencies": [
+    "@react-three/uikit",
+    "@react-three/fiber",
+    "three"
+   ],
+   "frameworks": [
+    "react",
+    "r3f",
+    "three",
+    "webgl"
+   ],
+   "gpu_intensity": "medium",
+   "id": "uikit-3d-interface",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/vue-svelte-3d-and-uikit.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "uikit"
+   ],
+   "source_paths": [
+    "uikit:docs/getting-started/first-layout.mdx",
+    "uikit:docs/getting-started/components-and-properties.md",
+    "uikit:packages/uikit/package.json"
+   ],
+   "summary": "Lay out panels and text in three.js with uikit flexbox containers, for in-world interfaces that need an HTML equivalent.",
+   "tags": [
+    "uikit",
+    "3d-ui",
+    "yoga",
+    "flexbox",
+    "xr",
+    "panels"
+   ],
+   "title": "Flexbox interface inside a 3D scene with uikit"
+  },
+  {
    "category": "product-showcase",
    "dependencies": [
     "framer-motion",
@@ -6120,6 +7916,167 @@
     "accessibility"
    ],
    "title": "WebGL effect fallback, reduced motion and teardown"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [
+    "three"
+   ],
+   "frameworks": [
+    "javascript",
+    "typescript",
+    "three",
+    "webgpu",
+    "webgl"
+   ],
+   "gpu_intensity": "none",
+   "id": "webgpu-capability-gate",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/shaders/webgpu-readiness-2026.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "threejs"
+   ],
+   "source_paths": [
+    "threejs:examples/jsm/capabilities/WebGPU.js",
+    "threejs:src/renderers/webgpu/WebGPURenderer.js"
+   ],
+   "summary": "Use the three.js capabilities helper or navigator.gpu to choose a path before downloading a WebGPU-only chunk, remembering that an adapter can still be refused.",
+   "tags": [
+    "webgpu",
+    "detect",
+    "support",
+    "feature-detection",
+    "capability",
+    "adapter"
+   ],
+   "title": "Detect WebGPU support before building UI around it"
+  },
+  {
+   "category": "three-scene",
+   "dependencies": [
+    "three"
+   ],
+   "frameworks": [
+    "javascript",
+    "typescript",
+    "three",
+    "webgpu",
+    "webgl"
+   ],
+   "gpu_intensity": "none",
+   "id": "webgpu-device-loss-fallback",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/threejs-webgpu-tsl.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/webgpu-safe-boot.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "threejs"
+   ],
+   "source_paths": [
+    "threejs:src/renderers/common/Renderer.js",
+    "threejs:src/renderers/webgpu/WebGPUBackend.js",
+    "threejs:src/renderers/webgl-fallback/WebGLBackend.js"
+   ],
+   "summary": "Override renderer.onDeviceLost while calling the original, stop the loop and reveal the poster, since no automatic restore path was found in three.js.",
+   "tags": [
+    "webgpu",
+    "device-lost",
+    "context-lost",
+    "fallback",
+    "resilience"
+   ],
+   "title": "Fall back to the poster when the GPU device is lost"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [
+    "javascript",
+    "typescript",
+    "three",
+    "webgpu",
+    "webgl"
+   ],
+   "gpu_intensity": "none",
+   "id": "webgpu-device-tiering-budget",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/shaders/webgpu-readiness-2026.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/r3f-adaptive-quality-drei.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "threejs",
+    "react-three-fiber",
+    "drei"
+   ],
+   "source_paths": [
+    "drei:src/core/PerformanceMonitor.tsx",
+    "react-three-fiber:docs/advanced/scaling-performance.mdx"
+   ],
+   "summary": "Start small on coarse-pointer and small screens, scale particle counts, pixel ratio and effects by tier, and adjust from measured frame time.",
+   "tags": [
+    "tiering",
+    "budget",
+    "performance",
+    "dpr",
+    "mobile",
+    "power"
+   ],
+   "title": "Device tiers and budgets for GPU effects"
+  },
+  {
+   "category": "three-scene",
+   "dependencies": [
+    "three"
+   ],
+   "frameworks": [
+    "javascript",
+    "typescript",
+    "three",
+    "webgpu",
+    "webgl"
+   ],
+   "gpu_intensity": "medium",
+   "id": "webgpu-safe-boot",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/threejs-webgpu-tsl.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/webgpu-safe-boot.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "threejs"
+   ],
+   "source_paths": [
+    "threejs:src/renderers/webgpu/WebGPURenderer.js",
+    "threejs:src/renderers/common/Renderer.js",
+    "threejs:docs/llms.txt"
+   ],
+   "summary": "Start a three.js WebGPURenderer behind a poster: awaited init, automatic WebGL2 fallback, poster kept on failure, loop stopped offscreen and for reduced motion.",
+   "tags": [
+    "webgpu",
+    "webgl2",
+    "fallback",
+    "poster",
+    "boot",
+    "progressive-enhancement"
+   ],
+   "title": "WebGPU safe boot with WebGL2 fallback and poster"
   }
  ],
  "version": 1
