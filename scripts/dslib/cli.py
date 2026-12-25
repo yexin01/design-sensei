@@ -8,7 +8,7 @@ import errno
 import json
 import os
 import sys
-from typing import Any, Callable, Iterable, List, Mapping, Optional, Sequence
+from typing import Any, Callable, List, Mapping, Optional, Sequence
 
 from . import EXIT_FAILURE, EXIT_OK, EXIT_USAGE
 from .catalog import CatalogError

@@ -96,7 +96,7 @@ class SyncResult(object):
 
 def read_lock(layout: Layout) -> Dict[str, Any]:
     try:
-        with open(str(layout.lock_path), "r", encoding="utf-8") as handle:
+        with open(str(layout.lock_path), encoding="utf-8") as handle:
             data = json.load(handle)
         if isinstance(data, dict) and isinstance(data.get("sources"), dict):
             return data
@@ -436,7 +436,7 @@ def drift_exit_code(infos: Sequence[Dict[str, Any]]) -> int:
 def select_sources(all_sources: List[Dict[str, Any]], ids: Sequence[str], select_all: bool) -> List[Dict[str, Any]]:
     if select_all or not ids:
         return list(all_sources)
-    index = catalog.by_id(all_sources)
+    index = catalog.by_id(all_sources)  # type: ignore[arg-type]  # by_id only reads the list
     unknown = [i for i in ids if i not in index]
     if unknown:
         raise KeyError("unknown source id(s): %s (see: design-sensei sources list)" % ", ".join(unknown))
@@ -470,7 +470,7 @@ def sync_many(layout: Layout, sources: List[Dict[str, Any]], opts: SyncOptions, 
                     future.cancel()
                 raise
     if record and not opts.dry_run:
-        by_source = catalog.by_id(sources)
+        by_source = catalog.by_id(sources)  # type: ignore[arg-type]  # by_id only reads the list
         for res in results:
             if res.status in (ACQUIRED, UPDATED, UP_TO_DATE) and res.commit:
                 record_lock(layout, by_source[res.id], res)  # type: ignore[arg-type]
@@ -545,7 +545,7 @@ def cmd_sync(layout: Layout, args: argparse.Namespace) -> int:
     pins_written = []  # type: List[str]
     if args.write_pins and not args.dry_run:
         today = datetime.date.today().isoformat()
-        by_source = catalog.by_id(selected)
+        by_source = catalog.by_id(selected)  # type: ignore[arg-type]  # by_id only reads the list
         for res in results:
             src = by_source[res.id]
             if res.status in (ACQUIRED, UPDATED, UP_TO_DATE) and res.commit and src.get("pinned_commit") != res.commit:
@@ -607,7 +607,7 @@ def cmd_status(layout: Layout, args: argparse.Namespace) -> int:
 
 def cmd_show(layout: Layout, args: argparse.Namespace) -> int:
     sources = catalog.load_sources(layout)
-    index = catalog.by_id(sources)
+    index = catalog.by_id(sources)  # type: ignore[arg-type]  # by_id only reads the list
     src = index.get(args.id)
     if src is None:
         return fail("unknown source id %r (see: design-sensei sources list)" % args.id, EXIT_USAGE)

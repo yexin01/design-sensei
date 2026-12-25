@@ -4,7 +4,6 @@ import json
 import os
 import shutil
 import unittest
-from pathlib import Path
 
 from tests import helpers
 from tests.helpers import NEEDS_GIT, make_source
@@ -305,7 +304,7 @@ class ExitCodeAndCliTests(SyncBase):
         self.assertEqual(ss.exit_code_for([self.R(ss.BLOCKED, "policy")]), 1)
 
     def test_cli_sync_list_status_show(self):
-        src = self.make()
+        self.make()
         base = ["--root", str(self.layout.root), "--home", str(self.layout.home)]
         code, out, _ = helpers.call_main(ss.main, ["sync", "alpha", "--allow-local-urls", "--min-free-mb", "1", "--jobs", "1"] + base)
         self.assertEqual(code, 0, out)

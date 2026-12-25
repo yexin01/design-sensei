@@ -55,7 +55,7 @@ if __package__ in (None, ""):
 
 from dslib import EXIT_FAILURE, EXIT_OK, EXIT_USAGE
 from dslib import catalog, knowledge
-from dslib.cli import add_global_options, eprint, fail, run_with_layout
+from dslib.cli import add_global_options, fail, run_with_layout
 from dslib.paths import Layout
 
 CARD_BUDGET = 450  # estimated tokens the card tries to stay under
@@ -302,7 +302,7 @@ def _bullets(lines: Sequence[str]) -> List[str]:
 
 
 def _first_sentences(lines: Sequence[str], n: int = 1) -> List[str]:
-    text = " ".join(l.strip() for l in lines if l.strip() and not l.lstrip().startswith(("|", "```", "#", "<")))
+    text = " ".join(line.strip() for line in lines if line.strip() and not line.lstrip().startswith(("|", "```", "#", "<")))
     text = re.sub(r"\s+", " ", text)
     parts = re.split(r"(?<=[.!?])\s+", text)
     return [p for p in parts if p][:n]
@@ -337,7 +337,7 @@ CARD_LADDER = [(2, 170, 12, 100), (2, 130, 10, 100), (2, 100, 8, 90), (2, 80, 6,
 def _style_card(doc: Document, label: str, full_tokens: int, bullets: int, width: int, code_lines: int, code_width: int) -> str:
     out = [header_line(label, doc, full_tokens)] + title_block(doc)
     used_titles = set()  # type: set
-    for display, prefix in CARD_SECTIONS:
+    for _display, prefix in CARD_SECTIONS:
         sec = next((s for s in doc.sections if s.level >= 2 and s.title.lower().startswith(prefix)), None)
         if sec is None:
             continue
@@ -358,7 +358,7 @@ def _style_card(doc: Document, label: str, full_tokens: int, bullets: int, width
         out.append("%s:" % build.title)
         if block is not None:
             lang, code = block
-            shown = [clip_code(l, code_width) for l in code[:code_lines]]
+            shown = [clip_code(row, code_width) for row in code[:code_lines]]
             out.append("```" + lang)
             out.extend(shown)
             if len(code) > code_lines:
@@ -381,7 +381,7 @@ def clip_code(line: str, width: int) -> str:
 def _generic_card(doc: Document, label: str, full_tokens: int, width: int, max_heads: int) -> str:
     out = [header_line(label, doc, full_tokens)] + title_block(doc)
     if not doc.summary:
-        first = _first_sentences([l for l in doc.preamble() if not _HEADING_RE.match(l)] or [])
+        first = _first_sentences([line for line in doc.preamble() if not _HEADING_RE.match(line)] or [])
         if first:
             out.append(clip(first[0], 220))
     out.append("")
@@ -498,7 +498,7 @@ def _pick(kind: str, name: str, mapping: Mapping[str, Path], layout: Layout) -> 
     raise ReadError("no %s named %r (try: design-sensei search %s)" % (kind, name, name))
 
 
-def _kinds(layout: Layout) -> Dict[str, Dict[str, Path]]:
+def _kinds(layout: Layout) -> Dict[str, Dict[str, Any]]:
     know = layout.knowledge_dir
     notes = {}  # type: Dict[str, List[Path]]
     if know.is_dir():
@@ -512,7 +512,7 @@ def _kinds(layout: Layout) -> Dict[str, Dict[str, Path]]:
         "recipe": _md_by_stem(know / "implementation-recipes"),
         "style": _md_by_stem(know / "design-styles"),
         "note": {k: v[0] for k, v in notes.items() if len(v) == 1},
-        "_dupes": {k: v for k, v in notes.items() if len(v) > 1},  # type: ignore[dict-item]
+        "_dupes": {k: v for k, v in notes.items() if len(v) > 1},  # name -> several paths
     }
 
 
@@ -547,7 +547,7 @@ def resolve_path(layout: Layout, raw: str) -> Resolved:
                 candidate = layout.home / raw
         resolved = candidate.resolve()
     except (OSError, RuntimeError) as exc:  # over-long names, symlink loops, unknown ~user
-        raise ReadError("cannot resolve %s: %s" % (clip(raw, 80), getattr(exc, "strerror", None) or exc))
+        raise ReadError("cannot resolve %s: %s" % (clip(raw, 80), getattr(exc, "strerror", None) or exc)) from exc
     if not _within(resolved, _roots(layout)):
         raise ReadError("refused: %s is outside the toolkit and the source library" % raw, EXIT_USAGE)
     if not resolved.is_file():
@@ -578,7 +578,7 @@ def resolve_target(layout: Layout, target: str, want_recipe: bool = False) -> Re
         if prefix == "note":
             name = rest[:-3] if rest.endswith(".md") else rest
             if name in kinds["_dupes"]:
-                raise ReadError("ambiguous note %r; candidates:\n%s" % (name, "\n".join("  " + display_path(layout, p) for p in kinds["_dupes"][name])), EXIT_USAGE)  # type: ignore[index]
+                raise ReadError("ambiguous note %r; candidates:\n%s" % (name, "\n".join("  " + display_path(layout, p) for p in kinds["_dupes"][name])), EXIT_USAGE)
             return _pick("note", name, kinds["note"], layout)
         if prefix == "source":
             sid, _, rel = rest.partition(":")
@@ -586,7 +586,7 @@ def resolve_target(layout: Layout, target: str, want_recipe: bool = False) -> Re
         if prefix in _sources(layout):
             return resolve_source_file(layout, prefix, rest)
         raise ReadError("unknown target prefix %r (use ref:, playbook:, recipe:, style:, note:, source:ID:path or a source id)" % prefix, EXIT_USAGE)
-    if "/" in target or target.endswith((".md", ".txt", ".json", ".yaml")):
+    if "/" in target or "\\" in target or target.endswith((".md", ".txt", ".json", ".yaml")):
         return resolve_path(layout, target)
     pats = _patterns(layout)
     if target in pats:
@@ -675,10 +675,10 @@ def read_target(layout: Layout, args: argparse.Namespace) -> str:
         check_readable(layout, res)
         raw = res.path.read_bytes()
         text = raw.decode("utf-8")
-    except UnicodeDecodeError:
-        raise ReadError("%s is not a UTF-8 text file" % res.label)
+    except UnicodeDecodeError as exc:
+        raise ReadError("%s is not a UTF-8 text file" % res.label) from exc
     except OSError as exc:
-        raise ReadError("cannot read %s: %s" % (res.label, exc))
+        raise ReadError("cannot read %s: %s" % (res.label, exc)) from exc
     source_id = res.source_id or source_for_path(layout, res.path)
     lic = licence_header(layout, source_id)
     is_md = res.path.suffix.lower() == ".md"
@@ -728,8 +728,8 @@ def read_target(layout: Layout, args: argparse.Namespace) -> str:
         a, b = _parse_lines(args.lines, len(all_lines))
         if a > len(all_lines):
             raise ReadError("%s has only %d lines" % (res.label, len(all_lines)))
-        out = ["[%s, lines %d-%d of %d]" % (label, a, b, len(all_lines))] + head_extra + [""] + all_lines[a - 1:b]
-        return "\n".join(out)
+        excerpt = ["[%s, lines %d-%d of %d]" % (label, a, b, len(all_lines))] + head_extra + [""] + all_lines[a - 1:b]
+        return "\n".join(excerpt)
     if args.full:
         return "\n".join([header_line(label, doc, total_tokens)] + head_extra + [""] + all_lines)
     if args.toc:
@@ -741,9 +741,9 @@ def read_target(layout: Layout, args: argparse.Namespace) -> str:
         sections, missing = match_sections(doc, wanted)
         if missing and not sections:
             raise ReadError("no heading starts with %s in %s; headings: %s" % (", ".join(repr(m) for m in missing), label, "; ".join(s.title for s in doc.sections)), EXIT_USAGE)
-        body = render_sections(doc, sections, args.max_tokens)
+        rendered = render_sections(doc, sections, args.max_tokens)
         note = "" if not missing else "\n\n[no heading starts with: %s]" % ", ".join(missing)
-        return "\n".join([header_line(label, doc, total_tokens)] + head_extra + [body]) + note
+        return "\n".join([header_line(label, doc, total_tokens)] + head_extra + [rendered]) + note
     if args.max_tokens is not None:
         return "\n".join([header_line(label, doc, total_tokens)] + head_extra + [render_max_tokens(doc, args.max_tokens)])
     is_style = doc.kind == "design-style" or "design-styles" in res.label.split("/")

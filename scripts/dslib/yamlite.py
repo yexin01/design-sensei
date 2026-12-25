@@ -276,7 +276,7 @@ class _Flow(object):
             self.depth += 1
             if self.depth > MAX_DEPTH:
                 raise YamlError("nesting deeper than %d levels" % MAX_DEPTH, self.line)
-            value = self._seq() if c == "[" else self._map()
+            value = self._seq() if c == "[" else self._map()  # type: Any
             self.depth -= 1
             return value
         if c in "\"'":
@@ -622,7 +622,7 @@ def loads(text: str, source: Optional[str] = None) -> Any:
 def load(path: Any) -> Any:
     """Parse a YAML file (UTF-8)."""
     try:
-        with open(str(path), "r", encoding="utf-8") as handle:
+        with open(str(path), encoding="utf-8") as handle:
             text = handle.read()
     except UnicodeDecodeError as exc:
         raise YamlError("file is not valid UTF-8 (%s at byte %d)" % (exc.reason, exc.start), source=str(path)) from None
