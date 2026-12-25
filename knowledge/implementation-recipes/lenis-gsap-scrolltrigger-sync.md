@@ -1,18 +1,18 @@
 ---
 title: "Recipe: Lenis and GSAP ScrollTrigger sync"
 kind: recipe
-summary: "Drive Lenis from GSAP's ticker, keep ScrollTrigger updated on every Lenis scroll event, register plugins safely, refresh after layout changes, handle reduced motion and teardown, in vanilla JavaScript and React."
+summary: "Keep ScrollTrigger updated on every Lenis scroll event with exactly one frame-loop driver, register plugins safely, refresh after layout changes, handle reduced motion and teardown, in vanilla JavaScript and React."
 source_ids: [lenis, gsap]
 pattern_ids: [lenis-gsap-scrolltrigger-sync]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Recipe: Lenis and GSAP ScrollTrigger sync
 
 ## Goal
 
-One frame clock, one scroll position. Lenis smooths wheel input, ScrollTrigger reads the same position, and scrubbed or
-pinned animations stay glued to the page with no jitter.
+One scroll position and one driver for Lenis. Lenis smooths wheel input, ScrollTrigger updates on the same frame, and
+scrubbed or pinned animations stay glued to the page with no jitter.
 
 ## When to use, and when not
 
@@ -22,7 +22,7 @@ IntersectionObserver (`knowledge/animations/motion-principles-for-ui.md`).
 
 ## Prerequisites
 
-- `lenis` 1.3.26 (`lenis:package.json`) and `gsap` 3.15.0 (`gsap:package.json`); ScrollTrigger ships inside the `gsap`
+- `lenis` 1.3.32 (`lenis:package.json`) and `gsap` 3.15.1 (`gsap:package.json`); ScrollTrigger ships inside the `gsap`
   package. `npm i lenis gsap`.
 - GSAP has a custom licence. This recipe installs it from npm and never copies its code. Read
   `knowledge/animations/gsap.md` (Licence and handling) and https://gsap.com/standard-license first.
@@ -30,14 +30,15 @@ IntersectionObserver (`knowledge/animations/motion-principles-for-ui.md`).
 
 ## The approach, and why
 
-The method below follows the README of Lenis (GSAP ScrollTrigger section) and its React, Vue and Nuxt examples.
+The method below follows the GSAP ScrollTrigger sections of the Lenis README, its React and Vue READMEs and the official
+Lenis skill. Earlier releases documented a shared GSAP-ticker loop; it still works (see the variant below), and projects
+that already use it can stay as they are.
 
 | Piece | Reason | Evidence |
 |---|---|---|
-| `autoRaf: false` | GSAP's ticker is the single clock. Two drivers feed `raf` unrelated times. | `lenis:packages/core/src/lenis.ts` |
-| `lenis.on('scroll', ScrollTrigger.update)` | ScrollTrigger re-reads the scroll position on Lenis' frame. `update` takes no meaningful argument. | `gsap:types/scroll-trigger.d.ts`, `gsap:src/ScrollTrigger.js` |
-| `gsap.ticker.add(t => lenis.raf(t * 1000))` | Ticker time is in seconds, Lenis wants milliseconds. A ticker listener also keeps GSAP's ticker from auto-sleeping. | `gsap:types/gsap-core.d.ts`, `gsap:src/gsap-core.js` |
-| `gsap.ticker.lagSmoothing(0)` | GSAP otherwise shortens long frames, so animation time slips against scroll. | `lenis:README.md` |
+| `autoRaf: true` | Lenis runs its own loop (only while something is animating). One driver; never also call `raf`. | `lenis:packages/core/src/lenis.ts` |
+| `lenis.on('scroll', ScrollTrigger.update)` | Without it ScrollTrigger waits for the browser's own `scroll` event, one frame late. `update` takes no meaningful argument. | `lenis:README.md`, `gsap:src/ScrollTrigger.js` |
+| No `lagSmoothing(0)` | The official skill says the sync does not need it, and it makes every other GSAP animation skip ahead after a long frame. | `lenis:skills/lenis/SKILL.md` |
 | No `scrollerProxy` | Lenis writes the real window scroll position. | `gsap:types/scroll-trigger.d.ts` |
 
 ## Steps
@@ -63,20 +64,16 @@ Registering at module scope matters in React: child effects run before parent ef
 // scroll-engine.js
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
-import { gsap, ScrollTrigger } from './lib/gsap'
+import { ScrollTrigger } from './lib/gsap'
 
 let engine = null
 
 export function startScrollEngine(options = {}) {
   if (engine) return engine
 
-  const lenis = new Lenis({ autoRaf: false, anchors: true, ...options })
+  const lenis = new Lenis({ autoRaf: true, anchors: true, ...options })
 
   const offScroll = lenis.on('scroll', ScrollTrigger.update)
-
-  const tick = (seconds) => lenis.raf(seconds * 1000)
-  gsap.ticker.add(tick)
-  gsap.ticker.lagSmoothing(0)
 
   engine = {
     lenis,
@@ -86,14 +83,23 @@ export function startScrollEngine(options = {}) {
     },
     destroy() {
       offScroll()
-      gsap.ticker.remove(tick)
-      gsap.ticker.lagSmoothing(500, 33) // GSAP's own defaults, as read in gsap-core.js
       lenis.destroy()
       engine = null
     },
   }
   return engine
 }
+```
+
+**Variant: one loop for both.** Turn `autoRaf` off and drive Lenis from GSAP's ticker (it passes seconds, Lenis wants
+milliseconds). Keep the `scroll` listener, and remove the ticker callback on teardown:
+
+```js
+const lenis = new Lenis({ autoRaf: false })
+lenis.on('scroll', ScrollTrigger.update)
+const tick = (seconds) => lenis.raf(seconds * 1000)
+gsap.ticker.add(tick)
+// teardown: gsap.ticker.remove(tick); lenis.destroy()
 ```
 
 Reduced motion: Lenis keeps `respectReducedMotion: true` by default, so under `prefers-reduced-motion: reduce` it stops
@@ -134,27 +140,15 @@ after fonts, lazy images or injected content change the layout.
 ```tsx
 'use client'
 
-import { useEffect, useRef } from 'react'
-import { ReactLenis, useLenis, type LenisRef } from 'lenis/react'
-import { gsap, ScrollTrigger } from '@/lib/gsap'
+import { ReactLenis, useLenis } from 'lenis/react'
+import { ScrollTrigger } from '@/lib/gsap'
 
 export function ScrollEngine() {
-  const lenisRef = useRef<LenisRef>(null)
-
-  useEffect(() => {
-    const tick = (seconds: number) => lenisRef.current?.lenis?.raf(seconds * 1000)
-    gsap.ticker.add(tick)
-    gsap.ticker.lagSmoothing(0)
-    return () => {
-      gsap.ticker.remove(tick)
-      gsap.ticker.lagSmoothing(500, 33)
-    }
-  }, [])
-
   // Same function identity every render, so the hook registers once.
   useLenis(ScrollTrigger.update)
 
-  return <ReactLenis root ref={lenisRef} options={{ autoRaf: false, anchors: true }} />
+  // ReactLenis runs its own loop by default (autoRaf).
+  return <ReactLenis root options={{ anchors: true }} />
 }
 ```
 
@@ -209,7 +203,7 @@ lenis.on('scroll', ({ animatedScroll }) => {
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Pinned or scrubbed elements jitter | `autoRaf: true` plus the ticker, or `ScrollTrigger.update` not wired | One driver, wire the listener. |
+| Pinned or scrubbed elements jitter | Two drivers (`autoRaf: true` plus a manual `raf`), or `ScrollTrigger.update` not wired | One driver, wire the listener. |
 | Start and end positions wrong after load | Fonts, images or injected content changed layout | `engine.refresh()` after they settle. |
 | Anchors land off target | Triggers created after the anchor position was computed | Refresh, then scroll. |
 | Animations stack after navigation | No `gsap.context` revert | Build inside a context; revert on unmount. |
@@ -217,7 +211,7 @@ lenis.on('scroll', ({ animatedScroll }) => {
 
 ## Verification checklist
 
-- [ ] `lenis.options.autoRaf` is `false` and only the ticker calls `raf` (add a temporary counter if unsure).
+- [ ] Exactly one driver: `lenis.options.autoRaf` is `true` with no manual `raf`, or `false` with only the ticker calling it.
 - [ ] With `markers: true` on one trigger, markers stay fixed to the page while flicking and while scrollbar-dragging.
 - [ ] A pinned section does not jitter at slow, medium and fast wheel speeds.
 - [ ] Reload in the middle of the page; resize the window; rotate a device: positions recover.
@@ -228,7 +222,8 @@ lenis.on('scroll', ({ animatedScroll }) => {
 
 ## Upstream references
 
-`lenis:README.md`, `lenis:packages/react/README.md`, `lenis:packages/vue/README.md`, `lenis:playground/nuxt/app.vue`,
+`lenis:README.md`, `lenis:skills/lenis/SKILL.md`, `lenis:packages/react/README.md`, `lenis:packages/vue/README.md`,
+`lenis:playground/nuxt/app.vue`,
 `lenis:packages/core/src/lenis.ts`, `gsap:types/scroll-trigger.d.ts`, `gsap:types/gsap-core.d.ts`,
 `gsap:src/ScrollTrigger.js`, `gsap:src/gsap-core.js`. Notes: `knowledge/animations/lenis.md`,
 `knowledge/animations/gsap.md`, `knowledge/animations/scroll-storytelling.md`.

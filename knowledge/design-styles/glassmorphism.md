@@ -73,7 +73,7 @@ Glassmorphism stacks translucent, blurred panels over a colourful backdrop so th
 
 - Token example: `design-md:examples/atmospheric-glass/DESIGN.md` is a complete DESIGN.md for a glass UI (alpha levels, blur levels, border, shadow, white text, weight bump on glass).
 - Accessible controls on glass: `vengeance-ui:src/components/ui/music-player.tsx` (white 15% fill with `backdrop-blur-md`, labelled buttons, `aria-expanded`, a seek slider exposing value and text).
-- SVG displacement glass, described only because react-bits is licence-restricted: `react-bits:src/content/Components/GlassSurface/GlassSurface.jsx` and `.css` build a displacement map per instance and apply it through `backdrop-filter`. It treats Safari and Firefox user agents as unsupported and then uses a blur-and-saturate fallback, with a further `@supports` fallback in the CSS.
+- A full glass renderer, described only because react-bits is licence-restricted: `react-bits:src/content/Components/GlassSurface/GlassSurface.jsx` and `.css` repaint the content behind a panel into a WebGL2 canvas so it can be bent, blurred and tinted, fall back to a `backdrop-filter` frost when that path is unavailable, and read `prefers-reduced-motion`, `prefers-reduced-transparency` and `prefers-contrast`. It is very large, so measure its cost before use.
 - WebGL refraction: `liquid-glass-js:container.js`, `liquid-glass-js:button.js` and `liquid-glass-js:glass.css`. Each glass element creates its own canvas and WebGL context over a one-time html2canvas snapshot of the page, redraws on scroll, and on context failure only logs an error. Its README lists accessibility and performance work as roadmap items. Use it for one to three showpiece elements with your own fallback.
 
 ## Sources

@@ -1,0 +1,81 @@
+---
+title: "Recipe: Tailwind v4 OKLCH theme tokens with light and dark"
+kind: recipe
+summary: "A brand ramp and semantic tokens in OKLCH using @theme and @theme inline, with light-dark() for both schemes, a class override and contrast checks."
+source_ids: [tailwindcss]
+pattern_ids: [tailwind-v4-theme-tokens, oklch-token-ramp]
+updated: "2026-12-24"
+---
+
+# Recipe: OKLCH theme tokens in Tailwind v4
+
+## Goal
+
+One place defines colour, radius and easing; components use names, not values.
+
+## When to use, and when not
+
+New Tailwind 4 projects. In an existing token system, map to it instead of adding a second one.
+
+## Prerequisites
+
+Tailwind CSS 4.3.5 (`tailwindcss:packages/tailwindcss/package.json`). Browsers with `oklch()` and `light-dark()`.
+
+## Steps
+
+```css
+@import "tailwindcss";
+
+@theme {
+  --color-brand-100: oklch(94% 0.04 255);
+  --color-brand-300: oklch(82% 0.11 255);
+  --color-brand-500: oklch(62% 0.19 255);
+  --color-brand-700: oklch(48% 0.17 255);
+  --color-brand-900: oklch(32% 0.1 255);
+  --radius-card: 0.75rem;
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root {
+  color-scheme: light dark;
+  --surface: light-dark(oklch(99% 0.003 255), oklch(18% 0.015 255));
+  --ink: light-dark(oklch(22% 0.02 255), oklch(95% 0.005 255));
+  --action: light-dark(oklch(48% 0.17 255), oklch(78% 0.13 255));
+  --on-action: light-dark(oklch(99% 0.003 255), oklch(18% 0.015 255));
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+}
+```
+
+```html
+<article class="rounded-card bg-surface text-ink">
+  <button class="bg-action text-on-action ease-emphasized motion-safe:transition-colors">Continue</button>
+</article>
+```
+
+`light-dark()` resolves by `color-scheme`, so the `data-theme` attribute switches both without `dark:` variants.
+
+## Reduced motion
+
+Tokens do not move; put transitions behind `motion-safe:`.
+
+## Verification checklist
+
+- [ ] Text pairs meet 4.5:1 and large text or control borders 3:1 in both schemes (measure, do not assume).
+- [ ] Ramp steps stay inside the gamut you target.
+- [ ] No raw hex values left in components.
+
+## Upstream references
+
+`tailwindcss:packages/tailwindcss/theme.css`, `tailwindcss:packages/tailwindcss/src/index.ts`.
+
+## Licence notes
+
+Tailwind CSS is MIT. The values above are original.

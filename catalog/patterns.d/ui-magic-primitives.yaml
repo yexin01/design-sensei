@@ -1,0 +1,345 @@
+# yaml-language-server: $schema=../schemas/patterns.schema.json
+#
+# Magic UI and Motion-Primitives patterns (both MIT). Behaviour and accessibility statements were read from the
+# component files at the pins in catalog/sources.yaml.
+schema_version: 1
+patterns:
+  - id: magicui-border-beam
+    title: Border beam highlight around a card
+    category: animation
+    summary: "A small gradient light that travels along the border of one card or call to action, built with a CSS offset path animated by Motion and hidden when reduced motion is requested."
+    provenance: upstream
+    tags: [border-beam, glow, highlight, card, cta]
+    source_ids: [magicui]
+    frameworks: [react, motion, tailwindcss]
+    dependencies: [motion]
+    implementation_status: recipe_available
+    use_cases: [the recommended pricing plan, one hero card, a live or new marker]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Infinite animation; use on one element and stop it when off screen."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Decorative and hidden with motion-reduce:hidden upstream; the recipe keeps a static border so the highlight survives."
+    source_paths:
+      - magicui:apps/www/registry/magicui/border-beam.tsx
+      - magicui:apps/www/registry/registry-ui.ts
+    knowledge_doc: knowledge/components/magicui.md
+    recipe: knowledge/implementation-recipes/magicui-border-beam-with-fallback.md
+    related: [magicui-animated-beam]
+
+  - id: magicui-animated-beam
+    title: Animated connector beams between nodes
+    category: animation
+    summary: "SVG curves between two element refs, measured with ResizeObserver, with a gradient that travels along them to show integrations or data flow; static under reduced motion."
+    provenance: upstream
+    tags: [svg, connector, integration-diagram, data-flow, beam]
+    source_ids: [magicui]
+    frameworks: [react, motion, tailwindcss]
+    dependencies: [motion]
+    implementation_status: reference_only
+    use_cases: [integration diagrams, how it works graphics, pipeline illustrations]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Repaints a gradient each frame per beam; keep beams few."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "The SVG is aria-hidden and the gradient stops under reduced motion; describe the relationship in text."
+    source_paths:
+      - magicui:apps/www/registry/magicui/animated-beam.tsx
+    knowledge_doc: knowledge/components/magicui.md
+    related: [magicui-border-beam]
+
+  - id: magicui-webgl-globe
+    title: Interactive WebGL globe with cobe
+    category: hero
+    summary: "A lightweight rotating globe with location markers and drag to spin on a canvas using cobe, for global reach sections; needs a static image fallback and pausing when off screen."
+    provenance: upstream
+    tags: [globe, webgl, cobe, map, hero]
+    source_ids: [magicui]
+    frameworks: [react, motion, webgl]
+    dependencies: [cobe, motion]
+    implementation_status: reference_only
+    use_cases: [global presence sections, edge network pages, event locations]
+    performance:
+      gpu_intensity: high
+      fallback_required: true
+      notes: "Renders every frame at double device pixel ratio, also off screen; pause or unmount when not visible."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "No reduced motion handling and no text alternative upstream; add both, and list the locations as text. The knowledge note gives the reduced motion alternative."
+    source_paths:
+      - magicui:apps/www/registry/magicui/globe.tsx
+    knowledge_doc: knowledge/components/magicui.md
+    related: [magicui-animated-beam]
+
+  - id: magicui-live-activity-feed
+    title: Animated arriving activity list
+    category: animation
+    summary: "Items appear one at a time with a spring and layout shift, like incoming notifications; suited to product demos, not to real event logs."
+    provenance: upstream
+    tags: [notifications, feed, animated-list, demo, spring]
+    source_ids: [magicui]
+    frameworks: [react, motion, tailwindcss]
+    dependencies: [motion]
+    implementation_status: reference_only
+    use_cases: [landing page product demos, illustrating alerts, onboarding previews]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "A timer and layout animations while items arrive."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "No reduced motion handling; for real events use a list with aria-live and no scaling from zero. The knowledge note gives the reduced motion alternative."
+    source_paths:
+      - magicui:apps/www/registry/magicui/animated-list.tsx
+    knowledge_doc: knowledge/components/magicui.md
+    related: [base-stacked-toasts, motion-presence-exit]
+
+  - id: magicui-scroll-progress-bar
+    title: Page reading progress bar component
+    category: scroll
+    summary: "A fixed hairline at the top of the page whose horizontal scale follows document scroll through Motion useScroll."
+    provenance: upstream
+    tags: [scroll-progress, reading-progress, fixed, usescroll]
+    source_ids: [magicui]
+    frameworks: [react, motion, tailwindcss]
+    dependencies: [motion]
+    implementation_status: reference_only
+    use_cases: [long articles, documentation pages]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "One transform bound to a motion value."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: false
+      notes: "Purely visual and scroll driven; mark it decorative."
+    source_paths:
+      - magicui:apps/www/registry/magicui/scroll-progress.tsx
+    knowledge_doc: knowledge/components/magicui.md
+    related: [motion-scroll-linked-progress]
+
+  - id: magicui-marquee-logo-wall
+    title: CSS marquee for logos and quotes
+    category: animation
+    summary: "A CSS keyframe marquee that repeats its children, hides the copies from assistive technology, can pause on hover or focus and stops under reduced motion."
+    provenance: upstream
+    tags: [marquee, logo-wall, ticker, testimonials, css-only]
+    source_ids: [magicui]
+    frameworks: [react, tailwindcss, css]
+    dependencies: []
+    implementation_status: reference_only
+    use_cases: [customer logo strips, testimonial bands]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "CSS transform animation; repeats add DOM nodes."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Stops under motion-reduce; the hidden copies are not inert, so keep content non-interactive and add a pause control (WCAG 2.2.2)."
+    source_paths:
+      - magicui:apps/www/registry/magicui/marquee.tsx
+      - magicui:apps/www/registry/registry-ui.ts
+    knowledge_doc: knowledge/components/magicui.md
+    related: [fancy-simple-marquee]
+
+  - id: magicui-number-ticker
+    title: Count up numbers when they scroll into view
+    category: typography
+    summary: "A spring driven counter that starts once the number is visible and writes formatted text, for headline statistics on marketing pages."
+    provenance: upstream
+    tags: [count-up, statistics, number-animation, in-view]
+    source_ids: [magicui]
+    frameworks: [react, motion, tailwindcss]
+    dependencies: [motion]
+    implementation_status: reference_only
+    use_cases: [headline metrics on landing pages]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Updates text content each frame while the spring runs."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: false
+      notes: "No reduced motion handling and server text shows the start value; prefer NumberFlow or static text for real figures."
+    source_paths:
+      - magicui:apps/www/registry/magicui/number-ticker.tsx
+    knowledge_doc: knowledge/components/magicui.md
+    related: [number-flow-kpi-transition]
+
+  - id: primitives-morphing-dialog
+    title: Card that morphs into a dialog
+    category: card-grid
+    summary: "A card or image expands into a modal through shared layoutId animation, with portal, Escape, focus wrap and click outside; the upstream ARIA ids and trigger label need fixing."
+    provenance: upstream
+    tags: [morph, shared-element, dialog, modal, layoutid]
+    source_ids: [motion-primitives]
+    frameworks: [react, motion, tailwindcss]
+    dependencies: [motion]
+    implementation_status: recipe_available
+    use_cases: [gallery detail views, product quick view, case study cards]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Layout animation on open and close."
+    accessibility:
+      motion: intense
+      reduced_motion_alternative: true
+      notes: "As shipped the dialog has no accessible name and the background is not inert; the recipe builds the morph on a native dialog with reduced motion."
+    source_paths:
+      - motion-primitives:components/core/morphing-dialog.tsx
+    knowledge_doc: knowledge/components/motion-primitives.md
+    recipe: knowledge/implementation-recipes/morphing-dialog-with-focus.md
+    related: [motion-shared-layout-indicator]
+
+  - id: primitives-progressive-blur
+    title: Progressive blur edge
+    category: gradient
+    summary: "Stacked backdrop-filter layers with gradient masks create a blur that grows towards one edge, for headers, image captions and scroll containers."
+    provenance: upstream
+    tags: [progressive-blur, backdrop-filter, mask, overlay, glass]
+    source_ids: [motion-primitives]
+    frameworks: [react, motion, tailwindcss]
+    dependencies: [motion]
+    implementation_status: reference_only
+    use_cases: [sticky header fade, caption over imagery, scroll container edges]
+    performance:
+      gpu_intensity: medium
+      fallback_required: true
+      notes: "Several backdrop filters over moving content are expensive on mobile; provide a plain gradient fallback."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: "Decorative; make sure text over it keeps contrast and respect prefers-reduced-transparency."
+    source_paths:
+      - motion-primitives:components/core/progressive-blur.tsx
+    knowledge_doc: knowledge/components/motion-primitives.md
+    related: [react-bits-glass-surfaces]
+
+  - id: primitives-direction-aware-panel
+    title: Direction aware panel transitions
+    category: navigation
+    summary: "Swap panels keyed by index with enter, center and exit variants and pass the direction of travel through custom, so content slides the way the user moved."
+    provenance: upstream
+    tags: [tabs, carousel, step-form, slide, animatepresence]
+    source_ids: [motion-primitives]
+    frameworks: [react, motion, tailwindcss]
+    dependencies: [motion]
+    implementation_status: reference_only
+    use_cases: [onboarding steps, tab content, image or quote carousels]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Two panels exist during a transition."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Cross-fade instead of sliding under reduced motion and keep tab or step semantics. The knowledge note gives the reduced motion alternative."
+    source_paths:
+      - motion-primitives:components/core/transition-panel.tsx
+    knowledge_doc: knowledge/components/motion-primitives.md
+    related: [motion-presence-exit]
+
+  - id: primitives-text-effect-presets
+    title: Preset text entrance effects
+    category: typography
+    summary: "Fade, slide, scale and blur presets that stagger a string by word, character or line, keeping a screen reader copy for word and character modes."
+    provenance: upstream
+    tags: [text-animation, stagger, blur-in, headline, presets]
+    source_ids: [motion-primitives]
+    frameworks: [react, motion, tailwindcss]
+    dependencies: [motion]
+    implementation_status: reference_only
+    use_cases: [hero headlines, section titles]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Blur presets repaint; limit to a headline."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "No reduced motion handling; render plain text when the user asks for less motion. The knowledge note gives the reduced motion alternative."
+    source_paths:
+      - motion-primitives:components/core/text-effect.tsx
+    knowledge_doc: knowledge/components/motion-primitives.md
+    related: [anime-text-split-stagger]
+
+  - id: primitives-in-view-reveal
+    title: Variant based in view wrapper
+    category: scroll
+    summary: "A wrapper that switches hidden and visible variants with useInView, optionally once, so sections reveal consistently."
+    provenance: upstream
+    tags: [scroll-reveal, useinview, variants, once]
+    source_ids: [motion-primitives]
+    frameworks: [react, motion, tailwindcss]
+    dependencies: [motion]
+    implementation_status: reference_only
+    use_cases: [marketing sections, card reveals]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "One observer per wrapper."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: false
+      notes: "Content starts hidden until script runs and there is no reduced motion handling; add both."
+    source_paths:
+      - motion-primitives:components/core/in-view.tsx
+    knowledge_doc: knowledge/components/motion-primitives.md
+    related: [motion-in-view-reveal]
+
+  - id: primitives-expandable-toolbar
+    title: Toolbar that expands into a panel
+    category: navigation
+    summary: "An icon row whose selected item opens a panel above it with a spring height animation and closes on outside click; the upstream file is a demo to adapt."
+    provenance: upstream
+    tags: [toolbar, dock, expandable, popover, spring]
+    source_ids: [motion-primitives]
+    frameworks: [react, motion, tailwindcss]
+    dependencies: [motion]
+    implementation_status: reference_only
+    use_cases: [floating action bars, canvas or editor tools]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Animates height; small content only."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Add toolbar roles, expanded state, Escape handling and reduced motion; none are provided. The knowledge note gives the reduced motion alternative."
+    source_paths:
+      - motion-primitives:components/core/toolbar-expandable.tsx
+    knowledge_doc: knowledge/components/motion-primitives.md
+    related: [vengeance-ui-floating-dock-navigation]
+
+  - id: primitives-text-shimmer
+    title: Shimmer text for loading and thinking states
+    category: typography
+    summary: "An infinite gradient sweep clipped to text, commonly used for AI thinking or loading labels."
+    provenance: upstream
+    tags: [shimmer, loading, ai-ui, gradient-text]
+    source_ids: [motion-primitives]
+    frameworks: [react, motion, tailwindcss]
+    dependencies: [motion]
+    implementation_status: reference_only
+    use_cases: [streaming or thinking indicators, skeleton labels]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Repaints continuously while mounted; remove it as soon as loading ends."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "No reduced motion handling; use static muted text instead and announce the busy state. The knowledge note gives the reduced motion alternative."
+    source_paths:
+      - motion-primitives:components/core/text-shimmer.tsx
+    knowledge_doc: knowledge/components/motion-primitives.md
+    related: [fancy-text-highlighter]

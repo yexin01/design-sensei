@@ -4,7 +4,7 @@ kind: recipe
 summary: "Reveal card grids with batched ScrollTrigger staggers, split headlines into masked lines with SplitText, and compose a hero intro timeline with labels and positions, each with a reduced-motion branch and clean teardown."
 source_ids: [gsap]
 pattern_ids: [gsap-stagger-reveal, gsap-split-text-reveal, gsap-timeline-choreography]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Recipe: GSAP text reveal and stagger
@@ -23,7 +23,7 @@ Skip the recipe when `allowed_dependencies` forbids GSAP; use the IntersectionOb
 
 ## Prerequisites
 
-- `gsap` 3.15.0 (`gsap:package.json`): `npm i gsap`. Plugins used: ScrollTrigger (`gsap/ScrollTrigger`) and SplitText
+- `gsap` 3.15.1 (`gsap:package.json`): `npm i gsap`. Plugins used: ScrollTrigger (`gsap/ScrollTrigger`) and SplitText
   (`gsap/SplitText`); both files exist in the package (`gsap:esm/ScrollTrigger.js`, `gsap:esm/SplitText.js`) and the README
   lists SplitText among the plugins available at no charge. GSAP has a custom licence: read `knowledge/animations/gsap.md`
   and https://gsap.com/standard-license before shipping.

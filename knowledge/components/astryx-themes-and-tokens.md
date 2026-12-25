@@ -1,17 +1,17 @@
 ---
 title: "Astryx themes and tokens: model, customisation, art-direction mapping"
 kind: guide
-summary: "How Astryx 0.6.6 implements spacing, colour, type, radius, shadow, motion, density and dark mode as semantic tokens, how defineTheme and Theme apply and extend them, and how Design Sensei style decisions map onto those levers."
+summary: "How Astryx 0.7.36 implements spacing, colour, type, radius, shadow, motion, density and dark mode as semantic tokens, how defineTheme and Theme apply and extend them, and how Design Sensei style decisions map onto those levers."
 source_ids: [astryx]
 pattern_ids: [astryx-theme-token-system, astryx-theme-presets, astryx-typography-scale]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Astryx themes and tokens
 
 Everything here was read from `astryx:packages/core/src/theme/` and `astryx:docs/architecture/`. Records marked `authority: current`
-govern; most `docs/design/*` records are `draft` and are cited only as stated intent. The CLI (`astryx theme build`) is not in the
-local checkout; it is described from `astryx:packages/core/src/theme/Theme.tsx` and `astryx:docs/architecture/theme-compilation.md`.
+govern; many `docs/design/*` records are `draft` and are cited only as stated intent. The CLI command `astryx theme build` is
+described from `astryx:packages/core/src/theme/Theme.tsx` and `astryx:docs/architecture/theme-compilation.md`; it was not run.
 
 ## 1. The model
 
@@ -31,20 +31,20 @@ Token names are semantic (INV3 in `astryx:docs/architecture/theme-tokens.md`): c
 never a palette step. A role that differs by mode stays one token holding `light-dark(a, b)` (INV4). Renaming a released token is a
 compatibility decision because consumers may use the CSS name directly.
 
-## 2. Token inventory (188 core tokens, plus domain tokens)
+## 2. Token inventory (213 core tokens, plus domain tokens)
 
 | Family | Names (abridged) and core default values |
 |---|---|
-| Colour, semantic (39) | `--color-accent` `#0064E0`/`#2694FE`; `-background-body`, `-surface`, `-card`, `-popover`, `-muted`, `-inverted`; `-text-primary/secondary/disabled/accent`; `-icon-*`; `-on-accent/-success/-error/-warning/-dark/-light`; `-success/-error/-warning` and `-muted` forms; `-border`, `-border-emphasized`; `-overlay`, `-overlay-hover`, `-overlay-pressed`; `-skeleton`, `-track`, `-shadow`, `-tint-hover` |
+| Colour, semantic (59) | `--color-accent` `#0064E0`/`#0171E3`; `-background-body`, `-surface`, `-card`, `-popover`, `-muted`, `-inverted`; `-text-primary/secondary/disabled/accent`; `-icon-*`; `-on-accent/-success/-error/-warning/-info/-dark/-light`; `-success/-error/-warning/-info` and `-muted` forms with their `on-*-muted` text; `-border`, `-border-emphasized`, `-border-control`; `-neutral`; `-overlay`, `-overlay-hover`, `-overlay-pressed`; `-skeleton`, `-track`, `-shadow`, `-tint-hover` |
 | Colour, hues (40) | ten hues (blue, cyan, gray, green, orange, pink, purple, red, teal, yellow) times `background`, `border`, `icon`, `text` |
 | Spacing (15) | `--spacing-0` 0, `-0-5` 2px, `-1` 4px, `-1-5` 6px, `-2` 8px, `-3` 12px, `-4` 16px, then +4px steps to `-12` 48px |
 | Element size (3) | `--size-element-sm/md/lg` 28, 32, 36px |
 | Border, focus (5) | `--border-width` 1px; `--focus-outline-width` 2px, `-style` solid, `-color` accent, `-offset` 3px |
-| Radius (7) | `--radius-none` 0, `-inner` 4px, `-element` 8px, `-container` 12px, `-page` 28px, `-chat` 28px, `-full` 9999px |
+| Radius (8) | `--radius-none` 0, `-inner` 4px, `-element` 8px, `-container` 12px, `-page` 28px, `-chat` (follows container), `-full` 9999px, `-data-key` 2px |
 | Shadow (8) | `--shadow-low/med/high`; inset rings `-inset-hover/-selected/-success/-warning/-error` |
-| Motion (10) | durations `fast` 175ms, `medium` 410ms, `slow` 975ms, each with `-min`/`-max`; `--ease-standard` `cubic-bezier(0.24, 1, 0.4, 1)` |
+| Motion (14) | durations `fast` 175ms, `medium` 410ms, `slow` 975ms, each with `-min`/`-max`, and `--duration-exit`; easings `--ease-standard` `cubic-bezier(0.24, 1, 0.4, 1)`, `-entrance`, `-move`, `-exit` |
 | Type (61) | 3 font families; 12 sizes `--font-size-4xs` (6px) to `-5xl` (42px), base 14px ratio 1.2; 4 weights 400-700; 42 semantic tokens (heading 1-6, body, large, label, code, supporting, display 1-3, each size/weight/leading) |
-| Syntax (14), data (56) | `--color-syntax-*` and `--color-data-*` (10 categorical, neutral, nine 5-step ramps); separate imports so apps that do not use them skip them |
+| Syntax (19), data (56) | `--color-syntax-*` and `--color-data-*` (10 categorical, neutral, nine 5-step ramps); separate imports so apps that do not use them skip them |
 
 Notes: `--color-text-disabled` is calibrated below AA on purpose because WCAG exempts inactive controls
 (comment in `astryx:packages/core/src/theme/syntax/tokens.ts`). Component props use `SpacingStep` numbers 0, 0.5, 1, 1.5, 2, 3, 4, 5,
@@ -80,13 +80,15 @@ export const brandTheme = defineTheme({
 - `radius {base, multiplier}` sets inner, element, container and page to base times 1, 2, 3, 7 times multiplier; multiplier 0 is
   sharp (`astryx:packages/core/src/theme/expandRadiusScale.ts`). `--radius-none` and `--radius-full` stay fixed unless set explicitly.
 - `motion {fast, medium, slow, ratio, easing}` expands to nine durations (`astryx:packages/core/src/theme/expandMotionScale.ts`).
+  It also takes `tempo` (scales durations, clamped to 0.75 to 1.5) and `character` (picks the entrance and move curves); the
+  header of `astryx:packages/core/src/theme/themeMotion.ts` says every theme follows the person's Reduce Motion setting.
 - `components` keys are lowercase targets (`button`, `badge`, `text`, hyphenated such as `top-nav-item`). Style keys are `base`, `prop:value` or `a:b+c:d`; pseudo keys
   such as `:hover` are emitted with a disabled guard. The guaranteed property catalog is paint, border and shape, typography and
   padding keys (`astryx:docs/architecture/component-theming-surface.md`); other properties are best effort. Private `--_*` variables
   are not theme API.
 - `adaptations` are ordered rules over fixed widths `sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536 (`from` inclusive, `below`
   exclusive) and `pointer`, `contrast`, `motion` conditions, compiled to media queries
-  (`astryx:packages/core/src/theme/themeAdaptations.ts`). Example: raise `--size-element-md` for coarse pointers.
+  (`astryx:packages/core/src/theme/themeAdaptations.ts`, widths in `astryx:packages/core/src/theme/breakpoints.ts`). Example: raise `--size-element-md` for coarse pointers.
 - `MediaTheme mode="dark|light|auto|off"` re-points tokens for a local inverted surface (toast, scrim, image overlay); use
   `Theme mode` for page-wide dark mode (`astryx:packages/core/src/theme/MediaTheme.doc.mjs`).
 - Tailwind v4 bridge: `@astryxdesign/core/tailwind-theme.css` maps tokens to utilities (`bg-surface`, `text-primary`, `rounded-lg`,
@@ -112,12 +114,14 @@ export const brandTheme = defineTheme({
 | neutral | Figtree / Figtree | 14 / 1.2 | radii 6, 10, 12, 28px; motion 125/300/700 |
 | butter | Outfit / Outfit; Sarina display | 14 / 1.25 | radii 6, 8, 12, 24px; 125/300/700 |
 | chocolate | Albert Sans / Fraunces | 14 / 1.2 | radii 6, 10, 12, 24px |
-| stone | Figtree / Montserrat | 14 / 1.25 | core default radii; warm stone and slate palette |
+| stone | Figtree / Montserrat | 14 / 1.25 | radii 4, 8, 12, 24px; warm stone and slate palette |
 | matcha | DM Sans / Playwrite US Trad | 16 / 1.25 | radii 6, 12, 18, 42px; base-6 spacing |
 | gothic | Fustat / Fustat; Manufacturing Consent display | 16 / 1.25 | dark only; motion 150/350/800 |
 | y2k | Poppins / Poppins; Crimson Text display | 16 / 1.25 | all radii 0; base-6 spacing; motion 100/250/600 |
 
-Each package ships `fonts.css` that imports Google Fonts and `theme.css`; display faces are applied through
+Each package ships `theme.css` and a `fonts.css` that declares local `woff2` files (with their SIL Open Font License texts;
+nothing is fetched from a third party). Neutral, butter, chocolate and stone add an adaptation that raises the type base to
+16px under a coarse pointer below `lg`. Display faces are applied through
 `components.text['type:display-1' ... '-3']` overrides (see `astryx:packages/themes/gothic/src/gothicTheme.ts`). Palettes are not
 reproduced here; read each `src/<name>Theme.ts`.
 
@@ -133,7 +137,7 @@ This mapping is Design Sensei's, not Astryx's claim.
 | Rhythm and density | scale ratio, `--spacing-*`, `--size-element-*`, `SizeContext` |
 | Shape language | `radius {base, multiplier}`, or per-target `borderRadius` |
 | Depth | `--shadow-*`, Card and Button `elevation` (`none`, `low`, `med`, `high`); Neutral adds a 1px inset rim in dark mode |
-| Motion tempo | `motion {fast, medium, slow, ratio}`; reduced-motion guards live in components |
+| Motion tempo | `motion {fast, medium, slow, ratio}` or `{tempo, character}`; reduced-motion handling lives in components |
 | Mode strategy | `Theme mode`, `MediaTheme`, single-value tokens for a one-mode brand |
 | Iconography | `icons` registry (shipped themes use Lucide); `indicators` swap control marks |
 

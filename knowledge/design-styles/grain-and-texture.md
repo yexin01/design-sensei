@@ -62,8 +62,8 @@ Grain and texture put a physical surface under digital shapes: film grain, paper
 ## How to build it
 - Pattern: `style-grain-and-texture`. Cheapest first: a tiled noise PNG or SVG `feTurbulence` data URI in a fixed `::before`; then canvas or shader only if you need animation or control.
 - Described only because react-bits and shadergradient are licence-restricted. `react-bits:src/content/Animations/Noise/Noise.jsx` paints a 256 px noise tile once, then shifts its background position at a configurable `fps` (default 24) instead of regenerating it; it offers `opacity`, `blendMode`, `contrast`, `colored`, `dust`, `scratches`, `scanlines`, `flicker` and `fixed`, stops animating under `prefers-reduced-motion` and is `aria-hidden`.
-- `react-bits:src/content/Backgrounds/Grainient/Grainient.jsx` bakes grain into a shader gradient (`grainAmount`, `grainScale`, `grainAnimated`) and pauses when off-screen or the tab is hidden.
-- `react-bits:src/tools/texture-lab/types.js` lists a wide effect vocabulary: noise, grain, halftone, Bayer dither, paper and film-grain overlays, scanlines, duotone, light leak.
+- `react-bits:src/content/Backgrounds/Grainient/Grainient.jsx` bakes grain into a shader gradient (`grainAmount`, `grainSize`, `grainAnimated`) and pauses when off-screen or the tab is hidden.
+- `react-bits:src/tools/texture-lab/effects/index.js` registers a wide effect vocabulary for the Texture Lab tool, including halftone, dither, grain, film, paper, scratches, CRT, VHS, glitch, bloom and light leak.
 - `shadergradient:packages/shadergradient/src/types.ts` shows `grain` (on or off) and `grainBlending` options on a gradient.
 - `taste-skill-classics:skills/soft-skill/SKILL.md` advises applying grain only to fixed, pointer-events-none layers and never to scrolling containers.
 

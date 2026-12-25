@@ -1,55 +1,59 @@
 ---
 title: "Vengeance UI component library"
 kind: component-library
-summary: "Map of the Vengeance UI repository (MIT): animated React and Tailwind components installed by copy-paste through a shadcn-style registry, plus a docs site, CLI and MCP server. Covers the install flow, honest counts, notable components, design language, dependencies, accessibility, pitfalls and reuse limits."
+summary: "Map of the Vengeance UI repository (MIT): animated React and Tailwind components and state icons installed by copy-paste through a shadcn-style registry, plus docs site, CLI and MCP server. Covers install flow, counts, notable components, design language, dependencies, accessibility, pitfalls and reuse limits."
 source_ids: [vengeance-ui]
 pattern_ids: [vengeance-ui-registry-copy-paste-install, vengeance-ui-agent-skill-mcp-cli, vengeance-ui-theme-token-layer, vengeance-ui-animated-cta-buttons, vengeance-ui-liquid-metal-button, vengeance-ui-gooey-text-reveal, vengeance-ui-kinetic-text-effects, vengeance-ui-landing-navbars, vengeance-ui-floating-dock-navigation, vengeance-ui-bento-grids, vengeance-ui-3d-image-carousels, vengeance-ui-three-js-scenes, vengeance-ui-cursor-image-trails, vengeance-ui-aurora-hero-backgrounds]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Vengeance UI
 
-Read at the pinned commit `87f5a77` (see `catalog/sources.yaml`). Everything below was read from the clone; nothing was run and no network was used.
+Read at the pinned commit `bef59e3` (see `catalog/sources.yaml`). Everything below was read from the clone and nothing was run. The only network checks were two npm registry lookups and two raw GitHub requests, dated 2026-12-24.
 
 ## What it is
 
 - A set of animated React components for landing pages, written in TypeScript with Tailwind CSS and delivered as source the consumer copies into their own project (`vengeance-ui:README.md`).
+- Since the previous pin the repository also ships 162 animated icons and brand logos, five more catalog components and an MCP tool to search the icons.
 - The repository is one Next.js application (docs site and live demos), a registry of JSON files in `vengeance-ui:public/r/`, and two small workspaces for agent tooling, `vengeance-ui:packages/cli/package.json` and `vengeance-ui:packages/mcp/package.json`. The agent side is covered in `knowledge/components/vengeance-ui-agent-interfaces.md`.
-- One maintainer, Ashutosh (`Ashutoshx7`), per `vengeance-ui:LICENSE` and `vengeance-ui:funding.json`. Some components carry contributor credits (see Licence).
+- One maintainer, Ashutosh Singh, per `vengeance-ui:funding.json`; `vengeance-ui:LICENSE` still names `Ashutoshx7` while links and registry URLs in the code now use the account `Ashutoshx11`. Some components carry contributor credits (see Licence).
 - The README lists Vite in its tech stack, but the repository is a Next.js app with no Vite dependency (`vengeance-ui:package.json`).
 
 ## How a consumer obtains components
 
 1. Have a Tailwind CSS v4 project with shadcn set up. The docs run `npx shadcn@latest init` (answers shown: New York, Zinc, CSS variables), recommend the App Router, TypeScript and the `@/*` alias, and add a `cn` helper from `clsx` and `tailwind-merge` (`vengeance-ui:src/app/docs/cli/page.tsx`, `vengeance-ui:src/app/docs/install-nextjs/page.tsx`, `vengeance-ui:src/app/docs/add-utilities/page.tsx`).
-2. Add by URL: `npx shadcn@latest add <base>/<componentName>.json`. The base in code is `https://raw.githubusercontent.com/Ashutoshx7/VengeanceUI/main/public/r`; a code comment says GitHub is used so installs do not depend on the docs site's DNS (`vengeance-ui:src/lib/registry.ts`). The packaged CLI templates and the MCP index use the same base. The in-repo Cursor skill still shows `https://www.vengenceui.com/r/` (`vengeance-ui:.cursor/skills/vengeance-ui/install.md`), and `vengeance-ui:next.config.ts` serves `/r/*` with CORS and cache headers, so both hosts look intended; neither was tested.
+2. Add by URL: `npx shadcn@latest add <base>/<componentName>.json`. The base in code is `https://raw.githubusercontent.com/Ashutoshx11/VengeanceUI/main/public/r` (`vengeance-ui:src/lib/registry.ts`); the CLI templates and the MCP index use the same base. Both the new and the old account path answered HTTP 200 for `animated-button.json` on 2026-12-24. The in-repo Cursor skill still shows `https://www.vengenceui.com/r/` (`vengeance-ui:.cursor/skills/vengeance-ui/install.md`), and `vengeance-ui:next.config.ts` serves `/r/*` with CORS and cache headers, so both hosts look intended; the docs site host was not tested.
 3. Or register an alias: a `registries` entry named `@vengeanceui` in `components.json`, then `shadcn add @vengeanceui/<componentName>` (same docs page).
 4. Optional theme item `vengeance-theme` (type `registry:theme`) adds `--vng-*` tokens (`vengeance-ui:public/r/vengeance-theme.json`).
 5. Manual route: install the npm packages and paste `files[].content` of the item JSON into `components/ui/`. An item has `name`, `type`, `dependencies` and `files` with `path`, `content`, `target` (`vengeance-ui:public/r/animated-button.json`).
 6. Names differ between docs slug and registry name for some items: slug `my-animated-button` is `animated-button`, and `stagger-text` lives in `staggerText.tsx`.
-7. `vengeanceui` (CLI) and `vengeanceui-mcp` are both version 0.1.0. The CLI README says it installs agent files only, not components. Whether either package is published to npm was not verified.
+7. `vengeanceui` (CLI) and `vengeanceui-mcp` are both version 0.1.0. The CLI README says it installs agent files only, not components. The npm registry answered "Not Found" for both names on 2026-12-24, so the `npx` commands in their READMEs may not work: build them from `vengeance-ui:packages/`.
+8. Icons install the same way: `icon-<name>` and `logo-<name>` items, or the `icons` and `logos` items for all of them.
 
 ## Directory map
 
 | Path | What is there |
 |---|---|
-| `vengeance-ui:src/components/ui/` | 143 files: 76 catalog components, 52 shadcn-style primitives (accordion to tooltip), 15 others (border-beam, smooth-scroll, reveal-loader, liquid-gradient, cyber-glitch-text, code-block, and similar) |
-| `vengeance-ui:src/components/docs/` | 94 files: one demo wrapper per component plus docs plumbing (not in the registry) |
+| `vengeance-ui:src/components/ui/` | 148 files: 81 catalog components, 52 shadcn-style primitives (accordion to tooltip), 15 others (border-beam, smooth-scroll, reveal-loader, liquid-gradient, cyber-glitch-text, code-block, and similar) |
+| `vengeance-ui:src/components/icons/` | 163 files: state and hover icons plus brand logos, `IconSwap`, and a Lucide licence file (`vengeance-ui:src/lib/icons-catalog.ts` lists 162 entries, 42 of them logos) |
+| `vengeance-ui:src/components/icon-library/` | the icon gallery and playground for the site |
+| `vengeance-ui:src/components/docs/` | 96 files: demo wrappers plus docs plumbing (not in the registry) |
 | `vengeance-ui:src/components/landing/` | 37 files: the site's own landing sections and an isometric SVG illustration set; not in the registry |
 | `vengeance-ui:src/components/layout/` | docs shell: navbar, sidebar, table of contents |
 | `vengeance-ui:src/registry/` | four older demo copies (bento-grid, books-showcase, my-animated-button, reveal-loader) |
-| `vengeance-ui:src/lib/` | catalog (9 categories, 76 items), per-slug docs data (props, usage, install string, credits), registry helpers, marketing copy, Stripe sponsorship helpers |
+| `vengeance-ui:src/lib/` | catalog (9 categories, 81 items), icon catalog, per-slug docs data (props, usage, install string, credits), registry helpers, marketing copy, Stripe sponsorship helpers |
 | `vengeance-ui:src/app/` | App Router: docs pages, component pages, marketing pages, API routes (GitHub stars, component source, sponsor checkout and webhook), `globals.css` |
-| `vengeance-ui:public/r/` | 273 files: `registry.json` (134 entries), `index.json` (120, older), `mist-registry.json`, and 270 item JSONs (136 `registry:ui`, 133 `registry:block`, 1 `registry:theme`) |
+| `vengeance-ui:public/r/` | 443 files: `registry.json` (303 entries), `index.json` (120, older), `mist-registry.json`, and 440 item JSONs (306 `registry:ui`, 133 `registry:block`, 1 `registry:theme`) |
 | `vengeance-ui:public/` | media: avatars, anime-character PNGs, gallery and trail photos, sponsor SVGs, template screenshots, a GLB model, a WAV, a TTF |
 | `vengeance-ui:packages/cli/`, `vengeance-ui:packages/mcp/` | agent tooling |
-| `vengeance-ui:tests/` | three `node:test` files and one Playwright spec |
+| `vengeance-ui:tests/` | 14 `node:test` files and an `e2e` Playwright folder, mostly registry parity, dependency and MCP index checks |
 | `vengeance-ui:docs/` | `dependency-validation.md` (pre-merge checks, lint baseline) and Stripe sponsorship setup |
 
 The 133 block items (hero sections, features, pricing and so on, in two kits named dusk and mist) point at `packages/dusk-kit`, `packages/mist-kit` and `packages/core`, which are not in this clone, and some depend on motion-primitives and Magic UI registries (`vengeance-ui:public/r/hero-section-1.json`, `vengeance-ui:public/r/mist-registry.json`). Their provenance is not verified; treat them as reference only.
 
 ## Categories and counts
 
-From `vengeance-ui:src/lib/components-catalog.ts`: Buttons 9, Text and Motion 9, Interactive 19, Layout and Cards 10, Tooltip and Marquee 9, Loaders 1, Navbar and Docs 8, Collections 3, Backgrounds 8, total 76. Marketing copy in the repo says 46, 50+ and 80+ (`vengeance-ui:src/components/landing/landing-page-grid.tsx`, `vengeance-ui:src/lib/marketing-pages.ts`); those numbers do not match the files.
+From `vengeance-ui:src/lib/components-catalog.ts`: Buttons 10, Text and Motion 9, Interactive 20, Layout and Cards 13, Tooltip and Marquee 9, Loaders 1, Navbar and Docs 8, Collections 3, Backgrounds 8, total 81. New since the previous pin: Liquid Button, Pricing Section, Pricing Tiers, Tap Reveal and Voice Testimonials. Marketing copy in the repo says 46, 50+ and 80+ (`vengeance-ui:src/components/landing/landing-page-grid.tsx`, `vengeance-ui:src/lib/marketing-pages.ts`); those numbers do not match the files.
 
 ## Notable components
 
@@ -57,6 +61,11 @@ Files are under `vengeance-ui:src/components/ui/` as cited. "None" means no patt
 
 | Name | What it does (as read in code) | File | Pattern |
 |---|---|---|---|
+| Liquid Button | canvas-free fluid fill that follows the pointer, rAF driven; checks `prefers-reduced-motion` | `vengeance-ui:src/components/ui/liquid-button.tsx` | None |
+| Pricing Section, Pricing Tiers | framer-motion pricing blocks with a billing-cycle radio group (arrow keys) under `MotionConfig reducedMotion="user"` | `vengeance-ui:src/components/ui/pricing-section.tsx`, `vengeance-ui:src/components/ui/pricing-tiers.tsx` | None |
+| Tap Reveal | content behind a pixel field that dissolves from the tap point; button semantics, pauses offscreen, checks reduced motion | `vengeance-ui:src/components/ui/tap-reveal.tsx` | None |
+| Voice Testimonials | masonry of testimonial cards with play button, waveform seek slider (`role="slider"`) and word highlighting | `vengeance-ui:src/components/ui/voice-testimonials.tsx` | None |
+| State and hover icons | CSS-transition icons such as `CopyIcon` (`state`) with `motion-reduce:transition-none`; logos draw on parent hover | `vengeance-ui:src/components/icons/copy-icon.tsx`, `vengeance-ui:src/components/icons/icon-swap.tsx` | None |
 | Animated Button | framer-motion CTA, looping shine mask and border sweep, spring hover and tap | `vengeance-ui:src/components/ui/animated-button.tsx` | vengeance-ui-animated-cta-buttons |
 | Candy, Radial Glow, Generate Button | radial-gradient glossy button; CSS-only glow driven by `@property` variables; hue-configurable AI-style button | `vengeance-ui:src/components/ui/candy-button.tsx`, `vengeance-ui:src/components/ui/radial-glow-button.tsx`, `vengeance-ui:src/components/ui/generate-button.tsx` | vengeance-ui-animated-cta-buttons |
 | Pop, Creepy, Corner, Social Flip Button | layered-shadow pushable button; eyes follow the pointer; animated corner marks with `accentColor`; letter tiles that flip to social icons | `vengeance-ui:src/components/ui/pop-button.tsx`, `vengeance-ui:src/components/ui/creepy-button.tsx`, `vengeance-ui:src/components/ui/corner-button.tsx`, `vengeance-ui:src/components/ui/social-flip-button.tsx` | None |
@@ -89,7 +98,7 @@ Files are under `vengeance-ui:src/components/ui/` as cited. "None" means no patt
 - **Typography.** Inter (body) and Orbitron (`font-orbitron`, headings) loaded with `next/font/google`; headings are `font-medium tracking-tight` at `text-3xl md:text-4xl lg:text-6xl`; sub-headings use the mono stack (`vengeance-ui:src/app/layout.tsx`, `vengeance-ui:src/components/landing/heading.tsx`, `vengeance-ui:src/components/landing/subheading.tsx`). `--font-mono` names Geist Mono and Fira Code (`vengeance-ui:src/app/globals.css`) but Geist Mono is never loaded. Components pick their own families: Space Grotesk and Roboto are fetched at runtime from Google Fonts through a CSS `@import` (morph-text, kinetic-text-loader), Anton comes from `next/font/google` (reveal-loader), and Poppins (generate-button) and Instrument Sans and Serif (magnetic-spotlight-marquee) are named but never loaded.
 - **Colour.** A monochrome zinc system: `--vng-*` tokens give white or zinc-950 backgrounds and a primary that equals the foreground in both modes, with red, green and yellow only for danger, success and warning (`vengeance-ui:public/r/vengeance-theme.json`, `vengeance-ui:src/app/globals.css`). Accent colour is local to each component (blue candy button, pastel pop button, lime corner button, rainbow aurora, orange footer ASCII art).
 - **Composition.** The site frames sections in ruled borders (`md:border-x`, `divide-x`), uses isometric line illustrations and mono micro-labels, and shows components on neutral canvases (`vengeance-ui:src/components/landing/hero.tsx`, `vengeance-ui:src/components/landing/features.tsx`). Glass pills use `backdrop-blur`, soft shadows and hairline borders.
-- **Motion.** Five stacks: framer-motion springs, `whileInView` and imperative `animate` (29 of the 76 catalog components); GSAP timelines, ticker, ScrollTrigger and SplitText (11); CSS keyframes, `@property` and inline `<style>` blocks (many); canvas 2D (5) and WebGL via three, react-three-fiber or Paper shaders (9); Lenis in one registry item. Easings are mostly expo-out-like cubic-béziers such as 0.22, 1, 0.36, 1, GSAP `power3.out` and `power4.inOut`, and springs with stiffness 200 to 500. Many effects loop forever.
+- **Motion.** Five stacks: framer-motion springs, `whileInView` and imperative `animate` (31 of the 81 catalog components); GSAP timelines, ticker, ScrollTrigger and SplitText (11); CSS keyframes, transitions, `@property` and inline `<style>` blocks (many); canvas 2D (6) and WebGL via three, react-three-fiber or Paper shaders (9); Lenis in one registry item. Easings are mostly expo-out-like cubic-béziers such as 0.22, 1, 0.36, 1, GSAP `power3.out` and `power4.inOut`, and springs with stiffness 200 to 500. Many effects loop forever.
 - **Dark mode.** Class based: `next-themes` with `attribute="class"` and a Tailwind v4 `@custom-variant dark` rule. `animated-rays`, `spotlight-navbar` and `animated-footer` also read the theme directly (MutationObserver on `html` or `useTheme`).
 
 ## Dependencies
@@ -98,14 +107,14 @@ Ranges from `vengeance-ui:package.json`, licences from `vengeance-ui:package-loc
 
 | Package | Range | Used by | Licence in lockfile |
 |---|---|---|---|
-| framer-motion | ^13.4.4 | 29 catalog components | MIT |
+| framer-motion | ^13.4.4 | 31 catalog components | MIT |
 | gsap, @gsap/react | ^3.15.0, ^2.1.2 | 11 catalog components, reveal-loader | GSAP standard no-charge licence (its own terms) |
 | three, @react-three/fiber, @react-three/drei | ^0.186.1, ^9.8.1, ^10.7.9 | 8 components (3 with R3F) | MIT |
 | @paper-design/shaders-react | ^0.0.81 | liquid-metal | Apache-2.0 |
 | lenis | ^1.3.26 | smooth-scroll | MIT |
 | tailwindcss, @tailwindcss/postcss | ^4.3.3 | all styling | MIT |
 | next, react | 16.3.6, ^19.3.0 | site; some components import next/link or next/font | MIT |
-| lucide-react, react-icons, @phosphor-icons/react | ^1.48.0, ^5.7.0, ^2.1.10 | icons (33, 5 and 4 ui files) | ISC, MIT, MIT |
+| lucide-react, react-icons, @phosphor-icons/react | ^1.48.0, ^5.7.0, ^2.1.10 | icons (35, 5 and 6 ui files) | ISC, MIT, MIT |
 | Radix packages, class-variance-authority, clsx, tailwind-merge | various | primitives and `cn` | MIT (cva Apache-2.0) |
 | next-themes | ^0.4.6 | theme provider, notch-navbar, animated-footer | MIT |
 | qrcode-generator, imagesloaded, zod, shiki | various | share-sheet, staggered-grid, morphing-disclosure, code-block | MIT |
@@ -122,8 +131,8 @@ Node `^22.13.0 || >=24.0.0` for the repo. Site-only packages (`stripe`, `@vercel
 
 ## Accessibility observations
 
-- Reduced motion: only 7 of the 76 catalog components react to it (books-showcase, circular-gallery, cylinder-carousel, gooey-text-reveal, line-hover-link, research-bento-grid, share-sheet; circular-gallery only stops auto-rotation and cylinder-carousel only slows to one turn per 128 seconds). The site-wide `prefers-reduced-motion` rule in `globals.css` is not shipped with registry items and cannot affect JS-driven animation. The maintainers' funding file lists accessibility and reduced-motion support as planned work (`vengeance-ui:funding.json`).
-- Keyboard and ARIA are strong in `mega-menu-navbar` (expanded and controls attributes, Escape, dialog, focus rings), `perspective-carousel` and `diagonal-carousel` (region, arrow keys, `aria-current`), `model-viewer` (arrow-key rotation, label) and `share-sheet` (focus return, labelled dialog). By text search, 41 of 76 catalog components contain none of `aria-`, `role`, key handlers or `tabIndex`.
+- Reduced motion: only 12 of the 81 catalog components react to it (books-showcase, circular-gallery, cylinder-carousel, gooey-text-reveal, line-hover-link, liquid-button, pricing-section, pricing-tiers, research-bento-grid, share-sheet, tap-reveal, voice-testimonials; circular-gallery only stops auto-rotation and cylinder-carousel only slows down). Every icon file handles it with `motion-reduce` classes. The site-wide `prefers-reduced-motion` rule in `globals.css` is not shipped with registry items and cannot affect JS-driven animation. The maintainers' funding file lists accessibility and reduced-motion support as planned work (`vengeance-ui:funding.json`).
+- Keyboard and ARIA are strong in `mega-menu-navbar` (expanded and controls attributes, Escape, dialog, focus rings), `perspective-carousel` and `diagonal-carousel` (region, arrow keys, `aria-current`), `model-viewer` (arrow-key rotation, label) and `share-sheet` (focus return, labelled dialog). By text search, 41 of 81 catalog components contain none of `aria-`, `role`, key handlers or `tabIndex`.
 - Focus styles are missing or removed on `pop-button` (none), `liquid-metal` (`outline-none`) and `faq-accordion` (`outline-none`); prefer the Radix `accordion` primitive for FAQs.
 - Split-text effects (`staggerText`, `flip-text`, `morph-text`) add no label or live-region handling; `morph-text` keeps every word in the DOM at opacity 0. `gooey-text-reveal` passes `aria: "auto"` to SplitText.
 - Pointer-only effects: spotlight glow, `circular-gallery`, `cursor-card`, `creepy-button`. `aurora-hero` draws its title with blend modes, so contrast depends on the background.
@@ -131,20 +140,21 @@ Node `^22.13.0 || >=24.0.0` for the repo. Site-only packages (`stripe`, `@vercel
 
 ## Pitfalls
 
-- What `shadcn add` installs is the JSON, and 15 of the 136 `registry:ui` items have a payload that differs from the file in `src/components/ui` (for example the published candy button lacks `tone`, `asChild` and the focus ring). `vengeance-ui:docs/dependency-validation.md` says the installers read `public/r`, not the source files.
-- Six catalog items have no JSON in `public/r`: image-collage, cylinder-carousel, ripple-displacement-slider, solar-system, why-us-bento, magnetic-spotlight-marquee. Three more have JSON but are missing from `registry.json`.
+- What `shadcn add` installs is the JSON, and 17 of the 306 `registry:ui` items have a payload that differs from the file in `src/components/ui` (for example the published candy button lacks `tone`, `asChild` and the focus ring). `vengeance-ui:docs/dependency-validation.md` says the installers read `public/r`, not the source files.
+- Six catalog items have no JSON in `public/r`: image-collage, cylinder-carousel, ripple-displacement-slider, solar-system, why-us-bento, magnetic-spotlight-marquee. Four more have JSON but are missing from `registry.json` (liquid-button, model-viewer, scroll-dissolve-reveal, books-showcase).
 - Dependency lists are hand-maintained and incomplete: 24 `registry:ui` items import an npm package missing from their `dependencies` (12 of them only `class-variance-authority`; others include liquid-ocean and liquid-text without three, staggered-grid without imagesloaded and react-icons, smooth-scroll without lenis, agent-bento-grid without Phosphor icons). Ten docs install strings omit a package the in-tree file imports (staggered-grid omits gsap; liquid-ocean lists Paper shaders instead of three and R3F). Derive dependencies from the imports.
 - Some items rely on CSS that lives only in the site's `globals.css`: flip-text, glass-dock, glow-border-card, perspective-grid, spotlight-navbar, stacked-logos, animated-rays, social-flip-button. The `logo-slider` rules were not found in any file. Detail and a check are in `knowledge/implementation-recipes/vengeance-ui-install-and-verify-component.md`.
 - Some payloads import site modules they do not ship, such as `@/hooks/use-outside-click` (expandable-bento-grid) or `@/components/theme-toggle` and `@/assets/logo/logo-icon` (notch-navbar). Run `tsc` after every install.
 - Brand and media defaults leak into components: "VENGEANCE" loader text, a "VengeanceUI" footer heading, anime-character PNGs in the ripple slider, Unsplash and pravatar hotlinks.
 - `AuroraHero` declares `showSwitch` but never reads it, so the catalog's "interactive switch" does not exist in that file. `animated-rays` renders nothing until mounted. `morph-text` and `kinetic-text-loader` fetch Google Fonts at runtime through CSS `@import`.
 - `spotlight-navbar` anchors call `preventDefault`; navigation must be wired through `onItemClick`. `expandable-bento-grid` resets `document.body.style.overflow` on every change.
-- Tests cover registry payload parity for two items, a lint baseline (126 recorded errors), credits rendering and docs sidebar scrolling; no automated accessibility or visual tests of the animated components exist (`vengeance-ui:tests/`, `vengeance-ui:eslint-suppressions.json`).
+- Tests cover registry payload parity for several newer items, dependency regressions, the icon registry and MCP index, credits and a lint baseline (112 recorded errors); no automated accessibility or visual tests of the animated components were found (`vengeance-ui:tests/`, `vengeance-ui:eslint-suppressions.json`).
 - The docs "Install Next.js" page leads with a community crypto-token address (`vengeance-ui:src/app/docs/install-nextjs/page.tsx`). It is unrelated to the code but worth knowing before linking users to the site.
 
 ## Licence and reuse
 
-- Code: MIT, Copyright (c) 2025-2026 Ashutoshx7 (`vengeance-ui:LICENSE`). Keep the notice when copying; the catalog marks attribution as required.
+- Code: MIT, Copyright (c) 2025-2026 Ashutoshx7 (`vengeance-ui:LICENSE`; the CLI and MCP packages now carry their own MIT LICENSE files). Keep the notice when copying; the catalog marks attribution as required.
+- Icons: shapes adapted from Lucide carry its ISC and MIT notices (`vengeance-ui:src/components/icons/LUCIDE_LICENSE`). Brand logos say they are drawn from Simple Icons (CC0) but remain their owners' trademarks, so follow each brand's rules.
 - Third-party origins inside the code: docblocks say these are ports or rebuilds of other authors' demos. Awwwards-nav, circular-gallery, highlight-grid, music-player, search-modal and verse-cards name CodeGrid demos; animated-footer names a different author's footer demo; interactive-particles names a Codrops demo by Bruno Imbrizi; wave-grid-background names a Three.js demo; animated-tooltip is Codrops-inspired; and staggered-grid shows a Codrops credit on the page. The original terms are not in this repo and were not checked.
 - Contributor credits in `vengeance-ui:src/lib/component-docs.ts`: team-reveal-grid, stagger-text, interactive-keyboard, solar-system, mega-menu-navbar, books-showcase, share-sheet.
 - Media under `public/` is not covered by the code licence in any way that was verified. Do not reuse: the anime-character PNGs, avatars, gallery, trail and painting photos, template screenshots, sponsor logos (brand assets per `vengeance-ui:public/sponsors/README.md`), the font `vengeance-ui:public/gooey-text-reveal/de-fonte-plus.ttf` and the model `vengeance-ui:public/models/sample.glb`. Remote Unsplash and pravatar defaults belong to their owners.

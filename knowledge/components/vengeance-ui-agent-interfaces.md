@@ -1,10 +1,10 @@
 ---
 title: "Vengeance UI agent interfaces: skill, MCP server and CLI"
 kind: guide
-summary: "How the Vengeance UI repository makes a component library usable by coding agents: repo-level AGENTS.md and CLAUDE.md, a small skill, a six-tool MCP server over a generated index, and an idempotent init CLI. Lists verified behaviour, gaps and what Design Sensei can borrow."
+summary: "How the Vengeance UI repository makes a component library usable by coding agents: repo-level AGENTS.md and CLAUDE.md, a small skill, a seven-tool MCP server over a generated index, and an idempotent init CLI. Lists verified behaviour, gaps and what Design Sensei can borrow."
 source_ids: [vengeance-ui]
 pattern_ids: [vengeance-ui-agent-skill-mcp-cli, vengeance-ui-registry-copy-paste-install]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Vengeance UI agent interfaces
@@ -23,7 +23,7 @@ Read from the clone at the pinned commit; nothing was executed and nothing was f
 ## The skill (what it tells the agent)
 
 - Front matter has `name` and a `description` that lists triggers: landing pages, heroes, buttons, navs, text motion, or a mention of the library or its shadcn registry.
-- Workflow in five steps: clarify the UI need, `search_components` (optional category), `get_component` for props, usage and dependencies, `get_install_command`, then adapt the usage snippet and do not rewrite the component unless asked.
+- Workflow in five steps: clarify the UI need, `search_components` (optional category), `get_component` for props, usage and dependencies, `get_install_command`, then adapt the usage snippet and do not rewrite the component unless asked. A newer section covers icons and logos: find with `search_icons`, install as `icon-<name>` or `logo-<name>`, drive state icons with a prop and hover icons with a `group` parent.
 - Rules: prefer registry components over inventing similar ones; install with the registry `componentName`, not the docs slug; follow `"use client"`, `cn` and theme-token conventions; do not strip accessibility attributes or reduced-motion handling found in registry source; keep the skill small and never paste the whole catalog into context, use the tools instead.
 - `examples.md` has three walkthroughs (CTA button, text motion headline, navbar) and ends with "do not hand-roll a shine CTA, gooey title or glass nav when a registry match exists".
 - Files: `vengeance-ui:packages/cli/templates/skill/SKILL.md`, `vengeance-ui:packages/cli/templates/skill/conventions.md`, `vengeance-ui:packages/cli/templates/skill/examples.md`, `vengeance-ui:packages/cli/templates/skill/install.md`.
@@ -36,17 +36,18 @@ Package `vengeanceui-mcp` 0.1.0, stdio transport, built on `@modelcontextprotoco
 |---|---|---|
 | `list_categories` | none | the 9 catalog categories with counts |
 | `search_components` | `query`, optional exact `category` | `name`, `slug`, `componentName`, `category`, `description`, `isNew` for each hit |
-| `get_component` | `name` (slug, componentName or display name, case-insensitive) | the full entry: description, npm install string, `usageCode`, `props`, `additionalPropSections`, `manualNotes` |
+| `search_icons` | `query` (empty lists all), optional `category` | `name`, `registryName`, `category`, `description`, `states`, `movesOnHover` |
+| `get_component` | `name` (slug, componentName, display name, or an icon name such as `TrashIcon` or `icon-trash`) | the full entry: description, npm install string, `usageCode`, `props`, `additionalPropSections`, `manualNotes` |
 | `get_install_command` | `name`, optional `packageManager` (npm, pnpm, bun, yarn) | `componentName` and the `shadcn@latest add <url>` command |
 | `get_component_source` | `name` | the registry item JSON, fetched over the network with a 15 second timeout |
-| `list_registry` | none | the 134 entries of `public/r/registry.json` with `type`, `dependencies`, `inCatalog` |
+| `list_registry` | none | the 303 entries of `public/r/registry.json` with `type`, `dependencies`, `inCatalog` |
 
 How it works:
 
-- Everything except `get_component_source` reads one committed file, `vengeance-ui:packages/mcp/data/index.json` (about 230 KB, generated 2026-10-07 per its `generatedAt`), loaded once on first use and cross-checked so slug and name lookups agree (`vengeance-ui:packages/mcp/src/index-data.ts`).
-- The index is built by `vengeance-ui:packages/mcp/scripts/generate-index.mjs`: it regex-parses `src/lib/components-catalog.ts`, evaluates the `COMPONENT_DOCS` object literal from `src/lib/component-docs.ts` with `new Function`, and joins both with `public/r/registry.json`. It is a build step; the index must be regenerated whenever those files change.
-- Search is a case-insensitive substring test of the whole query against name, slug, componentName, category and description (`vengeance-ui:packages/mcp/src/search.ts`). "animated button" matches; "button animated" does not. No ranking, no tags.
-- `get_install_command` uses the GitHub raw base from the index (`vengeance-ui:packages/mcp/src/registry.ts`). The `get_component_source` tool description says the source comes from `www.vengenceui.com`, but the code requests the same GitHub base.
+- Everything except `get_component_source` reads one committed file, `vengeance-ui:packages/mcp/data/index.json` (now holding components, icons and registry entries; it no longer records a generation time), loaded once on first use and cross-checked so slug and name lookups agree (`vengeance-ui:packages/mcp/src/index-data.ts`).
+- The index is built by `vengeance-ui:packages/mcp/scripts/generate-index.mjs`: it regex-parses `src/lib/components-catalog.ts`, evaluates the `COMPONENT_DOCS` object literal from `src/lib/component-docs.ts` with `new Function`, transpiles `src/lib/icons-catalog.ts`, and joins them with `public/r/registry.json`. It now fails before writing when an icon is missing from the registry. It is a build step; the index must be regenerated whenever those files change.
+- `search_components` is still a case-insensitive substring test of the whole query against name, slug, componentName, category and description (`vengeance-ui:packages/mcp/src/search.ts`): "animated button" matches, "button animated" does not, and there is no ranking. `search_icons` is better: it splits the query into words, drops filler words and scores name, keyword and description hits.
+- `get_install_command` and `get_component_source` use the GitHub raw base from the index (`vengeance-ui:packages/mcp/src/registry.ts`, now under the account `Ashutoshx11`).
 - `registryDependencies` in the index is filled from the npm `dependencies` array of `registry.json`, not from shadcn registry dependencies, while `dependencies` is the install string copied from the docs data. The two disagree for some components (interactive-book lists lucide-react only in the first), so an agent should compare them with the file's imports.
 - `vengeance-ui:packages/mcp/src/smoke.ts` checks alias resolution, the exact install command, a registry size of at least 100 and a live fetch of `animated-button`, so it needs network access.
 
@@ -63,12 +64,12 @@ Package `vengeanceui` 0.1.0, command `init` (default). It installs agent files o
 
 ## Verified gaps
 
-- Two install hosts appear across the agent files (GitHub raw in templates, MCP and `src/lib/registry.ts`; `vengenceui.com/r` in the in-repo skill).
-- `search_components` and `get_component` only know the 76 catalog entries. The 133 block items are not in `registry.json`, so no tool can find or install them by name (`vengeance-ui:public/r/registry.json`).
+- Two install hosts appear across the agent files (GitHub raw under `Ashutoshx11` in templates, MCP and `src/lib/registry.ts`; `vengenceui.com/r` in the in-repo skill).
+- `search_components` only knows the 81 catalog entries. The 133 block items are not in `registry.json`, so no tool can find or install them by name (`vengeance-ui:public/r/registry.json`).
 - Six catalog entries have no JSON in `public/r`, yet `get_install_command` still returns a URL for them; the index also carries the docs dependency strings that are stale for ten components (details in `knowledge/implementation-recipes/vengeance-ui-install-and-verify-component.md`).
-- The skill promises to keep accessibility and reduced-motion handling "present in registry source", but only 7 of 76 catalog components have any (`knowledge/components/vengeance-ui.md`).
+- The skill promises to keep accessibility and reduced-motion handling "present in registry source", but only 12 of 81 catalog components have any (`knowledge/components/vengeance-ui.md`).
 - The generated index can lag the docs data; the generator must be rerun by hand.
-- Not verified: whether `vengeanceui` and `vengeanceui-mcp` are on npm, and how any MCP client behaves with these tools.
+- The npm registry answered "Not Found" for `vengeanceui` and `vengeanceui-mcp` on 2026-12-24, although the READMEs show `npx` usage. How any MCP client behaves with these tools is not verified.
 
 ## What Design Sensei can borrow
 

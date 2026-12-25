@@ -1,10 +1,10 @@
 ---
 title: "Adopt Astryx theme tokens in an existing React app"
 kind: recipe
-summary: "Step by step: install Astryx 0.6.6 core and a theme, load its layered CSS, mount Theme, read its tokens from your own CSS and TypeScript, and extend a shipped theme into a brand theme, without replacing your component system."
+summary: "Step by step: install Astryx 0.7 core and a theme, load its layered CSS, mount Theme, read its tokens from your own CSS and TypeScript, and extend a shipped theme into a brand theme, without replacing your component system."
 source_ids: [astryx]
 pattern_ids: [astryx-design-system-react, astryx-theme-token-system, astryx-theme-presets, astryx-typography-scale]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Adopt Astryx theme tokens in an existing React app
@@ -19,19 +19,20 @@ for Next.js App Router and Vite.
 
 Use it when you want one token vocabulary, dark mode through `light-dark()` and a swappable theme. Do not use it if the app is not on
 React 19 (`react` and `react-dom` are peers at `>=19.0.0` in `astryx:packages/core/package.json`), if another library already writes
-`data-theme` on `<html>` (Astryx's root provider does too), or if you need a stable 1.x API: the packages are 0.6.x and README-labelled beta.
+`data-theme` on `<html>` (Astryx's root provider does too), or if you need a stable 1.x API: the packages are 0.7.x and README-labelled beta.
 
 ## Prerequisites (read from manifests)
 
 | Package | Version in the checkout | Why |
 |---|---|---|
-| `@astryxdesign/core` | 0.6.6 | `Theme`, `defineTheme`, token helpers, components (`astryx:packages/core/package.json`) |
-| `@astryxdesign/theme-neutral` | 0.6.6; peer `@astryxdesign/core` pinned to `0.6.6` | a ready theme and `theme.css` (`astryx:packages/themes/neutral/package.json`) |
+| `@astryxdesign/core` | 0.7.36 | `Theme`, `defineTheme`, token helpers, components (`astryx:packages/core/package.json`) |
+| `@astryxdesign/theme-neutral` | 0.7.36; peer `@astryxdesign/core` pinned to `0.7.36` | a ready theme, `theme.css` and `fonts.css` (`astryx:packages/themes/neutral/package.json`) |
 | `@stylexjs/stylex` | peer `^0.19.0` | required peer of core (the README install line includes it) |
 | `react`, `react-dom` | `>=19.0.0` | peers |
 
-These are the versions at the pinned commit; whether they are published was not checked (no network). Pin exact versions of core and
-theme packages together. `@astryxdesign/cli` is optional and is not in the local checkout.
+These are the versions at the pinned commit. On npm (checked 2026-12-24) the newest `latest` release of core was 0.7.35 and the
+pinned commit was published as a canary, so install 0.7.35 or the matching canary. Pin exact versions of core and theme packages
+together. `@astryxdesign/cli` is optional.
 
 ## Steps
 
@@ -43,8 +44,12 @@ theme packages together. `@astryxdesign/cli` is optional and is not in the local
    /* src/astryx.css, imported from your root layout or entry file */
    @import '@astryxdesign/core/reset.css';
    @import '@astryxdesign/core/astryx.css';
+   @import '@astryxdesign/theme-neutral/fonts.css';
    @import '@astryxdesign/theme-neutral/theme.css';
    ```
+
+   `fonts.css` is optional: it declares the theme's locally shipped font files; without it the theme falls back to system fonts
+   (`astryx:packages/themes/neutral/README.md`).
 
    Your own unlayered CSS beats all three layers (header of `astryx:packages/core/src/reset.css`). `reset.css` is global and zero
    specificity: it removes heading and list defaults, makes images and svg `display: block` and resets buttons. Review it against
@@ -75,7 +80,7 @@ theme packages together. `@astryxdesign/cli` is optional and is not in the local
    `data-theme` and `data-astryx-theme` on `<html>`; if your app owns a dark-mode switch, derive `mode` from it and remove any
    competing `data-theme` use. For a forced mode, also put `data-theme="dark"` on `<html>` in the server layout to avoid a flash.
    To try another preset, swap the package: all seven theme manifests export `/built`, `/theme.css` and `/fonts.css`, name the object
-   `<name>Theme` (for example `gothicTheme`) and peer-pin core to 0.6.6. Gothic is dark-only, so pass `mode="dark"`
+   `<name>Theme` (for example `gothicTheme`) and peer-pin core to the same version. Gothic is dark-only, so pass `mode="dark"
    (`astryx:packages/themes/gothic/README.md`).
 4. Use tokens from your own CSS. Reference them directly so nested `Theme` or `MediaTheme` regions keep working; a root-level alias
    such as `--app-bg: var(--color-background-body)` is resolved once at `:root` and inherited as that value, so a nested region that
@@ -125,9 +130,8 @@ theme packages together. `@astryxdesign/cli` is optional and is not in the local
    ```
 
    Pass `brandTheme` to `Theme`. Without a prebuilt stylesheet this injects `<style>` elements at runtime and, in development only,
-   logs a one-time hint; for production compile it with `npx @astryxdesign/cli theme build <file>` (hint text in `Theme.tsx`; the
-   neutral package builds with `astryx theme build src/neutralTheme.ts -o dist/theme.css`; other flags were not verified). Load
-   your fonts yourself: themes name them but never bundle them.
+   logs a one-time hint; for production compile it with `npx @astryxdesign/cli theme build <file>` (hint text in `Theme.tsx`; other
+   flags were not verified). Load the fonts your theme names yourself, or import the `fonts.css` of the theme you extend.
 
 ## Verification checklist
 
@@ -138,15 +142,14 @@ theme packages together. `@astryxdesign/cli` is optional and is not in the local
 - Dark and light both checked; focus ring visible on keyboard focus only; contrast spot-checked for your own text on surfaces.
 - Reduced motion on (OS or DevTools emulation): your transitions stop, Astryx components settle immediately.
 - Responsive: 320px and 1440px; confirm `reset.css` did not change headings, lists, buttons or images you rely on.
-- Network: fonts load from the source you intend (theme `fonts.css` files import Google Fonts), and the single `astryx.css` size is
-  acceptable; a source build via `@astryxdesign/build` exists but was not verified here.
+- Network: theme fonts load from your own build output (no third-party font request unless you add one), and the single
+  `astryx.css` size is acceptable; a source build via `@astryxdesign/build` exists but was not verified here.
 
 ## Upstream references
 
 `astryx:packages/core/README.md`, `astryx:packages/core/src/theme/Theme.tsx`, `astryx:packages/core/src/theme/defineTheme.ts`,
 `astryx:packages/core/src/theme/tokens.ts`, `astryx:docs/architecture/theme-application.md`,
-`astryx:docs/architecture/theme-compilation.md`, `astryx:packages/themes/neutral/README.md` (its `XDSTheme` snippet is stale; the
-export is `Theme`).
+`astryx:docs/architecture/theme-compilation.md`, `astryx:packages/themes/neutral/README.md`.
 
 ## Licence notes
 

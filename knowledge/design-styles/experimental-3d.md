@@ -69,7 +69,7 @@ Experimental 3D puts a real-time scene at the centre of the page: a product on a
 - `Canvas` props worth setting deliberately: `fallback`, `frameloop`, `dpr` (default `[1, 2]`), `flat`, `gl`; wrap it in an error boundary for GPU context crashes (`react-three-fiber:docs/API/canvas.mdx`).
 - Pausing off-screen: `vengeance-ui:src/components/ui/liquid-ocean.tsx` toggles `frameloop` from an IntersectionObserver.
 - Material starting values (polished chrome around metalness 1 and roughness 0.12; use `transmission` rather than low opacity for glass) are tabulated in the img2threejs material reference above; it also describes code-only procedural models in `img2threejs:README.md`.
-- A glass-lens, bar and cube scroll scene with `MeshTransmissionMaterial` is `react-bits:src/content/Components/FluidGlass/FluidGlass.jsx`, described only because react-bits is licence-restricted.
+- A glass object that refracts a headline, image or video behind it, with `shape` values such as `lens`, `cube`, `torus` and `prism`, is `react-bits:src/content/Components/FluidGlass/FluidGlass.jsx` (raw WebGL2 rather than three.js), described only because react-bits is licence-restricted.
 
 ## Sources
 Original guidance written for this project. react-three-fiber, img2threejs (Apache-2.0) and vengeance-ui are permissively licensed; react-bits is MIT with the Commons Clause and is described, not quoted.

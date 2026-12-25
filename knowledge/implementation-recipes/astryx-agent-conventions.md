@@ -4,7 +4,7 @@ kind: recipe
 summary: "Set up Astryx's agent tooling (CLI init, bootstrap commands), add a short project rules block built from its documented conventions, and enforce the mechanical ones with a small checker script that you run in CI."
 source_ids: [astryx]
 pattern_ids: [astryx-agent-ready-workflow, astryx-design-system-react, astryx-button-family]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Keep coding agents on-system with Astryx conventions
@@ -19,26 +19,30 @@ spacing conventions, and be checked by a script that catches the mistakes the do
 Use it in a project that already depends on `@astryxdesign/core`. It does not make output good by itself: the Astryx authors report
 nightly "vibe test" runs where an agent hallucinated imports and props on a bad night and the scorecard dropped
 (`astryx:apps/docsite/src/content/blog/posts/vibe-tests.md`, self-reported). Treat the rules as guard rails, and review the result.
-The CLI is not in the local checkout; its commands below are as documented in `astryx:AGENTS.md` and `astryx:packages/core/README.md`.
+The commands below are as documented in `astryx:AGENTS.md` and `astryx:packages/core/README.md`; the CLI source is in
+`astryx:packages/cli/`, and it was not run here.
 
 ## Prerequisites
 
-`@astryxdesign/core` 0.6.6 installed (`astryx:packages/core/package.json`), Node able to run ES modules, and `@astryxdesign/cli` as a
-dev dependency (`npm install -D @astryxdesign/cli`). Use the scoped name when the CLI is not installed: bare `npx astryx` resolves to an
+`@astryxdesign/core` 0.7 installed (0.7.36 at the pin, `astryx:packages/core/package.json`), Node 22.13 or later
+(`astryx:packages/cli/package.json`), and `@astryxdesign/cli` at the same version as a dev dependency
+(`npm install -D @astryxdesign/cli`). Use the scoped name when the CLI is not installed: bare `npx astryx` resolves to an
 unrelated package until it is (`astryx:packages/core/docs.mjs`). A repo-level `"astryx"` script that runs
 `node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs` avoids path errors for agents (`astryx:README.md`).
 
 ## Steps
 
-1. Run `npx @astryxdesign/cli init` (or `npx astryx init` once the CLI is a dependency). Core's README says it writes the Astryx component index into `AGENTS.md` or `CLAUDE.md`; the block sits
-   between `<!-- ASTRYX:START -->` and `<!-- ASTRYX:END -->`, and the files it looks in are `AGENTS.md`, `CLAUDE.md`,
-   `.claude/CLAUDE.md`, `.cursorrules`, `.hermes.md` and `HERMES.md` (`astryx:packages/core/scripts/agent-doc-state.mjs`). A core
-   postinstall script prints a one-line nudge to run init when no block exists; it never fails an install
-   (`astryx:packages/core/scripts/postinstall.mjs`). `astryx upgrade` re-renders the block (`astryx:docs/architecture/cli-surface.md`,
-   INV13), so keep your own rules outside the markers (whether text outside them is preserved was not verified).
+1. Run `npx @astryxdesign/cli init` (or `npx astryx init` once the CLI is a dependency). It writes a managed block with the
+   component guide between `<!-- ASTRYX:START -->` and `<!-- ASTRYX:END -->` into the project's agent files; the set it knows is
+   `AGENTS.md`, `CLAUDE.md`, `.claude/CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.hermes.md` and `HERMES.md`
+   (`astryx:packages/cli/foundation/agent-docs/agent-doc-state.mjs`). Re-running or `astryx upgrade` replaces only the text
+   between the markers (`astryx:packages/cli/foundation/agent-docs/agent-docs.mjs`,
+   `astryx:docs/architecture/cli-surface.md`, INV13), so keep your own rules outside them. A half-written block (a start marker
+   with no end) makes the command stop and ask you to clean it up. Nothing runs at install time any more; the CLI itself nudges a
+   project that has not run `init`.
 2. Make the agent bootstrap on every branch, as `astryx:AGENTS.md` does for the Astryx repo: `astryx help`, `astryx docs`,
-   `astryx docs principles --dense`, `astryx docs tokens --dense`, `astryx docs theme --dense`, `astryx component --list`,
-   `astryx template --list`. Before editing a component run `astryx component <Name> --dense`; to find a starting point run
+   `astryx docs principles --dense`, `astryx docs tokens`, `astryx docs theme --dense`, `astryx component --list`,
+   `astryx template`, and `astryx docs <topic> --index` to jump to one section. Before editing a component run `astryx component <Name> --dense`; to find a starting point run
    `astryx build "<what you are making>"`, which the project describes as a deterministic ranker over components, hooks, docs and
    templates with no network call (`astryx:apps/docsite/src/content/blog/posts/astryx-cli-build-command.md`). After a core bump run
    `astryx upgrade --from <old version> --apply`.
@@ -175,9 +179,12 @@ unrelated package until it is (`astryx:packages/core/docs.mjs`). A repo-level `"
 
    Run `node scripts/check-astryx-usage.mjs src` in CI and in a pre-commit hook. Extend `NEEDS_LABEL` and the rule list when your
    own conventions grow.
-5. Optional: the docs site route handlers expose `/llms.txt` and an MCP endpoint with `search` and `get` tools
-   (`astryx:apps/docsite/src/app/llms.txt/route.ts`, `astryx:apps/docsite/src/app/mcp/route.ts`). The `llms.txt` text itself tells
-   agents to prefer the CLI over crawling. Whether the public site serves the endpoint was not verified.
+5. Optional, for tools that cannot run commands: `astryx mcp` serves the CLI's commands as Model Context Protocol tools over
+   stdio; add `--docs-only` to allow reading only (`astryx:packages/cli/clients/cli/commands/mcp.doc.mjs`). The docs site route
+   handlers expose `/llms.txt` and the same docs-only server over HTTP
+   (`astryx:apps/docsite/src/app/llms.txt/route.ts`, `astryx:apps/docsite/src/app/mcp/route.ts`); whether the public site serves
+   it was not verified. The repository also ships a computer-level skill (`astryx:plugins/astryx/skills/astryx/SKILL.md`) for
+   agents that support plugins.
 6. Measure, borrowing the project's method (`astryx:apps/docsite/src/content/blog/posts/vibe-tests.md`): write prompts that describe the
    user experience rather than components, run each in a fresh context with no memory of earlier sessions, compare 3 to 5 candidate
    setups (for example with and without the rules block), and let a separate agent judge instead of self-scoring.
@@ -192,15 +199,17 @@ unrelated package until it is (`astryx:packages/core/docs.mjs`). A repo-level `"
 
 ## Pitfalls
 
-- Stale sources mislead agents: theme READMEs show `XDSTheme` and a blog example uses `gap="md"`; tell agents to trust `.doc.mjs` and
-  the CLI over READMEs and posts.
+- Memory of older releases misleads agents: APIs were removed in 0.7.0 and more removals are announced
+  (`astryx:packages/core/CHANGELOG.md`). Tell agents to trust the installed version's CLI output and `.doc.mjs` files over
+  blog posts and recall, and run `astryx upgrade` after a bump.
 - `docs/design/*` are mostly drafts; only records with `authority: current` govern (`astryx:docs/README.md`).
 - The checker cannot see props passed through variables, wrapper components or generics.
 
 ## Upstream references
 
 `astryx:AGENTS.md`, `astryx:CLAUDE.md`, `astryx:packages/core/README.md`, `astryx:packages/core/docs.mjs`,
-`astryx:docs/architecture/cli-surface.md`, `astryx:docs/contributing/api-conventions.md` (naming grammar: `is`/`has` booleans,
+`astryx:docs/architecture/cli-surface.md`, `astryx:packages/cli/foundation/agent-docs/agent-doc-state.mjs`,
+`astryx:docs/contributing/api-conventions.md` (naming grammar: `is`/`has` booleans,
 `on` callbacks, `<verb>Action` transitions, `start`/`end` logical sides).
 
 ## Licence notes

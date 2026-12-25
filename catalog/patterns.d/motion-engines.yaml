@@ -1,0 +1,604 @@
+# yaml-language-server: $schema=../schemas/patterns.schema.json
+#
+# Motion, Anime.js, dotLottie, NumberFlow, AutoAnimate and GSAP skill routing patterns. All sources are MIT
+# (GSAP itself keeps its own licence). Paths were read at the pins in catalog/sources.yaml.
+schema_version: 1
+patterns:
+  - id: motion-presence-exit
+    title: Exit animations with Motion AnimatePresence
+    category: animation
+    summary: "Animate React elements as they leave the DOM: keyed children, sync, wait or popLayout modes, and exiting elements made inert, for toasts, filtered lists, tab panels and route content."
+    provenance: upstream
+    tags: [exit-animation, mount-unmount, animatepresence, presence, react]
+    source_ids: [motion]
+    frameworks: [react, motion, typescript]
+    dependencies: [motion]
+    implementation_status: recipe_available
+    use_cases: [removing list items, tab and step content swaps, dismissible banners, route content transitions]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Exit keeps the element mounted until its animation ends; keep it short and on transform and opacity."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Exiting elements get the inert attribute (15.0.0 and later). Motion ignores the OS setting until MotionConfig reducedMotion is user; the recipe sets it."
+    source_paths:
+      - motion:packages/framer-motion/src/components/AnimatePresence/index.tsx
+      - motion:packages/framer-motion/src/components/AnimatePresence/types.ts
+      - motion:packages/framer-motion/src/components/AnimatePresence/PopChild.tsx
+    knowledge_doc: knowledge/animations/motion.md
+    recipe: knowledge/implementation-recipes/motion-presence-and-tab-indicator.md
+    related: [motion-shared-layout-indicator, base-css-enter-exit]
+
+  - id: motion-shared-layout-indicator
+    title: Sliding tab indicator with Motion layoutId
+    category: navigation
+    summary: "A single highlight element that glides between tabs or menu items by sharing a layoutId, scoped with LayoutGroup so several tab bars stay independent."
+    provenance: upstream
+    tags: [shared-layout, layoutid, tabs, active-indicator, segmented-control]
+    source_ids: [motion]
+    frameworks: [react, motion, typescript]
+    dependencies: [motion]
+    implementation_status: recipe_available
+    use_cases: [tab bars, segmented controls, navigation highlight, pricing period switches]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "One element animated with transforms; layout is measured when the selection changes."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "The indicator is decorative: keep real tab roles and aria-selected on the buttons. Under reducedMotion user the highlight jumps instead of sliding."
+    source_paths:
+      - motion:packages/framer-motion/src/components/LayoutGroup/index.tsx
+      - motion:packages/motion-dom/src/node/types.ts
+      - motion:packages/motion/src/react.ts
+    knowledge_doc: knowledge/animations/motion.md
+    recipe: knowledge/implementation-recipes/motion-presence-and-tab-indicator.md
+    related: [motion-presence-exit, motion-layout-animation]
+
+  - id: motion-layout-animation
+    title: Automatic layout animation with the layout prop
+    category: animation
+    summary: "Elements tween from their old box to their new one when React re-renders (reorder, filter, expand, resize) using the layout prop and measured FLIP projection, without keyframes."
+    provenance: upstream
+    tags: [flip, layout-animation, reflow, expand-collapse, grid-filter]
+    source_ids: [motion]
+    frameworks: [react, motion, typescript]
+    dependencies: [motion]
+    implementation_status: reference_only
+    use_cases: [filtering a card grid, expanding a row, reflow after an item is removed, accordion content shifts]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Measures the DOM on each layout change and corrects scale distortion; avoid on very large lists and use layout=\"position\" for text."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Layout movement is skipped under MotionConfig reducedMotion user; without that setting it always animates."
+    source_paths:
+      - motion:packages/motion-dom/src/projection/node/create-projection-node.ts
+      - motion:packages/motion-dom/src/layout/LayoutAnimationBuilder.ts
+      - motion:packages/motion/src/react.ts
+    knowledge_doc: knowledge/animations/motion.md
+    related: [motion-shared-layout-indicator, anime-auto-layout-transition]
+    notes: "Layout code is loaded on demand since 15.0.0; call preloadFeatures() before the first interaction that needs it."
+
+  - id: motion-drag-reorder
+    title: Drag to reorder lists with Motion Reorder
+    category: animation
+    summary: "Sortable lists and boards using Reorder.Group and Reorder.Item, with layout animation of the other items and built-in keyboard grab and move since 14.6.0."
+    provenance: upstream
+    tags: [drag-and-drop, sortable, reorder, keyboard, kanban]
+    source_ids: [motion]
+    frameworks: [react, motion, typescript]
+    dependencies: [motion]
+    implementation_status: recipe_available
+    use_cases: [task priority lists, playlist ordering, column settings, simple kanban columns]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Each item carries layout animation; long lists need pagination or a virtualised alternative."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Space grabs and drops, arrows move, Escape restores, but no ARIA instructions or announcements are added; the recipe adds them plus move buttons."
+    source_paths:
+      - motion:packages/framer-motion/src/components/Reorder/Group.tsx
+      - motion:packages/framer-motion/src/components/Reorder/Item.tsx
+    knowledge_doc: knowledge/animations/motion.md
+    recipe: knowledge/implementation-recipes/motion-drag-reorder-accessible.md
+    related: [motion-layout-animation, anime-draggable-snap]
+
+  - id: motion-scroll-linked-progress
+    title: Scroll-linked progress and transforms
+    category: scroll
+    summary: "Bind a progress bar, parallax or reveal to scroll position with useScroll or scroll(), which use a native scroll or view timeline when possible; prefer plain CSS scroll-driven animation where supported."
+    provenance: upstream
+    tags: [scroll-progress, scrollytelling, parallax, usescroll, scroll-driven]
+    source_ids: [motion]
+    frameworks: [react, motion, typescript]
+    dependencies: [motion]
+    implementation_status: recipe_available
+    use_cases: [reading progress bar, section progress in docs, hero parallax, image scale on scroll]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Values update outside React render; avoid copying progress into state and animate only transform and opacity."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Progress is user driven; drop parallax and scale effects under reduced motion, as the recipe does."
+    source_paths:
+      - motion:packages/framer-motion/src/value/use-scroll.ts
+      - motion:packages/framer-motion/src/render/dom/scroll/index.ts
+    knowledge_doc: knowledge/animations/motion.md
+    recipe: knowledge/implementation-recipes/scroll-progress-css-first.md
+    related: [magicui-scroll-progress-bar, anime-scroll-observer, motion-in-view-reveal]
+
+  - id: motion-in-view-reveal
+    title: Reveal content when it enters the viewport
+    category: scroll
+    summary: "Fade or slide sections in once with whileInView and viewport options, or drive logic with useInView or inView(); IntersectionObserver based, with a readable server-rendered fallback."
+    provenance: upstream
+    tags: [scroll-reveal, intersection-observer, whileinview, fade-up, once]
+    source_ids: [motion]
+    frameworks: [react, motion, typescript]
+    dependencies: [motion]
+    implementation_status: reference_only
+    use_cases: [marketing page sections, feature lists, lazy starting a demo, firing analytics on view]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "One observer per option set; use once to stop watching after the first reveal."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: false
+      notes: "Content with initial opacity 0 stays hidden until script runs; keep travel small, honour reduced motion and never hide essential text this way."
+    source_paths:
+      - motion:packages/framer-motion/src/utils/use-in-view.ts
+      - motion:packages/framer-motion/src/render/dom/viewport/index.ts
+    knowledge_doc: knowledge/animations/motion.md
+    related: [primitives-in-view-reveal, motion-scroll-linked-progress]
+
+  - id: motion-spring-presets
+    title: Shared spring and transition presets
+    category: animation
+    summary: "Define a few named spring or tween transitions (stiffness and damping, or bounce and visualDuration) and apply them through MotionConfig so motion feels consistent across the product."
+    provenance: upstream
+    tags: [spring, easing, motion-tokens, transition, design-tokens]
+    source_ids: [motion]
+    frameworks: [react, motion, typescript]
+    dependencies: [motion]
+    implementation_status: reference_only
+    use_cases: [motion design system, consistent popover and sheet timing, press feedback, staggered lists]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "Configuration only; no extra runtime cost."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: false
+      notes: "Presets should be paired with MotionConfig reducedMotion user; overshoot (high bounce) is harder on motion-sensitive people."
+    source_paths:
+      - motion:packages/motion-dom/src/animation/types.ts
+      - motion:packages/motion-dom/src/animation/generators/spring.ts
+      - motion:packages/framer-motion/src/context/MotionConfigContext.tsx
+    knowledge_doc: knowledge/animations/motion.md
+    related: [motion-reduced-motion-policy, motion-gesture-feedback]
+
+  - id: motion-gesture-feedback
+    title: Press, hover and drag feedback with gestures
+    category: button
+    summary: "whileHover, whileTap and whileFocus or the vanilla hover() and press() functions give tactile feedback; hover ignores touch pointers and press also fires from the Enter key."
+    provenance: upstream
+    tags: [hover, press, tap, microinteraction, drag-handle]
+    source_ids: [motion]
+    frameworks: [react, motion, typescript]
+    dependencies: [motion]
+    implementation_status: reference_only
+    use_cases: [buttons and cards, drag handles, icon toggles, touch friendly feedback]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Transforms only; a press listener also makes a non-focusable element focusable."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: false
+      notes: "Use a real button for actions; scale changes under 5 percent are usually comfortable. Do not rely on hover alone."
+    source_paths:
+      - motion:packages/motion-dom/src/gestures/hover.ts
+      - motion:packages/motion-dom/src/gestures/press/index.ts
+      - motion:packages/framer-motion/src/gestures/drag/use-drag-controls.ts
+    knowledge_doc: knowledge/animations/motion.md
+    related: [motion-spring-presets]
+
+  - id: motion-view-transition
+    title: View transitions with Motion animateView and AnimateView
+    category: page-transition
+    summary: "Wrap a DOM update in animateView() to run the browser View Transition API with Motion timing, or use AnimateView with React 19.3; unsupported browsers need a plain update."
+    provenance: upstream
+    tags: [view-transitions, page-transition, shared-element, spa, mpa]
+    source_ids: [motion]
+    frameworks: [react, motion, typescript]
+    dependencies: [motion]
+    implementation_status: reference_only
+    use_cases: [route changes, thumbnail to detail, theme switches, list reorder in vanilla apps]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "The browser snapshots the old and new states; large pages can hitch during capture."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Full-page movement is the riskiest kind of motion; cross-fade or skip under prefers-reduced-motion yourself and keep focus management in your router. The knowledge note gives the reduced motion alternative."
+    source_paths:
+      - motion:packages/motion-dom/src/view/index.ts
+      - motion:packages/framer-motion/src/components/AnimateView/index.tsx
+    knowledge_doc: knowledge/animations/motion.md
+    related: [motion-presence-exit]
+    notes: "AnimateView is imported from motion/react-animate-view and requires React 19.3 or later."
+
+  - id: motion-reduced-motion-policy
+    title: Reduced motion policy for Motion apps
+    category: workflow
+    summary: "Motion animates fully by default; set MotionConfig reducedMotion to user at the root, add useReducedMotion branches for loops and video, and pass reduceMotion to vanilla animate() yourself."
+    provenance: mixed
+    tags: [reduced-motion, accessibility, wcag, motionconfig, audit]
+    source_ids: [motion]
+    frameworks: [react, motion, typescript]
+    dependencies: [motion]
+    implementation_status: recipe_available
+    use_cases: [accessibility review, design system setup, fixing motion-sickness complaints]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "Configuration only."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: "This pattern is the reduced motion handling: the recipe shows the provider and the per-component branches."
+    source_paths:
+      - motion:packages/framer-motion/src/context/MotionConfigContext.tsx
+      - motion:packages/framer-motion/src/utils/reduced-motion/use-reduced-motion.ts
+      - motion:packages/motion-dom/src/animation/interfaces/visual-element-target.ts
+      - motion:packages/motion-dom/src/render/utils/keys-position.ts
+    knowledge_doc: knowledge/animations/motion.md
+    recipe: knowledge/implementation-recipes/motion-presence-and-tab-indicator.md
+    related: [motion-presence-exit, motion-spring-presets]
+
+  - id: anime-svg-line-draw
+    title: Animate SVG strokes with Anime.js createDrawable
+    category: animation
+    summary: "Draw logos, diagrams and icons stroke by stroke by animating the draw property of createDrawable proxies, with staggered paths and a drawn-instantly fallback."
+    provenance: upstream
+    tags: [svg, line-drawing, stroke, animejs, logo-reveal]
+    source_ids: [animejs]
+    frameworks: [javascript, typescript, animejs]
+    dependencies: [animejs]
+    implementation_status: recipe_available
+    use_cases: [logo intro, explanatory diagrams, success checkmarks, route maps]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Repaints the stroked SVG each frame; keep the number of paths modest."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "No built-in reduced motion handling; the recipe renders the finished drawing under prefers-reduced-motion."
+    source_paths:
+      - animejs:src/svg/drawable.js
+      - animejs:src/svg/index.js
+      - animejs:src/utils/stagger.js
+    knowledge_doc: knowledge/animations/animejs.md
+    recipe: knowledge/implementation-recipes/animejs-svg-line-draw.md
+    related: [anime-svg-shape-morph]
+
+  - id: anime-svg-shape-morph
+    title: Morph SVG shapes with Anime.js morphTo
+    category: animation
+    summary: "Tween the d or points attribute from one path or polygon to another with morphTo(), for icon state changes and organic blob shapes."
+    provenance: upstream
+    tags: [svg, shape-morph, blob, icon-transition, animejs]
+    source_ids: [animejs]
+    frameworks: [javascript, typescript, animejs]
+    dependencies: [animejs]
+    implementation_status: reference_only
+    use_cases: [play to pause icon, menu to close icon, decorative blobs, chart shape changes]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Samples points along both paths at start and rewrites the attribute every frame; keep shapes simple."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: false
+      notes: "Swap the shape instantly under reduced motion and keep the accessible name on the control, not the SVG."
+    source_paths:
+      - animejs:src/svg/morphto.js
+    knowledge_doc: knowledge/animations/animejs.md
+    related: [anime-svg-line-draw]
+
+  - id: anime-auto-layout-transition
+    title: Layout transitions with Anime.js createLayout
+    category: card-grid
+    summary: "Animate added, removed, moved and resized elements in vanilla DOM code by wrapping the change in layout.update(), with enterFrom and leaveTo states."
+    provenance: upstream
+    tags: [layout-animation, flip, filtering, vanilla, animejs]
+    source_ids: [animejs]
+    frameworks: [javascript, typescript, animejs]
+    dependencies: [animejs]
+    implementation_status: reference_only
+    use_cases: [filtering cards without a framework, list add and remove, grid to list toggle]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Records geometry before and after each update; avoid very large containers."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Skip the animation (call the DOM update directly) under prefers-reduced-motion. The knowledge note gives the reduced motion alternative."
+    source_paths:
+      - animejs:src/layout/layout.js
+      - animejs:src/layout/index.js
+    knowledge_doc: knowledge/animations/animejs.md
+    related: [motion-layout-animation, auto-animate-list-transition]
+
+  - id: anime-draggable-snap
+    title: Draggable elements with snap points in Anime.js
+    category: animation
+    summary: "createDraggable() gives drag, throw and snap behaviour with container bounds, spring release and grab, release, settle and snap callbacks in framework-free code."
+    provenance: upstream
+    tags: [drag, snap, inertia, carousel, animejs]
+    source_ids: [animejs]
+    frameworks: [javascript, typescript, animejs]
+    dependencies: [animejs]
+    implementation_status: reference_only
+    use_cases: [swipeable card stacks, slider handles, positionable panels, playful demos]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Pointer driven transforms; the animation engine runs only while moving."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Dragging needs a keyboard and single-pointer alternative (WCAG 2.5.7); add buttons or arrow keys. The knowledge note gives the reduced motion alternative."
+    source_paths:
+      - animejs:src/draggable/draggable.js
+    knowledge_doc: knowledge/animations/animejs.md
+    related: [motion-drag-reorder]
+
+  - id: anime-scroll-observer
+    title: Scroll triggered and scrubbed animation with onScroll
+    category: scroll
+    summary: "Pass onScroll() as autoplay to play an Anime.js animation when a target enters, or set sync to scrub it with the scroll position, with no extra plugin."
+    provenance: upstream
+    tags: [scroll, scrub, scroll-trigger, animejs, storytelling]
+    source_ids: [animejs]
+    frameworks: [javascript, typescript, animejs]
+    dependencies: [animejs]
+    implementation_status: reference_only
+    use_cases: [section entrances, scrubbed illustrations, progress linked SVG drawing]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Scroll listeners with per-frame updates while scrubbing; keep targets few."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Scrubbed movement is motion too: render the end state under prefers-reduced-motion. The knowledge note gives the reduced motion alternative."
+    source_paths:
+      - animejs:src/events/scroll.js
+    knowledge_doc: knowledge/animations/animejs.md
+    related: [motion-scroll-linked-progress, gsap-scrolltrigger-pin-scrub]
+
+  - id: anime-text-split-stagger
+    title: Split text and stagger lines, words or characters
+    category: typography
+    summary: "splitText() wraps lines, words and characters, keeps a screen reader copy by default, and stagger() times the reveal; revert() restores the original markup."
+    provenance: upstream
+    tags: [text-animation, split-text, stagger, headline, animejs]
+    source_ids: [animejs]
+    frameworks: [javascript, typescript, animejs]
+    dependencies: [animejs]
+    implementation_status: reference_only
+    use_cases: [hero headlines, pull quotes, section titles]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Many small elements; split short headings only, never body copy."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "accessible is true by default (hidden copy plus aria-hidden pieces); still show final text immediately under reduced motion. The knowledge note gives the reduced motion alternative."
+    source_paths:
+      - animejs:src/text/split.js
+      - animejs:src/utils/stagger.js
+    knowledge_doc: knowledge/animations/animejs.md
+    related: [primitives-text-effect-presets]
+
+  - id: dotlottie-lazy-offscreen-pause
+    title: Lazy dotLottie player with offscreen freeze
+    category: hero
+    summary: "Load a .lottie animation only when needed, let the default offscreen freeze stop rendering, show a still frame under reduced motion and destroy the player on unmount."
+    provenance: upstream
+    tags: [lottie, dotlottie, lazy-loading, wasm, illustration]
+    source_ids: [dotlottie-web]
+    frameworks: [react, javascript, dotlottie]
+    dependencies: ["@lottiefiles/dotlottie-react"]
+    implementation_status: recipe_available
+    use_cases: [hero illustrations from a designer, empty states, onboarding art, success animations]
+    performance:
+      gpu_intensity: low
+      fallback_required: true
+      notes: "Loads a WASM engine (from a CDN by default) plus the file; freezeOnOffscreen is on by default."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "The library has no reduced motion handling; the recipe disables autoplay and shows a still frame, adds a label and a pause button."
+    source_paths:
+      - dotlottie-web:packages/web/src/offscreen-observer.ts
+      - dotlottie-web:packages/web/src/dotlottie.ts
+      - dotlottie-web:packages/react/src/base-dotlottie-react.tsx
+    knowledge_doc: knowledge/animations/dotlottie.md
+    recipe: knowledge/implementation-recipes/dotlottie-lazy-hero.md
+    related: [dotlottie-state-machine-interaction]
+
+  - id: dotlottie-state-machine-interaction
+    title: Interactive Lottie with dotLottie state machines
+    category: button
+    summary: "Play a .lottie file whose state machine reacts to clicks and pointer events, selected with stateMachineId, so designers own the interaction states."
+    provenance: upstream
+    tags: [lottie, state-machine, interactive-animation, rive-alternative]
+    source_ids: [dotlottie-web]
+    frameworks: [react, javascript, dotlottie]
+    dependencies: ["@lottiefiles/dotlottie-react"]
+    implementation_status: reference_only
+    use_cases: [animated toggles, like and save buttons, mascots that react]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Same player cost as linear playback; the logic runs inside the WASM engine."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Canvas states are invisible to assistive technology: drive the real control and mirror its state in text or ARIA. The knowledge note gives the reduced motion alternative."
+    source_paths:
+      - dotlottie-web:packages/web/src/dotlottie.ts
+      - dotlottie-web:packages/web/src/types.ts
+    knowledge_doc: knowledge/animations/dotlottie.md
+    related: [dotlottie-lazy-offscreen-pause]
+    notes: "The state machine must exist in the .lottie manifest; a plain Lottie JSON file has none."
+
+  - id: number-flow-kpi-transition
+    title: Animated KPI values with NumberFlow
+    category: data-visualization
+    summary: "Dashboard figures roll from the old value to the new one with Intl.NumberFormat formatting, prefix and suffix, and no animation when reduced motion is requested."
+    provenance: upstream
+    tags: [kpi, metrics, number-animation, dashboard, odometer]
+    source_ids: [number-flow]
+    frameworks: [react, number-flow, typescript]
+    dependencies: ["@number-flow/react"]
+    implementation_status: recipe_available
+    use_cases: [revenue and usage tiles, live counters that update occasionally, filter result counts]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "CSS-driven digit transforms; skipped when off screen or in an unsupported browser."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "respectMotionPreference is on by default. The element exposes the value as an image label, not a live region, so announce important changes."
+    source_paths:
+      - number-flow:packages/react/src/NumberFlow.tsx
+      - number-flow:packages/number-flow/src/lite.ts
+    knowledge_doc: knowledge/components/number-flow.md
+    recipe: knowledge/implementation-recipes/number-flow-kpi-and-price-toggle.md
+    related: [number-flow-grouped-price-toggle, magicui-number-ticker]
+
+  - id: number-flow-grouped-price-toggle
+    title: Monthly and yearly price toggle with NumberFlowGroup
+    category: product-showcase
+    summary: "Switch billing periods so price, discount and totals change together, using NumberFlowGroup and a real radio or switch control."
+    provenance: upstream
+    tags: [pricing, billing-toggle, price-animation, number-animation]
+    source_ids: [number-flow]
+    frameworks: [react, number-flow, typescript]
+    dependencies: ["@number-flow/react"]
+    implementation_status: recipe_available
+    use_cases: [pricing tables, plan calculators, seat count estimators]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "A few animated numbers updated on user action."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "The toggle must be a labelled control and the new price should be reachable as text; motion is skipped on request."
+    source_paths:
+      - number-flow:packages/react/src/NumberFlow.tsx
+      - number-flow:packages/number-flow/src/group.ts
+    knowledge_doc: knowledge/components/number-flow.md
+    recipe: knowledge/implementation-recipes/number-flow-kpi-and-price-toggle.md
+    related: [number-flow-kpi-transition]
+
+  - id: number-flow-continuous-counter
+    title: Counters and clocks with continuous digits
+    category: typography
+    summary: "The continuous plugin makes digits pass through intermediate values, with digits limits for clocks and countdowns and a trend function to control spin direction."
+    provenance: upstream
+    tags: [countdown, counter, clock, continuous, number-animation]
+    source_ids: [number-flow]
+    frameworks: [react, number-flow, typescript]
+    dependencies: ["@number-flow/react"]
+    implementation_status: recipe_available
+    use_cases: [launch countdowns, vote or donation counters, timers]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Avoid updates faster than the 900 ms default transform timing."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Honours reduced motion by default; do not announce every tick to screen readers."
+    source_paths:
+      - number-flow:packages/number-flow/src/plugins/continuous.ts
+      - number-flow:packages/react/src/NumberFlow.tsx
+    knowledge_doc: knowledge/components/number-flow.md
+    recipe: knowledge/implementation-recipes/number-flow-kpi-and-price-toggle.md
+    related: [number-flow-kpi-transition]
+
+  - id: gsap-skills-routing
+    title: Route GSAP work to the official agent skills
+    category: workflow
+    summary: "For GSAP tasks, read the matching GreenSock skill (core, timeline, ScrollTrigger, React, performance) for API details, then apply Design Sensei's engine choice, accessibility and licence checks."
+    provenance: mixed
+    tags: [agent-skill, gsap, scrolltrigger, routing, claude-code]
+    source_ids: [gsap-skills, gsap]
+    frameworks: [gsap]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [building scroll sequences with an agent, React GSAP cleanup questions, choosing a GSAP plugin]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "Documentation routing only."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: "The skills show gsap.matchMedia for reduced motion; verify the generated code applies it."
+    source_paths:
+      - gsap-skills:README.md
+      - gsap-skills:skills/llms.txt
+      - gsap-skills:skills/gsap-scrolltrigger/SKILL.md
+      - gsap-skills:skills/gsap-react/SKILL.md
+    knowledge_doc: knowledge/animations/gsap-skills.md
+    recipe: knowledge/implementation-recipes/gsap-official-skills-routing.md
+    related: [gsap-scrolltrigger-pin-scrub, gsap-match-media-reduced-motion]
+    notes: "The skills MIT licence covers their text, not the GSAP library."
+
+  - id: auto-animate-list-transition
+    title: One line add, remove and move animation with AutoAnimate
+    category: animation
+    summary: "Attach AutoAnimate to a parent so direct children animate on add, remove and reorder with a default 250 ms ease, and nothing runs when the user prefers reduced motion."
+    provenance: upstream
+    tags: [list-animation, flip, zero-config, add-remove, reorder]
+    source_ids: [auto-animate]
+    frameworks: [react, javascript]
+    dependencies: ["@formkit/auto-animate"]
+    implementation_status: reference_only
+    use_cases: [todo and settings lists, form error rows appearing, simple admin tables]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Observes direct children only and sets a static parent to position relative."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Disabled under prefers-reduced-motion unless disrespectUserMotionPreference or a custom plugin function is passed; keep the default."
+    source_paths:
+      - auto-animate:src/index.ts
+      - auto-animate:src/react/index.ts
+    knowledge_doc: knowledge/components/choosing-a-ui-stack-2026.md
+    related: [motion-layout-animation, anime-auto-layout-transition]
+    notes: "React hook useAutoAnimate() from @formkit/auto-animate/react returns [ref, setEnabled]."

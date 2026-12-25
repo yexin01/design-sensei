@@ -69,7 +69,7 @@ In this catalogue "futurism" means the current future-tech interface look: a dar
 - Pattern: `style-futurism`. Build the stage (one hero object or shader) and the DOM text overlay first, then HUD framing with CSS, then motion.
 - React Three Fiber provides the pieces for a safe stage: `fallback` for non-WebGL clients, `frameloop` (`always`, `demand`, `never`) and a `dpr` range defaulting to `[1, 2]` (`react-three-fiber:docs/API/canvas.mdx`), and the on-demand rendering and `invalidate` guidance in `react-three-fiber:docs/advanced/scaling-performance.mdx`.
 - A worked example of pausing a canvas off-screen: `vengeance-ui:src/components/ui/liquid-ocean.tsx` switches `frameloop` between `always` and `never` from an IntersectionObserver, lowers geometry detail while hidden, fixes `dpr` at 1 and overlays DOM children with pointer events disabled. It has no reduced-motion or no-WebGL path, so add both.
-- Star-field and light-trail backgrounds, described only because react-bits is licence-restricted: `react-bits:src/content/Backgrounds/Galaxy/Galaxy.jsx` (OGL shader with a `disableAnimation` prop) and `react-bits:src/content/Backgrounds/Hyperspeed/Hyperspeed.jsx` (three.js light trails with named presets).
+- Star-field and light-trail backgrounds, described only because react-bits is licence-restricted: `react-bits:src/content/Backgrounds/Galaxy/Galaxy.jsx` (WebGL2 shader with a `disableAnimation` prop) and `react-bits:src/content/Backgrounds/Hyperspeed/Hyperspeed.jsx` (three.js light trails; `curve` takes `straight`, `gentle`, `winding`, `hills`, `racing` or `deep`).
 
 ## Sources
 Original guidance written for this project. react-three-fiber and vengeance-ui are MIT-licensed; react-bits is MIT with the Commons Clause and is described, not quoted.

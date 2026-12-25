@@ -541,7 +541,7 @@ sources:
     category: ui_components
     acquisition_method: git_shallow
     default_branch: main
-    pinned_commit: 87f5a77651ce4de28eec0566ec0f81967dcd69d5
+    pinned_commit: bef59e3bc95ee6f4bc17376152e7ff9a567e567b
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
@@ -549,7 +549,7 @@ sources:
     local_path: vengeance-ui
     frameworks: [react, nextjs, tailwind, typescript]
     tags: [components, animated-ui, landing-page]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
       Copy-and-paste animated components for landing pages (src/components, a
@@ -564,7 +564,7 @@ sources:
     category: ui_components
     acquisition_method: git_shallow
     default_branch: main
-    pinned_commit: f9f62c61207b2dd3210476dd98af3c9a5be24094
+    pinned_commit: adde0decb77b0e7e12886f9bbdab9eee1660fae5
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
@@ -572,7 +572,7 @@ sources:
     local_path: fancy
     frameworks: [react, nextjs, tailwind, typescript]
     tags: [components, animation, typography]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
       React component collection (src/, public/); GitHub shows no repository
@@ -584,9 +584,9 @@ sources:
     type: git_repository
     category: ui_components
     acquisition_method: git_sparse
-    sparse_paths: [src, scripts]
+    sparse_paths: [src, scripts, skills]
     default_branch: main
-    pinned_commit: d86fccbd477786f94ca7eb891fbe0ec039d3cd3b
+    pinned_commit: fe3cfe81771372a90ca7803d36b487f7c51a0abf
     license: LicenseRef-MIT-Commons-Clause
     license_status: custom_terms
     redistribution_status: license_specific
@@ -594,14 +594,16 @@ sources:
     local_path: react-bits
     frameworks: [react, typescript, tailwind, css]
     tags: [components, animated-ui, backgrounds, text-animations]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
       LICENSE.md is "MIT + Commons Clause License Condition v1.0": free to use in an
       application, website or product, but not to sell, sublicense or redistribute
-      the components themselves, alone, in a bundle or as a ported version.
-      GitHub reports NOASSERTION. Never bundle or republish its components;
-      sparse checkout skips public/ (about 4,000 media and registry files).
+      the components themselves, alone, in a bundle or as a ported version. Since
+      the previous review the same restriction also covers the React Bits tools and
+      sounds, and exports made with the tools may not be sold on their own. GitHub
+      reports NOASSERTION. Never bundle or republish its components, tools or
+      sounds; sparse checkout skips public/ and worker/.
 
   - id: animmaster-lib
     name: Animmaster Lib
@@ -635,9 +637,9 @@ sources:
     type: git_repository
     category: ui_components
     acquisition_method: git_sparse
-    sparse_paths: [docs, packages/core, packages/themes, packages/charts, packages/lab, packages/richtext, internal/a11y-spec, apps/docsite/src]
+    sparse_paths: [docs, packages/core, packages/themes, packages/charts, packages/lab, packages/richtext, packages/cli, plugins, internal/a11y-spec, apps/docsite/src]
     default_branch: main
-    pinned_commit: 2531d8d238bc5ca11b5c2437970b396f439c096a
+    pinned_commit: 5493a463ea85ff5e61f13f40692dd94b8fcad8b3
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
@@ -645,15 +647,269 @@ sources:
     local_path: astryx
     frameworks: [react, typescript]
     tags: [design-system, accessibility, themes, agent-ready]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
       An open source design system described by GitHub as fully customizable and
-      agent ready. The repository is roughly 1.2 GB with about 7,000 files, so only
-      the design-relevant directories are checked out (docs, core, themes, charts,
-      lab, richtext, the accessibility spec and the docs site source). packages/cli,
-      visual baselines, Storybook, test fixtures and the docs site media in
-      apps/docsite/public (about 230 MB) are skipped.
+      agent ready. The repository is large, so only the design-relevant directories
+      are checked out (docs, core, themes, charts, lab, richtext, the CLI, the
+      plugin folder, the accessibility spec and the docs site source). Visual
+      baselines, Storybook, the React Native packages and the docs site media in
+      apps/docsite/public are skipped. The manifests now name github.com/meta/astryx;
+      the facebook/astryx URL still resolves to it. Core is 0.7.36 at the pin and
+      was published on npm as a canary of this commit (latest was 0.7.35 on
+      2026-12-24).
+
+  - id: shadcn-ui
+    name: shadcn/ui
+    url: https://github.com/shadcn-ui/ui
+    type: git_repository
+    category: ui_components
+    acquisition_method: git_sparse
+    sparse_paths: [skills, packages/shadcn, apps/v4/registry/bases/base, apps/v4/content/docs]
+    default_branch: main
+    pinned_commit: 3f0c4acdb926c227e3d39f500802815f8de261c3
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "shadcn/ui by shadcn (https://github.com/shadcn-ui/ui)"
+    local_path: shadcn-ui
+    frameworks: [react, typescript, tailwind]
+    tags: [components, registry, cli, mcp, agent-skill]
+    npm_packages: ["shadcn"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Copy-in component registry, CLI and MCP server with official agent skills
+      (skills/shadcn and skills/migrate-radix-to-base). Sparse checkout covers the
+      skills, the CLI and MCP source, the Base UI based registry and the docs;
+      the built registry JSON and the example apps are skipped.
+
+  - id: base-ui
+    name: Base UI
+    url: https://github.com/mui/base-ui
+    type: git_repository
+    category: ui_components
+    acquisition_method: git_sparse
+    sparse_paths: [packages/react/src, packages/utils/src, docs/src/app]
+    default_branch: master
+    pinned_commit: 7b123792a9afbaedaacf736bea19a190e7f5a018
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Base UI by MUI (https://github.com/mui/base-ui)"
+    local_path: base-ui
+    frameworks: [react, typescript]
+    tags: [headless, primitives, accessibility, components]
+    npm_packages: ["@base-ui/react"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Unstyled accessible React primitives (packages/react) with documentation and
+      demos (docs/src/app). Default branch is master.
+
+  - id: magicui
+    name: Magic UI
+    url: https://github.com/magicuidesign/magicui
+    type: git_repository
+    category: ui_components
+    acquisition_method: git_sparse
+    sparse_paths: [apps/www/registry, apps/www/content/docs, skills]
+    default_branch: main
+    pinned_commit: 278d890b2f76defd6a3313b5c24e82c307f802e5
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Magic UI (https://github.com/magicuidesign/magicui)"
+    local_path: magicui
+    frameworks: [react, typescript, tailwind]
+    tags: [components, registry, landing-page, animated-ui, agent-skill]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Animated copy-in components installed through the shadcn CLI, with an official
+      agent skill (skills/magic-ui). Sparse checkout covers the registry, the docs and
+      the skill; the site app and built registry JSON are skipped.
+
+  - id: motion-primitives
+    name: Motion-Primitives
+    url: https://github.com/ibelick/motion-primitives
+    type: git_repository
+    category: ui_components
+    acquisition_method: git_sparse
+    sparse_paths: [app, components, hooks, lib]
+    default_branch: main
+    pinned_commit: 120f64f6ca60348e251f929e9c81f11ccbe45eda
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Motion-Primitives by ibelick (https://github.com/ibelick/motion-primitives)"
+    local_path: motion-primitives
+    frameworks: [react, typescript, tailwind]
+    tags: [components, micro-interactions, text-animations, motion]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Copy-in animated React components built on Motion (components/core). Sparse
+      checkout skips public/ media. The licence file is spelled LICENCE.md.
+
+  - id: sonner
+    name: Sonner
+    url: https://github.com/emilkowalski/sonner
+    type: git_repository
+    category: ui_components
+    acquisition_method: git_shallow
+    default_branch: main
+    pinned_commit: 0d32cb4cdab9bba16d373bd2b73450c1ae4a321b
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Sonner by Emil Kowalski (https://github.com/emilkowalski/sonner)"
+    local_path: sonner
+    frameworks: [react, typescript]
+    tags: [toast, notifications, components]
+    npm_packages: ["sonner"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Toast component for React (src/index.tsx, src/state.ts, src/styles.css).
+
+  - id: cmdk
+    name: cmdk
+    url: https://github.com/dip/cmdk
+    type: git_repository
+    category: ui_components
+    acquisition_method: git_shallow
+    default_branch: main
+    pinned_commit: dd2250ed608443e8f32bafc5fa2d1d07a3746aa3
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "cmdk (https://github.com/dip/cmdk)"
+    local_path: cmdk
+    frameworks: [react, typescript]
+    tags: [command-palette, combobox, headless]
+    npm_packages: ["cmdk"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Unstyled command menu for React (cmdk/src). The pacocoursey/cmdk address
+      resolves to the same commit.
+
+  - id: tailwindcss
+    name: Tailwind CSS
+    url: https://github.com/tailwindlabs/tailwindcss
+    type: git_repository
+    category: ui_components
+    acquisition_method: git_sparse
+    sparse_paths: [packages/tailwindcss]
+    default_branch: main
+    pinned_commit: 4a74dde2ee972de7f58548ac6f8b626ffc19f002
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Tailwind CSS by Tailwind Labs (https://github.com/tailwindlabs/tailwindcss)"
+    local_path: tailwindcss
+    frameworks: [css, tailwind]
+    tags: [css-framework, design-tokens, theming, oklch]
+    npm_packages: ["tailwindcss"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Tailwind CSS v4 engine. Sparse checkout covers packages/tailwindcss (theme.css,
+      preflight and the theme variable implementation); the Rust crates and the other
+      packages are skipped.
+
+  - id: animate-ui
+    name: Animate UI
+    url: https://github.com/imskyleen/animate-ui
+    type: git_repository
+    category: ui_components
+    acquisition_method: reference_only
+    default_branch: main
+    pinned_commit: 43ac1f4d356eb0c2fd162a45d0b4e735a948a5fb
+    license: LicenseRef-MIT-Commons-Clause
+    license_status: "custom_terms"
+    redistribution_status: "reference_only"
+    attribution: "Animate UI by Elliot Sutton (https://github.com/imskyleen/animate-ui) - link only"
+    local_path: animate-ui
+    frameworks: []
+    tags: [components, animated-ui, registry]
+    last_checked: "2026-12-24"
+    inspection_status: inspected_remote
+    notes: >
+      Animated drop-in primitives for Radix UI, Base UI and React Aria built with
+      Motion (from its README). LICENSE.md read on 2026-12-24 is MIT plus the Commons
+      Clause, so Design Sensei only links to it and describes it; it is never cloned
+      or copied.
+
+  - id: canvas-ui
+    name: Canvas UI
+    url: https://github.com/DavidHDev/canvas-ui
+    type: git_repository
+    category: ui_components
+    acquisition_method: reference_only
+    default_branch: main
+    pinned_commit: 004b8332a4cc63b49a0d56c62a5f34e1245c75ee
+    license: LicenseRef-MIT-Commons-Clause
+    license_status: "custom_terms"
+    redistribution_status: "reference_only"
+    attribution: "Canvas UI by David Haz (https://github.com/DavidHDev/canvas-ui) - link only"
+    local_path: canvas-ui
+    frameworks: []
+    tags: [webgl, html-in-canvas, effects]
+    last_checked: "2026-12-24"
+    inspection_status: inspected_remote
+    notes: >
+      Canvas effects (WebGL or WebGPU) over live HTML using the HTML-in-Canvas API,
+      plus stand-alone GPU scenes (from its README). LICENSE.md read on 2026-12-24 is
+      MIT plus the Commons Clause, so it is link only and never cloned or copied.
+
+  - id: transitions-dev
+    name: transitions.dev
+    url: https://github.com/Jakubantalik/transitions.dev
+    type: git_repository
+    category: ui_components
+    acquisition_method: reference_only
+    default_branch: main
+    pinned_commit: fbd2aee22cc504cd8e33a604e1d05efa34719b1b
+    license: NOASSERTION
+    license_status: "custom_terms"
+    redistribution_status: "reference_only"
+    attribution: "transitions.dev by Jakub Antalik (https://github.com/Jakubantalik/transitions.dev) - link only"
+    local_path: transitions-dev
+    frameworks: []
+    tags: [css-transitions, micro-interactions, agent-skill]
+    last_checked: "2026-12-24"
+    inspection_status: inspected_remote
+    notes: >
+      Collection of CSS transitions with agent skills. LICENSE read on 2026-12-24:
+      the transitions and skills may be used and shipped in your own products but the
+      library may not be redistributed as a competing product; the tooling
+      directories are MIT; Pro transitions need a paid plan. Design Sensei links to
+      it only and never clones or copies it.
+
+  - id: aceternity-ui
+    name: Aceternity UI
+    url: https://ui.aceternity.com
+    type: website
+    category: ui_components
+    acquisition_method: reference_only
+    default_branch: null
+    pinned_commit: null
+    license: NOASSERTION
+    license_status: unknown
+    redistribution_status: "reference_only"
+    attribution: "Aceternity UI (https://ui.aceternity.com) - link only"
+    local_path: aceternity-ui
+    frameworks: []
+    tags: [components, landing-page, animated-ui]
+    last_checked: "2026-12-24"
+    inspection_status: blocked
+    notes: >
+      Popular animated component site. It could not be inspected: the site is blocked
+      in the environment used on 2026-12-24 and no official public source repository
+      was found. Its terms were not read, so link to it and copy nothing.
 
   # --- C. Three-dimensional graphics, shaders and rendering ---------------
   - id: react-three-fiber
@@ -755,7 +1011,7 @@ sources:
     category: animation
     acquisition_method: git_shallow
     default_branch: main
-    pinned_commit: bc152f90d7c9b04ef372718350e2f616f3c706b2
+    pinned_commit: 49f9539f2974271aff4fff0acc03012150b52a1c
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
@@ -763,10 +1019,11 @@ sources:
     local_path: lenis
     frameworks: [javascript, typescript, react, vue]
     tags: [smooth-scroll, scroll, gsap-integration]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
-      Smooth scroll library (packages/, playground/).
+      Smooth scroll library (packages/, playground/). At 1.3.32 the repository also
+      ships an official agent skill (skills/lenis/SKILL.md) with a plugin manifest.
 
   - id: gsap
     name: GSAP (GreenSock Animation Platform)
@@ -775,7 +1032,7 @@ sources:
     category: animation
     acquisition_method: git_shallow
     default_branch: master
-    pinned_commit: 13e2b790546426a1a2e0e9b409f3f8dc6d6611f2
+    pinned_commit: 5e6c35ff8eedea12d4f229129def635277d8b0f2
     license: LicenseRef-GSAP-Standard-No-Charge
     license_status: custom_terms
     redistribution_status: license_specific
@@ -783,17 +1040,154 @@ sources:
     local_path: gsap
     frameworks: [javascript, typescript]
     tags: [timeline, scrolltrigger, tweening, animation-engine]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
       The GitHub repository is greensock/GSAP (canonical casing); the supplied
       lowercase URL redirects to it. There is no LICENSE file in the repository:
       package.json states "Standard 'no charge' license: https://gsap.com/standard-license"
       and the README links the same page. That license is custom, not an OSI open
-      source license, so GitHub reports no license. The terms page was read on
-      2026-10-09: it grants a non-exclusive license to use GSAP on websites and
+      source license, so GitHub reports no license. The terms page was last read
+      on 2026-10-09 (it could not be re-read on 2026-12-24 because gsap.com is
+      blocked in the environment used for that update): it grants a non-exclusive license to use GSAP on websites and
       applications, prohibits use in visual no-code animation builders that
       compete with Webflow, and states that Webflow owns the software and may amend
       the terms. Use the published npm package, do not copy or bundle GSAP source
       into other repositories, and read the current terms at
       gsap.com/standard-license.
+
+  - id: motion
+    name: Motion
+    url: https://github.com/motiondivision/motion
+    type: git_repository
+    category: animation
+    acquisition_method: git_sparse
+    sparse_paths: [packages/framer-motion, packages/motion-dom, packages/motion-utils, packages/motion]
+    default_branch: main
+    pinned_commit: 95c12c662dafdc03a923567d930a132b33e585f4
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Motion by Matt Perry and contributors (https://github.com/motiondivision/motion)"
+    local_path: motion
+    frameworks: [react, javascript, typescript]
+    tags: [animation-engine, layout-animation, gestures, scroll]
+    npm_packages: ["motion", "framer-motion"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Animation library for React and plain JavaScript (formerly Framer Motion).
+      Sparse checkout covers the framer-motion, motion-dom, motion-utils and motion
+      packages; the dev apps and plans are skipped.
+
+  - id: animejs
+    name: Anime.js
+    url: https://github.com/juliangarnier/anime
+    type: git_repository
+    category: animation
+    acquisition_method: git_sparse
+    sparse_paths: [src]
+    default_branch: master
+    pinned_commit: 271ec6787976305647d63cb4d406a8b3ca4fe447
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Anime.js by Julian Garnier (https://github.com/juliangarnier/anime)"
+    local_path: animejs
+    frameworks: [javascript, typescript]
+    tags: [animation-engine, timeline, svg, draggable, scroll]
+    npm_packages: ["animejs"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      JavaScript animation engine, version 5. Sparse checkout covers src/; dist,
+      examples and tests are skipped. Default branch is master.
+
+  - id: number-flow
+    name: NumberFlow
+    url: https://github.com/barvian/number-flow
+    type: git_repository
+    category: animation
+    acquisition_method: git_sparse
+    sparse_paths: [packages]
+    default_branch: main
+    pinned_commit: c5906cf35c86583e756a6b91e043291c10b416e0
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "NumberFlow by Maxwell Barvian (https://github.com/barvian/number-flow)"
+    local_path: number-flow
+    frameworks: [react, vue, svelte, typescript]
+    tags: [numbers, counter, kpi, micro-interactions]
+    npm_packages: ["number-flow", "@number-flow/react"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Animated number component with React, Vue, Svelte and web component entry
+      points (packages/). Sparse checkout skips the site/ documentation app.
+
+  - id: gsap-skills
+    name: GSAP agent skills
+    url: https://github.com/greensock/gsap-skills
+    type: git_repository
+    category: animation
+    acquisition_method: git_shallow
+    default_branch: main
+    pinned_commit: aed9cfd3277740755f6bfc1155c7aa645403b760
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "GSAP skills by GreenSock (https://github.com/greensock/gsap-skills)"
+    local_path: gsap-skills
+    frameworks: [javascript, react, vue, svelte]
+    tags: [agent-skill, gsap, scrolltrigger]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Official GreenSock agent skills. The repository is MIT licensed; the licence
+      covers the skill text only, not the GSAP library (see the gsap source).
+
+  - id: dotlottie-web
+    name: dotLottie Web
+    url: https://github.com/LottieFiles/dotlottie-web
+    type: git_repository
+    category: animation
+    acquisition_method: git_sparse
+    sparse_paths: [packages/web, packages/react]
+    default_branch: main
+    pinned_commit: 032d33d6f282914e589eb6bf18e69d290124aa2d
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "dotLottie Web by LottieFiles (https://github.com/LottieFiles/dotlottie-web)"
+    local_path: dotlottie-web
+    frameworks: [javascript, react, typescript]
+    tags: [lottie, vector-animation, canvas, wasm]
+    npm_packages: ["@lottiefiles/dotlottie-web", "@lottiefiles/dotlottie-react"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Lottie and dotLottie player rendering through a WASM engine. Sparse checkout
+      covers the web and React packages; fixtures and other wrappers are skipped.
+
+  - id: auto-animate
+    name: AutoAnimate
+    url: https://github.com/formkit/auto-animate
+    type: git_repository
+    category: animation
+    acquisition_method: git_shallow
+    default_branch: master
+    pinned_commit: cdaef5660220f562770f84fec6733a13b97438e8
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "AutoAnimate by FormKit (https://github.com/formkit/auto-animate)"
+    local_path: auto-animate
+    frameworks: [javascript, react, vue, typescript]
+    tags: [layout-animation, list-transitions, drop-in]
+    npm_packages: ["@formkit/auto-animate"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Zero-config animation for elements added, removed or moved inside a parent.
+      Default branch is master.

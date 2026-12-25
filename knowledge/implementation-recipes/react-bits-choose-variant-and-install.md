@@ -12,7 +12,7 @@ pattern_ids:
   - react-bits-pointer-lit-cards
   - react-bits-animated-navigation-menus
   - react-bits-micro-spring-controls
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Choose a React Bits variant and install it
@@ -39,12 +39,12 @@ Add one or more React Bits components to an existing React app as source code yo
 
    | Your project | Variant | Source folder | Notes |
    |---|---|---|---|
-   | TypeScript and Tailwind | TS-TW | `react-bits:src/ts-tailwind/` | one `.tsx` per component; 22 embed a `<style>` block; GlitchText needs Tailwind config additions |
-   | TypeScript, no Tailwind | TS-CSS | `react-bits:src/ts-default/` | `.tsx` plus a sibling `.css`; six stylesheets declare generic `:root` variables |
+   | TypeScript and Tailwind | TS-TW | `react-bits:src/ts-tailwind/` | one `.tsx` per component; 21 files embed a `<style>` block |
+   | TypeScript, no Tailwind | TS-CSS | `react-bits:src/ts-default/` | `.tsx` plus a sibling `.css` |
    | JavaScript and Tailwind | JS-TW | `react-bits:src/tailwind/` | one `.jsx` |
-   | JavaScript, no Tailwind | JS-CSS | `react-bits:src/content/` | `.jsx` plus `.css`; the copy the docs site previews for 209 of 215 components |
+   | JavaScript, no Tailwind | JS-CSS | `react-bits:src/content/` | `.jsx` plus `.css`; the copy the docs site previews |
 
-   The variants are hand-maintained copies and can drift (Ballpit, ElasticSlider, StaggeredMenu: `knowledge/components/react-bits.md`). If a TS or Tailwind copy misbehaves, compare with the JS-CSS copy before blaming your setup.
+   The variants are hand-maintained copies and can drift (the JS + Tailwind StaggeredMenu has a broken style rule: `knowledge/components/react-bits.md`). If a TS or Tailwind copy misbehaves, compare with the JS-CSS copy before blaming your setup.
 
 2. **Install.** Both commands come from the upstream docs (`react-bits:README.md`, `react-bits:src/docs/Installation.jsx`, `react-bits:src/utils/cli.js`). Replace the name and the variant suffix (JS-CSS, JS-TW, TS-CSS, TS-TW).
 
@@ -61,15 +61,15 @@ Add one or more React Bits components to an existing React app as source code yo
    { "registries": { "@react-bits": "https://reactbits.dev/r/{name}.json" } }
    ```
 
-3. **Read the imports, then install what they name.** The docs' dependency strings are hand-written and 9 of 215 are wrong. Open the file the CLI created and read its import statements. Install every non-React package it imports, for example `gsap` and `@gsap/react` for SplitText, and nothing else. Do not copy the site's `package.json`: 18 of its packages are used by no component.
+3. **Read the imports, then install what they name.** Open the file the CLI created and read its import statements. Install every non-React package it imports, for example `gsap` and `@gsap/react` for SplitText, and nothing else. The dependency strings in the docs match the TS + Tailwind imports at this pin, but do not copy the site's `package.json`: 18 of its packages are used by no component.
 
 4. **Wire it in.** The upstream docs name no framework-specific steps; what follows is general React practice plus facts from the source.
    - Every component file starts with the client-component directive. In Next.js App Router you can render them from server components, but only serialisable props can cross that boundary, so callbacks (`onLetterAnimationComplete`, `onError`) belong in a small client wrapper like the example below.
-   - A scan found no browser API touched at module scope in the TS + Tailwind files, so SSR should not crash on import. If an effect-time API still breaks a page, load that component from a client component with `next/dynamic` and `ssr: false`.
+   - A scan found no unguarded browser API at module scope in the TS + Tailwind files, so importing them should not crash SSR. If an effect-time API still breaks a page, load that component from a client component with `next/dynamic` and `ssr: false`.
    - Next.js Pages Router restricts component-level global CSS imports in many versions; prefer a Tailwind variant there. Vite needs nothing special (the upstream site is a Vite app: `react-bits:vite.config.js`).
    - Components are self-contained: apart from their own `.css`, they import nothing from the site, so no path aliases are required. Adjust the import path in your code to wherever the CLI placed the file.
 
-5. **Gate motion and pointer effects.** Most components ignore the user's motion preference (95 of 215 check it; see `knowledge/components/react-bits.md`). This original wrapper renders a static fallback for reduced motion and, for cursor effects, for touch devices.
+5. **Gate motion and pointer effects.** Most components read the user's motion preference (230 of 242 reference it; see `knowledge/components/react-bits.md`), but what they do with it differs, and twelve ignore it. This original wrapper renders a static fallback you control and, for cursor effects, also gates on a mouse-like pointer.
 
    ```tsx
    'use client';
@@ -137,7 +137,7 @@ Add one or more React Bits components to an existing React app as source code yo
 
    Both snippets type-check under TypeScript 5.9 strict mode against React 19 types with stub components; they were not run in a browser.
 
-6. **Replace baked-in defaults.** Swap remote placeholder images (15 files use Unsplash, picsum or pravatar), supply your own logo to StaggeredMenu, host fonts and model files yourself (TextPressure, FluidGlass), and keep the native cursor unless you offer a fallback. Record the upstream commit or date you copied from next to each file.
+6. **Replace baked-in defaults.** Swap remote placeholder images (15 files use Unsplash, picsum or pravatar), supply your own logo to StaggeredMenu, host fonts yourself (TextPressure loads a Google font by default), and keep the native cursor unless you offer a fallback. Record the upstream commit or date you copied from next to each file.
 
 ## Verification checklist
 
@@ -154,6 +154,7 @@ Add one or more React Bits components to an existing React app as source code yo
 - Install paths: `react-bits:README.md`, `react-bits:src/docs/Installation.jsx`, `react-bits:src/docs/McpServer.jsx`, `react-bits:src/utils/cli.js`.
 - Variant mapping and registry: `react-bits:jsrepo.config.ts`, `react-bits:vite.config.js`, `react-bits:src/constants/code/Backgrounds/auroraCode.js` (one example of the five-source module).
 - Props tables: `react-bits:src/demo/TextAnimations/BlurTextDemo.jsx` (typical layout of a demo file).
+- Agent-facing install guide: `react-bits:skills/react-bits/references/installation.md`.
 - Components used in the examples: `react-bits:src/ts-tailwind/TextAnimations/SplitText/SplitText.tsx`, `react-bits:src/ts-tailwind/Animations/TargetCursor/TargetCursor.tsx`.
 
 ## Licence notes

@@ -97,8 +97,8 @@ Both approaches get their unity from restriction. Duotone maps the tonal range o
 
 - Keep the filter SVG in the layout at zero size instead of using `display: none`, which breaks the reference in some engines. An approximation without SVG: show a greyscale image (`filter: grayscale(1) contrast(1.1)`) with `mix-blend-mode: multiply` on top of the highlight colour, then lay a shadow-colour layer over it with `mix-blend-mode: lighten`. It clips the darkest tones more than the table does.
 - Local relatives:
-  - `react-bits:src/tools/texture-lab/shaders.js` (`DUOTONE_FRAGMENT_SHADER`) takes luminance, applies a contrast uniform, mixes `u_shadowColor` to `u_highlightColor`, then blends with the original by an intensity uniform. It is the same gradient-map maths as the recipe above (described only, since react-bits is licence-restricted).
-  - `react-bits:src/content/Animations/HalftoneReveal/HalftoneReveal.jsx` has `mono`, `duotone` and `color` modes and checks `prefers-reduced-motion`, keeping its pointer-driven reveal closed when the setting is on.
+  - `react-bits:src/tools/texture-lab/effects/gradient.js` (the Gradient map effect of the Texture Lab tool) maps brightness onto a palette of two to eight colours, from duotone to thermal, with contrast, strength and cycle controls. It is the same gradient-map idea as the recipe above (described only, since react-bits is licence-restricted).
+  - `react-bits:src/content/Animations/HalftoneReveal/HalftoneReveal.jsx` has `mono`, `duotone` and `color` modes; under `prefers-reduced-motion` it skips the intro and the `wander` drift, while the pointer reveal still works.
   - `react-bits:src/content/Animations/DitherVeil/DitherVeil.jsx` offers a `duotone` or `rgb` palette with ink (`#120f17`) and paper (`#f4f1ea`) defaults, and its `wander` motion is off under reduced motion.
   - `fancy:src/fancy/components/filter/gooey-svg-filter.tsx` shows the component pattern for hosting a hidden SVG `<filter>` and applying it through a CSS `filter: url(#id)` reference; a duotone filter can be wrapped the same way.
 

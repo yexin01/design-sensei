@@ -1,16 +1,16 @@
 ---
 title: "Lenis smooth scroll"
 kind: animation
-summary: "What Lenis 1.3.26 is and how its scroll loop works, with constructor options, methods, events, anchors, modals, nested scroll, the React, Vue/Nuxt and snap packages, pitfalls and accessibility notes, all read from the cloned source."
+summary: "What Lenis 1.3.32 is and how its scroll loop works: options (including keyboard smoothing), methods, anchors, modals, nested scroll, React, Vue/Nuxt and snap, the official agent skill, pitfalls and accessibility, read from the cloned source."
 source_ids: [lenis, gsap]
 pattern_ids: [smooth-scroll-lenis, lenis-react-provider, lenis-vue-nuxt-module, lenis-scroll-snap, lenis-nested-scroll-and-modals, lenis-gsap-scrolltrigger-sync]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Lenis smooth scroll
 
-Lenis is a small smooth-scroll library from darkroom.engineering, MIT licensed, version 1.3.26 in `lenis:package.json`.
-It does not replace the browser scroller. It intercepts wheel input (and touch input only if you opt in), animates a
+Lenis is a small smooth-scroll library from darkroom.engineering, MIT licensed, version 1.3.32 in `lenis:package.json`.
+It does not replace the browser scroller. It intercepts wheel input (touch and keyboard only if you opt in), animates a
 target value, and writes the result back to the real scroll position. The page therefore keeps a genuine scroll offset,
 so sticky positioning, scrollbars and libraries that read the scroll position (ScrollTrigger, WebGL rigs) keep working.
 `lenis:MANIFESTO.md` says the library was built to synchronise WebGL and the DOM while scrolling and that smooth
@@ -28,7 +28,8 @@ scrolling was a side effect.
 4. Each step calls the wrapper's `scrollTo` with instant behaviour, so a CSS `scroll-behavior` value does not slow Lenis.
 5. When no animation is running, native `scroll` events are read back. Keyboard, scrollbar drags and focus-driven
    scrolling therefore stay in sync. Velocity resets 400 ms after the last native event.
-6. State is mirrored as classes on the root element: `lenis`, `lenis-smooth`, `lenis-scrolling`, `lenis-stopped`,
+6. With `autoRaf`, the internal loop only runs while something animates and restarts on the next `scrollTo`.
+7. State is mirrored as classes on the root element: `lenis`, `lenis-smooth`, `lenis-scrolling`, `lenis-stopped`,
    `lenis-locked`, `lenis-autoToggle`.
 
 ## Packages and entry points
@@ -43,14 +44,19 @@ scrolling was a side effect.
 | `lenis/snap` | `Snap` class | `lenis:packages/snap/index.ts` |
 | `dist/lenis.min.js` | browser build, global `Lenis` | `lenis:packages/core/browser.ts` |
 
-`dist/` is build output and is not in the checkout; the `exports` map in `lenis:package.json` and the build in
-`lenis:tsdown.config.ts` define it. `react`, `vue` and `@nuxt/kit` are optional peer dependencies. The React bundle gets a
-`"use client"` banner in the build config. A Framer adapter is linked from the README but is not part of this repository.
+`dist/` is build output and is not in the checkout; the `exports` map in `lenis:package.json` and the `pack` section of
+`lenis:vite.config.ts` define it (ES modules as `.mjs`, plus `lenis.min.js` and `lenis-snap.min.js` global builds).
+`react`, `vue` and `@nuxt/kit` are optional peer dependencies. The React bundle gets a `"use client"` banner in the build
+config. A Framer adapter is linked from the README but is not part of this repository.
+
+The repository also ships an official agent skill, `lenis:skills/lenis/SKILL.md` (MIT), with a plugin manifest and a
+marketplace entry. Use it with this note: it covers choosing one frame-loop driver, ScrollTrigger and Tempus ordering,
+WebGL rounding, work inside scroll callbacks and client-side navigation.
 
 ## Install
 
 README commands: `npm i lenis` (or yarn or pnpm), then `import Lenis from 'lenis'` and `import 'lenis/dist/lenis.css'`.
-Script-tag usage pins `unpkg.com/lenis@1.3.26/dist/lenis.min.js` plus `lenis.css`. Minimal use:
+Script-tag usage pins `unpkg.com/lenis@1.3.32/dist/lenis.min.js` plus `lenis.css`. Minimal use:
 
 ```js
 const lenis = new Lenis({ autoRaf: true })
@@ -62,8 +68,9 @@ lenis.on('scroll', (instance) => { /* read instance.scroll, .velocity, .progress
 - `autoRaf: true` starts an internal `requestAnimationFrame` loop in the constructor; `destroy()` cancels it.
 - The default is `false`: you must call `lenis.raf(timeInMilliseconds)` every frame. `raf` computes the delta from the
   previous call, so feed it one steady clock.
-- Never run both. With GSAP, `autoRaf` stays off and `gsap.ticker` calls `raf(seconds * 1000)`; see
-  `lenis-gsap-scrolltrigger-sync`. The README troubleshooting list and the React and Vue READMEs show the same split.
+- Never run both. With GSAP the README now recommends `autoRaf: true` plus `lenis.on('scroll', ScrollTrigger.update)`;
+  the alternative is `autoRaf: false` with `gsap.ticker` calling `raf(seconds * 1000)`. See
+  `lenis-gsap-scrolltrigger-sync`.
 - Wrapper defaults differ: `ReactLenis` and `VueLenis` default their `autoRaf` prop to `true`, and `options.autoRaf` wins
   when set (`lenis:packages/react/src/provider.tsx`, `lenis:packages/vue/src/provider.ts`).
 
@@ -72,12 +79,13 @@ lenis.on('scroll', (instance) => { /* read instance.scroll, .velocity, .progress
 | Option | Default | Notes |
 |---|---|---|
 | `wrapper`, `content` | `window`, `document.documentElement` | A custom wrapper needs its own overflow CSS; `content` is its direct child. |
-| `eventsTarget` | `wrapper` | Where wheel and touch listeners attach. |
+| `eventsTarget` | `wrapper` | Where wheel and touch listeners attach (an element or `window`). |
 | `smoothWheel` | `true` | Wheel input is smoothed. |
 | `syncTouch`, `syncTouchLerp`, `touchInertiaExponent` | `false`, `0.075`, `1.7` | Smooth touch. README: can be unstable on iOS before 16. |
+| `smoothKeyboard` | `false` | Smooths arrows (40px), Page Up/Down (87.5% of the viewport), Space, Home and End. Keys the focused element uses (inputs, buttons, video...), shortcuts and `defaultPrevented` keys stay native; skipped under reduced motion (`lenis:packages/core/src/keyboard.ts`). |
 | `lerp` | `0.1` | Damping per frame, used when no duration and easing apply. |
 | `duration`, `easing` | unset | Providing either makes the animation time-based. A lone `duration` implies the default easing (an exponential ease-out); a lone `easing` implies `duration` 1. |
-| `orientation`, `gestureOrientation` | `'vertical'`, and `'both'` when orientation is horizontal | Scroll axis and which gesture axis drives it. |
+| `orientation`, `gestureOrientation` | `'vertical'`; `gestureOrientation` becomes `'both'` when orientation is horizontal | Scroll axis and which gesture axis drives it. |
 | `touchMultiplier`, `wheelMultiplier` | `1`, `1` | Scale input deltas. |
 | `infinite` | `false` | Looping scroll. README: touch devices also need `syncTouch`. |
 | `autoResize` | `true` | ResizeObserver plus window resize, debounced 250 ms. If off, call `resize()`. |
@@ -87,15 +95,17 @@ lenis.on('scroll', (instance) => { /* read instance.scroll, .velocity, .progress
 | `autoRaf` | `false` | See above. |
 | `anchors` | `false` | `true` or `scrollTo` options; smooths same-page hash links. |
 | `autoToggle` | `false` | Starts and stops from the root's `overflow`. Needs `lenis.css` and `transition-behavior` support (README: Safari above 17.3, Chrome above 116, Firefox above 128). |
-| `allowNestedScroll` | `false` | Detects scrollable descendants automatically. Reads the DOM on every event (cached 2 s per node). |
+| `allowNestedScroll` | `false` | `true` detects scrollable descendants and leaves them native; `'smooth'` gives each one its own child Lenis instance. Reads the DOM on every event (cached 2 s per node). |
 | `naiveDimensions` | `false` | Measures with `scrollHeight` and `clientHeight`; README warns of a performance cost. `__experimental__naiveDimensions` is its deprecated alias. |
 | `stopInertiaOnNavigate` | `false` | Resets inertia when an internal link to another path is clicked. |
 | `respectReducedMotion` | `true` | See Accessibility. |
 
-README versus code: the README table lists `duration` default `1.2` and says it is ignored when `lerp` is set; in the code
-`duration` has no default and `Animate` checks `duration && easing` before `lerp`, so passing `duration` wins. The README
-property table says `direction` is `1` for up; the code uses `Math.sign` of the scroll change, so `1` means down or right.
-Trust the code.
+README versus code: the README table still lists `duration` default `1.2` and says it is ignored when `lerp` is set; in the
+code `duration` has no default and `Animate` checks `duration && easing` before `lerp`, so passing `duration` wins. Trust
+the code. (The README now agrees with the code that `direction` is `1` when scrolling down.)
+
+`Lenis.get(element)` returns the instance mounted on a wrapper element, including the child instances that
+`allowNestedScroll: 'smooth'` creates.
 
 The one-line configuration in the README "No-code usage" section turns on `autoRaf`, `autoToggle`, `anchors`,
 `allowNestedScroll`, `naiveDimensions` and `stopInertiaOnNavigate`. It is convenient, but two of those carry the costs above.
@@ -107,6 +117,8 @@ The one-line configuration in the README "No-code usage" section turns on `autoR
 | `raf(time)` | Advance one frame (milliseconds). Needed unless `autoRaf`. |
 | `scrollTo(target, options)` | Target is a number, a CSS selector, a `#id`, an element or a keyword (`top`, `left`, `start`, `bottom`, `right`, `end`). |
 | `stop()`, `start()` | Pause and resume smoothing; see below. |
+| `lock()`, `unlock()` | Block wheel and touch gestures (and keys with `smoothKeyboard`) while the page stays scrollable by `scrollTo` and native input. |
+| `reset()` | Stop the current glide and sync Lenis to the page; call it just before a router sets the scroll position. |
 | `resize()` | Recompute limits after layout changes (also emits `scroll`). |
 | `on(event, fn)`, `off(event, fn)` | `on` returns an unsubscribe function. `off` exists in code though the README omits it. |
 | `destroy()` | Removes listeners, observers, root classes and the internal rAF loop. |
@@ -124,13 +136,15 @@ and `virtual-scroll` (`{ deltaX, deltaY, event }`, fires before Lenis decides wh
 ## Anchors and programmatic scrolling
 
 - With `anchors` on, a click handler matches links whose host and pathname equal the current page and that carry a hash,
-  decodes the hash, and calls `scrollTo`. The handler does not call `preventDefault`, so the browser's own hash
-  navigation still runs alongside it.
+  tries the id as written and then percent-decoded, and calls `scrollTo`. Modified clicks, `download` links and links that
+  target another window are ignored. The handler does not call `preventDefault`, so the browser's own hash navigation
+  still runs alongside it.
 - Selector targets starting with `#` use `getElementById`, so ids with characters such as `†` or spaces work
   (`lenis:playground/www/pages/anchor-special-chars.astro`).
 - `scroll-margin-top` on the target and `scroll-padding-top` on the root are subtracted
   (`lenis:playground/www/pages/scroll-margin.astro`). Use them, or `offset`, for fixed headers.
-- Calls are ignored while stopped or locked unless `force: true`. Under reduced motion they become instant.
+- Calls are ignored while stopped, or while a `lock: true` scroll is running, unless `force: true` (`lock()` only blocks
+  gestures). Under reduced motion they become instant.
 
 ## Stopping scroll for modals and route changes
 
@@ -140,18 +154,20 @@ and `virtual-scroll` (`{ deltaX, deltaY, event }`, fires before Lenis decides wh
   modal is excluded: nested-scroll checks run before the stopped check. Put `data-lenis-prevent` on the scrollable dialog.
 - `autoToggle` replaces manual calls: it watches the root's `overflow`, so a modal library that sets `overflow: hidden`
   on `html` stops Lenis (a rule on `body` is not seen). In that mode `stop()` writes an inline `overflow: clip`.
-- For client-side navigation a clean sequence is `stop()`, swap the content, `scrollTo(0, { immediate: true, force: true })`,
-  then `start()` (`page-transition-with-gsap`). `stopInertiaOnNavigate` covers ordinary internal link clicks.
+- For client-side navigation, the official skill's sequence is `lock()` when the leave animation starts, `reset()` right
+  before the router sets the scroll position, then `unlock()` (`lenis:skills/lenis/SKILL.md`; `reset`, `lock` and `unlock`
+  date from 1.3.30 according to it). The `page-transition-with-gsap` recipe instead uses `stop()`, an immediate forced
+  `scrollTo(0)` and `start()`, which also works on earlier releases. `stopInertiaOnNavigate` only covers internal link clicks.
 
 ## Nested scroll containers
 
 | Attribute | Effect |
 |---|---|
 | `data-lenis-prevent` | Leave all input on this element and its children native. |
-| `data-lenis-prevent-wheel`, `data-lenis-prevent-touch` | Only that input type. |
+| `data-lenis-prevent-wheel`, `data-lenis-prevent-touch`, `data-lenis-prevent-keyboard` | Only that input type. |
 | `data-lenis-prevent-vertical`, `data-lenis-prevent-horizontal` | Only that gesture axis. |
 
-Alternatives are `prevent: (node) => ...` and `allowNestedScroll: true`, or a second `Lenis` with its own `wrapper` and
+Alternatives are `prevent: (node) => ...` and `allowNestedScroll: true` or `'smooth'`, or a second `Lenis` with its own `wrapper` and
 `content` (set `overscroll` as needed). The stylesheet adds `overscroll-behavior: contain` to attributed elements.
 `lenis:playground/core/style.css` and `lenis:playground/core/test.ts` show vertical and horizontal nested boxes.
 
@@ -170,11 +186,12 @@ positioned scroll container for `root="asChild"`) are exercised in the playgroun
 | `<ReactLenis root="asChild">` | Wrapper and content `div`s, Lenis on the wrapper, also published globally. |
 | `<ReactLenis>` (default) | Wrapper and content `div`s; instance available through context to descendants only. |
 | `options`, `className`, div props, `ref` | `ref` exposes `{ wrapper, content, lenis }` (`LenisRef`). |
+| `autoRaf` | Prop defaults to `true`; `options.autoRaf` wins. |
 | `useLenis(callback?, deps?, priority?)` | Returns the instance (undefined until created). The callback runs once on registration and on every scroll, ordered by ascending priority. |
 
 Notes: the instance is created in an effect, so it is `undefined` on the first render. The instance is rebuilt when
-`JSON.stringify` of `options` changes, and JSON drops functions, so changing `easing`, `prevent` or `virtualScroll` does
-not rebuild it. `useLenis` re-registers whenever the callback identity changes, so memoise it
+`autoRaf`, `options.eventsTarget` (by reference) or `JSON.stringify` of the other options changes; JSON drops functions, so
+changing `easing`, `prevent` or `virtualScroll` does not rebuild it. `useLenis` re-registers whenever the callback identity changes, so memoise it
 (`lenis:packages/react/src/use-lenis.ts`). `import { Lenis } from 'lenis/react'` is the component, not the class.
 
 ## Vue and Nuxt (`lenis/vue`, `lenis/nuxt`)
@@ -198,11 +215,12 @@ and the repository develops against Vue ^3.5.13 (`lenis:packages/vue/package.jso
 | Adding points | `add(px)`, `addElement(el, { align, ignoreSticky, ignoreTransform })`, `addElements(list, options)`. `align` is `'start'`, `'center'`, `'end'` or an array. |
 | Control | `next()`, `previous()`, `goTo(index)`, `start()`, `stop()`, `resize()`, `destroy()`. |
 
-It listens to Lenis `virtual-scroll`, so only wheel and touch input triggers it. A TODO comment in the file mentions arrow
-keys and space. Element positions are measured with sticky ancestors temporarily made static (`ignoreSticky`, default
-`true`; `lenis:packages/snap/src/element.ts`). The function returned by `addElement` only deletes the element from the list; it does not
-disconnect that element's ResizeObservers, and `snap.destroy()` only reaches elements still in the list. Prefer one
-`snap.destroy()` for teardown. The README calls this partial CSS scroll-snap support.
+It listens to Lenis `virtual-scroll`, so wheel and touch input trigger it, and keys too when `smoothKeyboard` is on (a key
+only counts for its direction, so a page-sized jump does not skip a snap point). Without `smoothKeyboard`, keyboard
+scrolling is not snapped. Element positions are measured with sticky ancestors temporarily made static (`ignoreSticky`,
+default `true`; `lenis:packages/snap/src/element.ts`). The function returned by `addElement` now destroys that element's
+observers before removing it, and `snap.destroy()` cancels a pending snap, removes its listeners and destroys every element.
+The README calls this partial CSS scroll-snap support.
 
 ## Pitfalls
 
@@ -229,15 +247,16 @@ disconnect that element's ResizeObservers, and `snap.destroy()` only reaches ele
 ## Accessibility
 
 - `respectReducedMotion` defaults to `true`. When the OS preference is `reduce`, `lerp` is forced to `1`, `duration` and
-  `easing` are ignored and programmatic scrolls (`scrollTo`, anchors) become instant. The preference is evaluated on every
-  scroll event, so changes take effect without a reload. Read `lenis.prefersReducedMotion` to adapt your own motion. Opting out
+  `easing` are ignored, keyboard smoothing is skipped and programmatic scrolls (`scrollTo`, anchors) become instant. Lenis
+  keeps running, and the preference is read live, so changes take effect without a reload. Read `lenis.prefersReducedMotion` to adapt your own motion. Opting out
   (`respectReducedMotion: false`) is not recommended by upstream.
 - Stricter alternative (policy B in the recipe, suited to `reduced_motion: static_first`): do not construct Lenis at all
   while `prefers-reduced-motion: reduce` matches, and destroy it if the preference changes.
-- Keyboard scrolling, scrollbar dragging and focus-driven scrolling are native events that Lenis reads back, so they are
-  not smoothed but keep working. Find-in-page also uses native scrolling; not tested here.
+- By default keyboard scrolling, scrollbar dragging and focus-driven scrolling are native events that Lenis reads back, so
+  they are not smoothed but keep working. `smoothKeyboard: true` takes over scrolling keys; test text fields, custom
+  widgets and focus order if you turn it on. Find-in-page also uses native scrolling; not tested here.
 - Smoothing does not move focus. After an anchor jump, move focus to the target yourself when it matters.
-- Lenis smooths wheel input only. Touch scrolling stays native by default, which is the safest mobile default.
+- By default Lenis smooths wheel input only. Touch scrolling stays native, which is the safest mobile default.
 - Some visitors dislike the extra lag even without a system setting; keep `lerp` near the default (0.1) and do not use
   Lenis to hijack scroll.
 

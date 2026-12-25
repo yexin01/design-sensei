@@ -1,16 +1,20 @@
 ---
 title: "GSAP toolkit overview"
 kind: animation
-summary: "What the GSAP 3.15.0 package ships (core, CSSPlugin and the plugin files present in the checkout), the public API vocabulary for tweens, timelines, staggers, contexts and matchMedia, bundle facts, and how to handle its custom licence."
+summary: "What the GSAP 3.15.1 package ships (core, CSSPlugin and the plugin files present in the checkout), the public API vocabulary for tweens, timelines, staggers, contexts and matchMedia, bundle facts, and how to handle its custom licence."
 source_ids: [gsap]
 pattern_ids: [gsap-timeline-choreography, gsap-scrolltrigger-pin-scrub, gsap-stagger-reveal, gsap-split-text-reveal, gsap-match-media-reduced-motion, gsap-flip-layout-transition, page-transition-gsap]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # GSAP toolkit overview
 
 GSAP (GreenSock Animation Platform) is a JavaScript animation engine: a tween and timeline core that animates CSS,
-SVG, canvas and plain object properties, plus optional plugins. This checkout is version 3.15.0 (`gsap:package.json`).
+SVG, canvas and plain object properties, plus optional plugins. This checkout is version 3.15.1 (`gsap:package.json`). Compared
+with 3.15.0, the source changes include fixes to SplitText line wrapping in right-to-left text and to a killed SplitText
+instance re-splitting itself (`gsap:src/SplitText.ts`), ScrollTrigger scroll-position restoring around `matchMedia`
+rebuilds (`gsap:src/ScrollTrigger.js`) and `Flip.from` passing a `scrollTrigger` var to its timeline (`gsap:src/Flip.js`).
+Greensock also publishes agent skills for GSAP in a separate MIT repository (see `knowledge/animations/gsap-skills.md`).
 The licence is custom, not MIT: read "Licence and handling" before using or recommending it. Nothing from GSAP's source
 is quoted here; names, shapes and behaviour are described from `types/` and `src/`, and every code sample is original
 glue that calls the public API of the npm package.
@@ -197,7 +201,9 @@ the project's `allowed_dependencies` setting forbids a new dependency.
 - Custom licence, not an OSI licence. `gsap:package.json` points to https://gsap.com/standard-license, `gsap:README.md`
   links the same page, the header of every core and plugin source file refers to it (`index.js` and `all.js` excepted),
   and the repository has no LICENSE file.
-- The review entry in `catalog/licenses.yaml` (reviewed 2026-10-09, status `needs_human_review`) records: the licence
+- The terms page was last read on 2026-10-09. It could not be re-read on 2026-12-24 because gsap.com is blocked by the
+  network policy of the environment used for that update, so treat the summary below as possibly out of date.
+- The review entry in `catalog/licenses.yaml` (status `needs_human_review`) records: the licence
   is owned by Webflow; use inside tools that let users build visual animations without code and compete with Webflow's
   animation builder is prohibited; the page summary says commercial use is free when end users are not charged a fee, with a
   business membership otherwise; terms can be amended by posting new terms.
