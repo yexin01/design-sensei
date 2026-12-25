@@ -157,8 +157,8 @@ background-shaders, liquid-glass, three-dimensional-scenes, product-showcases, i
 2. **Critique loop** ([references/critique-loop.md](references/critique-loop.md)): screenshot 375 and 1280 (768, 1920 at the
    end), judge against the brief before reading your own code, fix in one batch, recapture. Stop when no Floor failure or
    unexplained Reflex remains, or after three rounds. Also check console, keyboard, reduced motion, no-WebGL.
-3. **Fresh eyes:** give the `design-reviewer` agent (or `/design-sensei:review`) the brief and screenshots, not your reasoning;
-   ask for ship, fix or rebuild with at most 8 findings.
+3. **Fresh eyes:** give the `design-reviewer` agent (or `/design-sensei:review`) the brief, screenshots and check output, not
+   your reasoning; ask for ship, fix or rebuild with at most 8 findings.
 4. **Stress** with plausible worst-case data: long names, empty, one, huge numbers, RTL or CJK text.
 5. Score with [references/design-qa.md](references/design-qa.md). No browser tool: say so.
 
