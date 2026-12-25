@@ -65,8 +65,8 @@ A  Booking board          B  Glaze sample wall        C  Documentary
 [ SAT 17  10:00  9 ]      [ price on the tile     ]   [                        ]
 ```
 
-3. Choose one against the inventory, the mode and the audience, and write the reason. Note what you rejected. Name the one element
-   that carries the idea and keep everything around it quiet: several competing ideas read as none.
+3. Choose one against the inventory, the mode and the audience, and write the reason. Note what you rejected. Name the single element
+   the idea rests on and calm the rest of the page: several competing ideas read as none.
 4. Run the two-guess test in [anti-slop](anti-slop.md), then the **swap test**: put a competitor's name on your headline and
    layout; if nothing feels wrong, it is not specific yet. Write down one choice a stranger could not predict from the category.
 
@@ -178,7 +178,7 @@ false` removes shader and 3D options before you choose.
 ## Picking a style
 
 Search by mood and product words, not framework names: `design-sensei search "<mood words>" --category design-style --limit 5`.
-Read the top notes (fit, poor fit, typical mistakes), reject any whose poor fit matches, then pick one primary and at most one
+Read the top notes (fit, poor fit, typical mistakes), reject any whose poor fit matches, then choose a primary style and no more than one
 supporting influence. A style note is vocabulary for a direction you already have, not a substitute for having one. The 40 styles
 are indexed in [the style index](../../../knowledge/design-styles/README.md). If the brief names a design system (Material, shadcn,
 a company system), that is the style: one system per project.

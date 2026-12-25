@@ -21,7 +21,7 @@ Words are part of the design: labels, buttons, headings, empty states and errors
 
 ## Verb continuity
 
-The action keeps its name through the whole flow, so people can tell it happened.
+Use one name for an action from button to confirmation, so people recognise that it ran.
 
 | Step | Text |
 | --- | --- |

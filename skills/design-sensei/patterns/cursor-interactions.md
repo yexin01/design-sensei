@@ -16,7 +16,7 @@ Choose and build pointer-driven effects (custom cursors, trails, proximity text,
 | Situation | Pick | Reuse class | Cost and notes |
 | --- | --- | --- | --- |
 | A different pointer shape on one area | CSS `cursor: url(...) x y, pointer` | original | No script, native behaviour and accessibility settings intact. Keep the keyword fallback; images above 32 px may be ignored. |
-| Cursor that locks onto links and buttons | [[react-bits-target-cursor]] | license_review_required | DOM and GSAP, no GPU. Hides the native cursor by default: pass `hideDefaultCursor={false}` or keep a fallback. Reads reduced motion and a fine-pointer query; still test on touch. |
+| Cursor that snaps to interactive elements | [[react-bits-target-cursor]] | license_review_required | DOM and GSAP, no GPU. Hides the native cursor by default: pass `hideDefaultCursor={false}` or keep a fallback. Reads reduced motion and a fine-pointer query; still test on touch. |
 | Images follow the pointer after a distance threshold | [[vengeance-ui-cursor-image-trails]] | copy_with_attribution | `image-trail` caps live items and has a `disabled` prop to bind to the visitor's setting; defaults hotlink Unsplash photos. Pointer only. |
 | Same idea with a pooled child set | [[fancy-image-trail]] | copy_with_attribution | Mutates inline styles on pointer events; `repeatChildren` duplicates ids and refs. Motion intensity: intense. |
 | Pixel-grid trail | [[fancy-pixel-trail]] | copy_with_attribution | One `motion.div` per cell, so grid size is cost; cells have no default colour. |

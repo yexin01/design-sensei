@@ -37,7 +37,7 @@ Decide before picking files: what each image must show (product, people, place, 
 
 - Real screenshots and photos over abstract blobs; no `div` mock-ups posing as the product.
 - One grade across a set; consistent focal point and ratio per context.
-- Illustration only if the brand has a real style or you can commit to one; generic flat people read as stock.
+- Use illustration when there is a distinctive brand style, or one you can sustain; generic flat people look like stock.
 - If no imagery exists, design type-led or data-led instead of filling with placeholders.
 - AI-generated imagery: only if the owner asks; never imply real people, customers or places.
 

@@ -28,9 +28,9 @@ Fix direction first, then design. An LTR layout with Arabic words reads as broke
 - The whole composition mirrors: sidebar, progress bars, steppers, back arrows, action order.
 - Mirror only icons that imply direction (arrows, chevrons, reply, send). Not media controls, clocks, checkmarks, logos or Latin-containing art.
 - Mixed text: wrap user content, Latin words, numbers and signed values in `<bdi>` (`<bdi dir="ltr">+12%</bdi>`) so signs and
-  punctuation do not jump. Emails, URLs, phone numbers and codes stay `dir="ltr"` inputs.
+  punctuation do not jump. Give email, URL, phone and code inputs `dir="ltr"`.
 - Pick one digit system (Western or Arabic-Indic) per screen.
-- Arabic script: never letter-space, no fake italic, more leading (about 1.6-1.8 body); choose a family drawn for the script,
+- Arabic script: never letter-space, no fake italic, more leading (about 1.6-1.8 body); pick a typeface designed for Arabic,
   not a system fallback behind a Latin face.
 
 ```css
