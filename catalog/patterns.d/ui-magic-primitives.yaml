@@ -148,7 +148,7 @@ patterns:
     implementation_status: reference_only
     use_cases: [customer logo strips, testimonial bands]
     fit:
-      surfaces: [motion]
+      surfaces: [motion, logo]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -168,7 +168,7 @@ patterns:
     category: typography
     summary: "A spring driven counter that starts once the number is visible and writes formatted text, for headline statistics on marketing pages."
     provenance: upstream
-    tags: [count-up, statistics, number-animation, in-view]
+    tags: [count-up, statistics, stats, number-animation, in-view]
     source_ids: [magicui]
     frameworks: [react, motion, tailwindcss]
     dependencies: [motion]

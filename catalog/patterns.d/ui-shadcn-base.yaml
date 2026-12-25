@@ -17,6 +17,7 @@ patterns:
     use_cases: [adding a component safely, exploring registries, comparing local files with upstream]
     fit:
       surfaces: [review]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false

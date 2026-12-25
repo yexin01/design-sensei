@@ -11,7 +11,7 @@ patterns:
     category: workflow
     summary: Sort design checks into floor (never waived), reflex (a default look that needs a written, page-specific reason) and finish (reported, never blocking), so reviews stay strict on honesty and access without turning taste into law.
     provenance: mixed
-    tags: [review, quality-gates, waivers, anti-slop, checklist]
+    tags: [review, accessibility, quality-gates, waivers, anti-slop, checklist]
     source_ids: [hallmark, impeccable]
     frameworks: []
     dependencies: []
@@ -496,6 +496,7 @@ patterns:
       - restore a view after reload
     fit:
       surfaces: [navigation, dashboard]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -527,6 +528,7 @@ patterns:
       - recover from accidental bulk actions
     fit:
       surfaces: [button, dashboard]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -590,6 +592,7 @@ patterns:
       - build components that work in both directions
     fit:
       surfaces: [layout, typography]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -620,6 +623,7 @@ patterns:
       - fix awkward Korean word breaks
     fit:
       surfaces: [typography]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -715,6 +719,7 @@ patterns:
       - compare a build against a reference
     fit:
       surfaces: [review, theming]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -745,6 +750,7 @@ patterns:
       - hand a brief to an image or UI generator
     fit:
       surfaces: [review]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -762,7 +768,7 @@ patterns:
     category: workflow
     summary: Look at the built page at phone and desktop widths, at quarter and full size, with reduced motion and keyboard use, compare the weakest view with a peer and report what was not tested.
     provenance: mixed
-    tags: [verification, screenshots, responsive, keyboard, qa]
+    tags: [verification, accessibility, screenshots, responsive, keyboard, qa]
     source_ids: [taste-skill, impeccable]
     frameworks: []
     dependencies: []
@@ -804,6 +810,7 @@ patterns:
       - write a direction before coding
     fit:
       surfaces: [review]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -834,6 +841,7 @@ patterns:
       - grow a DESIGN.md from review feedback
     fit:
       surfaces: [review]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false

@@ -59,6 +59,7 @@ patterns:
       - review token changes between two versions
     fit:
       surfaces: [theming, review]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -96,6 +97,7 @@ patterns:
       - write a testable art-direction brief before coding
     fit:
       surfaces: [review]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -163,6 +165,7 @@ patterns:
       - keep implementation faithful to an approved visual
     fit:
       surfaces: [review]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -226,6 +229,7 @@ patterns:
       - find direction language for motion and 3D scenes
     fit:
       surfaces: [review]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false

@@ -302,6 +302,7 @@ patterns:
     use_cases: [component tests for 3D scenes, regression tests for interaction logic]
     fit:
       surfaces: [review, 3d]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -331,6 +332,7 @@ patterns:
     implementation_status: recipe_available
     use_cases: [product 3D from a photo, hero prop, stylized object reconstruction]
     fit:
+      on_request: true
       surfaces: [3d, product]
     performance:
       gpu_intensity: medium
@@ -364,6 +366,7 @@ patterns:
     implementation_status: reference_only
     use_cases: [verify a generated 3D model against its reference, bounded agent self-correction]
     fit:
+      on_request: true
       surfaces: [review, 3d]
     performance:
       gpu_intensity: low
@@ -395,6 +398,7 @@ patterns:
     implementation_status: reference_only
     use_cases: [animated stylized character, rigged hero mascot]
     fit:
+      on_request: true
       surfaces: [3d]
     performance:
       gpu_intensity: medium

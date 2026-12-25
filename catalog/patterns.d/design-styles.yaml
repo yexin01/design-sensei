@@ -125,7 +125,7 @@ patterns:
       moods: [edgy, bold, artistic]
       audiences: [creators]
       surfaces: [typography, layout]
-      avoid_for: [healthcare, finance, government, education, ecommerce, wellness, law, older-adults, trustworthy, calm]
+      avoid_for: [healthcare, finance, government, education, children, ecommerce, wellness, law, older-adults, trustworthy, calm]
       names: [brutalism, brutalist]
       variance: [7, 10]
       density: [3, 8]
@@ -1019,6 +1019,7 @@ patterns:
     use_cases: ["website styles", "inspiration browsing"]
     fit:
       surfaces: [review]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -1041,6 +1042,7 @@ patterns:
     use_cases: ["style vocabulary", "prompt briefing"]
     fit:
       surfaces: [review]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -1063,6 +1065,7 @@ patterns:
     use_cases: ["effect category checklist", "commercial library evaluation"]
     fit:
       surfaces: [review]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false

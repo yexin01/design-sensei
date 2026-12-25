@@ -142,6 +142,7 @@ patterns:
     use_cases: [modals and drawers, chat panels and code boxes, route transitions]
     fit:
       surfaces: [layout, navigation]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false

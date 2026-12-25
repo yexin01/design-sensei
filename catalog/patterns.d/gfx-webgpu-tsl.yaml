@@ -46,6 +46,7 @@ patterns:
     use_cases: [long-running pages, kiosk display, mobile hero]
     fit:
       surfaces: [3d]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: true
@@ -187,6 +188,7 @@ patterns:
     use_cases: [glow on emissive objects, product hero, dark scenes]
     fit:
       surfaces: [3d]
+      on_request: true
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -215,6 +217,7 @@ patterns:
     use_cases: [organic blob, liquid surface, reactive object]
     fit:
       surfaces: [3d]
+      on_request: true
     performance:
       gpu_intensity: low
       fallback_required: true
@@ -242,6 +245,7 @@ patterns:
     use_cases: [learning shader technique, reviewing a shader, prototyping effects]
     fit:
       surfaces: [background, review]
+      on_request: true
     performance:
       gpu_intensity: unknown
       fallback_required: false

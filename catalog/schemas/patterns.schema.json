@@ -35,6 +35,7 @@
         "audiences": { "$ref": "#/definitions/audience_terms" },
         "surfaces": { "$ref": "#/definitions/surface_terms" },
         "avoid_for": { "$ref": "#/definitions/avoid_terms" },
+        "on_request": { "description": "A niche technique: offered only when a brief word points at it, never as a default for a surface.", "type": "boolean" },
         "names": { "description": "Words that mean the brief asks for this style by name.", "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/tag" } },
         "variance": { "$ref": "#/definitions/dial_range" },
         "density": { "$ref": "#/definitions/dial_range" },

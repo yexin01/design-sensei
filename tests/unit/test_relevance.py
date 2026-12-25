@@ -45,29 +45,45 @@ class GoldenBriefTests(RealCatalog):
         self.assertGreaterEqual(len(GOLDEN["briefs"]), 30)
         slugs = {rc.style_slug(p) for p in self.patterns.values() if p["category"] == "design-style"}
         for case in GOLDEN["briefs"]:
-            for slug in case["primary"] + case["forbidden"]:
+            primary = case["primary"] or []
+            for slug in primary + case["forbidden"]:
                 self.assertIn(slug, slugs, case["brief"])
-            self.assertFalse(set(case["primary"]) & set(case["forbidden"]), case["brief"])
+            self.assertFalse(set(primary) & set(case["forbidden"]), case["brief"])
+            named = [p for key in ("first_any", "ids", "forbidden_ids") for p in case["patterns"].get(key, [])]
+            for pid in named + [p for group in case["patterns"].get("groups", []) for p in group]:
+                self.assertIn(pid, self.patterns, case["brief"])
 
     def test_golden_briefs(self):
         for case in GOLDEN["briefs"]:
             with self.subTest(brief=case["brief"]):
-                self.check(case)
+                if case.get("known_miss"):
+                    with self.assertRaises(AssertionError, msg="now passes: remove known_miss"):
+                        self.check(case)
+                else:
+                    self.check(case)
+
+    def test_blind_briefs_are_recorded_and_known_misses_stay_rare(self):
+        blind = [c for c in GOLDEN["briefs"] if c.get("blind")]
+        self.assertGreaterEqual(len(blind), 20)
+        self.assertLessEqual(sum(1 for c in GOLDEN["briefs"] if c.get("known_miss")), 0.05 * len(GOLDEN["briefs"]))
 
     def check(self, case):
-        rec = self.recommend(case["brief"])
+        """``primary`` lists the acceptable primary styles ([] = no confident match expected, null = not judged)."""
+        options = dict(case.get("options") or {})
+        rec = self.recommend(case["brief"], **options)
         primary, supporting = rec["style"]["primary"], rec["style"]["supporting"]
         if case["primary"]:
             self.assertIsNotNone(primary, "no primary style (closest: %s)" % rec["style"]["closest"])
             self.assertIn(primary["slug"], case["primary"])
-        else:
+        elif case["primary"] is not None:
             self.assertIsNone(primary)
             self.assertEqual(rec["style"]["confidence"], "none")
         for style in (primary, supporting):
             if style:
                 self.assertNotIn(style["slug"], case["forbidden"])
+        self.check_patterns(case["patterns"], rec)
 
-        rules = case["patterns"]
+    def check_patterns(self, rules, rec):
         shown = rec["patterns"]
         ids = self.ids(rec)
         entries = [self.patterns[i] for i in ids]
@@ -88,6 +104,22 @@ class GoldenBriefTests(RealCatalog):
             self.assertTrue(any(rules["surface"] in s for s in surfaces), "no %s pattern in %s" % (rules["surface"], ids))
         if "first_surface_in" in rules:
             self.assertTrue(set(surfaces[0]) & set(rules["first_surface_in"]), ids)
+        if "first_any" in rules:
+            self.assertIn(ids[0] if ids else None, rules["first_any"], ids)
+        for group in rules.get("groups", []):
+            self.assertTrue(set(group) & set(ids), "none of %s in %s" % (group, ids))
+        if "frameworks" in rules:
+            for p in entries:
+                self.assertTrue(rc.framework_fit(p.get("frameworks") or [], rules["frameworks"])[0], "%s is not usable with %s" % (p["id"], rules["frameworks"]))
+        if rules.get("no_webgl"):
+            for p in entries:
+                self.assertFalse(rc.uses_webgl(p), p["id"])
+        if "max_per_source" in rules:
+            counts = {}
+            for p in entries:
+                for source in p.get("source_ids") or []:
+                    counts[source] = counts.get(source, 0) + 1
+            self.assertLessEqual(max(counts.values(), default=0), rules["max_per_source"], ids)
 
     def test_ranking_is_deterministic(self):
         for brief in ("music festival, loud psychedelic", "kids learning app", "crypto trading"):
