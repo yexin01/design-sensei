@@ -7,8 +7,10 @@ import subprocess
 import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
 
 from tests import helpers
+import design_sensei
 from dslib import cli, yamlite
 
 ENTRY = str(helpers.SCRIPTS / "design_sensei.py")
@@ -171,6 +173,51 @@ class UserErrorTests(helpers.TempDirTest):
         for extra in ([], ["--force"]):
             self.assert_clean(["config", "init", "--project", str(project)] + extra, 1, "symbolic link")
         self.assertEqual(victim.read_text(), "keep me")
+
+
+class ConfigInitTests(helpers.TempDirTest):
+    def init(self, cwd, *extra):
+        home = self.tmp / "home"
+        home.mkdir(exist_ok=True)
+        env = dict(os.environ, HOME=str(home), USERPROFILE=str(home), DESIGN_SENSEI_HOME=str(self.tmp / "lib"))
+        proc = subprocess.run([sys.executable, ENTRY, "config", "init"] + list(extra), stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, cwd=str(cwd))
+        return proc.returncode, proc.stderr.decode("utf-8", "replace")
+
+    def test_without_a_named_directory_it_writes_only_into_a_project(self):
+        plain = self.tmp / "plain"
+        plain.mkdir()
+        code, err = self.init(plain)
+        self.assertEqual(code, 2, err)
+        self.assertIn("--project", err)
+        self.assertFalse((plain / ".design-sensei.yaml").exists())
+        (plain / "package.json").write_text("{}", encoding="utf-8")
+        self.assertEqual(self.init(plain)[0], 0)
+        repo = self.tmp / "repo"
+        (repo / "src").mkdir(parents=True)
+        (repo / ".git").mkdir()
+        self.assertEqual(self.init(repo / "src")[0], 0)
+
+    def test_a_marker_in_the_home_directory_does_not_make_everything_a_project(self):
+        downloads = self.tmp / "home" / "downloads"
+        downloads.mkdir(parents=True)
+        (self.tmp / "home" / "package.json").write_text("{}", encoding="utf-8")
+        self.assertEqual(self.init(downloads)[0], 2)
+
+    def test_the_home_directory_needs_force(self):
+        home = self.tmp / "home"
+        home.mkdir()
+        for cwd, extra in ((home, []), (self.tmp, ["--project", str(home)])):
+            code, err = self.init(cwd, *extra)
+            self.assertEqual(code, 2, err)
+            self.assertIn("home directory", err)
+            self.assertFalse((home / ".design-sensei.yaml").exists())
+        self.assertEqual(self.init(self.tmp, "--project", str(home), "--force")[0], 0)
+
+    def test_the_file_system_root_is_refused(self):
+        # asked of the function: a failing command must never be able to write to "/"
+        root = Path(self.tmp.anchor)
+        for explicit in (True, False):
+            self.assertIn("file system root", design_sensei.config_init_problem(root, explicit))
 
 
 class BrokenPipeTests(helpers.TempDirTest):
