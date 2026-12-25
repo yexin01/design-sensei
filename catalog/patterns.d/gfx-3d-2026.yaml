@@ -15,6 +15,8 @@ patterns:
     dependencies: ["@react-three/drei", "@react-three/fiber", three]
     implementation_status: recipe_available
     use_cases: [heavy animated scenes, mobile tiering, transmission materials]
+    fit:
+      surfaces: [3d]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -41,6 +43,8 @@ patterns:
     dependencies: ["@react-three/drei", "@react-three/fiber"]
     implementation_status: reference_only
     use_cases: [orbit controls on heavy scenes, model inspection]
+    fit:
+      surfaces: [3d]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -67,6 +71,8 @@ patterns:
     dependencies: ["@react-three/drei", "@react-three/fiber", three]
     implementation_status: recipe_available
     use_cases: [product cards, feature tiles, documentation figures]
+    fit:
+      surfaces: [3d, cards]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -93,6 +99,8 @@ patterns:
     dependencies: ["@react-three/drei", three]
     implementation_status: reference_only
     use_cases: [hero glass object, brand mark, product cap]
+    fit:
+      surfaces: [3d, hero, product]
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -118,6 +126,8 @@ patterns:
     dependencies: ["@sparkjsdev/spark", three]
     implementation_status: recipe_available
     use_cases: [venue tour, real object capture, portfolio piece]
+    fit:
+      surfaces: [3d, product, hero]
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -146,6 +156,8 @@ patterns:
     dependencies: ["@sparkjsdev/spark", three]
     implementation_status: reference_only
     use_cases: [scene intro, capture presentation]
+    fit:
+      surfaces: [3d, transition]
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -171,6 +183,8 @@ patterns:
     dependencies: ["@sparkjsdev/spark", three]
     implementation_status: reference_only
     use_cases: [static viewer, battery-sensitive pages]
+    fit:
+      surfaces: [3d]
     performance:
       gpu_intensity: low
       fallback_required: true
@@ -196,6 +210,8 @@ patterns:
     dependencies: ["@google/model-viewer"]
     implementation_status: recipe_available
     use_cases: [ecommerce product page, furniture preview, catalogue]
+    fit:
+      surfaces: [product, 3d]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -224,6 +240,8 @@ patterns:
     dependencies: ["@google/model-viewer"]
     implementation_status: recipe_available
     use_cases: [below-the-fold viewer, many products on a page]
+    fit:
+      surfaces: [product, 3d]
     performance:
       gpu_intensity: low
       fallback_required: true
@@ -249,6 +267,8 @@ patterns:
     dependencies: ["@react-three/uikit", "@react-three/fiber", three]
     implementation_status: reference_only
     use_cases: [in-world panel, XR menu, 3D dashboard demo]
+    fit:
+      surfaces: [3d]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -274,6 +294,8 @@ patterns:
     dependencies: ["@threlte/core", three]
     implementation_status: reference_only
     use_cases: [SvelteKit 3D section]
+    fit:
+      surfaces: [3d]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -299,6 +321,8 @@ patterns:
     dependencies: ["@tresjs/core", three]
     implementation_status: reference_only
     use_cases: [Vue or Nuxt 3D section]
+    fit:
+      surfaces: [3d]
     performance:
       gpu_intensity: medium
       fallback_required: true

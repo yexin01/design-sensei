@@ -15,6 +15,8 @@ patterns:
     dependencies: [motion]
     implementation_status: recipe_available
     use_cases: [the recommended pricing plan, one hero card, a live or new marker]
+    fit:
+      surfaces: [cards, pricing, button]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -41,6 +43,8 @@ patterns:
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [integration diagrams, how it works graphics, pipeline illustrations]
+    fit:
+      surfaces: [story, motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -65,6 +69,8 @@ patterns:
     dependencies: [cobe, motion]
     implementation_status: reference_only
     use_cases: [global presence sections, edge network pages, event locations]
+    fit:
+      surfaces: [hero, 3d]
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -89,6 +95,8 @@ patterns:
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [landing page product demos, illustrating alerts, onboarding previews]
+    fit:
+      surfaces: [hero, motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -113,6 +121,8 @@ patterns:
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [long articles, documentation pages]
+    fit:
+      surfaces: [story, docs]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -137,6 +147,8 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: [customer logo strips, testimonial bands]
+    fit:
+      surfaces: [motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -162,6 +174,8 @@ patterns:
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [headline metrics on landing pages]
+    fit:
+      surfaces: [typography, motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -186,6 +200,8 @@ patterns:
     dependencies: [motion]
     implementation_status: recipe_available
     use_cases: [gallery detail views, product quick view, case study cards]
+    fit:
+      surfaces: [cards, gallery, product]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -211,6 +227,8 @@ patterns:
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [sticky header fade, caption over imagery, scroll container edges]
+    fit:
+      surfaces: [navigation, gallery]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -235,6 +253,8 @@ patterns:
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [onboarding steps, tab content, image or quote carousels]
+    fit:
+      surfaces: [navigation, form]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -259,6 +279,8 @@ patterns:
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [hero headlines, section titles]
+    fit:
+      surfaces: [typography, hero]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -283,6 +305,8 @@ patterns:
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [marketing sections, card reveals]
+    fit:
+      surfaces: [story, motion, cards]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -307,6 +331,8 @@ patterns:
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [floating action bars, canvas or editor tools]
+    fit:
+      surfaces: [navigation]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -331,6 +357,8 @@ patterns:
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [streaming or thinking indicators, skeleton labels]
+    fit:
+      surfaces: [typography]
     performance:
       gpu_intensity: low
       fallback_required: false
