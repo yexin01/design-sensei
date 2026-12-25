@@ -71,6 +71,10 @@ def _make_decl(text: str, line: int) -> Optional[Decl]:
     return Decl(prop, value, important, line)
 
 
+# Less: ".rounded();", "#theme > .dark() !important;", ".bordered;" and "&:extend(.card);" bring in declarations too
+_LESS_CALL = re.compile(r"(?:&:extend\(.*\)|[.#][\w-]+(?:\s*(?:>\s*)?[.#][\w-]+)*(?:\s*\(.*\))?(?:\s*!important)?)\Z", re.DOTALL)
+
+
 def parse(text: str, first_line: int = 1, scss: bool = False) -> Block:
     """Parse a stylesheet (or a declaration list such as a ``style`` attribute)."""
     lines = Lines(text, first_line)
@@ -106,6 +110,9 @@ def parse(text: str, first_line: int = 1, scss: bool = False) -> Block:
             m = _AT.match(statement)
             if m:
                 block.statements.append((m.group(1).lower(), m.group(2).strip(), line))
+            return
+        if _LESS_CALL.match(statement):
+            block.statements.append(("less-call", statement, line))
             return
         decl = _make_decl(statement, line)
         if decl:
@@ -233,7 +240,7 @@ def _combine(parents: Tuple[str, ...], selector: str) -> Tuple[str, ...]:
     return tuple(out)
 
 
-_MIXES = ("include", "extend")  # Sass at-rules that bring in declarations written somewhere else
+_MIXES = ("include", "extend", "less-call")  # statements that bring in declarations written somewhere else
 
 
 def style_rules(root: Block) -> Iterator[StyleRule]:
