@@ -227,7 +227,7 @@ def check_index(layout: Layout, present: int) -> List[Check]:
         root = layout.source_path(s)
         if s["acquisition_method"] != "reference_only" and root.is_dir() and gitops.is_repo(str(root)):
             entry = index["sources"].get(s["id"])
-            head = gitops.head_commit(str(root))
+            head = gitops.checked_out_commit(str(root))
             if entry is None or entry.get("commit") != head:
                 stale.append(s["id"])
     if stale:

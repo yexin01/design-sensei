@@ -7,6 +7,7 @@ import unittest
 from tests import helpers
 from tests.helpers import make_pattern, make_source, run_cli
 import recommend as rc
+from dslib import catalog
 
 NOTE = '---\ntitle: "%(title)s"\nkind: design-style\nsummary: "Fixture style note for %(title)s."\nsource_ids: []\npattern_ids: ["style-%(slug)s"]\nupdated: "2026-10-09"\n---\n\n# %(title)s\n\n## When it fits\n- Fits: fixtures.\n- %(line)s\n'
 
@@ -360,6 +361,14 @@ class FallbackTests(RecommendBase):
                 self.assertEqual(rc.read_project_dependencies(self.project), [])
         (self.project / "package.json").write_text(json.dumps({"dependencies": {"Lenis": "1"}}), encoding="utf-8-sig")
         self.assertEqual(rc.read_project_dependencies(self.project), ["lenis"])
+
+    def test_an_edited_catalog_is_parsed_again_and_callers_get_private_copies(self):
+        first = catalog.load_patterns(self.layout)
+        first[0]["title"] = "changed by a caller"
+        self.assertNotEqual(catalog.load_patterns(self.layout)[0]["title"], "changed by a caller")
+        text = self.layout.patterns_yaml.read_text(encoding="utf-8")
+        self.layout.patterns_yaml.write_text(text.replace("Liquid glass button", "Renamed glass button"), encoding="utf-8")
+        self.assertIn("Renamed glass button", [p["title"] for p in catalog.load_patterns(self.layout)])
 
     def test_dependency_policy_values(self):
         P = rc.DependencyPolicy

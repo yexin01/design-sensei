@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import re
 import unicodedata
@@ -43,6 +44,7 @@ def fold(text: str) -> str:
     return unicodedata.normalize("NFC", "".join(kept))
 
 
+@functools.lru_cache(maxsize=1 << 16)
 def stem(token: str) -> str:
     """Very light singularization so 'shaders' matches 'shader' (deterministic, no deps)."""
     if token in _KEEP_PLURAL:
@@ -60,14 +62,19 @@ def stem(token: str) -> str:
 
 def tokenize(text: str) -> List[str]:
     """Lower-case alphanumeric tokens with light stemming. Camel/kebab/snake case is split."""
-    text = _EIGHT_BIT_RE.sub(r"\1bit", fold(text or ""))
+    return list(_tokens(text or ""))
+
+
+@functools.lru_cache(maxsize=1 << 15)  # the same tags, frameworks and ids recur across hundreds of entries
+def _tokens(text: str) -> Tuple[str, ...]:
+    text = _EIGHT_BIT_RE.sub(r"\1bit", fold(text))
     text = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text)
     out = []
     for raw in _TOKEN_RE.findall(text.lower()):
         if len(raw) < 2 and raw not in _KEEP_SHORT:
             continue
         out.append(stem(raw))
-    return out
+    return tuple(out)
 
 
 def content_tokens(text: str) -> List[str]:

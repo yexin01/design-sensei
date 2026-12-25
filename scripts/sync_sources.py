@@ -348,7 +348,7 @@ def source_status(layout: Layout, src: Dict[str, Any], check_upstream: bool = Fa
         if not gitops.is_repo(str(dest)):
             info["state"] = "not_git"
             return info
-        head = gitops.head_commit(str(dest))
+        head = gitops.checked_out_commit(str(dest))
         info["commit"] = head
         try:
             info["dirty_files"] = len(gitops.tracked_changes(str(dest)))
