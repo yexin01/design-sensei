@@ -13,7 +13,7 @@ This file names kinds of tool; the current candidates come from `design-sensei s
 Take the first that does the job.
 
 1. **What the project already has.** Component library, `components.json`, `components/ui/`, design-system package, tokens,
-   installed motion and chart libraries. Extend it. A second system for the same job is a defect.
+   installed motion and chart libraries. Extend it. A second system for the same job needs a written reason (a Reflex finding otherwise).
 2. **The platform.** Native `button`, `input`, `select`, `dialog`, `details`, `popover`, CSS Grid, container queries,
    scroll snap, transitions. Fewer bytes and built-in accessibility. Check Baseline for newer features
    ([modern CSS](modern-css.md) lists statuses, fallbacks and recipes).
