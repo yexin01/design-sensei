@@ -20,7 +20,7 @@ Build glass-style surfaces (cards, nav pills, buttons, hero panels) that stay re
 | Lens that bends its own content or a backdrop copy, React | [[dom-refraction-liquid-glass]] | copy_with_attribution (MIT) | Upstream reports Chromium and WebKit tests; live backdrop bending is Chromium only. No reduced-motion or transparency handling. |
 | Lens over video or canvas (player controls) | [[canvas-refraction-liquid-glass-video]] | copy_with_attribution (MIT) | GPU sampling; test contrast over moving frames. |
 | Glass button with WebGL | [[liquid-glass-button]] | copy_with_attribution (MIT) | `div` with no keyboard support or focus style: wrap or replace with a real `button`. |
-| SVG displacement or shader-rim glass in React | [[react-bits-glass-surfaces]] | license_review_required (MIT plus Commons Clause) | GlassSurface has feature detection and fallbacks; FluidGlass needs 3D assets. Dependency only, never republish. |
+| SVG displacement or shader-rim glass in React | [[react-bits-glass-surfaces]] | license_review_required (MIT plus Commons Clause) | GlassSurface repaints the content behind it into WebGL2, with a `backdrop-filter` fallback; FluidGlass is raw WebGL2 and needs no 3D assets. Dependency only, never republish. |
 | Floating dock or expanding glass navigation | [[vengeance-ui-floating-dock-navigation]] | copy_with_attribution (MIT) | See [navigation](navigation.md). |
 | Aurora or gradient backdrop for the glass | [[style-aurora-gradient-mesh]], [[shader-gradient-background]] | license_review_required | See [background shaders](background-shaders.md). |
 

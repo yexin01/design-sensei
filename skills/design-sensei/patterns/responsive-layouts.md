@@ -36,7 +36,7 @@ ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "responsive layout grid" --cate
 ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "bento grid" --category card-grid --reduced-motion-safe
 ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "mobile navigation drawer" --category navigation
 ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "matchMedia reduced motion" --scope all --limit 5
-${CLAUDE_SKILL_DIR}/scripts/design-sensei eval .     # RESP-001..003, A11Y-005, PERF-001, PERF-006, TYPO-002
+${CLAUDE_SKILL_DIR}/scripts/design-sensei eval .     # RESP-001..006, A11Y-005, PERF-001, PERF-006, TYPO-002
 ```
 
 ## Implementation steps

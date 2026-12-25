@@ -27,7 +27,7 @@ In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 | Situation | Pick | Notes |
 | --- | --- | --- |
 | Project already has a chart library | use it and apply the gates below | do not add a second |
-| React with Astryx, or adopting it | [[astryx-charts-config-model]], [[astryx-kpi-stat-row]] (copy_with_attribution) | charts package is canary-only and peer-pins core; marks are single-use per `Chart`; see [recipe](../../../knowledge/implementation-recipes/astryx-charts-dashboard-section.md) |
+| React with Astryx, or adopting it | [[astryx-charts-config-model]], [[astryx-kpi-stat-row]] (copy_with_attribution) | charts is published only as `@canary` and pins core (0.7.36 at the pin); marks are single-use per `Chart`; see [recipe](../../../knowledge/implementation-recipes/astryx-charts-dashboard-section.md) |
 | A few simple bars or a sparkline | inline SVG or CSS, hand-written | keep a text equivalent |
 | Custom or unusual forms | a maintained SVG or canvas library | check licence, bundle size, accessibility |
 

@@ -22,7 +22,7 @@ In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 | Masked slide-up reveal, no GSAP | [[fancy-vertical-cut-reveal]] | copy_with_attribution | Motion library. Reduced motion: `transition={{ duration: 0 }}` and `staggerDuration={0}`. |
 | Masked line reveal with re-split on resize | [[gsap-split-text-reveal]] | license_review_required | GSAP terms; SplitText `autoSplit` handles resize and fonts. Recipe included. |
 | Line-by-line blur-to-sharp headline | [[vengeance-ui-gooey-text-reveal]] | copy_with_attribution | Skips itself under reduced motion. Depends on GSAP. Safari untested, one filter layer per line: one or two headings only. |
-| Scroll-triggered GSAP text family | [[react-bits-gsap-text-reveals]] | license_review_required | Add your own reduced-motion branch for SplitText, ScrollReveal. Install into your app only. |
+| Scroll-triggered GSAP text family | [[react-bits-gsap-text-reveals]] | license_review_required | SplitText and ScrollReveal read reduced motion; check the split result with a screen reader. Install into your app only. |
 | Lighter text effects (blur-in, shiny, gradient, count-up) | [[react-bits-lightweight-text-effects]] | license_review_required | ShinyText and GradientText need no package. DecryptedText ships screen-reader text. |
 | Masked word or letter slide-up, flip-fade cycler, count-up | [[vengeance-ui-kinetic-text-effects]] | copy_with_attribution | None handles reduced motion or labels split text; use the motion-safe wrapper. `morph-text` hides words at opacity 0. |
 | Hover label roll in nav or buttons | [[fancy-letter-swap-text]] | copy_with_attribution | Recipe adds focus support and reduced motion. |

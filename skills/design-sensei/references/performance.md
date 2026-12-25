@@ -82,11 +82,17 @@ parties; (4) layout shift; (5) main thread and INP; (6) GPU; (7) animation leaks
 
 ## What `design-sensei eval` checks
 
-It is a regex linter over source. Useful rules: PERF-001 image without size; PERF-003 many `will-change`; PERF-004 canvases over
-budget; PERF-005 WebGL while disabled; PERF-006 uncapped pixel ratio; PERF-007 dependency outside `allowed_dependencies`; PERF-008
-and TYPO-003 font display; MOT-004 and MOT-005 layout-property animation and `transition: all`; MOT-006 missing cleanup; RESP-003
-`100vh`. It never reads `initial_js_kb`, `lcp_ms` or `cls`, and checks no image format, bundle size, lazy-loading or context loss.
-<!-- INTEGRATE: add the new eval rule families, --rules/--select/--ignore flags and what scripts/browser-audit.js measures -->
+A static source linter: it never runs the page. `--rules` lists every rule; `--select` and `--ignore` take ids or prefixes such
+as `PERF,MOT-004`. Relevant here: images without reserved space (PERF-001), many `will-change` (PERF-003), canvases over budget
+(PERF-004), WebGL while disabled (PERF-005), uncapped pixel ratio (PERF-006), dependencies outside `allowed_dependencies`
+(PERF-007), font display and loading (PERF-008, PERF-011, PERF-012, TYPO-003), a lazy or unhinted hero image (PERF-009,
+PERF-010), `100vh`, small field text, small targets and fixed widths (RESP-003 to RESP-006), and layout-property animation,
+`transition: all`, missing cleanup, unguarded smooth scrolling and over-budget motion (MOT-004 to MOT-008). It cannot verify
+`initial_js_kb`, `lcp_ms` or `cls`, bundle size, image formats or context loss.
+
+In a browser, [browser-audit.js](../scripts/browser-audit.js) adds what source cannot show: layout shift so far, horizontal
+overflow, images without reserved space or lazy above the fold, loaded and failed fonts, running animations and fixed layers
+([how to run it](design-qa.md)).
 
 ## Measuring
 

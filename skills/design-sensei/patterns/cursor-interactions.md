@@ -16,12 +16,12 @@ In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 | Situation | Pick | Reuse class | Cost and notes |
 | --- | --- | --- | --- |
 | A different pointer shape on one area | CSS `cursor: url(...) x y, pointer` | original | No script, native behaviour and accessibility settings intact. Keep the keyword fallback; images above 32 px may be ignored. |
-| Cursor that locks onto links and buttons | [[react-bits-target-cursor]] | license_review_required | DOM and GSAP, no GPU. Hides the native cursor on the whole page by default: pass `hideDefaultCursor={false}` or keep a fallback. Touch detection by sniffing: gate it yourself. |
+| Cursor that locks onto links and buttons | [[react-bits-target-cursor]] | license_review_required | DOM and GSAP, no GPU. Hides the native cursor by default: pass `hideDefaultCursor={false}` or keep a fallback. Reads reduced motion and a fine-pointer query; still test on touch. |
 | Images follow the pointer after a distance threshold | [[vengeance-ui-cursor-image-trails]] | copy_with_attribution | `image-trail` caps live items and has a `disabled` prop to bind to the visitor's setting; defaults hotlink Unsplash photos. Pointer only. |
 | Same idea with a pooled child set | [[fancy-image-trail]] | copy_with_attribution | Mutates inline styles on pointer events; `repeatChildren` duplicates ids and refs. Motion intensity: intense. |
 | Pixel-grid trail | [[fancy-pixel-trail]] | copy_with_attribution | One `motion.div` per cell, so grid size is cost; cells have no default colour. |
 | Letters react to pointer distance | [[fancy-cursor-proximity-text]] | copy_with_attribution | Upstream measures every letter every frame; the recipe measures once and updates on pointer events. Large display text only. |
-| Light, fluid or ghost trail on the GPU | [[react-bits-webgl-cursor-trails]] | license_review_required | GPU high. SplashCursor has no cleanup: mount once at the root. Only BlobCursor reads reduced motion. Use the budget recipe. |
+| Light, fluid or ghost trail on the GPU | [[react-bits-webgl-cursor-trails]] | license_review_required | GPU high. All read reduced motion; mount one, at the root, behind the budget recipe. |
 | Card spotlight or glow under the pointer | [[react-bits-pointer-lit-cards]] | license_review_required | DOM and CSS. See [cards and grids](cards-and-grids.md). |
 | Nav pill with a cursor spotlight | [[vengeance-ui-landing-navbars]] | copy_with_attribution | Spotlight is pointer only; see [navigation](navigation.md). |
 | Elements pulled or pushed by the cursor | [[fancy-matter-gravity]] (attractor variant) | copy_with_attribution | Matter.js loop; upstream leaks listeners when `grabCursor` is on. The recipe defines a static variant. |

@@ -96,7 +96,8 @@ Ratios are against `bg`, except `on-accent`, which is against `accent`.
 
 Check every pair that actually renders: text on surface, raised, hover and selected fills, in both schemes; the focus ring against
 both the control and the page. Run `design-sensei contrast <fg> <bg>` for token pairs, then measure computed styles in the browser.
-<!-- INTEGRATE: confirm the contrast command name, accepted colour formats and exit codes -->
+It reads hex, `rgb()`, `hsl()`, `oklch()`, `oklab()` and named colours (not `var()` or `color-mix()`); `--target 3` checks large
+text and UI parts. Exit 0 the target is met, 1 it is not (with a passing lightness suggested), 2 a colour could not be read.
 Disabled controls are exempt from the ratios but must stay distinguishable from muted text. Useful anchors: `#767676` on white is
 4.54:1; `#9CA3AF` on white is 2.54:1 and fails.
 

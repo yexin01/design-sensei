@@ -79,8 +79,9 @@ keystroke, or every tick of a timer. Toasts that carry an action must stay until
 | `prefers-color-scheme` | the designed dark theme, with `color-scheme` set |
 
 Default CSS shows final content; hidden initial states belong inside the motion branch. Auto-playing motion over 5 s needs pause or
-stop (2.2.2); nothing flashes more than three times a second (2.3.1). Libraries differ widely in honouring these (95 of 215 React
-Bits components check reduced motion, 7 of 76 Vengeance UI): treat an unchecked component as unsupported
+stop (2.2.2); nothing flashes more than three times a second (2.3.1). Libraries differ widely in honouring these (230 of 242
+React Bits component files reference the preference and do different things with it; only 12 of 81 Vengeance UI catalog
+components react to it): treat an unchecked component as unsupported
 ([motion-safe wrapper](../../../knowledge/implementation-recipes/vengeance-ui-motion-safe-wrapper.md)).
 
 ## Canvas, WebGL, glass and split text
@@ -90,7 +91,8 @@ Bits components check reduced motion, 7 of 76 Vengeance UI): treat an unchecked 
 - Orbit controls on a decorative canvas trap scroll and keyboard: keep them off. Never ask for camera or other permissions on mount.
 - Glass: contrast against the worst backdrop; solid fallback and visible edge; do not animate blur radius.
 - Split text reads as one string: a visually hidden full copy with `aria-hidden` glyphs, or `aria-label` on a heading (verify in the
-  accessibility tree). Do not split paragraphs. Do not hide rotating words with `opacity: 0` alone.
+  accessibility tree; GSAP SplitText sets `aria-label` by default). Do not split paragraphs. Do not hide rotating words with
+  `opacity: 0` alone.
 
 ## Testing routine
 

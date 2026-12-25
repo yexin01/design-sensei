@@ -24,7 +24,7 @@ In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 | Branch transitions on reduced motion and viewport | [[gsap-match-media-reduced-motion]] | license_review_required | Reverts the motion branch when the preference changes. |
 | Smooth scroll that must pause and reset across routes | [[smooth-scroll-lenis]], [[lenis-nested-scroll-and-modals]] | copy_with_attribution | `stop` during the transition, `scrollTo(0, { immediate: true, force: true })` after the swap. |
 | Scroll triggers that must rebuild after a swap | [[lenis-gsap-scrolltrigger-sync]] | license_review_required | `ScrollTrigger.refresh()` after mounting; tear down old triggers with `gsap.context`. |
-| Timing budget | [[motion-principles]] | original | Page transition 300 to 600 ms per phase, `power3.inOut`. |
+| Timing budget | [[motion-principles]] | original | In-out easing; the total per dial level is below. |
 | Framework router (Next.js, Nuxt, Astro) | Keep the module and lifecycle from [[page-transition-gsap]]; let the framework swap content | license_review_required | How to intercept exits in each router is not covered by the cloned sources and is not verified. |
 
 Native recipes: [same-document](../../../knowledge/implementation-recipes/native-view-transition-same-document.md) and [cross-document](../../../knowledge/implementation-recipes/native-cross-document-view-transition.md); background in the [view transitions note](../../../knowledge/animations/view-transitions.md). A transition never replaces focus management or announcements in a single page app.
