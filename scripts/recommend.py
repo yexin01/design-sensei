@@ -949,7 +949,7 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
     idf = search_patterns.build_idf(list(entries.values()))
     framework_words = {t for name in intent.frameworks for t in tokenize(name)} | {"vuej", "nuxtj", "nextj", "reactj", "sveltekit"}
     tokens = [t for t in unique(intent.tokens)
-              if t not in PATTERN_GENERIC_TOKENS and t not in intent.matched("constraints") and t not in framework_words]
+              if t not in PATTERN_GENERIC_TOKENS and t not in intent.matched("constraints") and t not in framework_words and t not in intent.idioms]
     expansions = {t: [x for syn in search_patterns.SYNONYMS.get(t, []) for x in tokenize(syn) if x not in tokens] for t in tokens}
     domain_surfaces = intent.domain_surfaces()
     surface_words = {}  # type: Dict[str, List[str]]
@@ -980,6 +980,12 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
         accessibility_check = "accessible" in intent.constraints and "accessibility" in r.get("tags", [])
         # "hero" the word is the hero surface again, not a second reason
         strong = [t for t in strong if not GENERIC_SURFACES & set(surface_words.get(t, ()))]
+        # in a brief about more than one thing, one word of a title with no surface named or typical is a collision
+        # ("parent portal" and a :has() parent selector); the pattern's subject is in its tags, category or library
+        if len(strong) == 1 and not named and not typical and len(known_words) + len(unknown_words) > 1:
+            subject = tag_words(r, intent.tokens) | set(tokenize(r["category"])) | {t for s in r.get("source_ids") or [] for t in tokenize(s)}
+            if strong[0] not in subject:
+                strong = []
         aside = len(strong) == 1 and not set(named) - GENERIC_SURFACES - set(modifiers) and len(set(unknown_words) - set(strong)) >= ASIDE_WORDS
         if aside and strong[0] not in tag_words(r, intent.tokens):
             strong = []  # one word of a title or compound tag ("reading" of "reading progress") is not what the pattern is
@@ -1069,6 +1075,8 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
         words = {t for t in tokens if t in headline_words(r, tokens)}
         pool.append(dict(r, match=match, score=round(score * factor * cost, 3), why=why + adjustments + cost_why, words=words,
                          library=library_of(r, sources)))
+    if "accessible" not in intent.words and pool and all(r["category"] == "workflow" and r["match"] == "domain" for r in pool):
+        pool = []  # checklists an audience or domain brought in are not an answer to "what should I build"
     pool = _drop_outdescribed_effects(pool, set(surface_words))
     pool.sort(key=lambda r: _pattern_key(r, order))
     pool = _drop_weak(pool, set(intent.surfaces) - set(modifiers))
