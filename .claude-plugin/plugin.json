@@ -1,8 +1,8 @@
 {
   "name": "design-sensei",
   "displayName": "Design Sensei",
-  "version": "0.1.0",
-  "description": "Design intelligence for Claude Code: art direction, a searchable pattern catalog and traceable open-source implementations (React, Three.js, GLSL shaders, GSAP, Lenis).",
+  "version": "0.2.0",
+  "description": "Design intelligence for Claude Code: art direction, a searchable pattern catalog, design checks and traceable open-source implementations (CSS, React, Three.js, shaders, GSAP).",
   "author": {
     "name": "Design Sensei contributors"
   },
@@ -20,5 +20,8 @@
     "animation",
     "gsap",
     "lenis"
-  ]
+  ],
+  "network": {
+    "hosts": ["github.com"]
+  }
 }
