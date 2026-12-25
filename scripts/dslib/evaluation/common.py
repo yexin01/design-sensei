@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import re
-from typing import Iterable, Iterator, List, NamedTuple, Optional, Sequence, Tuple
+from typing import Iterable, Iterator, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 from .. import cssscan
 from ..htmlscan import Node
+from .jsexpr import literal_value, object_entries
 from .project import SourceFile
 
 # --- elements ---------------------------------------------------------------
@@ -77,31 +78,65 @@ def base_utilities(tokens: Sequence[str]) -> List[str]:
     return [u for v, u in (split_variants(t) for t in tokens) if not v]
 
 
-_STYLE_PAIR = re.compile(r"""(?:^|[{,\n])\s*(?:([A-Za-z_]\w*)|'([^'\n]+)'|"([^"\n]+)")\s*:\s*('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`[^`$]*`|-?\d*\.?\d+)\s*(?=[,}\n]|$)""")
 _UNITLESS = {"opacity", "z-index", "line-height", "font-weight", "flex", "flex-grow", "flex-shrink", "order", "zoom", "scale", "animation-iteration-count"}
+_BRACES = re.compile(r"\{\{[^{}]*\}\}|\{[^{}]*\}")
+_COMPUTED = "var(--js-expr)"
 
 
-def inline_decls(node: Node) -> List[cssscan.Decl]:
-    """Declarations of ``style="..."``, ``style={{...}}`` and Vue ``:style``."""
+class InlineStyle(NamedTuple):
+    decls: List[cssscan.Decl]  # declarations whose value is written out
+    computed: Set[str]  # properties whose value is computed at run time
+    opaque: bool  # part of the style cannot be read at all, so it may set any property
+
+
+def inline_style(node: Node) -> InlineStyle:
+    """``style="..."``, ``style={{...}}``, Vue ``:style`` and Svelte ``style:prop`` of an element."""
     out = []  # type: List[cssscan.Decl]
+    computed = set()  # type: Set[str]
+    opaque = False
     for attr in node.attrs:
         low = attr.name.lower()
+        if low.startswith("style:"):
+            computed.add(low[6:].split("|")[0])
+            continue
         if low not in ("style", ":style", "v-bind:style"):
             continue
         value = attr.value or ""
         if attr.kind == "str" and low == "style":
-            out.extend(cssscan.parse_declarations(value, attr.line))
+            if "{" in value:  # template or Svelte interpolation: a brace would read as a CSS block
+                value = _BRACES.sub(_COMPUTED, value)
+                opaque = opaque or "{" in value or any(part.strip() == _COMPUTED for part in value.split(";"))
+                for decl in cssscan.parse_declarations(value, attr.line):
+                    if _COMPUTED in decl.value:
+                        computed.add(decl.prop)
+                    else:
+                        out.append(decl)
+            else:
+                out.extend(cssscan.parse_declarations(value, attr.line))
             continue
-        for m in _STYLE_PAIR.finditer(value):
-            key = m.group(1) or m.group(2) or m.group(3)
-            raw = m.group(4)
+        entries = object_entries(value)
+        if entries is None:
+            opaque = True
+            continue
+        for key, source in entries:
+            if key is None:
+                opaque = True
+                continue
             prop = key if key.startswith("--") else re.sub(r"([A-Z])", r"-\1", key).lower()
-            if raw[0] in "'\"`":
-                raw = raw[1:-1]
-            elif prop not in _UNITLESS and not prop.startswith("--") and float(raw) != 0:
+            literal = literal_value(source)
+            if literal is None:
+                computed.add(prop)
+                continue
+            raw, number = literal
+            if number and prop not in _UNITLESS and not prop.startswith("--") and float(raw) != 0:
                 raw += "px"
             out.append(cssscan.Decl(prop, raw, False, attr.line))
-    return out
+    return InlineStyle(out, computed, opaque)
+
+
+def inline_decls(node: Node) -> List[cssscan.Decl]:
+    """The declarations of an element's inline style that are written out."""
+    return inline_style(node).decls
 
 
 ICON_PACKAGES = r"(?:lucide-react|lucide-vue-next|lucide-svelte|@lucide/\w+|@heroicons/[\w/.-]+|react-icons(?:/\w+)?|@phosphor-icons/\w+|@radix-ui/react-icons|@tabler/icons(?:-\w+)?|@mui/icons-material(?:/\w+)?|react-feather)"
@@ -249,6 +284,24 @@ def parse_selector(text: str) -> Selector:
     return result
 
 
+_IS_WHERE = re.compile(r":(?:is|where)\(([^()]*)\)")
+MAX_EXPANSIONS = 24
+
+
+def expand_is(selector: str) -> List[str]:
+    """``.a :where(p, li)`` -> [``.a p``, ``.a li``] (matching only: specificity comes from the original)."""
+    out, todo = [], [selector]  # type: Tuple[List[str], List[str]]
+    while todo and len(out) < MAX_EXPANSIONS:
+        current = todo.pop(0)
+        m = _IS_WHERE.search(current)
+        if not m:
+            out.append(current)
+            continue
+        todo.extend(current[:m.start()] + part + current[m.end():] for part in cssscan.split_list(m.group(1))[:MAX_EXPANSIONS])
+        del todo[MAX_EXPANSIONS:]
+    return out
+
+
 def specificity(selector: Selector) -> Tuple[int, int, int]:
     a = b = c = 0
     for comp in selector.compounds:
@@ -319,6 +372,9 @@ def compound_matches(node: Node, comp: Compound, classes: set) -> bool:
     for pseudo in comp.pseudos:
         if pseudo == "root":
             if node.lname != "html":
+                return False
+        elif pseudo in ("link", "any-link"):
+            if node.lname != "a" or not node.has("href"):
                 return False
         else:
             return False  # state and structural pseudo-classes are not evaluated
