@@ -11,6 +11,7 @@ A bare word is never evidence. What counts:
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any, Dict, Iterator, List, Tuple
 
 from .. import catalog, cssscan
@@ -30,7 +31,11 @@ _RESTRICTED = ("reference_only", "reimplement_only", "license_review_required", 
 _CREDIT = r"\b(?:adapted|copied|ported|taken|derived|forked|lifted|borrowed|based)\s+(?:(?:code|component|source|effect|shader)\s+)?(?:from|on|of)\s+"
 _NEGATION = re.compile(r"\b(?:not|no|nothing|never|neither|without)\b[^.;:\n]{0,40}$", re.IGNORECASE)
 _BLOCK_COMMENT = re.compile(r"/\*(.*?)\*/", re.DOTALL)
-_NOTICE_FILE = re.compile(r"^(third[-_ ]?party|attribution|notice|licenses?)", re.IGNORECASE)
+_NOTICE_FILE = re.compile(r"^(third[-_ ]?party|attribution|notice)", re.IGNORECASE)
+# a project's own licence is not attribution: these count for a source only when they name it
+_LICENCE_FILE = re.compile(r"^(licen[cs]es?|copying)(?![a-z])", re.IGNORECASE)
+MAX_LICENCE_FILES = 40
+MAX_LICENCE_BYTES = 200_000
 
 
 def _comments(source: SourceFile) -> Iterator[Tuple[int, str]]:
@@ -99,12 +104,32 @@ def _loads_from(sid: str, src: Dict[str, Any], reuse: str, url: str) -> bool:
     return reuse in ("reimplement_only", "reference_only") and bool(re.search(r"(?:^|/)%s/" % re.escape(sid), url))
 
 
+def _licence_texts(base: Path) -> str:
+    """Names and contents of the licence files and folders at the top of the project (links are not followed)."""
+    found = []  # type: List[Path]
+    for entry in sorted(base.iterdir()):
+        if _LICENCE_FILE.match(entry.name) and not entry.is_symlink():
+            found.extend(sorted(entry.iterdir()) if entry.is_dir() else [entry])
+    parts = []  # type: List[str]
+    for path in found[:MAX_LICENCE_FILES]:
+        if path.is_file() and not path.is_symlink():
+            with path.open("r", encoding="utf-8", errors="replace") as handle:
+                parts.append(path.name + "\n" + handle.read(MAX_LICENCE_BYTES))
+    return "\n".join(parts)
+
+
+def _names_source(text: str, sid: str, src: Dict[str, Any]) -> bool:
+    names = [sid, _repository(str(src.get("url", ""))), str(src.get("name", "")).strip()]
+    return any(name and re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(name), text, re.IGNORECASE) for name in names)
+
+
 def check(ctx: Context) -> None:
     base = ctx.project.base
     try:
         notice = any(_NOTICE_FILE.match(entry.name) for entry in base.iterdir())
+        licences = _licence_texts(base)
     except OSError:
-        notice = False
+        notice, licences = False, ""
     dependencies = read_dependencies(ctx)
     comments = [(source, line, text) for source in ctx.sources for line, text in _comments(source) if re.search(_CREDIT, text, re.IGNORECASE)]
     loads = [(source, line, url) for source in ctx.sources for url, line in _load_urls(source)]
@@ -124,8 +149,8 @@ def check(ctx: Context) -> None:
             path, line, how = found[0]
             if reuse in _RESTRICTED:
                 ctx.add("PROV-002", path, line, "%s source '%s' whose reuse class is %s" % (how, sid, reuse), guidance)
-            elif not notice:
-                ctx.add("PROV-001", path, line, "%s '%s' but no attribution/notice file exists" % (how, sid))
+            elif not (notice or _names_source(licences, sid, src)):
+                ctx.add("PROV-001", path, line, "%s '%s' but no notice, attribution or licence file covers it" % (how, sid))
         package = NPM_PACKAGES.get(sid)
         if package and reuse == "license_review_required":
             wanted = re.compile("^(?:%s)$" % package)
