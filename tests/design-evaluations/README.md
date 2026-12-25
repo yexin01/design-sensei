@@ -4,12 +4,15 @@ Two kinds of checks live here.
 
 ## 1. Automated (run by `python3 -m unittest discover -s tests -t .`)
 
-`test_design_evaluations.py` runs the static evaluator (`design-sensei eval`) against two fixtures:
+| File | What it proves |
+| ---- | -------------- |
+| `test_design_evaluations.py` | the original contract: `fixtures/good-site/` has no errors or warnings, `fixtures/bad-site/` reports its problems, configuration and provenance comments are honoured |
+| `test_rules.py` | one positive and one negative case for **every** rule; a rule without a case fails the run |
+| `test_regressions.py` | each previously reproduced false negative, false positive and crash |
+| `test_cli_and_fixtures.py` | options, output formats, suppression, and the corpora: `fixtures/false-positives/` (must be completely clean), `fixtures/well-designed/` (no findings at all), `fixtures/slop-page/` (style tells only), `fixtures/adversarial/` |
+| `test_browser_audit.py` | `skills/design-sensei/scripts/browser-audit.js` in headless Chromium, through `browser_audit.test.js`; skipped without node, playwright or a browser |
 
-* `fixtures/good-site/` - a well-formed page: no errors, no warnings expected.
-* `fixtures/bad-site/` - a page with every problem the evaluator knows about; each rule code must be reported.
-
-It also tests how the evaluator reacts to configuration (`webgl_enabled`, `reduced_motion`, `allowed_dependencies`, `performance_budget`) and to provenance comments. The evaluator is a heuristic linter: these tests prove it flags what it claims to flag, not that a design is good.
+The evaluator is a heuristic linter: these tests prove it flags what it claims to flag and stays quiet on the valid code collected here, not that a design is good. When you find a false positive, add the snippet to `fixtures/false-positives/` with the fix.
 
 ## 2. Manual protocol for the skill (evidence, not opinion)
 

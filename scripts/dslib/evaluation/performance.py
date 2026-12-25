@@ -1,0 +1,284 @@
+"""Performance checks: layout shift, hero images, fonts, WebGL, pixel ratio and dependencies."""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Dict, List, Optional, Set, Tuple
+from urllib.parse import parse_qs, urlsplit
+
+from ..htmlscan import Node
+from .common import Selector, inline_decls, is_dom, matches, parse_selector, split_variants
+from .context import Context
+from .project import SourceFile
+
+HEAVY_LIBS = ["three", "@react-three/fiber", "gsap", "framer-motion", "motion", "lenis", "@studio-freight/lenis", "ogl", "pixi.js", "@splinetool/react-spline"]
+WEBGL_PACKAGES = re.compile(r"^(?:three(?:/.*)?|@react-three/.+|ogl|pixi\.js|@pixi/.+|shadergradient|@shadergradient/.+|@splinetool/.+|regl|babylonjs|@babylonjs/.+|vanta(?:/.*)?|cobe)$")
+_WEBGL_CDN = re.compile(r"(?:^|/)(?:three|pixi|ogl|babylon|regl|vanta)(?:\.min|\.module)?\.js\b|/(?:three|ogl|pixi\.js|babylonjs|vanta|shadergradient)@|/ajax/libs/(?:three\.js|pixi\.js|babylonjs|vanta)/", re.IGNORECASE)
+_HERO = re.compile(r"(?<![a-z])(?:hero|banner|masthead|jumbotron|splash)(?![a-z])", re.IGNORECASE)
+_DPR_CAP = re.compile(r"\b(?:Math\.min|clamp)\s*\([^;{}]{0,120}devicePixelRatio|devicePixelRatio[^;{}]{0,60}\bMath\.min\b|\bdpr\s*[=:]\s*\{?\s*\[")
+_FONT_URL = re.compile(r"""https?://fonts\.googleapis\.com/(?:css2?|icon)\?[^\s"'()<>]+""")
+
+
+# --- images -------------------------------------------------------------------
+
+def _image_sizing_selectors(ctx: Context) -> Dict[str, List[Selector]]:
+    """Selectors of rules that reserve height, indexed once by what their last part targets."""
+    index = {}  # type: Dict[str, List[Selector]]
+    for entry in ctx.entries:
+        if entry.keyframes():
+            continue
+        declared = {d.prop: d.value.strip().lower() for d in entry.rule.decls}
+        if "aspect-ratio" not in declared and ("height" not in declared or declared["height"] in ("auto", "inherit", "initial", "unset")):
+            continue
+        for text in entry.rule.selectors:
+            selector = parse_selector(text)
+            last = selector.compounds[-1]
+            if last.element:
+                continue
+            if last.classes:
+                key = "." + sorted(last.classes)[0]
+            elif last.ids:
+                key = "#"
+            elif last.tag == "img":
+                key = "img"
+            else:
+                continue
+            index.setdefault(key, []).append(selector)
+    return index
+
+
+def _sized_by_css(ctx: Context, node: Node, index: Dict[str, List[Selector]]) -> bool:
+    classes = set(ctx.tokens(node))
+    keys = ["img", "#"] + ["." + c for c in classes]
+    return any(matches(node, selector, classes, ctx.tokens) for key in keys for selector in index.get(key, ()))
+
+
+def _sized_by_utilities(tokens: List[str]) -> bool:
+    utilities = [u for _, u in map(split_variants, tokens)]
+    if any(u.startswith(("aspect-", "size-")) or u in ("h-full", "h-screen", "inset-0") for u in utilities):
+        return True
+    return any(u.startswith("w-") and u != "w-auto" for u in utilities) and any(u.startswith("h-") and u != "h-auto" for u in utilities)
+
+
+def _images(ctx: Context) -> None:
+    sizing = _image_sizing_selectors(ctx)
+    for source, node in ctx.nodes():
+        if node.lname != "img" or not is_dom(node, source.dialect) or node.spread or node.in_svg:
+            continue
+        if node.has("width") and node.has("height"):
+            continue
+        styled = {d.prop for d in inline_decls(node)}
+        if "aspect-ratio" in styled or {"width", "height"} <= styled:
+            continue
+        if _sized_by_utilities(ctx.tokens(node)) or _sized_by_css(ctx, node, sizing):
+            continue
+        ctx.add("PERF-001", source.rel, node.line)
+
+
+def _hero_image(ctx: Context, source: SourceFile, images: List[Node]) -> Optional[Node]:
+    def labelled(node: Node) -> bool:
+        return any(_HERO.search(" ".join(ctx.tokens(n)) + " " + (n.static("id") or "")) for n in [node] + list(node.ancestors()))
+
+    def small(node: Node) -> bool:
+        width = node.static("width") or ""
+        return width.isdigit() and int(width) < 400
+
+    for node in images:
+        if not small(node) and (labelled(node) or _HERO.search((node.static("src") or "").rsplit("/", 1)[-1])):
+            return node
+    if source.is_document and images:
+        first = images[0]
+        width = first.static("width") or ""
+        early = not any(n.lname in ("h2", "h3") and n.line < first.line for n in source.scan.nodes)
+        in_top = any(a.lname in ("header", "main") for a in first.ancestors())
+        if early and in_top and width.isdigit() and int(width) >= 800:
+            return first
+    return None
+
+
+def _heroes(ctx: Context) -> None:
+    for source in ctx.scripted():
+        images = [n for n in source.scan.nodes if (n.lname == "img" and is_dom(n, source.dialect)) or (n.name == "Image" and "next/image" in source.text)]
+        hero = _hero_image(ctx, source, images)
+        if hero is None or hero.spread:
+            continue
+        lazy = (hero.static("loading") or "").lower() == "lazy"
+        hinted = (hero.static("fetchpriority", "fetchPriority") or "").lower() == "high" or hero.has("priority")
+        if lazy:
+            ctx.add("PERF-009", source.rel, hero.line)
+        elif not hinted and source.is_document:
+            preloaded = any((n.static("rel") or "") == "preload" and (n.static("as") or "") == "image" for n in source.scan.find("link"))
+            if not preloaded:
+                ctx.add("PERF-010", source.rel, hero.line)
+        elif not hinted and hero.name == "Image":
+            ctx.add("PERF-010", source.rel, hero.line, "hero <Image> without the priority prop")
+
+
+# --- fonts ----------------------------------------------------------------------
+
+def font_requests(ctx: Context) -> List[Tuple[SourceFile, int, str]]:
+    """Google Fonts stylesheet URLs that the project actually loads (not ones in comments)."""
+    out = []  # type: List[Tuple[SourceFile, int, str]]
+    for source in ctx.sources:
+        if source.dialect is not None:
+            for node in source.scan.find("link"):
+                href = node.static("href") or ""
+                if "preconnect" in (node.static("rel") or "") or "dns-prefetch" in (node.static("rel") or ""):
+                    continue
+                for url in _FONT_URL.findall(href):
+                    out.append((source, node.line, url))
+            for _, line, value in source.scan.strings:
+                if not any(o[0] is source and o[1] == line for o in out):
+                    out.extend((source, line, url) for url in _FONT_URL.findall(value) if source.dialect in ("js", "jsx"))
+        for sheet in source.sheets:
+            stack = [sheet.root]
+            while stack:
+                block = stack.pop()
+                stack.extend(block.children)
+                for name, params, line in block.statements:
+                    if name == "import":
+                        out.extend((source, line, url) for url in _FONT_URL.findall(params))
+    return out
+
+
+def _fonts(ctx: Context) -> None:
+    families, weights = set(), set()  # type: Set[str], Set[Tuple[str, str]]
+    requests = font_requests(ctx)
+    for source, line, url in requests:
+        url = url.replace("&amp;", "&")
+        if "/icon" not in url and not re.search(r"[?&]display=(?:swap|optional|fallback)\b", url):
+            ctx.add("PERF-008", source.rel, line)
+        for spec in parse_qs(urlsplit(url).query).get("family", []):
+            for part in spec.split("|"):
+                name, _, axes = part.partition(":")
+                families.add(name)
+                values = axes.split("@")[-1] if axes else "400"
+                weights.update((name, v) for v in re.split(r"[;,]", values) if v)
+    if requests and (len(families) > 2 or len(weights) > 6):
+        source, line, _ = requests[0]
+        ctx.add("PERF-012", source.rel, line, "%d web font families and %d styles requested" % (len(families), len(weights)))
+    for source in ctx.scripted():
+        if not source.is_document:
+            continue
+        links = list(source.scan.find("link"))
+        loads = [n for n in links if "fonts.googleapis.com/css" in (n.static("href") or "") and "preconnect" not in (n.static("rel") or "")]
+        if loads and not any("preconnect" in (n.static("rel") or "") and re.search(r"fonts\.(?:googleapis|gstatic)\.com", n.static("href") or "") for n in links):
+            ctx.add("PERF-011", source.rel, loads[0].line)
+
+
+# --- rendering cost ---------------------------------------------------------------
+
+def _will_change(ctx: Context) -> None:
+    found = []  # type: List[Tuple[str, int]]
+    for entry, d in ctx.declarations():
+        if d.prop == "will-change" and d.value.strip().lower() != "auto" and not entry.keyframes():
+            found.append((entry.source.rel, d.line))
+    for source, node in ctx.nodes():
+        found.extend((source.rel, d.line) for d in inline_decls(node) if d.prop == "will-change" and d.value != "auto")
+        found.extend((source.rel, node.line) for u in (split_variants(t)[1] for t in ctx.tokens(node)) if u.startswith("will-change-") and u != "will-change-auto")
+    if len(found) > 3:
+        ctx.add("PERF-003", found[3][0], found[3][1], "%d will-change declarations in the project" % len(found))
+
+
+def _webgl(ctx: Context, dependencies: Set[str]) -> None:
+    disabled = ctx.config.get("webgl_enabled") is False
+    canvases = []  # type: List[Tuple[str, int, str]]
+    evidence = []  # type: List[Tuple[str, int, str]]
+    for source in ctx.scripted():
+        scan = source.scan
+        receivers = set()  # type: Set[str]
+        for offset, line, value in scan.strings:
+            if value in ("webgl", "webgl2", "experimental-webgl"):
+                m = re.search(r"([\w$.\]\)]*?)\??\.getContext\(\s*$", source.text[max(0, offset - 60):offset])
+                if m and m.group(1) not in receivers:
+                    receivers.add(m.group(1))
+                    canvases.append((source.rel, line, "getContext(%s)" % value))
+        for first, block in scan.code_blocks:
+            for m in re.finditer(r"\bnew\s+(?:THREE\.)?WebGLRenderer\s*\(|\bnew\s+PIXI\.Application\s*\(|\bVANTA\.\w+\s*\(", block):
+                canvases.append((source.rel, first + block.count("\n", 0, m.start()), m.group(0).rstrip("( ")))
+        imported = [(spec, line) for spec, line in scan.imports if WEBGL_PACKAGES.match(spec)]
+        specs = {spec for spec, _ in scan.imports}
+        for node in scan.nodes:
+            if (node.name == "Canvas" and "@react-three/fiber" in specs) or node.name in ("ShaderGradientCanvas", "Spline"):
+                canvases.append((source.rel, node.line, "<%s>" % node.name))
+            if node.lname == "script" and _WEBGL_CDN.search(node.static("src") or ""):
+                evidence.append((source.rel, node.line, "script %s" % node.static("src")))
+        evidence.extend((source.rel, line, "import of %s" % spec) for spec, line in imported[:1])
+    if disabled:
+        reported = set()  # type: Set[str]
+        for path, line, what in evidence + canvases:
+            if path not in reported:
+                reported.add(path)
+                ctx.add("PERF-005", path, line, "%s while webgl_enabled is false" % what)
+        libs = sorted(d for d in dependencies if WEBGL_PACKAGES.match(d))
+        if libs and not reported:
+            ctx.add("PERF-005", "package.json", 1, "3D libraries are dependencies while webgl_enabled is false: %s" % ", ".join(libs), severity="warning")
+        return
+    budget = (ctx.config.get("performance_budget") or {}).get("max_webgl_canvases", 1)
+    if isinstance(budget, int) and len(canvases) > budget:
+        path, line, _ = canvases[budget]
+        ctx.add("PERF-004", path, line, "%d WebGL canvases found (budget %d)" % (len(canvases), budget))
+
+
+def _pixel_ratio(ctx: Context) -> None:
+    for source in ctx.scripted():
+        code = source.scan.code
+        if "devicePixelRatio" not in code or _DPR_CAP.search(source.text):
+            continue
+        for first, block in source.scan.code_blocks:
+            at = block.find("devicePixelRatio")
+            if at >= 0:
+                ctx.add("PERF-006", source.rel, first + block.count("\n", 0, at))
+                break
+
+
+# --- package.json ------------------------------------------------------------------
+
+def read_dependencies(ctx: Context) -> Set[str]:
+    """Names in package.json "dependencies"; problems with the file become findings, never crashes."""
+    path = ctx.project.base / "package.json"
+    if not path.is_file():
+        return set()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, UnicodeDecodeError, ValueError, RecursionError):
+        ctx.add("TECH-004", "package.json", 1, "package.json is not readable JSON")
+        return set()
+    if not isinstance(data, dict):
+        ctx.add("TECH-004", "package.json", 1, "package.json is not a JSON object")
+        return set()
+    deps = data.get("dependencies")
+    if deps is None:
+        return set()
+    if not isinstance(deps, dict):
+        ctx.add("TECH-004", "package.json", 1, "\"dependencies\" in package.json is not an object")
+        return set()
+    return set(str(k) for k in deps)
+
+
+def _allowed_dependencies(ctx: Context, deps: Set[str]) -> None:
+    heavy = sorted(d for d in deps if d in HEAVY_LIBS)
+    allowed = ctx.config.get("allowed_dependencies", "minimal")
+    message = ""
+    if isinstance(allowed, list):
+        extra = sorted(d for d in heavy if d not in allowed)
+        if extra:
+            message = "dependencies not in allowed_dependencies: %s" % ", ".join(extra)
+    elif allowed == "none" and heavy:
+        message = "animation/3D libraries present but allowed_dependencies is none: %s" % ", ".join(heavy)
+    elif allowed == "minimal" and len(heavy) > 3:
+        message = "%d heavy animation/3D libraries (%s)" % (len(heavy), ", ".join(heavy))
+    if message:
+        ctx.add("PERF-007", "package.json", 1, message)
+
+
+def check(ctx: Context) -> None:
+    deps = read_dependencies(ctx)
+    _images(ctx)
+    _heroes(ctx)
+    _fonts(ctx)
+    _will_change(ctx)
+    _webgl(ctx, deps)
+    _pixel_ratio(ctx)
+    _allowed_dependencies(ctx, deps)

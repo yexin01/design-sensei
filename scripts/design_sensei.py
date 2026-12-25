@@ -8,6 +8,7 @@ Typical use:
   design-sensei recommend "liquid glass hero for a fintech"   one-call style + pattern recommendation
   design-sensei sources sync lenis          download one upstream source
   design-sensei eval ./my-site              static design evaluation of a project
+  design-sensei contrast '#777' '#fff'      WCAG contrast of two colours
 
 Run `design-sensei COMMAND --help` for the options of each command.
 
@@ -28,6 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_index
 import build_portable_skill
 import check_licenses
+import contrast
 import design_eval
 import doctor
 import read_doc
@@ -177,6 +179,7 @@ def build_parser() -> argparse.ArgumentParser:
     q.set_defaults(func=lambda a: run_with_layout(a, cmd_config_init))
 
     design_eval.add_arguments(sub.add_parser("eval", help="static design evaluation of a project or file", description=design_eval.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
+    contrast.add_arguments(sub.add_parser("contrast", help="WCAG contrast of two colours, with a passing suggestion", description=contrast.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
     build_portable_skill.add_arguments(sub.add_parser("package-skill", help="assemble a self-contained skill folder (and zip) that can be copied anywhere", description=build_portable_skill.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
     return parser
 

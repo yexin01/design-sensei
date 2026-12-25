@@ -1,0 +1,34 @@
+:root {
+  color-scheme: light;
+  --paper: #eef2f1;
+  --ink: #10201f;
+  --ink-soft: #3d5250;
+  --signal: #005f73;
+  --rule: #b7c6c4;
+  --step: 0.5rem;
+  --measure: 62ch;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.6 "Atkinson Hyperlegible", system-ui, sans-serif; }
+h1, h2 { font-family: "Source Serif 4", Georgia, serif; line-height: 1.1; text-wrap: balance; }
+h1 { font-size: clamp(2.25rem, 7vw, 5rem); margin: 0 0 calc(var(--step) * 3); max-width: 14ch; }
+h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin: 0 0 calc(var(--step) * 2); }
+img { display: block; width: 100%; height: auto; }
+.masthead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: calc(var(--step) * 2); padding: calc(var(--step) * 2) 5vw; border-bottom: 1px solid var(--rule); }
+.masthead nav { display: flex; gap: calc(var(--step) * 4); }
+a { color: var(--signal); text-underline-offset: 0.2em; }
+a:hover { text-decoration-thickness: 2px; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+.lede { padding: calc(var(--step) * 14) 5vw calc(var(--step) * 8); max-width: 70rem; }
+.lede p { max-width: var(--measure); color: var(--ink-soft); }
+.primary { display: inline-block; padding: 0.75rem 1.25rem; background: var(--signal); color: #ffffff; border-radius: 2px; }
+.ledger { display: grid; grid-template-columns: minmax(0, 1fr); padding: calc(var(--step) * 12) 5vw; }
+@media (min-width: 52rem) { .ledger { grid-template-columns: 1fr 2fr; column-gap: 4rem; } }
+dl { margin: 0; }
+dt { font-weight: 700; padding-top: var(--step); border-top: 1px solid var(--rule); }
+dd { margin: 0 0 calc(var(--step) * 3); color: var(--ink-soft); }
+.subscribe { padding: calc(var(--step) * 8) 5vw calc(var(--step) * 16); }
+input { font: inherit; min-height: 2.75rem; padding: 0 0.75rem; border: 1px solid var(--ink-soft); width: min(100%, 22rem); }
+button { font: inherit; min-height: 2.75rem; padding: 0 1.25rem; margin-top: var(--step); background: var(--ink); color: var(--paper); border: 0; }
+.skip { position: absolute; left: -999rem; }
+.skip:focus { left: 1rem; }

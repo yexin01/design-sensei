@@ -1,0 +1,1 @@
+{ "name": "fixture-false-positives", "private": true, "dependencies": { "react": "18", "motion": "11", "lucide-react": "0.4" } }
