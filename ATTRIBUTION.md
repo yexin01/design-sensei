@@ -437,6 +437,7 @@ upstream license text before copying any code or assets.
 - Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
 - Acquisition: git_sparse (sparse: apps/www/registry, apps/www/content/docs, skills)
 - License files at the pinned commit: `LICENSE.md`
+- Copyright notice: Copyright (c) Magic UI
 - Review status: auto checked
 - Notes: Animated copy-in components installed through the shadcn CLI, with an official agent skill (skills/magic-ui). Sparse checkout covers the registry, the docs and the skill; the site app and built registry JSON are skipped.
 
@@ -484,6 +485,7 @@ upstream license text before copying any code or assets.
 - Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
 - Acquisition: git_sparse (sparse: packages/tailwindcss)
 - License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright (c) Tailwind Labs, Inc.
 - Review status: auto checked
 - Notes: Tailwind CSS v4 engine. Sparse checkout covers packages/tailwindcss (theme.css, preflight and the theme variable implementation); the Rust crates and the other packages are skipped.
 
@@ -803,7 +805,7 @@ upstream license text before copying any code or assets.
 - License files at the pinned commit: none found
 - Restriction noted: Custom license owned by Webflow; not an OSI open source license
 - Restriction noted: Prohibited use: tools that let users build visual animations without code and compete with Webflow's visual animation builder
-- Restriction noted: The page summary says commercial use is free as long as end users are not charged a fee; Business membership applies otherwise
+- Restriction noted: NOT RE-VERIFIED (recorded 2026-10-09 from the licence page; not re-readable since, host blocked): its summary then said commercial use is free as long as end users are not charged a fee, and Business membership applies otherwise. The README at the pinned commit says the entire toolset is free, including commercial use. Read https://gsap.com/standard-license before relying on either.
 - Restriction noted: Terms may be amended by Webflow by posting revised terms
 - Restriction noted: No LICENSE file ships in the repository
 - Review status: needs human review

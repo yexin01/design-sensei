@@ -461,7 +461,8 @@ reviews:
     license_url: null
     spdx_detected: MIT
     detection: heuristic
-    copyright: []
+    copyright:
+      - Copyright (c) Magic UI
     package_manifest_licenses: []
     reviewed_commit: 278d890b2f76defd6a3313b5c24e82c307f802e5
     review_status: auto_checked
@@ -518,7 +519,8 @@ reviews:
     license_url: null
     spdx_detected: MIT
     detection: heuristic
-    copyright: []
+    copyright:
+      - Copyright (c) Tailwind Labs, Inc.
     package_manifest_licenses:
       - MIT
     reviewed_commit: 4a74dde2ee972de7f58548ac6f8b626ffc19f002
@@ -837,7 +839,7 @@ reviews:
     restrictions:
       - Custom license owned by Webflow; not an OSI open source license
       - "Prohibited use: tools that let users build visual animations without code and compete with Webflow's visual animation builder"
-      - The page summary says commercial use is free as long as end users are not charged a fee; Business membership applies otherwise
+      - "NOT RE-VERIFIED (recorded 2026-10-09 from the licence page; not re-readable since, host blocked): its summary then said commercial use is free as long as end users are not charged a fee, and Business membership applies otherwise. The README at the pinned commit says the entire toolset is free, including commercial use. Read https://gsap.com/standard-license before relying on either."
       - Terms may be amended by Webflow by posting revised terms
       - No LICENSE file ships in the repository
     notes: Terms page https://gsap.com/standard-license read on 2026-10-09 (summary and legal text quoted loosely above); it could not be re-read on 2026-12-24 because gsap.com is blocked in the environment used for that update, while package.json and README at the pinned commit still point to it. Use the published npm package; never copy or bundle GSAP source into other repositories. A person must review the current terms before relying on this summary.
