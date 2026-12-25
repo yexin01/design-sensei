@@ -3,18 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tidewater - glass hero example</title>
-  <meta name="description" content="Example hero section: frosted glass over a slow gradient, with a static fallback.">
+  <title>Tidewater: a glass panel over a harbour chart</title>
+  <meta name="description" content="Example hero section: one frosted glass panel over an original harbour chart, with solid fallbacks.">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-
-  <div class="backdrop" aria-hidden="true">
-    <span class="blob blob--teal"></span>
-    <span class="blob blob--coral"></span>
-    <span class="blob blob--amber"></span>
-  </div>
 
   <header class="site-header">
     <p class="wordmark">Tidewater</p>
@@ -29,26 +23,66 @@
 
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="glass panel" id="studio">
-        <p class="eyebrow">Coastal data studio</p>
-        <h1 id="hero-title">Maps that move at the speed of tides.</h1>
-        <p class="lede">We turn slow environmental data into interfaces people can read at a glance and trust at a second look.</p>
+      <div class="intro" id="studio">
+        <h1 id="hero-title">Know where the water will be.</h1>
+        <p class="lede">Tidewater draws tide predictions onto harbour charts, so a crew can see which berths dry out and when they float again.</p>
         <p class="actions">
-          <a class="button button--glass" href="#work">See the work</a>
-          <a class="button button--text" href="#contact">Talk to us</a>
+          <a class="button" href="#work">See a sample chart</a>
+          <a class="textlink" href="#contact">Talk to us</a>
         </p>
       </div>
 
-      <ul class="stats" id="work" aria-label="Studio facts">
-        <li class="glass tile"><strong>14</strong><span>harbours monitored</span></li>
-        <li class="glass tile"><strong>9 yrs</strong><span>of tide records</span></li>
-        <li class="glass tile"><strong>3</strong><span>open-source tools</span></li>
-      </ul>
+      <div class="chart" id="work">
+        <!-- Original drawing of an invented harbour. Decorative: the figures are in the table. -->
+        <svg class="sea" viewBox="0 0 640 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+          <rect class="deep" width="640" height="560"/>
+          <path class="band10" d="M0 196C90 170 150 214 236 196S372 96 452 92s130 40 188 22V560H0Z"/>
+          <path class="band5" d="M0 262C78 236 168 290 262 262S384 168 470 170s112 44 170 30V560H0Z"/>
+          <path class="band2" d="M0 330C96 300 170 356 272 328S404 242 486 250s100 40 154 34V560H0Z"/>
+          <path class="drying" d="M0 392C86 372 176 416 282 390S420 310 500 318s92 34 140 36V560H0Z"/>
+          <path class="land" d="M0 452C74 436 150 470 250 452s108-46 178-58 80 8 116 30 62 14 96 2V560H0Z"/>
+          <path class="breakwater" d="M430 394C436 330 462 296 520 282"/>
+          <path class="channel" d="M250 0C262 86 330 128 372 206s46 132 40 196"/>
+          <circle class="mark" cx="520" cy="282" r="5"/>
+          <path class="flare" d="M524 278c14-24 30-36 40-34s2 20-34 38Z"/>
+          <g class="soundings">
+            <text x="70" y="70">14</text><text x="176" y="128">12</text><text x="318" y="52">17</text><text x="520" y="48">16</text>
+            <text x="96" y="226">8</text><text x="302" y="190">9</text><text x="566" y="150">11</text><text x="196" y="270">6</text>
+            <text x="52" y="308">4</text><text x="338" y="300">3</text><text x="580" y="248">5</text><text x="232" y="344">2</text>
+            <text x="118" y="366">1</text><text x="348" y="360">1</text>
+          </g>
+          <g class="names">
+            <text x="404" y="120">Sand Reach</text>
+            <text x="452" y="372">Low Haven</text>
+          </g>
+        </svg>
+
+        <div class="glass">
+          <h2>Low Haven, sample day</h2>
+          <svg class="curve" viewBox="0 0 320 90" role="img" aria-label="Tide height over one day: low water early morning and mid afternoon, high water mid morning and late evening">
+            <path class="curve-line" pathLength="1" d="M0.0 43.3 L6.7 50.6 L13.3 57.5 L20.0 63.6 L26.7 68.4 L33.3 71.7 L40.0 73.3 L46.7 72.9 L53.3 70.7 L60.0 66.8 L66.7 61.3 L73.3 54.8 L80.0 47.5 L86.7 40.0 L93.3 32.7 L100.0 26.1 L106.7 20.7 L113.3 16.7 L120.0 14.5 L126.7 14.2 L133.3 15.6 L140.0 18.8 L146.7 23.4 L153.3 29.2 L160.0 35.8 L166.7 42.8 L173.3 49.8 L180.0 56.3 L186.7 61.9 L193.3 66.3 L200.0 69.1 L206.7 70.3 L213.3 69.7 L220.0 67.5 L226.7 63.7 L233.3 58.6 L240.0 52.6 L246.7 46.0 L253.3 39.2 L260.0 32.8 L266.7 27.0 L273.3 22.3 L280.0 19.0 L286.7 17.3 L293.3 17.3 L300.0 19.1 L306.7 22.5 L313.3 27.3 L320.0 33.3"/>
+            <circle cx="42.2" cy="73.4" r="3.5"/><circle cx="124.4" cy="14.1" r="3.5"/><circle cx="207.8" cy="70.3" r="3.5"/><circle cx="290" cy="17.1" r="3.5"/>
+          </svg>
+          <table>
+            <caption class="visually-hidden">Sample tide times and heights</caption>
+            <thead>
+              <tr><th scope="col">Tide</th><th scope="col">Time</th><th scope="col">Height, m</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Low water</th><td>03:10</td><td>0.7</td></tr>
+              <tr><th scope="row">High water</th><td>09:20</td><td>4.6</td></tr>
+              <tr><th scope="row">Low water</th><td>15:35</td><td>0.9</td></tr>
+              <tr><th scope="row">High water</th><td>21:45</td><td>4.4</td></tr>
+            </tbody>
+          </table>
+          <p class="note">Invented harbour and figures. Not for navigation.</p>
+        </div>
+      </div>
     </section>
   </main>
 
   <footer class="site-footer" id="contact">
-    <p>Tidewater is a fictional studio made for this example: the name and the figures are demo content, and there is nobody to contact.</p>
+    <p>Tidewater is a fictional studio made for this example. There is nobody to contact.</p>
   </footer>
 </body>
 </html>
