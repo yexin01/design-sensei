@@ -63,10 +63,13 @@ Options: `--jobs N` (parallel downloads, default 4), `--retries N` (transient ne
 ## What sync guarantees
 
 * **Pinned and reproducible.** A fresh download checks out `pinned_commit` (fetched by hash, depth 1). Without a pin it resolves the default branch tip. `--update` moves to the tip; `--write-pins` records the new hash and today's date in `sources.yaml` by editing only those lines (comments and layout are preserved).
-* **Non-destructive.** A checkout with modified tracked files, a directory that is not a git checkout, or a clone whose `origin` differs from the catalog is reported as `blocked` and left exactly as it is. Untracked files you add survive updates. There is no `--force`.
+* **Non-destructive.** A checkout with modified tracked files, a directory that is not a git checkout, or a clone whose `origin` differs from the catalog, or one whose `.git` holds settings or links that sync does not create, is reported as `blocked` and left exactly as it is. Untracked files you add survive updates. There is no `--force`.
 * **Atomic.** Downloads go to a hidden temporary directory and are renamed into place only on success, so an interrupted sync leaves no half-initialised source.
 * **Safe.** Catalog URLs are `https://` (git may use ssh only if your own `url.insteadOf` setting rewrites them). No hook, install script, submodule or LFS download from an upstream repository is ever run, and downloaded code is never executed. Symlinks in sources are never followed by the indexer. See [SECURITY.md](../SECURITY.md).
 * **Resilient.** Transient network errors are retried with back-off; permission, not-found and policy failures are not. Missing git, offline mode, no disk space and unreachable remotes each give a specific message and exit code. One failing source never stops the others.
+* **A checkout's settings are never run.** `status` and `list` read commits and remotes from the files and list changes with the
+  checkout's and your git settings turned off. A checkout with settings sync did not write is reported as `custom_config` (exit
+  code 1; `--json` gives the reason in `problem`). `sources list --json` includes `pattern_count`, the catalog patterns citing each source.
 * **Honest about state.** `.state/lock.json` (in the library home, never committed) records what was downloaded and when.
 
 ## Adding a source

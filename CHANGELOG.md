@@ -58,7 +58,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - CLI failures (encodings on Windows-style terminals, bad directories, closed pipes) print one line instead of a traceback; `--debug` shows it.
 - `doctor` reports unreadable paths as failed checks instead of stopping.
 - Ctrl-C during a parallel download stops it promptly.
-- The licence scanner recognises the zlib licence and keeps copyright lines that carry no year.
+- The licence scanner recognises the zlib licence, keeps copyright lines that carry no year and reads NOTICE and nested package licence files.
+- Second review: `recommend` no longer lets a question rule out its own subject and says why when it returns nothing; `eval` counts what it cannot judge instead of guessing or skipping it (`unverified` counts are higher), and large or unusual files no longer exhaust time or memory; the browser audit reports what its size limits left out; `search` accepts several words.
 - Found by adversarial review before release: `eval` invented contrast failures from guessed backgrounds, could hang on small hostile files and echoed terminal control characters; a project's own `LICENSE` hid PROV-001; the browser audit misjudged overlapped and SVG text and skipped shadow roots.
 - Recipes that got their first browser run showed live reduced-motion, focus, scrolling and crash defects; see each recipe's status line for what was and was not run.
 - Found by a second review before release: wording taken from restricted sources, in the React Bits catalog table and in shorter runs across notes and catalog entries, was rewritten; the `animateView` recipe ran no transition, the gravity pile ignored new labels of the same count, the scroll reveal left the last cards faded and the popover note promised focus back after an outside click; missing copyright lines, a verification claim and several other facts were corrected.
@@ -70,6 +71,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - `design-sensei read`, which the skill pre-approves, followed a symlinked note outside the toolkit. Reads stay inside the toolkit and library, and git internals and secret-looking files are refused.
 - Only `https` and `ssh` transports are used for downloads; hooks, submodules and LFS filters stay off.
 - `read --home` could print any file through a symlinked `sources/` directory, a long heading line could stall indexing, and a project config linking outside the project was echoed. All three are closed.
+- `sources status` and `list`, which are pre-approved, could run commands named in a downloaded checkout's git settings when pointed at a hostile library with `--home` (present since 0.1.0). Settings are no longer run, and checkouts that sync did not configure are left alone.
+- On Windows a `git.exe`, `py.bat` or `python.cmd` in the current folder could be picked up. `git` now comes only from absolute `PATH` entries and the `.cmd` launcher skips the current folder (not run on Windows).
 
 ## [0.1.0] - 2026-10-09
 
