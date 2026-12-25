@@ -2,7 +2,7 @@
 title: "Swiss / International Typographic Style"
 kind: design-style
 summary: "Grid-governed layout, flush-left sans-serif type, objective imagery and a tiny palette: hierarchy comes from scale, weight and position on an explicit grid, never from decoration. Guidance for building it on the web with CSS Grid."
-source_ids: [astryx, taste-skill]
+source_ids: [astryx, taste-skill-classics]
 pattern_ids: [style-swiss-international-typographic]
 updated: "2026-10-09"
 ---
@@ -72,7 +72,7 @@ The Swiss, or International Typographic, Style organises a page with an explicit
 - Pattern: `style-swiss-international-typographic`. Write the grid as tokens first (columns, gutter, margin, baseline) and build every component on them.
 - Spacing principle to follow: space and alignment establish groups before any card or border is added (`astryx:docs/design/spatial-hierarchy.md`, a draft design record).
 - Role hierarchy and measure: `astryx:docs/design/typography-hierarchy.md`.
-- A harsher cousin exists in the "Swiss Industrial Print" archetype of `taste-skill:skills/brutalist-skill/SKILL.md` (off-white substrate, heavy neo-grotesque, visible dividing lines, one red accent); read it as an opinionated variant, not as the baseline.
+- A harsher cousin exists in the "Swiss Industrial Print" archetype of `taste-skill-classics:skills/brutalist-skill/SKILL.md` (off-white substrate, heavy neo-grotesque, visible dividing lines, one red accent); read it as an opinionated variant, not as the baseline.
 
 ## Sources
-Original guidance written for this project. astryx and taste-skill are MIT-licensed and cited as reference only.
+Original guidance written for this project. astryx and taste-skill-classics are MIT-licensed and cited as reference only.

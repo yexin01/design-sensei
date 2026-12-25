@@ -8,7 +8,7 @@ patterns:
     summary: "Magazine-style hierarchy for the web: kicker, headline, standfirst, byline, body measure, captions and rules on an asymmetric grid. Best for publications, long-form features and brand storytelling with real copy and photography."
     provenance: mixed
     tags: [editorial, magazine, serif, typography, long-form, hierarchy]
-    source_ids: [astryx, fancy, taste-skill]
+    source_ids: [astryx, fancy, taste-skill-classics]
     frameworks: [css, react]
     dependencies: []
     implementation_status: reference_only
@@ -25,7 +25,7 @@ patterns:
       - astryx:packages/themes/gothic/src/gothicTheme.ts
       - astryx:docs/design/typography-hierarchy.md
       - fancy:src/fancy/components/text/vertical-cut-reveal.tsx
-      - taste-skill:skills/soft-skill/SKILL.md
+      - taste-skill-classics:skills/soft-skill/SKILL.md
     knowledge_doc: knowledge/design-styles/editorial.md
     related: [astryx-typography-scale, fancy-vertical-cut-reveal]
 
@@ -35,7 +35,7 @@ patterns:
     summary: "Grid-governed layout with one neo-grotesque, flush-left ragged-right text, objective imagery and a single signal colour. Hierarchy comes from scale and alignment, not decoration; built with CSS Grid and subgrid."
     provenance: mixed
     tags: [swiss, grid, international-style, neo-grotesque, typography, modular, baseline]
-    source_ids: [astryx, taste-skill]
+    source_ids: [astryx, taste-skill-classics]
     frameworks: [css]
     dependencies: []
     implementation_status: reference_only
@@ -51,7 +51,7 @@ patterns:
     source_paths:
       - astryx:docs/design/spatial-hierarchy.md
       - astryx:docs/design/typography-hierarchy.md
-      - taste-skill:skills/brutalist-skill/SKILL.md
+      - taste-skill-classics:skills/brutalist-skill/SKILL.md
     knowledge_doc: knowledge/design-styles/swiss-international-typographic.md
     related: [astryx-responsive-layout-primitives, astryx-typography-scale]
 
@@ -61,7 +61,7 @@ patterns:
     summary: "Reduction with purpose: one type family, a near-neutral palette, generous space and carefully designed quiet states. Includes the contrast and affordance traps of minimal interfaces."
     provenance: mixed
     tags: [minimal, minimalism, clean, whitespace, neutral, restrained, quiet]
-    source_ids: [astryx, taste-skill]
+    source_ids: [astryx, taste-skill-classics]
     frameworks: [css, tailwind]
     dependencies: []
     implementation_status: reference_only
@@ -78,7 +78,7 @@ patterns:
       - astryx:packages/themes/neutral/README.md
       - astryx:packages/themes/neutral/neutral.spec.md
       - astryx:docs/design/elevation-hierarchy.md
-      - taste-skill:skills/minimalist-skill/SKILL.md
+      - taste-skill-classics:skills/minimalist-skill/SKILL.md
     knowledge_doc: knowledge/design-styles/minimalism.md
     related: [astryx-theme-presets, taste-skill-anti-generic-ui-checklist]
 
@@ -88,7 +88,7 @@ patterns:
     summary: "Raw, exposed-structure design: default or heavy type, hard borders, harsh contrast and no gloss, in raw-HTML and industrial flavours. Needs an internal logic and a mobile pass to stay usable."
     provenance: mixed
     tags: [brutalism, brutalist, raw, anti-design, harsh, monospace, grid]
-    source_ids: [astryx, taste-skill]
+    source_ids: [astryx, taste-skill-classics]
     frameworks: [css]
     dependencies: []
     implementation_status: reference_only
@@ -103,7 +103,7 @@ patterns:
       notes: "Motion is abrupt or absent; pause any marquee. Overlapping giant type can hide text and break reading order."
     source_paths:
       - astryx:packages/core/src/theme/defineTheme.ts
-      - taste-skill:skills/brutalist-skill/SKILL.md
+      - taste-skill-classics:skills/brutalist-skill/SKILL.md
     knowledge_doc: knowledge/design-styles/brutalism.md
     related: [astryx-theme-token-system]
 
@@ -164,7 +164,7 @@ patterns:
     summary: "Exclusivity through restraint: art-directed full-bleed imagery, high-contrast serifs or light grotesques, wide-tracked small caps, muted metals and slow motion. Avoids the black-and-gold cliche."
     provenance: mixed
     tags: [luxury, high-fashion, premium, serif, cinematic, editorial, minimal-nav]
-    source_ids: [lenis, taste-skill]
+    source_ids: [lenis, taste-skill-classics]
     frameworks: [css, react]
     dependencies: []
     implementation_status: reference_only
@@ -180,7 +180,7 @@ patterns:
     source_paths:
       - lenis:README.md
       - lenis:packages/core/src/lenis.ts
-      - taste-skill:skills/soft-skill/SKILL.md
+      - taste-skill-classics:skills/soft-skill/SKILL.md
     knowledge_doc: knowledge/design-styles/high-fashion-luxury.md
     related: [smooth-scroll-lenis]
 
@@ -190,7 +190,7 @@ patterns:
     summary: "Nostalgia from print and analogue production logic: spot-colour palettes on paper, era-specific type, badges and stamps, halftone and grain, mechanical motion. Commit to one era."
     provenance: mixed
     tags: [retro, vintage, print, halftone, risograph, letterpress, analog, badge]
-    source_ids: [react-bits, taste-skill]
+    source_ids: [react-bits, taste-skill-classics]
     frameworks: [css]
     dependencies: []
     implementation_status: reference_only
@@ -207,7 +207,7 @@ patterns:
       - react-bits:src/content/Animations/Noise/Noise.jsx
       - react-bits:src/content/Backgrounds/CRTWarp/CRTWarp.jsx
       - react-bits:src/tools/texture-lab/types.js
-      - taste-skill:skills/brutalist-skill/SKILL.md
+      - taste-skill-classics:skills/brutalist-skill/SKILL.md
     knowledge_doc: knowledge/design-styles/retro-vintage.md
     related: [webgl-effect-fallback-and-reduced-motion]
 
@@ -353,7 +353,7 @@ patterns:
     summary: "Modular grid of rounded tiles of varied sizes, each holding one idea, where size signals priority. Covers responsive collapse, container queries, reading order and motion-safe tiles."
     provenance: mixed
     tags: [bento, grid, tiles, cards, dashboard, feature-grid, modular]
-    source_ids: [react-bits, taste-skill, vengeance-ui]
+    source_ids: [react-bits, taste-skill-classics, vengeance-ui]
     frameworks: [css, react, tailwind]
     dependencies: []
     implementation_status: reference_only
@@ -371,7 +371,7 @@ patterns:
       - react-bits:src/content/Components/MagicBento/MagicBento.css
       - vengeance-ui:src/components/ui/research-bento-grid.tsx
       - vengeance-ui:src/components/ui/why-us-bento.tsx
-      - taste-skill:skills/soft-skill/SKILL.md
+      - taste-skill-classics:skills/soft-skill/SKILL.md
     knowledge_doc: knowledge/design-styles/bento-layouts.md
     related: [react-bits-bento-and-card-grids, vengeance-ui-bento-grids, astryx-card-and-grid-collections]
 
@@ -549,7 +549,7 @@ patterns:
     summary: "Marketing and product sites where the real interface is the hero: a clear promise, proof, hairline structure and restrained polish. Page anatomy, tokens and avoiding the generic AI landing page."
     provenance: mixed
     tags: [saas, landing-page, product, startup, marketing, hero, pricing, b2b]
-    source_ids: [design-md, taste-skill, vengeance-ui]
+    source_ids: [design-md, taste-skill-classics, vengeance-ui]
     frameworks: [css, react, nextjs, tailwind]
     dependencies: []
     implementation_status: reference_only
@@ -567,7 +567,7 @@ patterns:
       - vengeance-ui:src/components/landing/features.tsx
       - vengeance-ui:src/components/landing/cta.tsx
       - design-md:examples/paws-and-paths/DESIGN.md
-      - taste-skill:skills/taste-skill/SKILL.md
+      - taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md
     knowledge_doc: knowledge/design-styles/product-led-saas.md
     related: [vengeance-ui-landing-navbars, vengeance-ui-animated-cta-buttons, taste-skill-anti-generic-ui-checklist]
 
@@ -577,7 +577,7 @@ patterns:
     summary: "Dark-first, dense, keyboard-centric UI for developers: cool near-black surfaces, alpha borders, monospace for code, paired syntax themes and quiet fast motion. Measure muted text and focus rings in dark."
     provenance: mixed
     tags: [dark, developer-tools, devtools, terminal, monospace, dashboard, command-palette, dark-mode]
-    source_ids: [astryx, taste-skill, vengeance-ui]
+    source_ids: [astryx, taste-skill-classics, vengeance-ui]
     frameworks: [css, react]
     dependencies: []
     implementation_status: reference_only
@@ -595,7 +595,7 @@ patterns:
       - vengeance-ui:src/components/ui/kbd.tsx
       - vengeance-ui:src/components/ui/command.tsx
       - vengeance-ui:src/components/ui/code-block.tsx
-      - taste-skill:skills/brutalist-skill/SKILL.md
+      - taste-skill-classics:skills/brutalist-skill/SKILL.md
     knowledge_doc: knowledge/design-styles/dark-technical-developer-tools.md
     related: [astryx-theme-token-system]
 
@@ -730,7 +730,7 @@ patterns:
     summary: "Film grain, paper, halftone and dither as a finishing layer that adds warmth and removes banding. Keep opacity low, text above the texture, overlays fixed and non-interactive, and freeze under reduced motion."
     provenance: mixed
     tags: [grain, noise, texture, film-grain, halftone, dither, paper, overlay]
-    source_ids: [react-bits, shadergradient, taste-skill]
+    source_ids: [react-bits, shadergradient, taste-skill-classics]
     frameworks: [css, react, webgl]
     dependencies: []
     implementation_status: reference_only
@@ -748,7 +748,7 @@ patterns:
       - react-bits:src/content/Backgrounds/Grainient/Grainient.jsx
       - react-bits:src/tools/texture-lab/types.js
       - shadergradient:packages/shadergradient/src/types.ts
-      - taste-skill:skills/soft-skill/SKILL.md
+      - taste-skill-classics:skills/soft-skill/SKILL.md
     knowledge_doc: knowledge/design-styles/grain-and-texture.md
     related: [react-bits-self-pausing-shader-backgrounds]
 

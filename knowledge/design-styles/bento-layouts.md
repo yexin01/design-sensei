@@ -2,7 +2,7 @@
 title: "Bento layouts"
 kind: design-style
 summary: "A modular grid of rounded tiles of different sizes, each holding one self-contained idea. Covers size-as-priority, responsive collapse, container queries, reading-order and motion-safety rules, with two verified local implementations."
-source_ids: [react-bits, taste-skill, vengeance-ui]
+source_ids: [react-bits, taste-skill-classics, vengeance-ui]
 pattern_ids: [style-bento-layouts]
 updated: "2026-10-09"
 ---
@@ -66,7 +66,7 @@ A bento layout arranges content as tightly packed, rounded tiles of varied sizes
 - Pattern: `style-bento-layouts`. Start with the tile roles and priorities, then the grid, then the surface language, then in-tile content.
 - `vengeance-ui:src/components/ui/research-bento-grid.tsx`: a twelve-column, two-row bento at 840 px container width and one column below it, with Framer Motion's `useReducedMotion` used to stop autoplay and animated loops. `vengeance-ui:src/components/ui/why-us-bento.tsx` is a simpler three-column version with `col-span-2` and `row-span-2` tiles.
 - `react-bits:src/content/Components/MagicBento/MagicBento.jsx` and `.css` (described only; react-bits is licence-restricted): GSAP-driven spotlight, border glow, particles, tilt and magnetism per card. It disables effects through a `disableAnimations` prop and at widths of 768 px or less, but does not read `prefers-reduced-motion`, so pass the media query result into that prop.
-- `taste-skill:skills/soft-skill/SKILL.md` describes an asymmetric bento archetype with a mandatory single-column collapse on phones.
+- `taste-skill-classics:skills/soft-skill/SKILL.md` describes an asymmetric bento archetype with a mandatory single-column collapse on phones.
 
 ## Sources
-Original guidance written for this project. vengeance-ui and taste-skill are MIT-licensed; react-bits is MIT with the Commons Clause and is described, not quoted.
+Original guidance written for this project. vengeance-ui and taste-skill-classics are MIT-licensed; react-bits is MIT with the Commons Clause and is described, not quoted.

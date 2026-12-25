@@ -2,7 +2,7 @@
 title: "Minimalism"
 kind: design-style
 summary: "Remove everything that does not serve the task or message, then make what remains carry more: one typeface, a near-neutral palette, generous space and carefully designed quiet states. Includes the accessibility traps that minimal interfaces fall into."
-source_ids: [astryx, taste-skill]
+source_ids: [astryx, taste-skill-classics]
 pattern_ids: [style-minimalism]
 updated: "2026-10-09"
 ---
@@ -68,8 +68,8 @@ Minimalism is reduction with a purpose. Each remaining element has to carry more
 ## How to build it
 - Pattern: `style-minimalism`. Tokens: a four-step neutral ramp, one accent, six to eight spacing steps, two radii.
 - Theme reference: `astryx:packages/themes/neutral/README.md` (a restrained theme with one sans family) and its spec above.
-- A warm-monochrome, flat variant with muted pastel tags and flat bento tiles is written up in `taste-skill:skills/minimalist-skill/SKILL.md`. Its bans on particular typefaces are taste, not rules.
+- A warm-monochrome, flat variant with muted pastel tags and flat bento tiles is written up in `taste-skill-classics:skills/minimalist-skill/SKILL.md`. Its bans on particular typefaces are taste, not rules.
 - Check the finished page by removing one element at a time: if nothing is lost, it should not have been there.
 
 ## Sources
-Original guidance written for this project. astryx and taste-skill are MIT-licensed and cited as reference only.
+Original guidance written for this project. astryx and taste-skill-classics are MIT-licensed and cited as reference only.

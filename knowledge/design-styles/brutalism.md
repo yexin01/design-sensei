@@ -2,7 +2,7 @@
 title: "Brutalism"
 kind: design-style
 summary: "Raw, exposed-structure web design: default or heavy type, hard borders, harsh contrast, no gloss. Covers the raw-HTML and industrial flavours, where each works, and how to keep an unpolished look usable and accessible."
-source_ids: [astryx, taste-skill]
+source_ids: [astryx, taste-skill-classics]
 pattern_ids: [style-brutalism]
 updated: "2026-10-09"
 ---
@@ -69,8 +69,8 @@ Web brutalism rejects polish. Structure is exposed, defaults are kept, contrast 
 ## How to build it
 - Pattern: `style-brutalism`. Tokens: `--radius: 0`, `--border: 2px solid var(--ink)`, system font stacks, semantic HTML (real tables, `hr`, `dl`).
 - If you use a themeable design system, zero the radius at the token level. Astryx shows the idea with a single multiplier, `{ base: 4, multiplier: 0 }`, documented as the sharp/brutalist setting (`astryx:packages/core/src/theme/defineTheme.ts`). Its comment notes the fully round token is not scaled by the multiplier, so set it to 0 explicitly as the y2k theme does (`astryx:packages/themes/y2k/src/y2kTheme.ts`).
-- The industrial flavour, with ASCII framing, halftone, dither and scanline recipes and the instruction to pick one flavour per project, is described in `taste-skill:skills/brutalist-skill/SKILL.md`.
+- The industrial flavour, with ASCII framing, halftone, dither and scanline recipes and the instruction to pick one flavour per project, is described in `taste-skill-classics:skills/brutalist-skill/SKILL.md`.
 - Keep any effect layers (noise, scanlines) on a fixed `pointer-events: none` layer, never on the scrolling container.
 
 ## Sources
-Original guidance written for this project. astryx and taste-skill are MIT-licensed and cited as reference only.
+Original guidance written for this project. astryx and taste-skill-classics are MIT-licensed and cited as reference only.

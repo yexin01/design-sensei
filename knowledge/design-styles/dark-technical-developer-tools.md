@@ -2,7 +2,7 @@
 title: "Dark technical / developer tools"
 kind: design-style
 summary: "Dark-first, dense, keyboard-centric interfaces for developers and operators: cool near-black surfaces, alpha borders, monospace for code and identifiers, syntax colours and fast, quiet motion. Includes dark-mode contrast numbers and the traps of grey-on-black."
-source_ids: [astryx, taste-skill, vengeance-ui]
+source_ids: [astryx, taste-skill-classics, vengeance-ui]
 pattern_ids: [style-dark-technical-developer-tools]
 updated: "2026-10-09"
 ---
@@ -67,7 +67,7 @@ This is the visual language of terminals, editors, observability dashboards and 
 - Pattern: `style-dark-technical-developer-tools`. Define paired light and dark tokens first; verify muted text and focus rings; then components.
 - A dark-only theme reference: the Astryx gothic theme uses a deep neutral body (#101314) and keeps its decorative display face for display sizes only (`astryx:packages/themes/gothic/src/gothicTheme.ts`).
 - Small components: `vengeance-ui:src/components/ui/kbd.tsx` (keyboard chip with an optional group), `vengeance-ui:src/components/ui/command.tsx` (cmdk-based palette), `vengeance-ui:src/components/ui/code-block.tsx` (server-side Shiki highlighting with a copy button).
-- The tactical-telemetry archetype in `taste-skill:skills/brutalist-skill/SKILL.md` (dark substrate, mono, ASCII framing, scanlines) is the decorative end of this family; use it for marketing flourishes only.
+- The tactical-telemetry archetype in `taste-skill-classics:skills/brutalist-skill/SKILL.md` (dark substrate, mono, ASCII framing, scanlines) is the decorative end of this family; use it for marketing flourishes only.
 
 ## Sources
-Original guidance written for this project. astryx, taste-skill and vengeance-ui are MIT-licensed and cited as reference only.
+Original guidance written for this project. astryx, taste-skill-classics and vengeance-ui are MIT-licensed and cited as reference only.
