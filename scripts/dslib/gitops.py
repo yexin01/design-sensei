@@ -79,6 +79,12 @@ _RUNNING_LOCK = threading.RLock()
 _INTERRUPTED_CODES = frozenset([-2, -15, 130, 143, 0xC000013A])
 
 
+def stop_if_cancelled() -> None:
+    """For a worker that is waiting: raise the "interrupted" error once Ctrl-C has happened."""
+    if CANCELLED.is_set():
+        raise _interrupted()
+
+
 def cancel() -> None:
     """Start no further git command and stop the running ones."""
     CANCELLED.set()
