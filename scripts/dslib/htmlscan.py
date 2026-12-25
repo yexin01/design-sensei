@@ -24,7 +24,7 @@ IMPLIED_END = {"li": ("li",), "p": ("p",), "tr": ("tr", "td", "th"), "td": ("td"
 CLOSES_P = {"address", "article", "aside", "blockquote", "div", "dl", "fieldset", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6",
             "header", "hr", "main", "nav", "ol", "p", "pre", "section", "table", "ul"}
 MAX_DEPTH = 120
-MAX_FAILURES = 64  # failed JSX attempts per file before "<" is only ever read as an operator
+MAX_FAILURES = 64  # failed attempts per file before "<" is only an operator and "{" in markup only text
 LONG_LINE = 2000  # a literal that fails to close within this many characters counts against MAX_FAILURES too
 MAX_HTML_DEPTH = 200  # deeper (usually unclosed) markup is flattened
 
@@ -152,6 +152,8 @@ class _Js(object):
         self.jsx = jsx
         self.spans = []  # type: List[Tuple[int, int]]  # offsets that are real code
         self.failed = set()  # type: set
+        self.unmatched = set()  # type: set  # "{" offsets known never to close
+        self.unclosed_braces = 0
         self.unclosed = {"/": 0, '"': 0, "'": 0}  # literals of each kind that scanned a long line and failed
         self.base = base  # offset of self.text inside the file, for unique string offsets
 
@@ -181,7 +183,9 @@ class _Js(object):
     def code(self, pos: int, until_brace: bool, parent: Optional[Node], depth: int = 0) -> Optional[int]:
         """Lex code from ``pos``; with ``until_brace`` stop after the matching ``}`` (None if there is none)."""
         text, n = self.text, len(self.text)
-        brace, i, last = 0, pos, "{" if until_brace else ""
+        if until_brace and pos - 1 in self.unmatched:
+            return None
+        opened, i, last = [], pos, "{" if until_brace else ""  # type: Tuple[List[int], int, str]
         while i < n:
             m = _CODE_SIGNIFICANT.search(text, i)
             stop = m.start() if m else n
@@ -217,13 +221,16 @@ class _Js(object):
                 i = self.template(i, parent, depth)
                 last = ")"
             elif ch == "{":
-                brace += 1
+                if until_brace and i in self.unmatched:  # it never closes, so neither does the one around it
+                    break
+                opened.append(i)
                 self.spans.append((i, i + 1))
                 last, i = "{", i + 1
             elif ch == "}":
-                if brace == 0 and until_brace:
+                if opened:
+                    opened.pop()
+                elif until_brace:
                     return i + 1
-                brace -= 1
                 self.spans.append((i, i + 1))
                 last, i = "}", i + 1
             else:  # "<"
@@ -234,7 +241,11 @@ class _Js(object):
                         continue
                 self.spans.append((i, i + 1))
                 last, i = "<", i + 1
-        return None if until_brace else n
+        if not until_brace:
+            return n
+        self.unmatched.update(opened)  # reading from any of them would run to the end again
+        self.unmatched.add(pos - 1)
+        return None
 
     def literal(self, pattern: "re.Pattern", kind: str, pos: int) -> Optional["re.Match"]:
         """``pattern`` at ``pos``. Failing costs the rest of the line, so a file that keeps failing on long lines
@@ -294,6 +305,18 @@ class _Js(object):
         del o.nodes[snap[0]:], o.comments[snap[1]:], o.strings[snap[2]:], o.templates[snap[3]:], o.imports[snap[4]:], self.spans[snap[5]:]
         if parent is not None:
             del parent.children[children:]
+
+    def braced(self, pos: int, parent: Optional[Node]) -> Optional[int]:
+        """The end of the ``{...}`` at ``pos``; None (and no side effects) when it never closes."""
+        if pos in self.unmatched or self.unclosed_braces >= MAX_FAILURES:
+            return None
+        snap = self._snapshot()
+        siblings = len(parent.children) if parent is not None else 0
+        end = self.code(pos + 1, True, parent)
+        if end is None:
+            self._rollback(snap, parent, siblings)
+            self.unclosed_braces += 1
+        return end
 
     def element(self, pos: int, parent: Optional[Node], depth: int) -> Optional[int]:
         """Parse a JSX element at ``pos``; None (and no side effects) if it is not one."""
@@ -513,7 +536,7 @@ class _Markup(object):
             if text[i + 1:i + 2] == "@" and parent is not None:
                 parent.exprs.append((text[i + 1:j - 1], self.lines.at(i)))
             return j
-        end = self.js.code(i + 1, True, parent)
+        end = self.js.braced(i, parent)
         if end is None:
             return i + 1
         inner = text[i + 1:end - 1]
@@ -550,7 +573,7 @@ class _Markup(object):
             if text[i] == "<":  # unterminated tag
                 break
             if text[i] == "{" and self.braces:
-                end = self.js.code(i + 1, True, node)
+                end = self.js.braced(i, node)
                 if end is None:
                     i += 1
                     continue
