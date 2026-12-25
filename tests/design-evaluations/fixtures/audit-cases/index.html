@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fixture: browser audit hard cases</title>
+  <style>
+    body { margin: 0; padding: 0 8px; font: 16px/1.5 sans-serif; background: #ffffff; color: #111111; }
+    section { position: relative; margin: 0 0 12px; }
+    p { margin: 0; }
+    .white { color: #ffffff; }
+    .pale { color: #dddddd; }
+    /* text drawn over something that is not an ancestor */
+    .backed { height: 40px; }
+    .backed .block { position: absolute; inset: 0; background: #000000; }
+    .backed p, .behind p, .photo p { position: relative; }
+    .behind button { position: relative; border: 0; background: #ffffff; color: #ffffff; min-height: 44px; min-width: 120px; }
+    .behind button .fill { position: absolute; inset: 0; background: #000000; }
+    .behind button .label { position: relative; }
+    .far { position: absolute; top: 2400px; left: 0; width: 300px; height: 120px; }
+    .far img, .far div { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .outside { background: #000000; height: 4px; }
+    .outside p { position: absolute; top: 8px; color: #ffffff; }
+    /* a card over a picture is still measurable */
+    .card-on-photo { height: 60px; }
+    .card-on-photo img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .card-on-photo .card { position: relative; background: #ffffff; }
+    .card-on-photo .card p { color: #cccccc; }
+    /* group opacity fades the background too */
+    .faded { opacity: 0.5; background: #000000; color: #ffffff; }
+    .contents { display: contents; color: #cccccc; background: #000000; }
+    .later { content-visibility: hidden; }
+    /* overflow: hidden only clips what it contains */
+    .hides { overflow: hidden; height: 20px; position: static; }
+    .hides .escapes { position: absolute; width: 700px; height: 4px; background: #cccccc; }
+    .holds { overflow: hidden; height: 20px; position: relative; }
+    .holds .held { position: absolute; width: 800px; height: 4px; background: #cccccc; }
+  </style>
+</head>
+<body>
+  <h1>Hard cases</h1>
+
+  <section class="backed"><div class="block"></div><p class="white" id="over-sibling">White on a positioned dark box</p></section>
+  <section class="behind"><button type="button"><span class="fill"></span><span class="label" id="over-child">Label on a child layer</span></button></section>
+  <section class="outside"><p id="outside-parent">Below its dark parent</p></section>
+  <section class="far"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='10' height='10'/%3E%3C/svg%3E" width="300" height="120"><p class="white" id="over-far-image">White over a picture far down</p></section>
+  <section class="card-on-photo"><img alt="" width="300" height="60" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'/%3E"><div class="card"><p id="on-card">Faint text on a card over a picture</p></div></section>
+
+  <section>
+    <svg width="340" height="30" viewBox="0 0 340 30" role="img" aria-label="Chart labels">
+      <text x="0" y="20" style="color:#ffffff; fill:#000000" id="svg-dark">Dark fill, white color</text>
+      <text x="200" y="20" style="color:#000000; fill:#dddddd" id="svg-pale">Pale fill</text>
+    </svg>
+  </section>
+
+  <section class="faded"><p id="group-faded">White on black at half opacity</p></section>
+  <div class="contents"><p class="pale" id="in-contents">Pale text in a contents wrapper</p></div>
+  <details><summary>More</summary><p class="pale" id="closed">Never shown until opened</p></details>
+  <div class="later"><p class="pale" id="skipped-content">Not rendered at all</p></div>
+  <div style="height:0;overflow:hidden"><p class="pale" id="collapsed">Inside a collapsed panel</p></div>
+
+  <div id="host"></div>
+  <x-button>Save</x-button>
+  <iframe title="Embedded" srcdoc="&lt;p style='color:#ddd'>inside a frame&lt;/p>" width="200" height="60"></iframe>
+
+  <div class="hides"><div class="escapes"></div></div>
+  <div class="holds"><div class="held"></div></div>
+
+  <script>
+    const root = document.getElementById("host").attachShadow({ mode: "open" });
+    root.innerHTML = "<style>p{margin:0;color:#cccccc}</style><p id='in-shadow'>Pale text in a shadow root</p>";
+    document.querySelector("x-button").attachShadow({ mode: "open" }).innerHTML = "<button type='button' style='min-height:44px'><slot></slot></button>";
+  </script>
+</body>
+</html>

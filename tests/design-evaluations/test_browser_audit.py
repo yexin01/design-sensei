@@ -14,7 +14,8 @@ from tests.helpers import ROOT
 
 HERE = Path(__file__).resolve().parent
 AUDIT = ROOT / "skills" / "design-sensei" / "scripts" / "browser-audit.js"
-PAGES = ("browser-audit", "bad-site", "good-site", "well-designed")
+PAGES = ("browser-audit", "bad-site", "good-site", "well-designed", "audit-cases")
+OTHER_PAGES = (("svg-page", "index.svg"),)
 UNAVAILABLE = 77
 
 
@@ -27,6 +28,7 @@ class BrowserAuditTests(unittest.TestCase):
         if node is None:
             raise unittest.SkipTest("node is not installed")
         command = [node, str(HERE / "browser_audit.test.js"), str(AUDIT)] + [str(HERE / "fixtures" / p / "index.html") for p in PAGES]
+        command += [str(HERE / "fixtures" / folder / name) for folder, name in OTHER_PAGES]
         result = subprocess.run(command, capture_output=True, text=True, timeout=180)
         if result.returncode == UNAVAILABLE:
             raise unittest.SkipTest("playwright or its browser is not available")
@@ -94,6 +96,52 @@ class BrowserAuditTests(unittest.TestCase):
         self.assertEqual(summary["imagesMissingAlt"], 1)
         self.assertGreaterEqual(summary["imagesWithoutReservedSpace"], 1)
         self.assertGreaterEqual(summary["headingIssues"], 1)
+
+    def low_contrast(self):
+        contrast = self.report("audit-cases")["contrast"]
+        return {f["selector"].rsplit(" ", 1)[-1].split("#")[-1]: f["ratio"] for f in contrast["failures"]}
+
+    def test_text_over_something_else_is_unverified_not_failed(self):
+        found = self.low_contrast()
+        for name in ("over-sibling", "over-child", "outside-parent", "over-far-image"):
+            self.assertNotIn(name, found)
+        self.assertGreaterEqual(self.report("audit-cases")["contrast"]["unverified"], 4)
+
+    def test_a_card_over_a_picture_is_still_measured(self):
+        self.assertIn("on-card", self.low_contrast())
+
+    def test_svg_text_is_judged_by_its_fill(self):
+        found = self.low_contrast()
+        self.assertNotIn("svg-dark", found)
+        self.assertIn("svg-pale", found)
+
+    def test_group_opacity_fades_the_background_as_well(self):
+        self.assertAlmostEqual(self.low_contrast()["group-faded"], 3.97, delta=0.1)
+
+    def test_shadow_roots_and_contents_wrappers_are_read_and_hidden_text_is_not(self):
+        found = self.low_contrast()
+        self.assertIn("in-shadow", found)
+        self.assertIn("in-contents", found)
+        self.assertEqual(found["in-contents"], 1.35)  # against white: a contents box paints no background
+        self.assertNotIn("closed", found)
+        self.assertNotIn("skipped-content", found)
+        self.assertNotIn("collapsed", found)
+
+    def test_frames_are_counted_as_not_inspected(self):
+        report = self.report("audit-cases")
+        self.assertEqual(report["notInspected"], {"frames": 1})
+
+    def test_overflow_respects_containing_blocks(self):
+        overflow = self.report("audit-cases")["overflow"]
+        self.assertTrue(overflow["overflows"])
+        self.assertIn("div.escapes", self.selectors(overflow["offenders"]))
+        self.assertNotIn("held", self.selectors(overflow["offenders"]))
+
+    def test_a_button_named_through_a_slot_is_not_empty(self):
+        self.assertEqual(self.report("audit-cases")["names"]["emptyButtonsOrLinks"], [])
+
+    def test_an_svg_document_is_audited(self):
+        self.assertEqual(self.report("svg-page")["contrast"]["total"], 0)
 
     def test_good_sites_have_nothing_to_report(self):
         for page in ("good-site", "well-designed"):
