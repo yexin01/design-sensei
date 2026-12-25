@@ -624,14 +624,15 @@ reviews:
     license_url: null
     spdx_detected: Apache-2.0
     detection: heuristic
-    copyright: []
+    copyright:
+      - Copyright 2026 Paper
     package_manifest_licenses:
       - Apache-2.0
     reviewed_commit: 6a745ab08e96aadab785e52923bab84d41a5f9fe
     review_status: auto_checked
     attribution_required: true
     restrictions: []
-    notes: "NOTICE must travel with distributed copies: \"Powered by Paper Shaders: https://shaders.paper.design\"."
+    notes: "NOTICE must travel with distributed copies: \"Powered by Paper Shaders: https://shaders.paper.design\". The NOTICE files (root, packages/shaders, packages/shaders-react) carry the copyright line \"Copyright 2026 Paper\"; the scan does not read NOTICE files, so check the line above again after `licenses scan --write`."
   - source_id: shaders-com
     license_files:
       - path: LICENSE
@@ -852,12 +853,14 @@ reviews:
     detection: heuristic
     copyright:
       - Copyright (c) 2024 [Motion](https://motion.dev) B.V.
+      - Copyright (c) 2018 Framer B.V.
     package_manifest_licenses:
       - MIT
     reviewed_commit: 95c12c662dafdc03a923567d930a132b33e585f4
     review_status: auto_checked
     attribution_required: true
     restrictions: []
+    notes: "packages/framer-motion/LICENSE.md is MIT with its own line, \"Copyright (c) 2018 Framer B.V.\"; keep it with code from that package, which motion/react is built from. The scan reads only the root licence file, so check the list above again after `licenses scan --write`."
   - source_id: animejs
     license_files:
       - path: LICENSE.md

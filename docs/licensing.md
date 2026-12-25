@@ -58,7 +58,7 @@ The other 21:
 | `unslop` | CC BY 4.0; the detector reads it wrongly, so it is not downloaded | `reference_only`; credit the author if you reuse anything |
 | `refero-styles`, `uxplanet-50-design-styles`, `aceternity-ui`, `spline`, `unicorn-studio` | websites or an article whose terms were not read, blocked, or disallow AI crawlers | `reference_only`: not fetched by this project |
 
-Items that still need a person are marked `needs_human_review` in `catalog/licenses.yaml`: `react-bits`, `gsap`, `design-tokens`, `anthropic-frontend-design`, `shadergradient`, `ogl`, `skiper-ui`.
+Items that still need a person are marked `needs_human_review` in `catalog/licenses.yaml`: `react-bits`, `gsap`, `design-tokens`, `shadergradient`, `ogl`, `skiper-ui`. `anthropic-frontend-design` is one more, although the ledger shows `auto_checked` for it: the scan read an Apache-2.0 folder licence, but the source's licence status stays `unknown` until a person confirms what that licence covers.
 
 ## Rules the tooling enforces
 

@@ -606,8 +606,9 @@ upstream license text before copying any code or assets.
 - Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
 - Acquisition: git_shallow
 - License files at the pinned commit: `LICENSE`, `NOTICE`
+- Copyright notice: Copyright 2026 Paper
 - Review status: auto checked
-- Review notes: NOTICE must travel with distributed copies: "Powered by Paper Shaders: https://shaders.paper.design".
+- Review notes: NOTICE must travel with distributed copies: "Powered by Paper Shaders: https://shaders.paper.design". The NOTICE files (root, packages/shaders, packages/shaders-react) carry the copyright line "Copyright 2026 Paper"; the scan does not read NOTICE files, so check the line above again after `licenses scan --write`.
 - Notes: 0.0.84; zero-dependency canvas shaders for React and vanilla. Pin exact versions (breaking changes under 0.0.x). Apache-2.0 with a NOTICE file that must travel with copies.
 
 ### Shaders (shaders.com) (`shaders-com`)
@@ -821,7 +822,9 @@ upstream license text before copying any code or assets.
 - Acquisition: git_sparse (sparse: packages/framer-motion, packages/motion-dom, packages/motion-utils, packages/motion)
 - License files at the pinned commit: `LICENSE.md`
 - Copyright notice: Copyright (c) 2024 [Motion](https://motion.dev) B.V.
+- Copyright notice: Copyright (c) 2018 Framer B.V.
 - Review status: auto checked
+- Review notes: packages/framer-motion/LICENSE.md is MIT with its own line, "Copyright (c) 2018 Framer B.V."; keep it with code from that package, which motion/react is built from. The scan reads only the root licence file, so check the list above again after `licenses scan --write`.
 - Notes: Animation library for React and plain JavaScript (formerly Framer Motion). Sparse checkout covers the framer-motion, motion-dom, motion-utils and motion packages; the dev apps and plans are skipped.
 
 ### Anime.js (`animejs`)

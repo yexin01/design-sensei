@@ -14,7 +14,7 @@ Version 0.2.0. Read [Limitations](#limitations) before relying on it.
 * `contrast` for colour pairs, and a dependency-free [browser audit](skills/design-sensei/scripts/browser-audit.js) to run inside the page.
 * A [modern CSS reference](skills/design-sensei/references/modern-css.md) (what the browser does natively, with Baseline status), anti-slop guides and a UI stack decision guide.
 * New commands `/design-sensei:audit` and `/design-sensei:design-system`; the reviewer agent can now only read.
-* 69 sources, 278 patterns, 180 knowledge notes.
+* 69 sources, 278 patterns, 181 knowledge notes.
 
 Upgrading from 0.1: run `design-sensei sources sync --all` and read the upgrade notes in the [changelog](CHANGELOG.md).
 
@@ -25,7 +25,7 @@ claude plugin marketplace add yexin01/design-sensei
 claude plugin install design-sensei@design-sensei
 ```
 
-Inside Claude Code the same steps are `/plugin marketplace add yexin01/design-sensei` and `/plugin install design-sensei@design-sensei`. Then ask for UI work in any project ("redesign the pricing page so it does not look like every other one"). The skill loads by itself, or run `/design-sensei:design-sensei`.
+Inside Claude Code the same steps are `/plugin marketplace add yexin01/design-sensei` and `/plugin install design-sensei@design-sensei`. Then ask for UI work in any project ("redesign the pricing page so it does not look like every other one"). Claude may load it on its own for UI work; to be sure, run `/design-sensei:design-sensei`.
 
 From a clone, without installing anything:
 
@@ -166,9 +166,9 @@ Contribution rules: [CONTRIBUTING.md](CONTRIBUTING.md), formats: [docs/contribut
 ## Limitations
 
 * **Platforms.** 0.2.0 was developed and tested on Linux. The CI workflow passed on Ubuntu and macOS for the 0.1.0 code; the 0.2.0 code had not run in CI when this was written. Windows is untested (there is a non-blocking CI job that has not run).
-* **The skill itself.** The trigger rate of the current description has not been measured, the behavioural evals have not been run, and the new commands and agent have not been exercised in an interactive session.
+* **The skill itself.** Loading it is not guaranteed; triggering is partial, especially inside existing projects. Claude may load it on its own for UI work; to be sure, run `/design-sensei:design-sensei`. The behavioural evals have not been run, and the new commands and agent have not been exercised in an interactive session.
 * **Judgement.** `eval` and the browser audit are heuristics. They can show that something required is missing, never that a design is good.
-* **Recipes** were checked against the pinned source files. The native platform recipes and a selection of the animation, form, UI, 3D and shader recipes were run in headless Chromium. The copy-in component recipes (Fancy, Magic UI, Vengeance UI, React Bits) ran only against small stand-ins, so the upstream components themselves were not executed. Others were type-checked or read against source, and only some recipes record which in the file itself. Nothing was tested on real devices or in other browser engines.
+* **Recipes** were checked against the pinned source files. The native platform recipes and a selection of the animation, form, UI, 3D and shader recipes were run in headless Chromium. The Fancy-inspired recipes ran their own original code. No Magic UI, Vengeance UI or React Bits component was executed: the Magic UI, Vengeance UI wrapper and React Bits recipes ran against small stand-ins, the Vengeance install recipe ran only its import-check script, and the Vengeance gooey text hero was not run. Others were type-checked or read against source, and only some recipes record which in the file itself. Nothing was tested on real devices or in other browser engines.
 * **Facts age.** Library behaviour, licences and Baseline status are as of the pinned commits. A weekly workflow reports upstream movement.
 * **claude.ai and Cowork** do not install plugins that have a `bin/` directory; there, use the skill bundle from `design-sensei package-skill`.
 
