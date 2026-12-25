@@ -233,7 +233,7 @@ patterns:
   - id: motion-view-transition
     title: View transitions with Motion animateView and AnimateView
     category: page-transition
-    summary: "Wrap a DOM update in animateView() to run the browser View Transition API with Motion timing, or use AnimateView with React 19.3; unsupported browsers need a plain update."
+    summary: "Run a DOM update through animateView() and chain a target such as .layout() or .add() to get a View Transition with Motion timing, or use AnimateView with React 19.3; unsupported browsers need a plain update."
     provenance: upstream
     tags: [view-transitions, page-transition, shared-element, spa, mpa]
     source_ids: [motion]

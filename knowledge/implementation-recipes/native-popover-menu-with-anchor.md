@@ -4,7 +4,7 @@ kind: recipe
 summary: "A menu built from the popover attribute, placed with CSS anchor positioning and animated with @starting-style and allow-discrete, with light dismiss and Escape handled by the browser."
 source_ids: [web-features]
 pattern_ids: [popover-menu-starting-style, popover-anchor-tooltip]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Popover menu anchored to its button
@@ -25,7 +25,8 @@ A dropdown that sits under its button, flips when there is no room, fades in and
 
 ## Steps
 
-1. Connect button and panel with `popovertarget`. The browser toggles it, returns focus and handles Escape.
+1. Connect button and panel with `popovertarget`. The browser toggles it and handles Escape and outside clicks. Escape
+   puts focus back on the button; an outside click leaves focus wherever that click put it.
 2. Name the button as an anchor and position the popover against it inside `@supports`; without support the popover shows centred, which is still usable.
 3. Transition `opacity` and `translate` together with `display` and `overlay` using `allow-discrete`, and give the entry state in `@starting-style`.
 
@@ -81,9 +82,14 @@ The media query removes the transition and the offset, so the menu appears and d
 
 ## Verification checklist
 
+Lines marked (run) behaved as written when the page above ran in headless Chromium 159 on 2026-12-25; not run in Firefox
+or Safari.
+
 - [ ] The button opens and closes the menu by mouse and keyboard.
-- [ ] Escape and an outside click close it and focus returns to the button.
-- [ ] Near the bottom edge the menu flips above the button.
+- [ ] Escape closes it and focus returns to the button, also from a menu item (run).
+- [ ] An outside click closes it and focus does not return to the button: it goes to the clicked control, or to `body`
+  when the click hits nothing focusable (run).
+- [ ] Near the bottom edge the menu flips above the button (run).
 - [ ] Without anchor positioning the menu is still reachable and readable.
 
 ## Upstream references

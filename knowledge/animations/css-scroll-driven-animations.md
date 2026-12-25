@@ -4,14 +4,14 @@ kind: animation
 summary: "When animation-timeline view() and scroll() replace scroll libraries, how to write them safely, what they cannot do, and their Baseline status as read from web-features data."
 source_ids: [web-features]
 pattern_ids: [css-scroll-reveal-view-timeline, css-scroll-progress-bar]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # CSS scroll-driven animations
 
 ## What they are
 
-A CSS animation can take its progress from scrolling instead of time. `animation-timeline: scroll()` follows a scroll container; `animation-timeline: view()` follows one element as it crosses the scrollport. `animation-range` picks the part of that travel to use (for example `entry 0% cover 30%`). Named timelines (`scroll-timeline-name`, `view-timeline-name`, `timeline-scope`) let a different element drive an animation.
+A CSS animation can take its progress from scrolling instead of time. `animation-timeline: scroll()` follows a scroll container; `animation-timeline: view()` follows one element as it crosses the scrollport. `animation-range` picks the part of that travel to use (for example `entry 0% entry 100%`). Named timelines (`scroll-timeline-name`, `view-timeline-name`, `timeline-scope`) let a different element drive an animation.
 
 ## Status
 
@@ -23,6 +23,17 @@ Baseline newly available since 2026-10-27 (web-features id `scroll-driven-animat
 - Declare `animation-timeline` after the `animation` shorthand, which resets it.
 - Animate `opacity`, `translate`, `scale`, `rotate` and `clip-path` or colour; animating size or position forces layout on every scrolled frame.
 - A view-driven animation reverses when the reader scrolls back. For a one-shot reveal use an `IntersectionObserver` that adds a class.
+
+## The `overflow: hidden` trap
+
+`view()` follows the nearest ancestor that is a scroll container, and `overflow: hidden` makes one even though the reader
+cannot scroll it. A wrapper added to crop a decoration therefore takes over the timeline, the page scroll no longer moves
+it, and the animation never progresses. `overflow-x: hidden` does the same, because the other axis then computes to
+`auto`. Use `overflow: clip` (or `overflow-x: clip`), which crops without creating a scroll container. In headless
+Chromium 159 on 2026-12-25, a card inside a `hidden` or `overflow-x: hidden` wrapper stayed at full opacity at every
+scroll position, and revealed normally with `clip`. `body { overflow-x: hidden }` on its own was harmless there, because
+it applies to the viewport; `html, body { overflow-x: hidden }` made `body` the scroll container and broke the reveal.
+If a reveal does nothing, look for `hidden` on an ancestor first.
 
 ## When not to use
 

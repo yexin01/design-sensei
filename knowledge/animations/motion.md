@@ -51,8 +51,12 @@ This is the most important fact about Motion in a design review.
   `matchMedia` check (`motion:packages/motion-dom/src/animation/animate/effects.ts`). Read from source, not run.
 
 Alternative for view transitions, which `MotionConfig` does not cover: skip the transition
-(`if (matchMedia('(prefers-reduced-motion: reduce)').matches) update(); else animateView(update)`), or keep it and set
-`::view-transition-group(*) { animation: none; }` under the same media query so content swaps without movement.
+(`if (matchMedia('(prefers-reduced-motion: reduce)').matches) update(); else animateView(update).layout()`), or keep it
+and set `::view-transition-group(*) { animation: none; }` under the same media query so content swaps without movement.
+Keep the chained call: a bare `animateView(update)` applies the update with no transition, because Motion switches the
+page's own layer off until `.layout()`, `.enter()`, `.add()` or another builder method asks for one
+(`motion:packages/motion-dom/src/view/start.ts`; run in headless Chromium 159 with `motion` 15.0.3 for `.layout()` and
+`.enter().exit()`).
 
 ## Core React APIs
 
