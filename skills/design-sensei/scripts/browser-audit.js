@@ -3,6 +3,7 @@
  *
  * Playwright:  const report = await page.evaluate(fs.readFileSync(path, "utf8"));
  * DevTools:    paste the file into the console (the result is a promise; await it)
+ * Tools that want a function (browser MCP "evaluate"): send `() => ` + this file.
  *
  * Run it on the rendered page, at a phone width first. It moves focus and restores
  * it, and changes nothing else. It reports what it can measure; "unverified" entries
@@ -396,4 +397,4 @@
     movingAnimations: report.motion.moving.length,
   };
   return report;
-})();
+})()
