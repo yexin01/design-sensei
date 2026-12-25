@@ -67,11 +67,10 @@
 | `astryx-charts-config-model` | Astryx charts (config-model SVG charts on d3, canary) | A canary-only React chart library on d3 where marks (bar, line, area, dot, band, candlestick, error bar, reference line) are config objects… | astryx | verified | copy_with_attribution | recipe_available |
 | `astryx-kpi-stat-row` | Astryx KPI tile row (Grid and Card, or lab Stat) | A row of metric tiles built from Grid and Card, or the experimental lab Stat, showing a metric name, tabular-number value, sentiment-aware… | astryx | verified | copy_with_attribution | recipe_available |
 
-## design-style (41)
+## design-style (40)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `astryx-theme-presets` | Astryx shipped themes (neutral, butter, chocolate, gothic, matcha, stone, y2k) | Seven theme packages restyle the same components through tokens and a few component overrides: grayscale, warm and earthy palettes, a dark-… | astryx | verified | copy_with_attribution | recipe_available |
 | `style-art-deco` | Art Deco | 1920s-30s geometric glamour: symmetry, sunbursts, stepped forms, gold on black, navy or emerald, tall lettering and ornamental borders. Gol… | original | verified | original | reference_only |
 | `style-aurora-gradient-mesh` | Aurora and gradient mesh | Soft multi-colour gradients that drift like light, from static CSS to blurred shapes to WebGL shaders. Palette discipline, grain against ba… | fancy, react-bits, shadergradient, vengeance-ui | unknown | license_review_required | reference_only |
 | `style-bauhaus` | Bauhaus | Function-first geometry: red, yellow and blue with black and paper, circles, squares and triangles, diagonal asymmetry, geometric sans-seri… | original | verified | original | reference_only |
@@ -118,12 +117,12 @@
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | `astryx-design-system-react` | Astryx design system (React 19, StyleX, prebuilt CSS) | A React 19 component library with semantic tokens, themes, dark mode and an agent-oriented CLI, delivered as typed components plus one preb… | astryx | verified | copy_with_attribution | recipe_available |
+| `astryx-theme-presets` | Astryx shipped themes (neutral, butter, chocolate, gothic, matcha, stone, y2k) | Seven theme packages restyle the same components through tokens and a few component overrides: grayscale, warm and earthy palettes, a dark-… | astryx | verified | copy_with_attribution | recipe_available |
 | `astryx-theme-token-system` | Astryx semantic tokens, defineTheme and Theme provider | A vocabulary of 188 core tokens (colour with light-dark(), spacing, size, radius, shadow, motion, type, focus ring) plus defineTheme and a… | astryx | verified | copy_with_attribution | recipe_available |
 | `colour-strategy-first` | Choose a colour strategy before colours | Decide restrained, committed, full palette or drenched and the viewing scene first, then write OKLCH role tokens for light and dark and che… | impeccable, hallmark | verified | copy_with_attribution | recipe_available |
 | `design-md-motion-and-voice` | Motion tokens and voice in DESIGN.md | Record motion tokens (duration, delay, easing) and a voice section (tone, button labels, empty, loading and error wording, formats) in DESI… | design-md | verified | copy_with_attribution | recipe_available |
 | `design-md-spec` | DESIGN.md design-system file | A plain-text design system for coding agents that pairs YAML design tokens (colors, typography, rounded, spacing, motion, components) with… | design-md | verified | copy_with_attribution | recipe_available |
 | `design-token-dtcg-format` | Design tokens in the DTCG format | Write typed tokens with $value and $type, aliases and groups in the Design Tokens Community Group 2025.10 shape, then build CSS variables f… | design-tokens, design-md | custom_terms | license_review_required | recipe_available |
-| `taste-skill-three-dials` | Three dials for art direction | Three 1-10 dials (design variance, motion intensity, visual density) from the classic Taste Skill that turn a vague brief into layout, moti… | taste-skill-classics, taste-skill | verified | copy_with_attribution | recipe_available |
 | `vengeance-ui-theme-token-layer` | Two-layer CSS token theme for copy-paste components | Two-layer CSS variable theme: semantic --vng-* tokens for colour, radius, spacing and transition speed feed the shadcn-style tokens through… | vengeance-ui | verified | copy_with_attribution | reference_only |
 
 ## gradient (4)
@@ -243,7 +242,7 @@
 | `vengeance-ui-gooey-text-reveal` | Gooey line-by-line text reveal (GSAP SplitText) | Line-by-line text reveal: GSAP SplitText splits headings or paragraphs into lines and an SVG colour-matrix goo filter plus blur resolves ea… | vengeance-ui | verified | copy_with_attribution | recipe_available |
 | `vengeance-ui-kinetic-text-effects` | Kinetic text effects (stagger, flip-fade, count-up, morph) | Small kinetic text components: masked word or letter slide-up on scroll, per-letter flip and fade word cycling, spring count-up stats, and… | vengeance-ui | verified | copy_with_attribution | recipe_available |
 
-## workflow (35)
+## workflow (36)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -276,6 +275,7 @@
 | `taste-skill-anti-generic-ui-checklist` | Anti-generic UI pre-flight checklist | A pre-flight review that checks generated UI against default-look rules (single accent, one radius system, hero limits, eyebrow and zigzag… | taste-skill-classics, taste-skill | verified | copy_with_attribution | reference_only |
 | `taste-skill-image-to-code-workflow` | Image-first design-to-code workflow | Generate large per-section reference images first, analyse text, type, spacing, colour and components in detail, then implement the page to… | imagegen-skills | verified | copy_with_attribution | reference_only |
 | `taste-skill-redesign-audit-protocol` | Redesign audit before changes | Detect whether a redesign is greenfield, preserve or overhaul, audit brand tokens, structure, content, SEO and accessibility wins first, th… | taste-skill-classics, taste-skill | verified | copy_with_attribution | reference_only |
+| `taste-skill-three-dials` | Three dials for art direction | Three 1-10 dials (design variance, motion intensity, visual density) from the classic Taste Skill that turn a vague brief into layout, moti… | taste-skill-classics, taste-skill | verified | copy_with_attribution | recipe_available |
 | `tiered-design-gates` | Tiered design gates with written waivers | Sort design checks into floor (never waived), reflex (a default look that needs a written, page-specific reason) and finish (reported, neve… | hallmark, impeccable | verified | copy_with_attribution | recipe_available |
 | `triage-before-redesign` | Triage before redesigning | Decide first whether a screen needs nothing, targeted polish, a restyle or a full redesign, and leave a good screen alone instead of changi… | hallmark, impeccable, unslop | pending_verification | reference_only | recipe_available |
 | `ui-state-coverage` | Cover loading, empty, error, populated and edge states | Design all five states of every data view with time-based loading feedback, one action in empty states, errors that say what to do next wit… | open-design | verified | copy_with_attribution | recipe_available |

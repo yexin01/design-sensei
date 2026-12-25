@@ -13,6 +13,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["architecture and workflow explainers", "B2B, fintech and infrastructure heroes", "onboarding steps and feature sections", "maps, floor plans and infographics"]
+    fit:
+      domains: [software, developer, finance, architecture, education]
+      moods: [friendly, technical]
+      surfaces: [hero]
+      avoid_for: [dashboard]
+      names: [isometric, axonometric]
+      variance: [4, 7]
+      density: [3, 6]
+      motion: [1, 5]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -37,6 +46,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["education and children's products", "creative and whiteboarding tools", "indie products, blogs and portfolios", "onboarding, empty states and annotation layers"]
+    fit:
+      domains: [education, nonprofit, portfolio, publishing]
+      moods: [playful, friendly, handmade, warm]
+      audiences: [children, creators]
+      avoid_for: [finance, healthcare, law, dashboard, developer, luxury, elegant, luxurious]
+      names: [hand-drawn, doodle, sketch, sketchy]
+      variance: [6, 8]
+      density: [3, 6]
+      motion: [2, 5]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -60,6 +78,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["music, art and fashion brands", "festivals, exhibitions and zines", "creative-agency portfolios and campaign microsites", "editorial features and hero sections"]
+    fit:
+      domains: [music, fashion, culture, events, agency, publishing]
+      moods: [artistic, bold, playful]
+      audiences: [youth]
+      avoid_for: [form, dashboard, docs, healthcare, law, calm, trustworthy]
+      names: [collage, zine, cutout]
+      variance: [8, 10]
+      density: [6, 8]
+      motion: [2, 6]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -83,6 +110,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["games and game-adjacent products", "indie, maker and developer communities", "404, loading and achievement states", "festivals and playful event pages"]
+    fit:
+      domains: [gaming, developer, events]
+      moods: [playful, retro]
+      audiences: [children, developers]
+      avoid_for: [finance, healthcare, law, luxury, elegant, luxurious]
+      names: [pixel, pixel-art, 8bit, arcade]
+      variance: [7, 9]
+      density: [3, 6]
+      motion: [2, 6]
     performance:
       gpu_intensity: low
       fallback_required: false

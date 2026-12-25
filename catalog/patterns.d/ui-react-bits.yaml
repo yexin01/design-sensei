@@ -12,6 +12,8 @@ patterns:
     dependencies: [ogl]
     implementation_status: recipe_available
     use_cases: [hero background, landing page atmosphere, dark marketing site, section backdrop]
+    fit:
+      surfaces: [background, hero]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -41,6 +43,8 @@ patterns:
     dependencies: [ogl]
     implementation_status: recipe_available
     use_cases: [always-visible hero, interactive pointer backdrop, landing page atmosphere]
+    fit:
+      surfaces: [background]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -70,6 +74,8 @@ patterns:
     dependencies: [three, "@react-three/fiber", "@react-three/drei", "@react-three/postprocessing", postprocessing]
     implementation_status: recipe_available
     use_cases: [one-off hero spectacle, 3D atmosphere, product landing page]
+    fit:
+      surfaces: [background, 3d]
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -99,6 +105,8 @@ patterns:
     dependencies: [vgpu]
     implementation_status: recipe_available
     use_cases: [hero sculpture, premium landing page, text cutout backdrop]
+    fit:
+      surfaces: [background, 3d]
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -127,6 +135,8 @@ patterns:
     dependencies: [gsap]
     implementation_status: recipe_available
     use_cases: [subtle texture backdrop, tech or hacker aesthetic, image or text wall]
+    fit:
+      surfaces: [background]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -155,6 +165,8 @@ patterns:
     dependencies: [gsap, "@gsap/react"]
     implementation_status: recipe_available
     use_cases: [hero headline, section title, editorial landing page]
+    fit:
+      surfaces: [typography, hero]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -184,6 +196,8 @@ patterns:
     dependencies: [motion]
     implementation_status: recipe_available
     use_cases: [gradient headline, shimmer label, stat counter, hacker-style reveal]
+    fit:
+      surfaces: [typography]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -213,6 +227,8 @@ patterns:
     dependencies: [gsap]
     implementation_status: recipe_available
     use_cases: [portfolio site, creative agency site, interactive link targeting]
+    fit:
+      surfaces: [cursor]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -240,6 +256,8 @@ patterns:
     dependencies: [ogl, three]
     implementation_status: recipe_available
     use_cases: [playful brand site, creative portfolio, hero interaction]
+    fit:
+      surfaces: [cursor]
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -269,6 +287,8 @@ patterns:
     dependencies: [gsap, lenis]
     implementation_status: recipe_available
     use_cases: [section entrances, scroll storytelling, card stack section]
+    fit:
+      surfaces: [story]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -298,6 +318,8 @@ patterns:
     dependencies: [gsap]
     implementation_status: recipe_available
     use_cases: [feature grid, portfolio gallery, dashboard-style landing section]
+    fit:
+      surfaces: [cards, gallery]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -326,6 +348,8 @@ patterns:
     dependencies: [motion]
     implementation_status: recipe_available
     use_cases: [pricing cards, feature cards, portfolio tiles]
+    fit:
+      surfaces: [cards, pricing]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -355,6 +379,8 @@ patterns:
     dependencies: [gsap, react-router-dom, react-icons]
     implementation_status: recipe_available
     use_cases: [site header, full-screen menu, portfolio navigation]
+    fit:
+      surfaces: [navigation]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -384,6 +410,8 @@ patterns:
     dependencies: [ogl, "@use-gesture/react"]
     implementation_status: recipe_available
     use_cases: [portfolio showcase, product gallery, image-led landing page]
+    fit:
+      surfaces: [gallery, product]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -412,6 +440,8 @@ patterns:
     dependencies: [ogl, three, "@react-three/fiber", "@react-three/drei", maath]
     implementation_status: recipe_available
     use_cases: [glass navigation bar, hero lens effect, premium button]
+    fit:
+      surfaces: [navigation, hero, button]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -440,6 +470,8 @@ patterns:
     dependencies: [motion, "@hugeicons/react", "@hugeicons/core-free-icons"]
     implementation_status: recipe_available
     use_cases: [confirm-destructive actions, OTP input, settings toggles, async action buttons]
+    fit:
+      surfaces: [form, button]
     performance:
       gpu_intensity: none
       fallback_required: false

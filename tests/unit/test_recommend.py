@@ -128,9 +128,9 @@ class OutputTests(RecommendBase):
 
     def test_json_schema(self):
         d = self.data("glass hero button")
-        self.assertEqual({"brief", "query", "count", "policy", "filters", "style", "patterns", "license_gate", "fallback", "notes", "next_steps"}, set(d))
+        self.assertEqual({"brief", "query", "intent", "count", "policy", "filters", "style", "patterns", "license_gate", "fallback", "notes", "next_steps"}, set(d))
         self.assertEqual(d["count"], len(d["patterns"]))
-        self.assertEqual({"primary", "supporting", "conflicts"}, set(d["style"]))
+        self.assertEqual({"primary", "supporting", "conflicts", "confidence", "closest"}, set(d["style"]))
         primary = d["style"]["primary"]
         for key in ("id", "title", "slug", "score", "summary", "note_path", "pairs_well_with", "avoid", "reuse", "gpu_intensity"):
             self.assertIn(key, primary)
@@ -169,7 +169,8 @@ class OutputTests(RecommendBase):
 
     def test_stopwords_are_dropped_from_the_query(self):
         self.assertEqual(rc.clean_query("liquid glass hero for a fintech"), "liquid glass hero fintech")
-        self.assertEqual(rc.clean_query("the for"), "the for")  # nothing left: keep the brief
+        self.assertEqual(rc.clean_query("the for"), "")  # nothing meaningful left
+        self.assertEqual(rc.clean_query("a page for the"), "")
         self.assertEqual(self.data("a glass hero for the page")["query"], "glass hero")
 
     def test_results_can_be_listed_by_the_chosen_style(self):
@@ -204,12 +205,12 @@ class StyleTests(RecommendBase):
     def test_naming_a_style_outright_wins(self):
         brief = "editorial glass frosted"  # plain search ranking puts glassmorphism first
         self.assertEqual(self.data(brief)["style"]["primary"]["id"], "style-editorial")
-        original = rc.STYLE_NAME_BOOST
-        rc.STYLE_NAME_BOOST = 1.0
+        original = rc.NAME_BONUS
+        rc.NAME_BONUS = 0.0
         try:
             self.assertEqual(self.data(brief)["style"]["primary"]["id"], "style-glassmorphism")
         finally:
-            rc.STYLE_NAME_BOOST = original
+            rc.NAME_BONUS = original
 
     def test_hint_parser_ignores_unknown_words_and_splits_at_avoid(self):
         pairs, avoid = rc.parse_style_hints({"id": "style-glassmorphism", "knowledge_doc": "knowledge/design-styles/glassmorphism.md",

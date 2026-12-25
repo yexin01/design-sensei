@@ -16,6 +16,31 @@
     "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 64 },
     "tag": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.+-]*$", "maxLength": 48 },
     "text_list": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 2, "maxLength": 120 } },
+    "domain_terms": { "type": "array", "uniqueItems": true, "items": { "enum": ["law", "healthcare", "wellness", "finance", "crypto", "government", "education", "food", "hospitality", "events", "music", "culture", "craft", "fashion", "luxury", "wedding", "gaming", "developer", "software", "ai", "ecommerce", "portfolio", "photography", "agency", "publishing", "docs", "architecture", "science", "security", "hardware", "nonprofit", "nature", "productivity"] } },
+    "mood_terms": { "type": "array", "uniqueItems": true, "items": { "enum": ["calm", "trustworthy", "friendly", "playful", "warm", "elegant", "luxurious", "romantic", "bold", "edgy", "futuristic", "technical", "retro", "minimal", "artistic", "handmade", "immersive"] } },
+    "audience_terms": { "type": "array", "uniqueItems": true, "items": { "enum": ["children", "youth", "developers", "older-adults", "enterprise", "creators"] } },
+    "surface_terms": { "type": "array", "uniqueItems": true, "items": { "enum": ["hero", "navigation", "form", "dashboard", "chart", "pricing", "product", "gallery", "cards", "layout", "typography", "story", "transition", "background", "button", "cursor", "logo", "3d", "theming", "motion", "docs", "review"] } },
+    "avoid_terms": { "type": "array", "uniqueItems": true, "items": { "enum": ["law", "healthcare", "wellness", "finance", "crypto", "government", "education", "food", "hospitality", "events", "music", "culture", "craft", "fashion", "luxury", "wedding", "gaming", "developer", "software", "ai", "ecommerce", "portfolio", "photography", "agency", "publishing", "docs", "architecture", "science", "security", "hardware", "nonprofit", "nature", "productivity", "calm", "trustworthy", "friendly", "playful", "warm", "elegant", "luxurious", "romantic", "bold", "edgy", "futuristic", "technical", "retro", "minimal", "artistic", "handmade", "immersive", "children", "youth", "developers", "older-adults", "enterprise", "creators", "hero", "navigation", "form", "dashboard", "chart", "pricing", "product", "gallery", "cards", "layout", "typography", "story", "transition", "background", "button", "cursor", "logo", "3d", "theming", "motion", "review", "accessible"] } },
+    "dial_range": {
+      "description": "[lowest, highest] value of a 1-10 dial at which the style is at home.",
+      "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 1, "maximum": 10 }
+    },
+    "fit": {
+      "description": "Recommendation metadata read by `design-sensei recommend` (curator judgment, grounded in the knowledge note). Lists are ordered: best fits first.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "domains": { "$ref": "#/definitions/domain_terms" },
+        "moods": { "$ref": "#/definitions/mood_terms" },
+        "audiences": { "$ref": "#/definitions/audience_terms" },
+        "surfaces": { "$ref": "#/definitions/surface_terms" },
+        "avoid_for": { "$ref": "#/definitions/avoid_terms" },
+        "names": { "description": "Words that mean the brief asks for this style by name.", "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/tag" } },
+        "variance": { "$ref": "#/definitions/dial_range" },
+        "density": { "$ref": "#/definitions/dial_range" },
+        "motion": { "$ref": "#/definitions/dial_range" }
+      }
+    },
     "pattern": {
       "type": "object",
       "additionalProperties": false,
@@ -87,6 +112,7 @@
         "knowledge_doc": { "type": "string", "minLength": 1 },
         "recipe": { "type": "string", "minLength": 1 },
         "related": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/id" } },
+        "fit": { "$ref": "#/definitions/fit" },
         "license_status": {
           "description": "Optional. When present it must equal the status derived from the pattern's sources (validated).",
           "enum": ["verified", "custom_terms", "proprietary_terms", "not_found", "pending_verification", "unknown"]

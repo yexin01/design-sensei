@@ -7,6 +7,11 @@ weighting, a small synonym table and optional filters. Results always carry the 
 ids, licence status, reuse guidance and absolute file paths so an agent can open the
 real implementation.
 
+A query made only of punctuation, one-letter or grammatical words matches nothing (the
+whole catalog is listed only when filters are given without any query words). The catalog
+is written in English; words in other scripts are matched literally. With ``--content``
+up to half of ``--limit`` is kept for matches inside downloaded source files.
+
 Examples
   design-sensei search "liquid glass button"
   design-sensei search scroll --framework react --max-gpu low --reduced-motion-safe
@@ -32,13 +37,16 @@ from dslib import EXIT_FAILURE, EXIT_OK, EXIT_USAGE
 from dslib import catalog, compact, knowledge
 from dslib.cli import add_global_options, fail, print_json, run_with_layout
 from dslib.paths import Layout
-from dslib.textutil import tokenize, truncate
+from dslib.textutil import content_tokens, fold, has_non_ascii_word, tokenize, truncate
 
 GPU_ORDER = {"none": 0, "low": 1, "medium": 2, "unknown": 2, "high": 3}
-PATTERN_WEIGHTS = {"id": 4.0, "title": 5.0, "tags": 4.0, "category": 3.0, "use_cases": 3.0, "summary": 2.0, "frameworks": 2.0, "dependencies": 1.5, "source_ids": 1.0, "notes": 1.0}
+PATTERN_WEIGHTS = {"id": 4.0, "title": 5.0, "tags": 4.0, "category": 3.0, "use_cases": 3.0, "summary": 2.0, "frameworks": 2.0, "dependencies": 1.5, "source_ids": 1.0, "notes": 1.0, "fit": 2.0}
 DOC_WEIGHTS = {"title": 5.0, "summary": 3.0, "headings": 2.0, "body": 0.5, "kind": 1.0, "source_ids": 1.0}
 FILE_WEIGHTS = {"path": 2.0, "title": 3.0, "exports": 2.5, "tags": 3.0, "kind": 1.5, "source": 1.0}
 SYNONYM_WEIGHT = 0.5
+LITERAL_SCORE = 1.0  # a literal (non-English) match; there is nothing to rank by
+FIT_SEARCH_KEYS = ("domains", "moods", "audiences", "names")  # never `avoid_for`: it lists what a style is wrong for
+CONTENT_PER_SOURCE = 8
 
 SYNONYMS = {
     "glass": ["glassmorphism", "frosted", "blur", "backdrop"], "frosted": ["glass", "blur"], "liquid": ["fluid", "metal", "chrome", "morph"],
@@ -136,6 +144,7 @@ def pattern_entries(layout: Layout, sources: Mapping[str, Mapping[str, Any]]) ->
             "summary": tokenize(p.get("summary", "")), "frameworks": [t for f in p.get("frameworks", []) for t in tokenize(f)],
             "dependencies": [t for d in p.get("dependencies", []) for t in tokenize(d)], "source_ids": [t for s in sids for t in tokenize(s)],
             "notes": tokenize(p.get("notes", "")),
+            "fit": [t for key in FIT_SEARCH_KEYS for v in (p.get("fit") or {}).get(key, []) for t in tokenize(v)],
         }
         info = _license_info(sids, sources)
         payload = dict(p)
@@ -397,7 +406,15 @@ def run_search(layout: Layout, args: argparse.Namespace) -> Tuple[List[Dict[str,
             notes.append("no source index yet: run `design-sensei index build` after syncing sources to search files")
         else:
             entries.extend(file_entries(layout, sources, index))
-    qtokens = tokenize(args.query) if args.query else []
+    query = args.query or ""
+    words = query.strip()
+    qtokens = content_tokens(query)
+    literal = []  # type: List[str]
+    if words and has_non_ascii_word(words):
+        if qtokens:
+            notes.append("only the English words were searched; the catalog is written in English")
+        else:
+            literal = fold(words).casefold().split()
     expansions = {}  # type: Dict[str, List[str]]
     for t in qtokens:
         for syn in SYNONYMS.get(t, []):
@@ -411,25 +428,60 @@ def run_search(layout: Layout, args: argparse.Namespace) -> Tuple[List[Dict[str,
     for e in entries:
         if not passes_filters(e.payload, args):
             continue
-        if qtokens:
+        if not words:
+            s = 0.0  # no query at all: list everything that passes the filters
+        elif qtokens:
             s = score_entry(e, qtokens, expansions, idf_by_kind[e.kind], wmap[e.kind], phrase)
-            if s <= 0:
-                continue
         else:
-            s = 0.0
+            s = LITERAL_SCORE if literal and _literal_match(e, literal) else 0.0
+        if words and s <= 0:
+            continue
         item = decorate(layout, sources, e.payload)
         item["score"] = round(s, 3)
         results.append(item)
     results.sort(key=lambda r: (-r["score"], r["id"]))
-    if args.content and qtokens:
-        results.extend(_content_hits(layout, sources, args))
+    if words and not qtokens and not results:
+        if has_non_ascii_word(words):
+            notes.append("no literal match; the catalog is written in English, so try English words (for example premium, calm, playful)")
+        else:
+            notes.append("no searchable words in the query: use words of two or more letters, not only punctuation or filler words")
+    if args.content and (qtokens or literal):
+        results = _merge_content_hits(results, _content_hits(layout, sources, args), args.limit, notes)
     return results[: args.limit], notes
 
 
+def _literal_match(entry: Entry, words: Sequence[str]) -> bool:
+    """Every word occurs in the entry text (used only for words the tokenizer cannot handle)."""
+    p = entry.payload
+    parts = [entry.phrase_text] + [str(p.get(k) or "") for k in ("title", "summary", "notes")]
+    path = p.get("path")
+    if entry.kind == "doc" and path:
+        try:
+            parts.append(Path(path).read_text(encoding="utf-8", errors="ignore"))
+        except OSError:
+            pass
+    text = fold(" ".join(parts)).casefold()
+    return all(w in text for w in words)
+
+
+def _merge_content_hits(results: List[Dict[str, Any]], hits: List[Dict[str, Any]], limit: int, notes: List[str]) -> List[Dict[str, Any]]:
+    """Share ``limit`` between ranked results and file hits: hits get up to half of it, plus whatever the results leave free."""
+    have = {r["id"] for r in results}
+    hits = [h for h in hits if h["id"] not in have]
+    if not hits:
+        return results
+    reserved = min(len(hits), max(1, limit // 2))
+    kept = results[: max(limit - reserved, 0)]
+    shown = hits[: limit - len(kept)]
+    if len(hits) > len(shown):
+        notes.append("%d more file match(es) not shown; raise --limit to see them" % (len(hits) - len(shown)))
+    return kept + shown
+
+
 def _content_hits(layout: Layout, sources: Mapping[str, Mapping[str, Any]], args: argparse.Namespace) -> List[Dict[str, Any]]:
-    """Plain substring search over downloaded source files (bounded, no regex from user input)."""
-    needle = args.query.lower()
-    hits = []  # type: List[Dict[str, Any]]
+    """Plain substring search over downloaded source files (bounded, no regex from user input); sources take turns in the output."""
+    needle = args.query.strip().lower()
+    per_source = []  # type: List[List[Dict[str, Any]]]
     for sid, src in sorted(sources.items()):
         if args.source and sid not in args.source:
             continue
@@ -437,10 +489,12 @@ def _content_hits(layout: Layout, sources: Mapping[str, Mapping[str, Any]], args
         if src["acquisition_method"] == "reference_only" or not root.is_dir():
             continue
         info = _license_info([sid], sources)
-        count = 0
+        if not passes_filters(dict(info, type="file", source_id=sid, source_ids=None), args):
+            continue
+        hits = []  # type: List[Dict[str, Any]]
         for dirpath, dirnames, filenames in os.walk(str(root), followlinks=False):
-            dirnames[:] = [d for d in dirnames if d not in (".git", "node_modules", "dist", "build", ".next")]
-            for name in filenames:
+            dirnames[:] = sorted(d for d in dirnames if d not in (".git", "node_modules", "dist", "build", ".next"))
+            for name in sorted(filenames):
                 full = Path(dirpath) / name
                 if full.is_symlink() or full.suffix.lower() in (".png", ".jpg", ".gif", ".webp", ".mp4", ".woff", ".woff2", ".map", ".glb", ".lock"):
                     continue
@@ -458,12 +512,16 @@ def _content_hits(layout: Layout, sources: Mapping[str, Mapping[str, Any]], args
                         "title": "line %d" % line_no, "tags": [], "score": 0.0, "size": None}
                 item.update(info)
                 hits.append(item)
-                count += 1
-                if count >= 8:
+                if len(hits) >= CONTENT_PER_SOURCE:
                     break
-            if count >= 8:
+            if len(hits) >= CONTENT_PER_SOURCE:
                 break
-    return hits[: args.limit]
+        if hits:
+            per_source.append(hits)
+    out = []  # type: List[Dict[str, Any]]
+    for turn in range(CONTENT_PER_SOURCE):
+        out.extend(hits[turn] for hits in per_source if turn < len(hits))
+    return out
 
 
 def facets(layout: Layout) -> Dict[str, Any]:
@@ -478,6 +536,8 @@ def facets(layout: Layout) -> Dict[str, Any]:
 
 
 def cmd_search(layout: Layout, args: argparse.Namespace) -> int:
+    if args.limit < 1:
+        return fail("--limit must be at least 1", EXIT_USAGE)
     if args.facets:
         data = facets(layout)
         if args.json:
