@@ -159,14 +159,14 @@ def run_git(args: Sequence[str], cwd: Optional[str] = None, timeout: Optional[in
             env=_env(cwd, allow_local),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            universal_newlines=True,
+            encoding="utf-8",  # what git writes, whatever the platform's locale
             errors="replace",
             timeout=timeout or DEFAULT_TIMEOUT,
         )
     except subprocess.TimeoutExpired as exc:
-        raise GitError("git %s timed out after %ss" % (args[0], exc.timeout), 124, "", "timeout")
+        raise GitError("git %s timed out after %ss" % (args[0], exc.timeout), 124, "", "timeout") from exc
     except OSError as exc:
-        raise GitError("could not run git: %s" % exc, 127, "", "missing_git")
+        raise GitError("could not run git: %s" % exc, 127, "", "missing_git") from exc
     if check and proc.returncode != 0:
         stderr = (proc.stderr or "").strip()
         raise GitError("git %s failed: %s" % (args[0], stderr.splitlines()[-1] if stderr else "exit %d" % proc.returncode), proc.returncode, stderr, classify_error(stderr))

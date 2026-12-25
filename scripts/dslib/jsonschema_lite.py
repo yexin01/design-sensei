@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import datetime
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 # Keywords that only annotate and never constrain.
 _ANNOTATIONS = {
@@ -38,7 +38,7 @@ _TYPE_CHECKS = {
 _FORMATS = ("uri", "date")
 _URI_RE = re.compile(r"^https?://[^\s/$.?#][^\s]*\Z")
 # Expected Python type of the keyword values that are checked for shape.
-_SHAPES = {
+_SHAPES: Dict[str, Union[type, Tuple[type, ...]]] = {
     "required": list, "enum": list, "allOf": list, "anyOf": list, "oneOf": list,
     "properties": dict, "patternProperties": dict, "definitions": dict, "$defs": dict,
     "minLength": int, "maxLength": int, "minItems": int, "maxItems": int,

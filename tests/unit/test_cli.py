@@ -7,7 +7,7 @@ import sys
 import unittest
 
 from tests import helpers
-from tests.helpers import make_pattern, make_source, run_cli
+from tests.helpers import make_pattern, run_cli
 
 COMMANDS = [
     [], ["setup"], ["sources"], ["sources", "list"], ["sources", "sync"], ["sources", "status"], ["sources", "show"], ["index"], ["index", "build"],
@@ -117,13 +117,29 @@ class FlowTests(helpers.TempDirTest):
         self.assertIn("demo-pattern", out)
 
 
+def launcher_argv(path):
+    """Windows cannot execute a shebang script, so run it with the interpreter there."""
+    return [sys.executable, str(path)] if os.name == "nt" else [str(path)]
+
+
 class LauncherTests(unittest.TestCase):
+    def test_windows_launcher_is_next_to_the_unix_one(self):
+        text = (helpers.ROOT / "bin" / "design-sensei.cmd").read_bytes()
+        self.assertIn(b"\"%~dp0design-sensei\" %*", text)
+        self.assertEqual(text.count(b"\n"), text.count(b"\r\n"), "cmd.exe needs CRLF line endings (.gitattributes)")
+
+    @unittest.skipUnless(os.name == "nt", "cmd.exe launcher")
+    def test_windows_launcher_runs(self):
+        proc = subprocess.run([str(helpers.ROOT / "bin" / "design-sensei.cmd"), "--version"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("design-sensei", proc.stdout)
+
     def test_launchers_are_executable_and_run(self):
         for rel in ("bin/design-sensei", "skills/design-sensei/scripts/design-sensei"):
             path = helpers.ROOT / rel
             with self.subTest(rel=rel):
                 self.assertTrue(os.access(str(path), os.X_OK), "%s must be executable" % rel)
-                proc = subprocess.run([str(path), "--version"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+                proc = subprocess.run(launcher_argv(path) + ["--version"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
                 self.assertEqual(proc.returncode, 0, proc.stderr)
                 self.assertIn("design-sensei", proc.stdout)
 
@@ -132,7 +148,7 @@ class LauncherTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="linked skill ") as tmp:
             link = os.path.join(tmp, "design-sensei")
             os.symlink(str(helpers.ROOT / "skills" / "design-sensei"), link)
-            proc = subprocess.run([os.path.join(link, "scripts", "design-sensei"), "--version"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+            proc = subprocess.run(launcher_argv(os.path.join(link, "scripts", "design-sensei")) + ["--version"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
             self.assertEqual(proc.returncode, 0, proc.stderr)
 
     def test_skill_launcher_copied_alone_explains_what_to_do(self):
@@ -142,13 +158,13 @@ class LauncherTests(unittest.TestCase):
             dest = os.path.join(tmp, "design-sensei")
             shutil.copytree(str(helpers.ROOT / "skills" / "design-sensei"), dest)
             env = {k: v for k, v in os.environ.items() if k not in ("DESIGN_SENSEI_ROOT",)}
-            env["HOME"] = tmp  # no ~/.design-sensei/toolkit
-            proc = subprocess.run([os.path.join(dest, "scripts", "design-sensei"), "doctor"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, env=env)
+            env["HOME"] = env["USERPROFILE"] = tmp  # no ~/.design-sensei/toolkit
+            proc = subprocess.run(launcher_argv(os.path.join(dest, "scripts", "design-sensei")) + ["doctor"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, env=env)
             self.assertEqual(proc.returncode, 4)
             self.assertIn("cannot find the toolkit", proc.stderr)
             self.assertIn("DESIGN_SENSEI_ROOT", proc.stderr)
             env["DESIGN_SENSEI_ROOT"] = str(helpers.ROOT)
-            proc = subprocess.run([os.path.join(dest, "scripts", "design-sensei"), "--version"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, env=env)
+            proc = subprocess.run(launcher_argv(os.path.join(dest, "scripts", "design-sensei")) + ["--version"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, env=env)
             self.assertEqual(proc.returncode, 0, proc.stderr)
 
 

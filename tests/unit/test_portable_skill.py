@@ -92,8 +92,9 @@ class BundleContentTests(BundleTestCase):
                      "toolkit/knowledge/pattern-index/pattern-index.json", "toolkit/scripts/design_sensei.py", "toolkit/scripts/dslib/paths.py",
                      "toolkit/docs/installation.md", "toolkit/examples/glass-hero/index.html"):
             self.assertIn(name, files)
-        self.assertTrue(os.access(str(self.bundle / LAUNCHER), os.X_OK), "the launcher must stay executable")
-        self.assertFalse(os.access(str(self.bundle / "toolkit" / "scripts" / "dslib" / "paths.py"), os.X_OK))
+        if os.name != "nt":  # no executable bit on Windows; the zip modes are tested separately
+            self.assertTrue(os.access(str(self.bundle / LAUNCHER), os.X_OK), "the launcher must stay executable")
+            self.assertFalse(os.access(str(self.bundle / "toolkit" / "scripts" / "dslib" / "paths.py"), os.X_OK))
         info = json.loads((self.bundle / "toolkit" / "bundle.json").read_text(encoding="utf-8"))
         self.assertEqual((info["kind"], info["name"]), ("portable-skill", "design-sensei"))
 
@@ -234,6 +235,14 @@ class StandaloneRunTests(BundleTestCase):
         self.assertFalse([c for c in report["checks"] if c["name"] in ("plugin", "skill", "launcher", "bundle") and c["level"] != "ok"])
         self.assertNotIn("plugin", {c["name"] for c in report["checks"]})
 
+    def test_launcher_stays_executable_when_built_without_exec_bits(self):
+        # a zip built on Windows must still unpack with a runnable launcher on macOS and Linux
+        for rel, mode in (("skills/design-sensei/scripts/design-sensei", 0o755), ("scripts/dslib/paths.py", 0o644),
+                          ("scripts/design_sensei.py", 0o644), ("LICENSE", 0o644)):
+            with self.subTest(rel=rel):
+                self.assertEqual(bps._mode_of(ROOT / rel, has_exec_bits=False), mode)
+
+    @unittest.skipIf(os.name == "nt", "no executable bit on Windows")
     def test_doctor_notices_a_launcher_that_lost_its_exec_bit(self):
         skill = self.fresh_copy("exec")
         launcher = skill / LAUNCHER

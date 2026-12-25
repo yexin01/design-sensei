@@ -52,7 +52,7 @@ from typing import Dict, Iterator, List, NamedTuple, Optional, Sequence, Tuple
 if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from dslib import EXIT_FAILURE, EXIT_OK, __version__
+from dslib import EXIT_OK, __version__
 from dslib.cli import add_global_options, eprint, fail, run_with_layout
 from dslib.paths import BUNDLE_MARKER, Layout
 
@@ -255,7 +255,10 @@ def _walk(repo: Path, rel_dir: str, policy: Policy) -> Iterator[Tuple[str, Path]
                 yield rel, full
 
 
-def _mode_of(path: Path) -> int:
+def _mode_of(path: Path, has_exec_bits: bool = os.name != "nt") -> int:
+    if not has_exec_bits:  # Windows: the launchers are the scripts with a shebang and no suffix
+        with open(str(path), "rb") as handle:
+            return 0o755 if not path.suffix and handle.read(2) == b"#!" else 0o644
     return 0o755 if os.stat(str(path)).st_mode & 0o111 else 0o644
 
 
@@ -322,8 +325,8 @@ def collect(root: Path) -> Tuple[Dict[str, Entry], List[str]]:
         if arc.endswith(".md"):
             try:
                 text = data.decode("utf-8")
-            except UnicodeDecodeError:
-                raise BuildError("%s is not valid UTF-8" % rel)
+            except UnicodeDecodeError as exc:
+                raise BuildError("%s is not valid UTF-8" % rel) from exc
             text, n = relocate_links(text, arc.count("/"))
             relocated += n
             data = text.encode("utf-8")

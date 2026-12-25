@@ -7,7 +7,6 @@ import subprocess
 import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
-from pathlib import Path
 
 from tests import helpers
 from dslib import cli, yamlite
@@ -59,11 +58,14 @@ class EncodingTests(helpers.TempDirTest):
 
     def test_json_output_loses_nothing_on_an_ascii_terminal(self):
         env = {"DESIGN_SENSEI_HOME": str(self.tmp / "lib")}
-        argv = ["sources", "show", "lenis", "--json"]
-        utf8 = json.loads(run_bytes(argv, "utf-8", env)[1].decode("utf-8"))
-        ascii_ = json.loads(run_bytes(["search", "café ma 間", "--json", "--style", "japanese"], "ascii", env)[1].decode("ascii") or "{}")
-        self.assertEqual(utf8, json.loads(run_bytes(argv, "ascii", env)[1].decode("ascii")))
-        self.assertIsInstance(ascii_, dict)
+        for argv in (["sources", "show", "lenis", "--json"], ["search", "café ma 間 glass", "--json"]):
+            with self.subTest(argv=argv):
+                decoded = []
+                for encoding in ("utf-8", "ascii"):
+                    code, out, err = run_bytes(argv, encoding, env)
+                    self.assertEqual(code, 0, err)
+                    decoded.append(json.loads(out.decode(encoding)))
+                self.assertEqual(decoded[0], decoded[1])
 
 
 class UserErrorTests(helpers.TempDirTest):

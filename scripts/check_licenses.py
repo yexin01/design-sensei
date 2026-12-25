@@ -315,7 +315,7 @@ def merge_review(existing: Optional[Dict[str, Any]], scan: Dict[str, Any], src: 
 def write_ledger(layout: Layout, scans: Dict[str, Optional[Dict[str, Any]]], sources: List[Dict[str, Any]]) -> List[str]:
     data = catalog.load_licenses(layout)
     reviews = {r["source_id"]: r for r in data.get("reviews", [])}
-    index = catalog.by_id(sources)
+    index = catalog.by_id(sources)  # type: ignore[arg-type]  # by_id only reads the list
     touched = []  # type: List[str]
     for sid, scan in scans.items():
         if scan is None:

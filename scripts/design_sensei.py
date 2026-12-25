@@ -37,7 +37,7 @@ import search_patterns
 import sync_sources
 import token_report
 import validate_catalog
-from dslib import (EXIT_ENVIRONMENT, EXIT_FAILURE, EXIT_OK, EXIT_PARTIAL, EXIT_USAGE, __version__)
+from dslib import (EXIT_ENVIRONMENT, EXIT_FAILURE, EXIT_OK, EXIT_USAGE, __version__)
 from dslib import catalog, config as ds_config, gitops
 from dslib.cli import add_global_options, configure_output, csv_list, debug_requested, eprint, fail, guard, print_json, run_with_layout
 from dslib.paths import Layout

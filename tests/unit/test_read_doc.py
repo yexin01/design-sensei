@@ -62,8 +62,8 @@ class RealNotesTests(unittest.TestCase):
         code, out, _ = call_main(rd.main, ["ref:typography", "--toc"])
         self.assertEqual(code, 0)
         text = (helpers.ROOT / "skills" / "design-sensei" / "references" / "typography.md").read_text(encoding="utf-8")
-        heads = [l[3:].strip() for l in text.splitlines() if l.startswith("## ")]
-        listed = [l.split("  (~")[0].strip() for l in out.splitlines() if "(~" in l and "tok" in l and not l.startswith("[")]
+        heads = [line[3:].strip() for line in text.splitlines() if line.startswith("## ")]
+        listed = [line.split("  (~")[0].strip() for line in out.splitlines() if "(~" in line and "tok" in line and not line.startswith("[")]
         self.assertEqual([h for h in listed if h in heads], heads)
 
     def test_style_pattern_id_and_slug_resolve_to_same_file(self):
@@ -226,6 +226,11 @@ class FixtureTests(unittest.TestCase):
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=30)
         self.assertEqual(proc.returncode, 1, proc.stderr)
         self.assertIn("not a file", proc.stderr)
+
+    def test_backslash_targets_are_paths_not_names(self):
+        code, _, err = read(self.layout, "knowledge\\nothing here")
+        self.assertEqual(code, 1)
+        self.assertIn("file not found", err)
 
     def test_ambiguity_lists_candidates_and_exits_2(self):
         code, out, err = read(self.layout, "note:dup")
