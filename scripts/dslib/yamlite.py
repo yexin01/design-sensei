@@ -105,6 +105,8 @@ def _strip_comment(s: str) -> Tuple[str, bool]:
     ``- `` or ``key: ``, or after ``[ { ,`` in a flow collection); elsewhere, as in
     ``it - 's``, it is an ordinary character and must not hide a later comment.
     """
+    if "#" not in s and "\t" not in s:  # most lines: nothing to find
+        return s, False
     quote = None  # type: Optional[str]
     token_start = True
     depth = 0  # flow collection nesting
