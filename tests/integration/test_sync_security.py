@@ -273,33 +273,54 @@ class InterruptTests(unittest.TestCase):
 @NEEDS_GIT
 @unittest.skipUnless(os.name == "posix", "sends a terminal-style SIGINT to a process group")
 class CtrlCTests(SyncBase):
-    def test_ctrl_c_during_parallel_downloads_exits_promptly_and_leaves_nothing(self):
-        started = self.tmp / "fetch started"
-        fake = self.tmp / "bin" / "git"  # a git whose fetch hangs stands in for a slow download
+    def fake_git(self, on_fetch):
+        """A git on PATH that runs ``on_fetch`` instead of fetching and is the real git otherwise."""
+        fake = self.tmp / "bin" / "git"
         fake.parent.mkdir()
-        fake.write_text("#!/bin/sh\nfor a in \"$@\"; do [ \"$a\" = fetch ] && { : > %s; exec sleep 25; }; done\nexec %s \"$@\"\n"
-                        % (shlex.quote(str(started)), shlex.quote(GIT)), encoding="utf-8")
+        fake.write_text("#!/bin/sh\nfor a in \"$@\"; do [ \"$a\" = fetch ] && { %s; }; done\nexec %s \"$@\"\n" % (on_fetch, shlex.quote(GIT)),
+                        encoding="utf-8")
         fake.chmod(0o755)
         sources = [make_source("s%d" % i, url=self.up.url, pinned_commit=self.c1) for i in range(4)]
         self.layout = helpers.make_toolkit(self.tmp, sources=sources)
         env = dict(os.environ, PATH=str(fake.parent) + os.pathsep + os.environ["PATH"])
         argv = [sys.executable, str(helpers.SCRIPTS / "design_sensei.py"), "sources", "sync", "--all", "--allow-local-urls", "--min-free-mb", "1",
-                "--jobs", "2", "--root", str(self.layout.root), "--home", str(self.layout.home)]
-        proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, start_new_session=True,
+                "--root", str(self.layout.root), "--home", str(self.layout.home)]
+        return argv, env
+
+    def interrupt(self, send):
+        started = self.tmp / "fetch started"
+        # a git whose fetch hangs stands in for a slow download
+        argv, env = self.fake_git(": > %s; exec sleep 25" % shlex.quote(str(started)))
+        proc = subprocess.Popen(argv + ["--jobs", "2"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, start_new_session=True,
                                 preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))  # as started from a terminal
         try:
             deadline = time.time() + 30
             while not started.exists() and time.time() < deadline:
                 time.sleep(0.05)
             self.assertTrue(started.exists(), "the download never started")
-            time.sleep(0.2)
-            os.killpg(proc.pid, signal.SIGINT)
+            send(proc.pid)
             _, err = proc.communicate(timeout=15)
         finally:
             if proc.poll() is None:
                 os.killpg(proc.pid, signal.SIGKILL)
                 proc.communicate()
         self.assertEqual(proc.returncode, 130, err)
+        self.assertEqual([p.name for p in self.layout.sources_dir.iterdir()], [])
+
+    def test_ctrl_c_during_parallel_downloads_exits_promptly_and_leaves_nothing(self):
+        self.interrupt(lambda pid: os.killpg(pid, signal.SIGINT))  # what a terminal does
+
+    def test_ctrl_c_stops_downloads_that_did_not_receive_the_signal(self):
+        # a git started just after the terminal sent SIGINT never sees it; only the tool itself does
+        self.interrupt(lambda pid: os.kill(pid, signal.SIGINT))
+
+    def test_a_download_killed_by_a_signal_is_not_retried_another_way(self):
+        log = self.tmp / "fetches"
+        argv, env = self.fake_git("echo fetch >> %s; kill -TERM $$" % shlex.quote(str(log)))
+        proc = subprocess.run(argv + ["--jobs", "1"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, universal_newlines=True, timeout=60)
+        self.assertEqual(log.read_text().count("fetch"), 1, proc.stdout)  # no branch fallback, no next source
+        self.assertIn("interrupted", proc.stdout + proc.stderr)
+        self.assertNotEqual(proc.returncode, 0)
         self.assertEqual([p.name for p in self.layout.sources_dir.iterdir()], [])
 
 
