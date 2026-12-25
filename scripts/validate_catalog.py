@@ -163,6 +163,11 @@ def validate_sources(report: Report, layout: Layout, data: Dict[str, Any], stric
         if stype == "git_repository" and method == "reference_only":
             report.note("%s is a git repository registered as reference-only (never cloned)" % sid)
         if method in ("git_shallow", "git_sparse"):
+            if gitops.url_problem(str(src.get("url", ""))):
+                report.error(where, "git sources are cloned over https only: %s" % gitops.url_problem(str(src.get("url", ""))))
+            branch = src.get("default_branch")
+            if branch is not None and gitops.ref_problem(str(branch)):
+                report.error(where, "default_branch: %s" % gitops.ref_problem(str(branch)))
             if stype != "git_repository":
                 report.error(where, "acquisition_method %s requires type git_repository" % method)
             if not src.get("pinned_commit"):
@@ -174,7 +179,7 @@ def validate_sources(report: Report, layout: Layout, data: Dict[str, Any], stric
             if not paths:
                 report.error(where, "git_sparse requires a non-empty sparse_paths list")
             for rel in paths:
-                reason = catalog.unsafe_relative_path(str(rel))
+                reason = catalog.unsafe_relative_path(str(rel)) or ("must not start with '-'" if str(rel).startswith("-") else None)
                 if reason:
                     report.error(where, "sparse path %r %s" % (rel, reason))
         elif src.get("sparse_paths"):
