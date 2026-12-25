@@ -13,6 +13,7 @@ _KEEP_SHORT = {"ui", "ux", "3d", "2d", "gl", "ar", "vr", "js", "ts", "r3f", "css
 _KEEP_PLURAL = {"news", "saas", "series"}  # words whose trailing "s" is not a plural
 _US_PLURALS = {"menus": "menu"}  # plurals the "-us is a singular" rule below would miss
 _EIGHT_BIT_RE = re.compile(r"(?<![a-z0-9])(8|16)[ -]bit(?![a-z0-9])", re.IGNORECASE)
+_GPU_API_RE = re.compile(r"web(?:gl|gpu)", re.IGNORECASE)
 
 # Grammatical words: they say nothing about what to look for, so a query made only of them matches nothing.
 STOPWORDS = frozenset(
@@ -68,6 +69,7 @@ def tokenize(text: str) -> List[str]:
 @functools.lru_cache(maxsize=1 << 15)  # the same tags, frameworks and ids recur across hundreds of entries
 def _tokens(text: str) -> Tuple[str, ...]:
     text = _EIGHT_BIT_RE.sub(r"\1bit", fold(text))
+    text = _GPU_API_RE.sub(lambda m: m.group().lower(), text)  # "WebGL" is one word, not "web" and "gl"
     text = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text)
     out = []
     for raw in _TOKEN_RE.findall(text.lower()):
@@ -310,6 +312,7 @@ class Intent(object):
         self.negated_terms = []  # type: List[str]
         self.negated_phrases = []  # type: List[Tuple[str, ...]]  # what was ruled out, a multi-word name kept together
         self.tokens = []  # type: List[str]
+        self.idioms = []  # type: List[str]  # words used here in another sense: not evidence for an implementation pattern
         self.words = {}  # type: Dict[str, List[str]]
         self.frameworks = []  # type: List[str]
 
@@ -427,7 +430,20 @@ def extract_intent(brief: str, names: Sequence[Tuple[str, ...]] = ()) -> Intent:
         if token in _SOURCE_IMAGE_WORDS and tokens[i + 1:i + 3] == ["to", "3d"]:
             meaning[i] = ""
     intent.frameworks = frameworks_in(brief)
+    idioms = []  # type: List[str]
+    for word, mine in _idioms(tokens).items():
+        for i in mine:
+            meaning[i] = ""
+        if len(mine) == tokens.count(word):
+            idioms.append(word)
     intent.domains = found("domains", meaning)
+    if set(intent.domains) & set(_DISH_DOMAINS):  # "restaurant menu" is a list of dishes, "mobile navigation menu" is not
+        dishes = [i for i, t in enumerate(tokens) if t == "menu" and (not i or tokens[i - 1] not in _WIDGET_MENUS)]
+        for i in dishes:
+            meaning[i] = ""
+        if dishes and len(dishes) == tokens.count("menu"):
+            idioms.append("menu")
+    intent.idioms = idioms
     intent.moods = found("moods", meaning)
     intent.audiences = found("audiences", meaning)
     intent.surfaces = found("surfaces", meaning)
@@ -443,6 +459,19 @@ def extract_intent(brief: str, names: Sequence[Tuple[str, ...]] = ()) -> Intent:
     if "accessible" not in intent.constraints and (set(intent.domains) & set(ACCESSIBLE_DOMAINS) or "older-adults" in intent.audiences):
         intent.constraints.append("accessible")
     return intent
+
+
+_DISH_DOMAINS = ("food", "hospitality")
+_WIDGET_MENUS = frozenset(["navigation", "nav", "dropdown", "mobile", "hamburger", "side", "popover", "context", "command", "mega", "slide", "drawer"])
+
+
+def _idioms(tokens: Sequence[str]) -> Dict[str, List[int]]:
+    """{word: positions where it belongs to a fixed expression} ("video game" is a game, not a video)."""
+    found = {}  # type: Dict[str, List[int]]
+    for first, second in (("video", "game"),):
+        for i in _occurrences(tokens, (first, second)):
+            found.setdefault(first, []).append(i)
+    return found
 
 
 def unique(items: Iterable[str]) -> List[str]:

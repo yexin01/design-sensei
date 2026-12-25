@@ -275,6 +275,20 @@ class BehaviourTests(RealCatalog):
                     words = set(textutil.tokenize(" ".join([pid, pattern["title"], pattern["category"]] + pattern["tags"])))
                     self.assertFalse(ruled_out <= words, pid)
 
+    def test_keyword_collisions_are_not_recommendations(self):
+        self.assertNotIn("has-parent-state", self.ids(self.recommend("kindergarten parent portal")))  # parents, not parent elements
+        food = self.ids(self.recommend("restaurant menu page for phones"))  # a list of dishes, not a navigation menu
+        self.assertFalse([i for i in food if self.patterns[i]["category"] == "navigation"], food)
+        game = self.ids(self.recommend("video game studio teaser site with WebGL"))
+        self.assertNotIn("logo-video-export", game)  # nothing is being exported, and "video" is the game's
+        self.assertIn("3d", textutil.extract_intent("teaser with WebGL").surfaces)
+        dating = self.recommend("dating app for seniors")
+        self.assertFalse([i for i in self.ids(dating) if self.patterns[i]["category"] == "workflow"], self.ids(dating))
+        # the words still count where they mean what the pattern means, and a brief of one word is a request for it
+        self.assertIn("has-parent-state", self.ids(self.recommend("parent")))
+        self.assertIn("popover-menu-starting-style", self.ids(self.recommend("dropdown menu for a restaurant site")))
+        self.assertEqual(textutil.extract_intent("restaurant site with a mobile navigation menu").surfaces[0], "navigation")
+
     def test_cursor_effects_appear_only_when_asked_for(self):
         self.assertTrue(any(self.patterns[i]["category"] == "cursor" for i in self.ids(self.recommend("cursor trail for a playful portfolio"))))
         for brief in ("playful portfolio", "bold agency site", "fun festival"):
