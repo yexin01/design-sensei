@@ -7,12 +7,11 @@ from typing import Dict, Iterable, Iterator, List, NamedTuple, Optional, Sequenc
 
 from .. import cssscan
 from ..htmlscan import Node
-from .jsexpr import literal_value, object_entries
+from .jsexpr import BOUND_CLASS_ATTRS, CLASS_ATTRS, literal_value, object_entries, strings_in
 from .project import SourceFile
 
 # --- elements ---------------------------------------------------------------
 
-_EXPR_STRING = re.compile(r"""'((?:\\.|[^'\\\n])*)'|"((?:\\.|[^"\\\n])*)"|`((?:\\.|[^`\\])*)`""")
 _OBJECT_KEY = re.compile(r"(?:^|[{,])\s*([A-Za-z_][\w-]*)\s*(?=:|,|\}|$)")
 _TEMPLATE_HOLE = re.compile(r"\$\{[^{}]*\}")
 
@@ -28,11 +27,7 @@ def is_dom(node: Node, dialect: Optional[str]) -> bool:
 
 
 def literal_strings(expr: str) -> List[str]:
-    out = []
-    for m in _EXPR_STRING.finditer(expr):
-        value = next(g for g in m.groups() if g is not None)
-        out.append(_TEMPLATE_HOLE.sub(" ", value))
-    return out
+    return [_TEMPLATE_HOLE.sub(" ", m.group()[1:-1]) for m in strings_in(expr)]
 
 
 def class_tokens(node: Node) -> List[str]:
@@ -44,10 +39,13 @@ def class_tokens(node: Node) -> List[str]:
         if low.startswith("class:") and low != "class:list":  # Svelte class:active={...}
             tokens.append(name[6:])
             continue
-        if low not in ("class", "classname", ":class", "v-bind:class", "class:list"):
+        if low.startswith("[class.") and low.endswith("]"):  # Angular
+            tokens.append(name[7:-1])
+            continue
+        if low not in CLASS_ATTRS:
             continue
         value = attr.value or ""
-        if attr.kind == "str" and not low.startswith((":", "v-bind")):
+        if attr.kind == "str" and low not in BOUND_CLASS_ATTRS:
             tokens.extend(_TEMPLATE_HOLE.sub(" ", value).replace("{", " ").replace("}", " ").split())
         else:
             strings = literal_strings(value)
@@ -90,7 +88,10 @@ class InlineStyle(NamedTuple):
 
 
 def inline_style(node: Node) -> InlineStyle:
-    """``style="..."``, ``style={{...}}``, Vue ``:style`` and Svelte ``style:prop`` of an element."""
+    """``style="..."``, ``style={{...}}``, bound styles (Vue, Alpine, Angular, Svelte ``style:prop``) and ``bgcolor``.
+
+    A CSS-in-JS prop (``css``, ``sx``, ``tw``) makes the whole style unreadable.
+    """
     out = []  # type: List[cssscan.Decl]
     computed = set()  # type: Set[str]
     opaque = False
@@ -99,7 +100,16 @@ def inline_style(node: Node) -> InlineStyle:
         if low.startswith("style:"):
             computed.add(low[6:].split("|")[0])
             continue
-        if low not in ("style", ":style", "v-bind:style"):
+        if low.startswith("[style."):  # Angular [style.background], [style.width.px]
+            computed.add(re.sub(r"([A-Z])", r"-\1", attr.name[7:].rstrip("]").split(".")[0]).lower())
+            continue
+        if low in ("css", "sx", "tw"):
+            opaque = True
+            continue
+        if low == "bgcolor":
+            out.append(cssscan.Decl("background-color", attr.value or "", False, attr.line))
+            continue
+        if low not in ("style", ":style", "v-bind:style", "x-bind:style", "[style]", "[ngstyle]"):
             continue
         value = attr.value or ""
         if attr.kind == "str" and low == "style":
@@ -431,7 +441,8 @@ def matches(node: Node, selector: Selector, classes: set, tokens_of) -> bool:
         compound, direct = selector.compounds[i], selector.combinators[i] == ">"
         current = current.parent
         while current is not None:
-            if compound_matches(current, compound, set(tokens_of(current)) if compound.classes else set()):
+            found = tokens_of(current) if compound.classes else frozenset()
+            if compound_matches(current, compound, found if isinstance(found, frozenset) else set(found)):
                 break
             if direct:
                 return False
