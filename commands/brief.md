@@ -1,12 +1,15 @@
 ---
 description: Write the art-direction brief for a UI task (no code yet)
 argument-hint: "[goal, e.g. landing page for a ceramics studio]"
+disable-model-invocation: true
 allowed-tools:
   - Read
   - Grep
   - Glob
+  - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei recommend *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei search *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei read *)
+  - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei contrast *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei doctor *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei config show *)
 ---
@@ -15,13 +18,15 @@ Goal: $ARGUMENTS
 
 If the goal above is empty, infer it from the conversation and the project. If you still cannot tell what is being built or for whom, ask exactly one question and stop.
 
-Run steps 0 to 2 of the `design-sensei` skill (toolkit check, inspect, art direction) and then stop. In this command do not write, edit or generate any code, config or file, and do not install anything. The deliverable is a written brief in your reply.
+Run steps 1 and 2 of the `design-sensei` skill (inspect, art-direct) and then stop. In this command do not write, edit or generate any code, config or file, and do not install anything. The deliverable is a written brief in your reply.
 
 In this file `design-sensei` means `${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei` (quote the path if it contains spaces).
 
-1. **Toolkit and settings.** Run `design-sensei doctor --brief` and `design-sensei config show --project .`. Note the dials (`design_variance`, `motion_intensity`, `visual_density`), `reduced_motion`, `webgl_enabled` and `allowed_dependencies`.
-2. **Inspect the project.** Follow the table in step 1 of `${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/SKILL.md`: framework, styling system, existing tokens or `DESIGN.md`, installed motion and 3D libraries, constraints. A `DESIGN.md` or existing token system outranks everything else; only fill the gaps it leaves.
-3. **Choose the style.** Search with mood words and the product type, not framework names: `design-sensei search "<mood words>" --category design-style --scope patterns --limit 5`. Read the quick card of the top two or three results (`design-sensei read <style-slug>`, about 400 tokens each; add `--section "Poor fit,Colour"` for detail) and reject any whose "poor fit" matches the product. Pick one primary style and at most one supporting influence.
-4. **Write the brief.** Read `design-sensei read ref:art-direction --full` and fill its brief template in the order it gives: design read, audience and emotion, dials, style, typography, colour tokens, layout and spacing, surfaces, motion language, interaction, don'ts, sources. Give every line a one-line reason. Use concrete values (families, scale ratio, hex tokens, easing, durations), not adjectives. Cite each borrowed idea by catalog pattern id with its reuse class. Read the matching files in `${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/references/` (typography, colour systems, layout composition, motion design) only when you need their concrete values.
-5. **Check it.** Walk the generic-tells checklist in `art-direction.md` and change at least one default deliberately if the direction looks like one. If a dial pairing conflicts (high variance with high density, high motion with high density), resolve it in the brief.
-6. **Ask for approval.** Show the finished brief, then end with a short question: approve it as written, or say what to change? Do not start implementation until the user approves. Never send a questionnaire; state your assumptions and let the user correct them.
+1. **Settings.** Run `design-sensei doctor --brief` and `design-sensei config show --project .`: the dials, `reduced_motion`, `webgl_enabled`, `allowed_dependencies`.
+2. **Inspect.** Framework, styling system, existing tokens or `DESIGN.md`, installed motion and 3D libraries, constraints (step 1 of `${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/SKILL.md`). A `DESIGN.md` or token system outranks everything else; only fill the gaps it leaves.
+3. **Material inventory.** List what the page is made of as `real`, `pictures` or `absent`. Nothing absent gets invented: it is asked for, shown as a labelled placeholder, or its section is cut.
+4. **Surface mode.** persuade, operate, read or experience, with one line on who uses it, where and to do what.
+5. **Diverge, then commit.** Sketch 2-3 directions that differ on a named axis (composition, type voice, colour strategy, imagery), three lines each. Run `design-sensei recommend "<audience, mood, goal>" --project . --explain` for styles and check the top cards with `design-sensei read <style-slug>`; if it reports no confident match, work from the brief instead. Apply the mirror test (would a neighbouring brief get the same plan?), pick one direction and say why.
+6. **Write the brief.** Read `design-sensei read ref:art-direction --full` and fill its template in order, with a reason per line and concrete values (families, scale ratio, colour tokens, easing, durations). State the colour strategy before the colours and check each text pair with `design-sensei contrast <fg> <bg>`. Cite borrowed ideas by catalog pattern id with their reuse class.
+7. **Check it.** Read `design-sensei read ref:anti-slop` and remove or justify each tell, without swapping one default for its neighbour.
+8. **Ask for approval.** Show the brief, list the absent material you need, and end with a short question: approve it as written, or say what to change? Do not start implementation until the user approves. State assumptions instead of sending a questionnaire.

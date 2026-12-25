@@ -23,13 +23,14 @@ AGENTS = ROOT / "agents"
 LAUNCHER_REL = "skills/design-sensei/scripts/design-sensei"
 PLUGIN_ROOT_VAR = "${CLAUDE_PLUGIN_ROOT}"
 
-EXPECTED_COMMANDS = {"brief", "style", "review", "sources"}
+EXPECTED_COMMANDS = {"audit", "brief", "design-system", "review", "sources", "style"}
 EXPECTED_AGENTS = {"design-reviewer"}
 # Subcommands another change may add; markdown may mention them before the CLI has them, and must then offer a fallback.
 OPTIONAL_SUBCOMMANDS = {"recommend"}
 AGENT_COLORS = {"blue", "cyan", "green", "yellow", "magenta", "red"}
 AGENT_MODELS = {"inherit", "sonnet", "opus", "haiku"}
-READ_ONLY_TOOLS = {"Read", "Grep", "Glob", "Bash"}
+# No Bash: a plugin agent cannot narrow Bash to read-only commands, so the caller runs the checks.
+READ_ONLY_TOOLS = {"Read", "Grep", "Glob"}
 WRITE_TOOLS = {"Write", "Edit", "NotebookEdit", "MultiEdit"}
 FORBIDDEN_AGENT_KEYS = {"hooks", "mcpServers", "permissionMode"}  # not supported for plugin agents
 PLUGIN_DIRS = ("skills", "knowledge", "catalog", "docs", "scripts", "commands", "agents", "bin")
@@ -183,9 +184,10 @@ class CommandTests(unittest.TestCase):
                         self.assertTrue(flag in node["flags"], "%s: `%s` has no flag %s" % (path.name, snippet, flag))
         self.assertGreater(seen, 10, "expected the commands to mention the CLI")
 
-    def test_style_works_with_and_without_recommend(self):
+    def test_style_uses_recommend_and_falls_back_to_search(self):
         _, body, _ = load(COMMANDS / "style.md")
-        self.assertIn("recommend --help", body)
+        self.assertIn("design-sensei recommend", body)
+        self.assertIn("no style with confidence", body)
         self.assertIn("search", body)
         self.assertIn("--category design-style", body)
 
@@ -228,8 +230,8 @@ class AgentTests(unittest.TestCase):
         meta, body, _ = load(AGENTS / "design-reviewer.md")
         tools = set(as_list(meta["tools"]))
         self.assertTrue(tools <= READ_ONLY_TOOLS, "design-reviewer may only use %s, got %s" % (sorted(READ_ONLY_TOOLS), sorted(tools)))
-        self.assertIn("Bash", tools)
-        for needle in ("never create, edit", "Never run:", "sources sync", "not verified", "licence", "Prioritised fixes", "Not verified"):
+        for needle in ("never create, edit", "not verified", "licence", "Prioritised fixes", "Not verified",
+                       "Verdict: ship | fix | rebuild", "at most 8"):
             self.assertIn(needle, body if needle != "licence" else body.lower())
 
     def test_reviewer_description_names_triggers(self):
