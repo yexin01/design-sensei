@@ -38,6 +38,7 @@ Controls that need the script (scheme switch, layout button, width slider) are h
 | `design-sensei eval examples/native-motion` | 0 errors, 0 warnings, no other findings |
 | Chromium 159, 375x812 and 1280x800, light and dark, reduced motion on and off | screenshots inspected; no horizontal overflow; no console messages or failed requests |
 | `browser-audit.js` in each of those states | no low contrast, small tap targets, missing focus styles, heading or naming issues; the only moving elements are the scroll-driven ones, and none with reduced motion |
+| Bar ranges | scrolled through the six bars in Chromium 159: each one moves from empty to full over its own range |
 | Interactions | contents menu, demo panel (stays with its button while scrolling, closes on Escape, focus returns), layout toggle, width slider, scheme switch by click and arrow key |
 | JavaScript disabled | content renders; script-only controls stay hidden |
 
