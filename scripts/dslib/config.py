@@ -7,6 +7,7 @@ above home or in the file system root (see :func:`dslib.paths.project_scope`).
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -34,6 +35,10 @@ def load_layers(layout: Layout, project_dir: Optional[Path] = None) -> Tuple[Dic
             if origin == SOURCE_DEFAULT:
                 problems.append("missing defaults file %s" % path)
             continue
+        if origin == SOURCE_PROJECT and _leaves_project(path):
+            # a parse error quotes the file, so a cloned repository must not be able to point this anywhere
+            problems.append("%s is a link that leaves the project; not read" % path)
+            continue
         try:
             data = load_yaml(path) or {}
         except CatalogError as exc:
@@ -52,6 +57,18 @@ def load_layers(layout: Layout, project_dir: Optional[Path] = None) -> Tuple[Dic
         for key, value in data.items():
             effective[key] = (value, origin)
     return effective, problems
+
+
+def _leaves_project(path: Path) -> bool:
+    """A symbolic link whose target is outside the repository (without one: outside its own folder)."""
+    if not path.is_symlink():
+        return False
+    root = next((d for d in [path.parent] + list(path.parent.parents) if os.path.lexists(str(d / ".git"))), path.parent)
+    try:
+        path.resolve().relative_to(root.resolve())
+    except (OSError, RuntimeError, ValueError):
+        return True
+    return False
 
 
 def effective_config(layout: Layout, project_dir: Optional[Path] = None) -> Tuple[Dict[str, Any], Dict[str, str], List[str]]:

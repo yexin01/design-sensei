@@ -1,3 +1,4 @@
+import os
 import unittest
 
 from tests import helpers
@@ -31,6 +32,26 @@ class ConfigTests(helpers.TempDirTest):
         self.assertEqual((values["design_variance"], origins["design_variance"]), (9, "user"))
         self.assertEqual((values["webgl_enabled"], origins["webgl_enabled"]), (False, "project"))
         self.assertEqual(origins["visual_density"], "default")
+
+    def test_a_project_config_that_links_out_of_the_project_is_not_read(self):
+        secret = self.tmp / "secret"
+        secret.write_text("TOKEN hunter2\n")
+        project = self.tmp / "proj"
+        (project / ".git").mkdir(parents=True)
+        (project / "shared.yaml").write_text("motion_intensity: 2\n")
+        link = project / ".design-sensei.yaml"
+        try:
+            os.symlink(str(secret), str(link))
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks are not available")
+        values, origins, problems = ds_config.effective_config(self.layout, project)
+        self.assertNotIn("hunter2", " ".join(problems))
+        self.assertIn("leaves the project", problems[0])
+        self.assertEqual(origins["motion_intensity"], "default")
+        link.unlink()
+        os.symlink("shared.yaml", str(link))  # a link inside the project is the project's own business
+        values, origins, problems = ds_config.effective_config(self.layout, project)
+        self.assertEqual((problems, values["motion_intensity"], origins["motion_intensity"]), ([], 2, "project"))
 
     def test_invalid_values_are_reported_not_applied(self):
         project = self.tmp / "proj"
