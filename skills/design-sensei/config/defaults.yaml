@@ -1,5 +1,6 @@
 # Design Sensei defaults. Lowest-priority layer; overridden by <library home>/config.yaml
-# and then by the project's .design-sensei.yaml (see config.example.yaml).
+# and then by the project's .design-sensei.yaml (see config.example.yaml for what each key does).
+# The dials below do not affect `recommend` until a configuration file sets them.
 design_variance: 6
 motion_intensity: 5
 visual_density: 5
