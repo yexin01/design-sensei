@@ -30,6 +30,7 @@ from ..htmlscan import Node
 from .common import InlineStyle, Selector, Compound, expand_is, font_size_px, inline_style, is_dom, matches, parse_selector, specificity, split_variants
 from .context import Context, StyleEntry
 from .jsexpr import Classes, classes_of
+from .overlay import REPLACED, covered_elements, stretched_behind
 from .project import SourceFile
 
 _VAR = re.compile(r"var\(\s*(--[-\w]+)\s*")
@@ -221,7 +222,7 @@ class _Reporter(object):
 # --- pass 1: documents ------------------------------------------------------
 
 class _Style(object):
-    __slots__ = ("color", "color_at", "bg", "bg_at", "image", "size", "weight", "faded", "hidden", "variables")
+    __slots__ = ("color", "color_at", "bg", "bg_at", "image", "size", "weight", "faded", "hidden", "variables", "fill")
 
     def __init__(self, parent: Optional["_Style"] = None):
         for name in self.__slots__:
@@ -391,6 +392,7 @@ class _Cascade(object):
     def __init__(self, sources: List[SourceFile], by_source: dict):
         entries = [e for s in sources for e in by_source.get(s.rel, ())]
         self.index = {}  # type: Dict[Tuple[str, str], List[_Rule]]
+        self.overlays = []  # type: List[Selector]  # elements whose ::before or ::after is painted over their whole box
         self.classes = set()  # type: set
         self.layers = _layer_order(sources, by_source)
         for order, entry in enumerate(entries):
@@ -404,6 +406,9 @@ class _Cascade(object):
                 for variant in expand_is(text) if ":is(" in text or ":where(" in text else (text,):
                     selector = parse_selector(variant)
                     if selector.compounds[-1].element:
+                        decls = entry.rule.decls
+                        if stretched_behind(decls, ()) and background_of(decls, {})[0] is not None:
+                            self.overlays.append(_relax(selector))
                         continue
                     pseudos = {_pseudo_name(p) for c in selector.compounds for p in c.pseudos}
                     if pseudos & _STATE_PSEUDOS:
@@ -454,6 +459,9 @@ def _document_pass(ctx: Context, document: SourceFile, by_source: dict, report: 
         base.color, base.bg = CANVAS_TEXT, CANVAS
     utilities = (0, len(cascade.layers) + 1) if cascade.layered_utilities else (2, 0)
     computed = {}  # type: Dict[int, _Style]
+    stretched = set()  # type: set
+    overlaid = set()  # type: set  # elements under their own ::before/::after
+    judged = []  # type: List[Tuple[Node, _Style, tuple]]
     report.scheme = scheme_of(_color_schemes([e for s in sources for e in by_source.get(s.rel, ())])
                               + [n.static("content") or "" for n in document.scan.find("meta") if (n.static("name") or "") == "color-scheme"])
     inherited = {}  # type: Dict[int, frozenset]  # class names on each node and its ancestors
@@ -489,12 +497,25 @@ def _document_pass(ctx: Context, document: SourceFile, by_source: dict, report: 
         decls.extend((3 if d.important else 1, (0, 0), top, 0, d, document) for d in inline)
         ordered = [(item[4], item[5]) for item in sorted(decls, key=lambda item: item[:4])]
         computed[id(node)] = style = _compute(node, parent, ordered)
+        if not style.hidden and stretched_behind([d for d, _ in ordered], classes):
+            stretched.add(id(node))
+        if any(matches(node, selector, classes, ctx.tokens) for selector in cascade.overlays):
+            overlaid.add(id(node))
         if style.hidden or _exempt(node) or not any(re.search(r"[^\W_]", text) for text, _ in node.texts):
             continue
         where = style.color_at or style.bg_at
         if where is None or (style.color is None and style.color_at is None):
             continue  # nothing declared, or the browser's own link and control colours
-        if style.faded or style.color is None or style.bg is None or style.image:
+        judged.append((node, style, where))
+
+    def fill(node: Node) -> Optional[str]:
+        return computed[id(node)].fill if id(node) in computed else None
+
+    covered = covered_elements([n for n in document.scan.nodes if id(n) in computed], lambda n: id(n) in stretched,
+                               lambda n: n.lname in REPLACED or fill(n) not in (None,), lambda n: fill(n) == "solid")
+    for node, style, where in judged:
+        behind = covered(node) or bool(overlaid) and fill(node) != "solid" and any(id(a) in overlaid for a in itertools.chain((node,), node.ancestors()))
+        if style.faded or style.color is None or style.bg is None or style.image or behind:
             report.skipped(document, node)
             continue
         report.check(style.color, style.bg, style.size, style.weight, where[0], where[1], "on <%s> at %s:%d" % (node.lname, document.rel, node.line),
@@ -503,6 +524,7 @@ def _document_pass(ctx: Context, document: SourceFile, by_source: dict, report: 
 
 def _compute(node: Node, parent: _Style, decls) -> _Style:
     style = _Style(parent)
+    style.fill = None  # this element's own background: None, "color", "solid", "image" or "unknown"
     local = {d.prop: d.value for d, _ in decls if d.prop.startswith("--")}
     if local:
         style.variables = dict(parent.variables, **local)
@@ -539,6 +561,7 @@ def _compute(node: Node, parent: _Style, decls) -> _Style:
         elif d.prop in ("-webkit-text-fill-color", "background-clip", "-webkit-background-clip") and value in ("transparent", "text"):
             style.faded = True  # what is painted is not the text colour
     kind, value_, line = background_of(plain, style.variables)
+    style.fill = "solid" if kind == "color" and value_.a >= 1 else kind
     if kind is not None:
         source = next((s for d, s in reversed(decls) if d.line == line and d.prop.startswith("background")), None)
         style.bg_at = (source, line) if source is not None else None
@@ -723,6 +746,12 @@ def _component_pass(ctx: Context, report: _Reporter) -> None:
                 found = painted[id(element)] = _paint(ctx, element, source, sheets)
             return found
 
+        def fill(element: Node) -> Optional[str]:
+            kind, value, _ = background_of(paint(element).decls, variables)
+            return "solid" if kind == "color" and value.a >= 1 else kind
+
+        covered = covered_elements(source.scan.nodes, lambda n: stretched_behind(paint(n).decls, ctx.tokens(n)),
+                                   lambda n: n.lname in REPLACED or paint(n).tag is None or fill(n) is not None, lambda n: fill(n) == "solid")
         for node in source.scan.nodes:
             if not (node.texts or node.exprs) or _exempt(node, source.dialect):
                 continue
@@ -749,7 +778,7 @@ def _component_pass(ctx: Context, report: _Reporter) -> None:
                     break
                 if look.css_bg or look.opaque or look.tag is None:
                     break  # it has, or may have, a background we do not know: never look past it
-            if fg is None or bg is None:
+            if fg is None or bg is None or covered(node):
                 report.skipped(source, node)
                 continue
             tag = own.tag or ""
