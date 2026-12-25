@@ -4,7 +4,7 @@ kind: animation
 summary: "How the React Three Fiber frame loop works, how to animate without React state, when to render on demand, and how DPR, antialiasing, instancing and disposal change cost. A practical checklist drawn from the upstream docs, source and tests."
 source_ids: [react-three-fiber]
 pattern_ids: [r3f-frame-loop-animation, r3f-on-demand-rendering, r3f-adaptive-resolution-performance, r3f-instancing-and-resource-reuse]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # R3F animation loop and performance checklist
@@ -119,7 +119,7 @@ The docs also note that canvases use React concurrent mode, so `startTransition`
 2. Use `delta`, clamp it, and never depend on `elapsedTime` across frameloop changes.
 3. Allocate vectors and matrices once, outside the callback.
 4. Choose `demand` for idle scenes and `invalidate()` after outside mutation.
-5. Pause rendering when the canvas is off-screen or the user prefers reduced motion.
+5. Stop rendering while the canvas is out of view, and for visitors who ask for less motion.
 6. Bound `dpr`; test antialiasing off on dense screens; verify on a mid-range phone.
 7. Share geometry and materials; cache loads with `useLoader`; instance repeats.
 8. Toggle `visible` instead of remounting heavy subtrees.

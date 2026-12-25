@@ -4,7 +4,7 @@ kind: recipe
 summary: "Original recipe for the start of a design task: list material as real, pictures or absent, name the surface mode, diverge into three directions on named axes, run the mirror test and record the choice."
 source_ids: [hallmark, impeccable, anthropic-frontend-design, emil-skills]
 pattern_ids: [material-inventory, mirror-test-divergence, surface-mode-ambition]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Material inventory and direction
@@ -79,7 +79,7 @@ Mode: operate. Direction C: the schedule board is the layout. Signature: the col
 Rejected: A (copies the category), B (slow to scan). Absent: logos, numbers (none shown).
 ```
 
-Ask the user to confirm before a large build.
+Get confirmation before a large build.
 
 ## Reduced motion
 

@@ -4,7 +4,7 @@ kind: recipe
 summary: "Original recipe that triages a redesign, inventories what must not change, and compares links, form fields, ids, hooks and handlers before and after with a dependency-free script and a source grep."
 source_ids: [hallmark, taste-skill-classics, impeccable]
 pattern_ids: [redesign-preservation-inventory, triage-before-redesign]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Redesign preservation inventory
@@ -114,7 +114,7 @@ Compare screenshots. Name anything a visitor could see, do or read before that i
 
 ## Reduced motion
 
-If the redesign adds movement the old page did not have, give it a reduced-motion path and list it.
+If the redesign adds movement the old page did not have, handle reduced motion for it and list it.
 
 ## Verification checklist
 

@@ -30,7 +30,7 @@ Cards fade and slide in as they enter the viewport, and a thin bar at the top tr
 3. Give the bar `animation-timeline: scroll(root block)` so it follows the document.
 4. End the reveal inside the `entry` range. A range such as `entry 0% cover 30%` needs the card to travel well past the
    bottom edge, which the last cards of a page cannot do, so they stay faded for good (the last card stopped between 0.37
-   and 0.65 opacity here, depending on the window height). `entry 100%` is reached as soon as the card is fully in view.
+   and 0.65 opacity here, depending on the window height). `entry 100%` is reached once the whole card is in view.
 
 ```html
 <!doctype html>
@@ -77,7 +77,7 @@ Cards fade and slide in as they enter the viewport, and a thin bar at the top tr
 </html>
 ```
 
-The progress bar is hidden where the feature is missing. It is decorative and hidden from assistive technology, so nothing is lost; if progress must be visible everywhere, set the scale from a passive scroll listener instead.
+The progress bar is hidden where the feature is missing. Being decoration, it is kept out of the accessibility tree, so nothing is lost; if progress must be visible everywhere, set the scale from a passive scroll listener instead.
 
 ## Reduced-motion path
 

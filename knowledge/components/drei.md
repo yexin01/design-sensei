@@ -4,7 +4,7 @@ kind: component-library
 summary: "The drei helpers that matter for performance and layout: PerformanceMonitor, AdaptiveDpr, View, MeshTransmissionMaterial, loaders, and the network defaults that affect privacy and CSP."
 source_ids: [drei]
 pattern_ids: [adaptive-dpr-performance-monitor, drei-view-many-canvases, transmission-glass-object, drei-adaptive-dpr-regress]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # drei

@@ -4,7 +4,7 @@ kind: component-library
 summary: "Factual description of an unlicensed, unofficial frontend clone of the Skiper UI site: its structure, component categories and observed techniques, with a clear warning that it may be read for ideas only and that no code, assets or copy may be reused."
 source_ids: [skiper-ui]
 pattern_ids: [skiper-ui-theme-toggle-view-transition, skiper-ui-coverflow-card-carousel, skiper-ui-stepped-feature-card]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Skiper UI clone (reference only)
@@ -40,7 +40,7 @@ Next.js 15.4.4, React 19.1.0, Tailwind CSS 4, `motion` and `framer-motion` (both
 | Hero | `skiper-ui:src/componets/landingPage/HeroContent.tsx` | Centred two-line headline, a call-to-action pill button, a hand-drawn arrow graphic and two decorative background images loaded from the original site | - |
 | Carousel | `skiper-ui:src/componets/ui/card-carousel.tsx`<br>`skiper-ui:src/componets/homeCards/CardCarouselParent.tsx` | Centred slides in a depth-style coverflow arrangement, looping and autoplaying, built on the Swiper library | `skiper-ui-coverflow-card-carousel` |
 | Template cards | `skiper-ui:src/componets/ui/minimal-card.tsx`<br>`skiper-ui:src/componets/homeCards/TemplateCard.tsx` | A card family (image, title, description, content, footer) whose tactile look comes from several layered inset and outer shadows, with separate light and dark stacks | - |
-| Stepped feature card | `skiper-ui:src/componets/ui/skiper-card.tsx`<br>`skiper-ui:src/componets/homeCards/SpecialCard.tsx` | A dark card of stacked screenshots that cross-fade through four states; a timer advances the state every few seconds and a click skips ahead; a three-item progress list shows where you are | `skiper-ui-stepped-feature-card` |
+| Stepped feature card | `skiper-ui:src/componets/ui/skiper-card.tsx`<br>`skiper-ui:src/componets/homeCards/SpecialCard.tsx` | A dark card of stacked screenshots that cross-fade through four states; a timer advances the state every few seconds; clicking skips ahead; a three-item progress list shows where you are | `skiper-ui-stepped-feature-card` |
 | AI input | `skiper-ui:src/componets/ui/ai-input.tsx`<br>`skiper-ui:src/componets/homeCards/AiInputCard.tsx` | Chat-style input: auto-growing textarea with a height cap, an animated placeholder that swaps between an ask wording and a search wording, a search toggle chip, an image attachment with preview, Enter to send and Shift+Enter for a new line | - |
 | Theme toggle | `skiper-ui:src/componets/ui/theme-toggle-button.tsx`<br>`skiper-ui:src/componets/ui/theme-animations.ts`<br>`skiper-ui:src/componets/homeCards/ThemeChange.tsx` | Icon button that switches light and dark with an animated reveal; the demo section renders eight of them (two with a GIF mask, six with the default blurred-circle reveal) | `skiper-ui-theme-toggle-view-transition` |
 | Buttons and badges | `skiper-ui:src/componets/ui/wrap-button.tsx`<br>`skiper-ui:src/componets/ui/badge-button.tsx`<br>`skiper-ui:src/componets/ui/badge.tsx`<br>`skiper-ui:src/componets/ui/button.tsx` | A pill button with an inner coloured capsule and a circular arrow badge that shifts and turns on hover; a small outlined badge; the standard variant-based button | - |
@@ -48,7 +48,7 @@ Next.js 15.4.4, React 19.1.0, Tailwind CSS 4, `motion` and `framer-motion` (both
 
 ## Observed techniques (described, not reproduced)
 
-- **Theme reveal with the View Transitions API.** Before toggling the theme, the button writes a style element containing the transition rules for the chosen variant (expanding circle from a corner, circle with a soft blurred edge, polygon sweep, or a GIF used as a mask) and then asks the browser to run the theme change inside a view transition. If the API is missing it switches the theme immediately. The View Transitions API itself is a public web-platform feature; learn it from its own documentation, not from this repository.
+- **Theme reveal (View Transitions API).** Before toggling the theme, the button writes a style element containing the transition rules for the chosen variant (expanding circle from a corner, circle with a soft blurred edge, polygon sweep, or a GIF used as a mask) and then asks the browser to run the theme change inside a view transition. If the API is missing it switches the theme immediately. The View Transitions API itself is a public web-platform feature; learn it from its own documentation, not from this repository.
 - **Coverflow carousel.** Swiper supplies the coverflow effect, centred slides, looping, grab cursor and autoplay; the component passes a delay prop (default 1.5 seconds) and keeps autoplay running after user interaction. It renders the image list twice to give the loop enough slides, and injects a style tag to override some Swiper shadow classes.
 - **Step cycler.** A counter in React state advances on an interval and on click; each step toggles opacity and translation classes on stacked absolutely positioned images, so the "animation" is a CSS transition between staged states. Children mount only after the first client render to avoid a hydration mismatch.
 - **Pointer position as CSS variables.** The feature card tracks the pointer into motion values and writes them to two CSS custom properties on its wrapper. Nothing in the repository reads those properties, so the effect is unfinished.

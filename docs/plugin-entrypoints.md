@@ -1,6 +1,6 @@
 # Plugin entry points
 
-Besides the `design-sensei` skill (Claude may load it on its own for UI work; to be sure, run `/design-sensei:design-sensei`), the plugin ships six slash commands and one subagent. They are direct entry points to single steps of the skill's workflow (inspect, art-direct, discover, implement, verify). They link to the skill's files instead of copying them, so the skill stays the one source of truth.
+Besides the `design-sensei` skill (Claude may load it on its own for UI work; to be sure, run `/design-sensei:design-sensei`), the plugin ships six slash commands and one subagent. They are direct entry points to single steps of the skill's workflow (inspect, art-direct, discover, implement, verify). They link to the skill's files instead of copying them, so the skill remains the single place to change.
 
 Commands live in `commands/` and the agent in `agents/` at the plugin root. Claude Code discovers both directories by default, so `.claude-plugin/plugin.json` declares nothing for them. Commands are namespaced by the plugin name.
 

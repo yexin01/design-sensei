@@ -90,7 +90,7 @@ patterns:
     performance:
       gpu_intensity: low
       fallback_required: false
-      notes: "Cost is image weight and filter use: ship transparent WebP or AVIF at display size, lazy-load below the fold and put drop-shadow on a wrapper rather than many animating images."
+      notes: "Cost is image weight and filter use: ship transparent WebP or AVIF at display size, defer anything off the first screen and put drop-shadow on a wrapper rather than many animating images."
     accessibility:
       motion: subtle
       reduced_motion_alternative: true

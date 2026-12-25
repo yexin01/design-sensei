@@ -4,7 +4,7 @@ kind: design-style
 summary: "Layered paper cutouts, torn edges, tape, stickers and mixed-media fragments arranged like a zine page or mood board. Covers layer discipline, cut-edge and shadow techniques in CSS, ink and flat-colour contrast numbers, reading order, image weight and the cases where the style should stay out."
 source_ids: []
 pattern_ids: [style-collage-cutout]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Collage and cutout
@@ -38,7 +38,7 @@ Collage design behaves like a tabletop scene: photographs and shapes are cut out
 - Limit the flats to two or three hues plus ink and paper. Let photography be black and white or duotoned so it unifies with the flats. Muddy tinted overlays across everything reduce the contrast of text laid over them.
 
 ## Composition and layout
-- Build on a grid and break it in measured ways: 12 columns, pieces overlapping neighbouring cells, text always in a defined column. Keep the key message and the primary action on a clean block, not on the collage.
+- Build on a grid and break it in measured ways: 12 columns, pieces overlapping neighbouring cells, text always in a defined column. Keep the key message and the main button on a clean block, not on the collage.
 - Layers: a ground, a few large cutouts, small accents on top. Five to seven pieces in view is plenty; more reads as noise and costs rendering time.
 - Overlap with CSS Grid (several children placed in the same cell with `z-index`) instead of absolute positioning, so the DOM stays in logical reading order while the visual order is free.
 - Responsive: on phones reduce rotation to 0-2 degrees, stack the pieces with modest negative margins, hide secondary accents and keep one signature cutout per screen.
@@ -56,7 +56,7 @@ Collage design behaves like a tabletop scene: photographs and shapes are cut out
 - Reading order and tab order follow the DOM. A free visual arrangement must not scramble it, and focus must be visible on top of overlapping layers (use a 3 px outline and raise the focused element's `z-index`).
 - Forced-colors mode removes `box-shadow` and replaces background colours; tape and torn-edge decoration should disappear gracefully, and cards need a real `border` to stay distinct.
 - Rotation, scale jumps and parallax can disorient some users: keep rotation small, avoid motion on scroll for large areas, and respect reduced motion.
-- Large image sets cost data and memory; lazy-load below-the-fold cutouts and give them intrinsic `width` and `height` to avoid layout shift.
+- Large image sets cost data and memory; defer cutouts further down the page and give them intrinsic `width` and `height` to avoid layout shift.
 
 ## Common mistakes
 - Twenty pieces at once, all the same size, all rotated by random amounts; text rotated with them.

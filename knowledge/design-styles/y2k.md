@@ -4,7 +4,7 @@ kind: design-style
 summary: "Late-1990s and early-2000s digital optimism: translucent candy plastics, chrome gradients, bubble shapes, stars and holographic foils. Shows how to get the look with controlled contrast, a clear hierarchy and optional, pausable decoration."
 source_ids: [astryx, react-bits]
 pattern_ids: [style-y2k]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Y2K
@@ -27,7 +27,7 @@ Y2K design recalls the turn of the millennium: techno-optimism, translucent colo
 - Rounded or geometric sans for text and headings (Nunito, Quicksand, Comfortaa), bold weights 600-800, with a serif or an extended techno face for contrast. Overused techno faces (Orbitron, Michroma) belong in one accent role only.
 - Display 48-96 px; lowercase headings are on-style. Tracking -0.01 to +0.02em; do not letter-space chrome text.
 - Pixel fonts (VT323, Press Start 2P) as small accents, sized in multiples of their design grid to stay crisp.
-- Chrome text via `background-clip: text` only for one or two short display words, with a solid `color` fallback for forced-colors mode.
+- Chrome text via `background-clip: text` on a couple of brief display words at most, with a solid `color` fallback for forced-colors mode.
 
 ## Colour
 - A pastel base with strong darks for text. The Astryx Y2K theme puts text #2D241B on a periwinkle body (#CCCFFA) at 10.05:1; its secondary text #675D52 drops to 4.25:1 on that body, so keep secondary text on white card surfaces (6.43:1).

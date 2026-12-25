@@ -4,7 +4,7 @@ kind: website-reference
 summary: "Link-only reference to Animmaster Lib, a commercial animated component library. Its terms prohibit reselling or redistributing the library or its source, so Design Sensei records only its public category list and uses or copies no component code."
 source_ids: [animmaster-lib]
 pattern_ids: [reference-animmaster-lib]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Animmaster Lib (website reference)
@@ -26,7 +26,7 @@ Although robots.txt permits crawling, the library's content is paid and licensed
 
 ## How a person can use it legitimately
 - Visit the site yourself, look at what the categories offer, and buy a licence if the library suits your project.
-- Follow the licence you receive: use within your own project, no resale, no redistribution of the library or its files.
+- Follow the licence you receive: use within your own project, no resale, the library and its files must not be passed on.
 - Use the category list as a checklist when planning effects, then look for alternatives with open licences by searching the catalog for the same words. Related guidance: [kinetic typography](../design-styles/kinetic-typography.md), [motion-led storytelling](../design-styles/motion-led-storytelling.md), [aurora and gradient mesh](../design-styles/aurora-gradient-mesh.md), [experimental 3D](../design-styles/experimental-3d.md).
 - Do not paste purchased component code into public repositories or into this catalog.
 

@@ -4,7 +4,7 @@ kind: design-style
 summary: "The contemporary future-tech look: dark cool stages, luminous accents used as light, HUD-style framing, spatial depth and precise motion. Written for product and launch sites, with guidance on contrast, one-canvas performance budgets and DOM text over WebGL."
 source_ids: [react-bits, react-three-fiber, vengeance-ui]
 pattern_ids: [style-futurism]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Futurism (digital sci-fi)
@@ -24,7 +24,7 @@ In this catalogue "futurism" means the current future-tech interface look: a dar
 - Supporting influences that work: experimental-3d, generative-design, dark-technical-developer-tools, a restrained aurora-gradient-mesh, liquid-materials. Avoid retro-vintage, organic-tactile and art-deco.
 
 ## Typography
-- Headlines: extended or geometric sans (Sora, Syne, Unbounded, Familjen Grotesk). Orbitron and Space Grotesk are overused. Text: the product's face, Public Sans or IBM Plex Sans. Data: mono (JetBrains Mono, IBM Plex Mono, Space Mono).
+- Headlines: extended or geometric sans (Sora, Syne, Unbounded, Familjen Grotesk). Orbitron and Space Grotesk are overused. Text: the product's face, Public Sans, IBM Plex Sans. Data: mono (JetBrains Mono, IBM Plex Mono, Space Mono).
 - Display 56-120 px at weight 500-700, tracking -0.02em. Uppercase labels at 12 px or larger with +0.1 to +0.2em tracking.
 - Tabular numerals for readouts. Use weight 300 only at 32 px and above on dark.
 - Never set paragraphs in mono or uppercase.

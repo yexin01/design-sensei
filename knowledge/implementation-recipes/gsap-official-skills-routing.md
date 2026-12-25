@@ -1,7 +1,7 @@
 ---
 title: "Recipe: build with GSAP using the official agent skills"
 kind: recipe
-summary: "Install GreenSock's skills, read the one that matches the task, then apply engine choice, reduced-motion, cleanup and licence checks before shipping GSAP code."
+summary: "Install GreenSock's skills, open whichever fits the job, then apply engine choice, reduced-motion, cleanup and licence checks before shipping GSAP code."
 source_ids: [gsap-skills, gsap]
 pattern_ids: [gsap-skills-routing]
 updated: "2026-12-25"
@@ -75,7 +75,7 @@ inside `useGSAP` (`@gsap/react` 2.1.2, React 19.3 Strict Mode). The skill instal
 - [ ] Plugin registered once; no `markers` left in production.
 - [ ] `mm.revert()` or `useGSAP` cleanup runs on unmount and route change, leaving no triggers (run).
 - [ ] With reduced motion, also switched on while the page is open, every item is visible (run).
-- [ ] Items are visible when the list sits at the very end of the page, and a focused link is visible (run).
+- [ ] Items are visible even when the list is the last thing on the page, and a focused link is visible (run).
 - [ ] Licence checked at gsap.com/standard-license and recorded.
 
 ## Upstream references

@@ -87,7 +87,7 @@ patterns:
   - id: magicui-live-activity-feed
     title: Animated arriving activity list
     category: animation
-    summary: "Items appear one at a time with a spring and layout shift, like incoming notifications; suited to product demos, not to real event logs."
+    summary: "Items appear one after another with a spring and layout shift, like incoming notifications; suited to product demos, not to real event logs."
     provenance: upstream
     tags: [notifications, feed, animated-list, demo, spring]
     source_ids: [magicui]
@@ -113,7 +113,7 @@ patterns:
   - id: magicui-scroll-progress-bar
     title: Page reading progress bar component
     category: scroll
-    summary: "A fixed hairline at the top of the page whose horizontal scale follows document scroll through Motion useScroll."
+    summary: "A fixed hairline along the top edge whose horizontal scale follows document scroll through Motion useScroll."
     provenance: upstream
     tags: [scroll-progress, reading-progress, fixed, usescroll]
     source_ids: [magicui]
@@ -139,7 +139,7 @@ patterns:
   - id: magicui-marquee-logo-wall
     title: CSS marquee for logos and quotes
     category: animation
-    summary: "A CSS keyframe marquee that repeats its children, hides the copies from assistive technology, can pause on hover or focus and stops under reduced motion."
+    summary: "A CSS keyframe marquee that repeats its children, hides the copies from assistive technology, can pause while hovered or focused, and stays still for reduced motion."
     provenance: upstream
     tags: [marquee, logo-wall, ticker, testimonials, css-only]
     source_ids: [magicui]
@@ -164,7 +164,7 @@ patterns:
     related: [fancy-simple-marquee]
 
   - id: magicui-number-ticker
-    title: Count up numbers when they scroll into view
+    title: Count numbers up as they come on screen
     category: typography
     summary: "A spring driven counter that starts once the number is visible and writes formatted text, for headline statistics on marketing pages."
     provenance: upstream
@@ -288,7 +288,7 @@ patterns:
     accessibility:
       motion: moderate
       reduced_motion_alternative: true
-      notes: "No reduced motion handling; render plain text when the user asks for less motion. The knowledge note gives the reduced motion alternative."
+      notes: "No reduced motion handling; render plain text for visitors who ask for less motion. The knowledge note gives the reduced motion alternative."
     source_paths:
       - motion-primitives:components/core/text-effect.tsx
     knowledge_doc: knowledge/components/motion-primitives.md
@@ -314,7 +314,7 @@ patterns:
     accessibility:
       motion: subtle
       reduced_motion_alternative: false
-      notes: "Content starts hidden until script runs and there is no reduced motion handling; add both."
+      notes: "Content starts hidden until script runs and reduced motion is not handled; add both."
     source_paths:
       - motion-primitives:components/core/in-view.tsx
     knowledge_doc: knowledge/components/motion-primitives.md

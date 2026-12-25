@@ -4,7 +4,7 @@ kind: shader
 summary: "The 2026 state of web liquid glass, a DOM-refraction React lens and how liquid-glass-js builds its effect: one WebGL 1 canvas per element that samples an html2canvas snapshot of the page, with signed-distance refraction, blur and tint. Covers the Container and Button API, global controls, caveats and costs, and an original plain-CSS fallback approach."
 source_ids: [liquid-glass-js, shadergradient, samasante-liquid-glass]
 pattern_ids: [liquid-glass-container, liquid-glass-button, liquid-glass-css-fallback, dom-refraction-liquid-glass, canvas-refraction-liquid-glass-video]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Liquid glass
@@ -22,7 +22,7 @@ Three techniques, with different reach:
 
 ### @samasante/liquid-glass
 
-A headless React lens, MIT, 0.1.1 at the pin, React 18 or newer, no runtime dependencies (`samasante-liquid-glass:package.json`). `<Glass>` wrapped around a styled box frosts and tints the backdrop and bends it only in Chrome and Edge; with `size` and `center` it bends its own children, and `refract={node}` bends a copy, which work in Safari and Firefox according to the project (`samasante-liquid-glass:README.md`). Video and canvas sources are sampled on the GPU (`samasante-liquid-glass:src/glassWebGL.ts`). The project says it verified with Playwright on Chromium and WebKit; Design Sensei did not test other engines. Keep lenses content-sized and few, avoid very wide stretched panels (`samasante-liquid-glass:BROWSERS.md`), and check reduced motion and reduced transparency yourself: no `prefers-reduced-motion` handling was found in the source.
+A headless React lens, MIT, 0.1.1 at the pin, React 18 or newer, no runtime dependencies (`samasante-liquid-glass:package.json`). `<Glass>` wrapped around a styled box frosts and tints the backdrop and bends it only in Chrome and Edge; with `size` and `center` it bends its own children, and `refract={node}` bends a copy, which work in Safari and Firefox according to the project (`samasante-liquid-glass:README.md`). Video and canvas sources are sampled on the GPU (`samasante-liquid-glass:src/glassWebGL.ts`). The project says it verified with Playwright on Chromium and WebKit; Design Sensei did not test other engines. Keep lenses content-sized and few, avoid very wide stretched panels (`samasante-liquid-glass:BROWSERS.md`), and handle the motion and transparency preferences yourself: no `prefers-reduced-motion` handling was found in the source.
 
 ```tsx
 import { Glass } from '@samasante/liquid-glass';
@@ -36,7 +36,7 @@ Put interactive semantics on a real `button` inside the lens; `prefers-reduced-t
 
 ## Concept
 
-liquid-glass-js (by dashersw; MIT, copyright line in `liquid-glass-js:LICENSE` names Armagan Amcalar) draws glass-like UI surfaces inspired by Apple's Liquid Glass: a rounded rectangle, circle or pill that refracts and blurs what is behind it, with a tint gradient and a lit rim. It is a set of plain scripts (`Container` and `Button` classes become globals); at the pinned commit there is no npm package, and the README roadmap lists bundling for npm, React and Vue wrappers, accessibility improvements, performance work and mobile touch optimisation as open items.
+liquid-glass-js (by dashersw; MIT, copyright line in `liquid-glass-js:LICENSE` names Armagan Amcalar) draws glass-like UI surfaces inspired by Apple's Liquid Glass: a rounded rectangle, circle or pill that refracts and blurs its backdrop, with a tint gradient and a lit rim. It is a set of plain scripts (`Container` and `Button` classes become globals); at the pinned commit there is no npm package, and the README roadmap lists bundling for npm, React and Vue wrappers, accessibility improvements, performance work and mobile touch optimisation as open items.
 
 ## What technique it uses
 

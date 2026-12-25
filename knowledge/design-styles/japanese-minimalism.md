@@ -4,7 +4,7 @@ kind: design-style
 summary: "Restraint in a Japanese key: ma (間, designed pauses and intervals), yohaku (余白, the blank margin), wabi-sabi imperfection, asymmetry and material warmth. Covers Japanese and Latin type pairing, vertical writing, a washi and sumi palette with computed contrast, rhythm of spacing, slow motion and the cultural-costume trap."
 source_ids: []
 pattern_ids: [style-japanese-minimalism]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Japanese minimalism (ma, wabi-sabi)
@@ -30,8 +30,8 @@ This note covers an aesthetic that borrows from Japanese ideas about space and i
 - Body 15-17 px (16 px or more for kanji), line-height 1.8 to 2.0, tracking 0.02 to 0.08em. Headings 24-48 px at weight 400 to 500, tracking 0.08 to 0.2em for short airy titles. Kana strokes are thin: avoid weights under 400 below 18 px.
 - `font-feature-settings: "palt"` gives proportional kana spacing; use it for headings and short lines, and test it on body copy before keeping it.
 - Latin pairing: list the Latin family first in `font-family` so Latin letters use it and kana and kanji fall through to the Japanese face. Shippori Mincho pairs with Cormorant Garamond or EB Garamond; Zen Kaku Gothic New pairs with Karla or Source Sans 3. Compare x-heights and adjust the Latin size by a few percent. Japanese has no italic; avoid faux-oblique Japanese and use Latin italics rarely.
-- Vertical writing: `writing-mode: vertical-rl` for titles, pull quotes and short captions, with `text-orientation: mixed` and `text-combine-upright: digits 2` for numbers. Long vertical body copy forces horizontal scrolling on the web; keep it short.
-- Line breaking: `line-break: strict` avoids small kana and closing punctuation at the start of a line, and `word-break: auto-phrase` breaks at phrase boundaries where supported and is ignored elsewhere.
+- Vertical writing: `writing-mode: vertical-rl` on headings, pulled quotations or brief captions, with `text-orientation: mixed` and `text-combine-upright: digits 2` for numbers. Long vertical body copy forces horizontal scrolling on the web; keep it short.
+- Line breaking: `line-break: strict` keeps lines from opening on a small kana or a closing mark, and `word-break: auto-phrase` breaks at phrase boundaries where supported and is ignored elsewhere.
 - Never use kanji as decoration unless a Japanese reader has checked the meaning and context. Random characters are the clearest sign of pastiche.
 
 ## Colour
@@ -43,9 +43,9 @@ This note covers an aesthetic that borrows from Japanese ideas about space and i
 
 ## Composition and layout
 - Ma comes from contrast of spacing, not uniform emptiness. Pair tight groups (8-16 px between related lines) with wide pauses (section padding 120-240 px on desktop, 72-120 px on phones). Uniformly huge gaps read as an unfinished page.
-- Use asymmetry on a 12-column grid: put the content block in five or six columns and leave the others empty, anchor vertical text to one edge, crop images to one side.
+- Use asymmetry across twelve columns: put the content block in five or six columns and leave the others empty, anchor vertical text to one edge, crop images to one side.
 - One focal element per viewport, with a short caption. Keep a steady baseline grid so the asymmetry has something to push against.
-- Navigation of four to six labelled items at an edge. Do not hide hours, price, address or booking: calm layouts often bury exactly what the visitor came for.
+- Navigation of four to six labelled items at an edge. Do not hide hours, price, address or booking: calm layouts often bury exactly the thing people arrived to do.
 - Imperfection once, not everywhere: one hand-brushed mark or one deckled edge. Sprinkled crumpled-paper textures fake it.
 - Hairline rules at 15 to 25 percent ink opacity are decoration; real controls need real borders.
 
@@ -96,7 +96,7 @@ a:focus-visible { outline: 2px solid var(--sumi); outline-offset: 3px; }
 @media (forced-colors: active) { .seal { border: 1px solid CanvasText; } }
 ```
 
-- For the general discipline of reduction (neutral ramp, one accent, designed quiet states), see `minimalism.md` in this folder. Check the finished page by removing one element at a time, then by asking a Japanese reader to review the copy and the typography.
+- For the general discipline of reduction (neutral ramp, one accent, designed quiet states), see `minimalism.md` in this folder. Check the finished page by taking things away singly, then by asking a Japanese reader to review the copy and the typography.
 
 ## Sources
 Original guidance written for this project; no upstream source files were used. WCAG 2.2 criterion 1.4.10 is cited by number only.

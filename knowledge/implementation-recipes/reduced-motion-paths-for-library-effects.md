@@ -160,7 +160,7 @@ export function gatedAutoAnimate(list) {
 
 `motionGate` from step 3 takes three functions. For a video lens: `start` plays the video and runs the frame loop, `stop`
 pauses both, `still` draws once. Do not put `autoplay` on the video. For a splat reveal: `still` sets the progress value to 1
-and renders once. For TSL, advance your own uniform instead of the built-in `time` node, which never stops:
+and renders once. For TSL, advance your own uniform rather than use the built-in `time` node, which never stops:
 
 ```js
 import * as THREE from 'three/webgpu'

@@ -20,7 +20,7 @@ pattern_ids:
   - react-bits-3d-image-galleries
   - react-bits-glass-surfaces
   - react-bits-micro-spring-controls
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # React Bits
@@ -38,7 +38,7 @@ Much of the library has been rebuilt since the previous pin of this note (commit
 
 ## The official agent skill
 
-`react-bits:skills/react-bits/SKILL.md` (frontmatter name `react-bits`) tells an agent how to choose and verify free components. In summary: start from the task and the project's own tokens, give motion one job per region, keep backgrounds inside a positioned section rather than fixed to the viewport, confirm the exact case-sensitive item name in the registry before installing, never invent a prop, and test reduced motion, keyboard and touch. It links four guides: `react-bits:skills/react-bits/references/art-direction.md`, `react-bits:skills/react-bits/references/backgrounds.md`, `react-bits:skills/react-bits/references/interactions.md` and `react-bits:skills/react-bits/references/installation.md`. The documented install command is `npx skills add DavidHDev/react-bits --skill react-bits` (`react-bits:src/constants/skill.js`); it was not run here. The skill is part of the repository and carries the same licence.
+`react-bits:skills/react-bits/SKILL.md` (frontmatter name `react-bits`) tells an agent how to choose and verify free components. In summary: start from the task and the project's own tokens, give motion one job per region, put each background in its own positioned section rather than fixed to the viewport, check the item name, capitals included, in the registry before installing, never invent a prop, and test reduced motion, keyboard and touch. It links four guides: `react-bits:skills/react-bits/references/art-direction.md`, `react-bits:skills/react-bits/references/backgrounds.md`, `react-bits:skills/react-bits/references/interactions.md` and `react-bits:skills/react-bits/references/installation.md`. The documented install command is `npx skills add DavidHDev/react-bits --skill react-bits` (`react-bits:src/constants/skill.js`); it was not run here. The skill is part of the repository and carries the same licence.
 
 ## Repository map
 

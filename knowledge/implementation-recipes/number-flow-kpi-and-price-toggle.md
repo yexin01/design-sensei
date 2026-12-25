@@ -64,7 +64,7 @@ values in between.
 
 ## Reduced motion
 
-Nothing to add: `respectMotionPreference` is on by default and the value updates instantly.
+Nothing to add: `respectMotionPreference` defaults to on, so the value updates instantly.
 
 ## Verification checklist
 
@@ -73,7 +73,7 @@ Mode) on 2026-12-25.
 
 - [ ] A polite live region holds the new price after a change (run). That a screen reader announces it once: not
       verified.
-- [ ] Width does not jump between values: prices with the same number of digits kept their width and the longer saving
+- [ ] Width does not jump between values: prices equal in digit count kept their width and the longer saving
       animated wider (run).
 - [ ] Server rendered HTML shows the real value, also with JavaScript off (run).
 - [ ] With reduced motion, also switched on while the page is open, values change without animating (run).

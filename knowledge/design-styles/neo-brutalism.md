@@ -4,7 +4,7 @@ kind: design-style
 summary: "The friendly, systematic cousin of brutalism: thick black outlines, hard offset shadows, flat saturated fills and chunky type, with physical press-down interactions. Includes colour-contrast rules for bright fills and a reduced-motion-safe button recipe."
 source_ids: [astryx]
 pattern_ids: [style-neo-brutalism]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Neo-brutalism
@@ -14,7 +14,7 @@ Neo-brutalism keeps the exposed edges of brutalism but makes them cheerful and c
 ## Visual characteristics
 - Heavy black (or very dark) outlines on every block, input and button.
 - Hard offset shadows (4-8 px, blur 0) in the outline colour.
-- Flat fills from a small saturated palette on a warm off-white or pale background; no gradients.
+- Flat fills from a small saturated palette over cream or another pale ground; no gradients.
 - Chunky sans type at weights 700-900, stickers, badges and tape-like labels.
 - Small to medium radii (0-12 px) used consistently; occasional 1-3 degree tilts on decorative items.
 
@@ -24,7 +24,7 @@ Neo-brutalism keeps the exposed edges of brutalism but makes them cheerful and c
 - Supporting influences that work: bento-layouts, retro-vintage print references, kinetic-typography with chunky faces, product-led-saas for playful products. Avoid glassmorphism, neumorphism, art-deco and high-fashion-luxury.
 
 ## Typography
-- Geometric or grotesque sans with personality: Bricolage Grotesque, Archivo (ExtraBold or Black), Lexend, Familjen Grotesk. A mono for small labels.
+- Geometric or grotesque sans with personality: Bricolage Grotesque, Archivo (ExtraBold or Black), Lexend, Familjen Grotesk. Small labels in a monospace.
 - Headings 48-96 px at weight 700-900, tracking -0.02em, line-height 1.05-1.15. Body 16-18 px at 400-500; never light weights.
 - Uppercase is common on buttons and tags; keep it to short strings.
 
@@ -43,7 +43,7 @@ Neo-brutalism keeps the exposed edges of brutalism but makes them cheerful and c
 ## Interaction and motion
 - The signature is the press: on hover the element lifts (translate -2 px, shadow grows), on active it moves down by the shadow offset and the shadow collapses to zero. Durations 80-120 ms, ease-out.
 - Toggles and tabs snap rather than slide. Optional tape-style marquees; make them pausable.
-- Animate `transform` on small controls; on large grids move a shadow pseudo-element instead of repainting big shadows.
+- Animate `transform` on small controls; on large grids animate a pseudo-element shadow rather than repainting big shadows.
 - Reduced motion: keep the static pressed state (the shadow collapse still communicates it) and remove the transitions.
 
 ## Accessibility cautions
@@ -56,7 +56,7 @@ Neo-brutalism keeps the exposed edges of brutalism but makes them cheerful and c
 - Blur shadows mixed with hard outlines, which reads as an unfinished system.
 - Inconsistent outline weights and shadow offsets between components.
 - Five or more fill colours with no meaning, so nothing signals status.
-- No pressed or disabled state; the whole point of the style is the tactile mapping.
+- No pressed or disabled state; tactile mapping is what the style is for.
 - Black outlines carried into dark mode unchanged.
 
 ## Typical mistakes of AI-generated versions

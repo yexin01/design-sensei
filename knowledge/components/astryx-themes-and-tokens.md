@@ -4,7 +4,7 @@ kind: guide
 summary: "How Astryx 0.7.36 implements spacing, colour, type, radius, shadow, motion, density and dark mode as semantic tokens, how defineTheme and Theme apply and extend them, and how Design Sensei style decisions map onto those levers."
 source_ids: [astryx]
 pattern_ids: [astryx-theme-token-system, astryx-theme-presets, astryx-typography-scale]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Astryx themes and tokens
@@ -44,7 +44,7 @@ compatibility decision because consumers may use the CSS name directly.
 | Shadow (8) | `--shadow-low/med/high`; inset rings `-inset-hover/-selected/-success/-warning/-error` |
 | Motion (14) | durations `fast` 175ms, `medium` 410ms, `slow` 975ms, each with `-min`/`-max`, and `--duration-exit`; easings `--ease-standard` `cubic-bezier(0.24, 1, 0.4, 1)`, `-entrance`, `-move`, `-exit` |
 | Type (61) | 3 font families; 12 sizes `--font-size-4xs` (6px) to `-5xl` (42px), base 14px ratio 1.2; 4 weights 400-700; 42 semantic tokens (heading 1-6, body, large, label, code, supporting, display 1-3, each size/weight/leading) |
-| Syntax (19), data (56) | `--color-syntax-*` and `--color-data-*` (10 categorical, neutral, nine 5-step ramps); separate imports so apps that do not use them skip them |
+| Syntax (19), data (56) | `--color-syntax-*` and `--color-data-*` (10 categorical, neutral, nine 5-step ramps); separate imports so an app without a use for them can leave them out |
 
 Notes: `--color-text-disabled` is calibrated below AA on purpose because WCAG exempts inactive controls
 (comment in `astryx:packages/core/src/theme/syntax/tokens.ts`). Component props use `SpacingStep` numbers 0, 0.5, 1, 1.5, 2, 3, 4, 5,

@@ -1,7 +1,7 @@
 ---
 title: "Choose a React Bits variant and install it"
 kind: recipe
-summary: "Pick between the JS or TS and CSS or Tailwind variants, install components with the shadcn or jsrepo CLI as the upstream docs show, verify the npm packages from the imports, wire them into Next.js or Vite, and add a reduced-motion and fine-pointer gate."
+summary: "Pick between the JS or TS and CSS or Tailwind variants, add them through shadcn or jsrepo as the upstream docs show, verify the npm packages from the imports, wire them into Next.js or Vite, and add a reduced-motion and fine-pointer gate."
 source_ids: [react-bits]
 pattern_ids:
   - react-bits-gsap-text-reveals
@@ -12,14 +12,14 @@ pattern_ids:
   - react-bits-pointer-lit-cards
   - react-bits-animated-navigation-menus
   - react-bits-micro-spring-controls
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Choose a React Bits variant and install it
 
 ## Goal
 
-Add one or more React Bits components to an existing React app as source code you own, in the variant that matches the app, with the right npm packages and a reduced-motion fallback. This recipe only covers installing and wrapping the library as upstream intends. It reproduces no React Bits code (see the licence notes).
+Add one or more React Bits components to an existing React app as files in your own codebase, in the variant that matches the app, with the right npm packages and a reduced-motion fallback. This recipe only covers installing and wrapping the library as upstream intends. It reproduces no React Bits code (see the licence notes).
 
 ## When to use
 

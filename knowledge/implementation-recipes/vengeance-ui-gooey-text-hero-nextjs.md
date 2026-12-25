@@ -11,7 +11,7 @@ updated: "2026-12-25"
 
 ## Goal
 
-A headline (and optionally a short paragraph) that resolves line by line from blur to sharp text, on load or when it scrolls into view, with plain text for visitors who ask for reduced motion.
+A headline (and optionally a short paragraph) that resolves line by line from blur to sharp text, on load or once it is scrolled to, with plain text for visitors who ask for reduced motion.
 
 ## How the upstream does it
 

@@ -252,7 +252,7 @@ export function GravityPile({ items, className, itemClassName, gravityY = 1 }: G
 ```
 
 3. Use it. The container needs a minimum height; use `min-h-*`, not `h-*`, so that a list that does not fit on a narrow
-   screen makes the box taller instead of being cut off:
+   screen grows the box rather than clipping the list:
 
 ```tsx
 <GravityPile

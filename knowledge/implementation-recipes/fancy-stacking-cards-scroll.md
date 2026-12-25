@@ -11,12 +11,12 @@ updated: "2026-12-25"
 
 ## Goal
 
-Cards stick near the top of the viewport while the page scrolls. Each earlier card shrinks a little as the next one slides over it, so the pile looks like layered paper.
+Cards stick a little way under the window's top edge while the page scrolls. Each earlier card shrinks a little as the next one slides over it, so the pile looks like layered paper.
 
 ## When to use
 
 - Case studies, feature lists, process steps: three to six cards of equal height.
-- Avoid many cards or very tall cards on small screens, and avoid it when the content under the overlap must stay fully readable (earlier cards remain visible only as a strip).
+- Avoid many cards or very tall cards on small screens, and avoid it where covered content must stay fully readable (earlier cards remain visible only as a strip).
 
 ## Where the idea comes from
 

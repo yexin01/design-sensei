@@ -29,7 +29,7 @@ Review `ATTRIBUTION.md` and the items marked `needs_human_review` in `catalog/li
 
 ## Publish
 
-1. Push the default branch and tags to the public repository (a maintainer does this; it is not part of any script).
+1. Push the default branch and tags to the public repository (a maintainer does this; no script does this).
 2. Users install with `/plugin marketplace add <owner>/design-sensei` and `/plugin install design-sensei@design-sensei` (see [installation.md](installation.md)).
 3. Optional: submit to Anthropic's plugin directory following the Claude Code publishing documentation. A directory listing's icon (`.claude-plugin/icon.png`) can be set only once, so check it first. The claude.ai web app and Cowork do not install plugins with a `bin/` directory.
 

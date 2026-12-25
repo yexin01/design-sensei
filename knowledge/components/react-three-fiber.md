@@ -4,7 +4,7 @@ kind: component-library
 summary: "React renderer for three.js: declarative scenes inside a Canvas, hooks for the frame loop, asset loading and state, pointer events, on-demand rendering and automatic disposal. Covers install, repo map, documented pitfalls, SSR notes and MIT reuse terms."
 source_ids: [react-three-fiber]
 pattern_ids: [r3f-canvas-setup, r3f-lazy-canvas-webgl-fallback, r3f-frame-loop-animation, r3f-on-demand-rendering, r3f-adaptive-resolution-performance, r3f-instancing-and-resource-reuse, r3f-gltf-loading-suspense, r3f-pointer-events-interaction, r3f-product-showcase-scene, r3f-test-renderer-unit-tests]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # React Three Fiber (R3F)
@@ -129,7 +129,7 @@ Details, code and a checklist: `knowledge/animations/r3f-animation-and-performan
 
 ## drei and the ecosystem
 
-`@react-three/drei` is a separate package ("useful helpers, this is an ecosystem in itself" in the docs) and is not part of this repository; see `knowledge/components/drei.md`. The docs and demos use it for `OrbitControls`, `Environment`, `useGLTF`, `useTexture`, `Html`, `useProgress`, `PerformanceMonitor` and `Detailed`; `react-three-fiber:example/package.json` depends on `@react-three/drei` `^9.105.5`. The docs state that drei's controls call `invalidate` for you. Other packages listed in the intro: gltfjsx, postprocessing, rapier, xr, leva, a11y, react-spring (`react-three-fiber:docs/getting-started/introduction.mdx`).
+`@react-three/drei` is a separate package ("useful helpers, this is an ecosystem in itself" in the docs) and lives in another repository; see `knowledge/components/drei.md`. The docs and demos use it for `OrbitControls`, `Environment`, `useGLTF`, `useTexture`, `Html`, `useProgress`, `PerformanceMonitor` and `Detailed`; `react-three-fiber:example/package.json` depends on `@react-three/drei` `^9.105.5`. The docs state that drei's controls call `invalidate` for you. Other packages listed in the intro: gltfjsx, postprocessing, rapier, xr, leva, a11y, react-spring (`react-three-fiber:docs/getting-started/introduction.mdx`).
 
 ## Testing and lint packages
 

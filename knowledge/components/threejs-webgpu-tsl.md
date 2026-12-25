@@ -4,7 +4,7 @@ kind: component-library
 summary: "What three.js 0.188 ships for WebGPU work: WebGPURenderer with a WebGL2 fallback, async init, node materials and TSL, compute, RenderPipeline post-processing, device-loss behaviour and migration limits."
 source_ids: [threejs]
 pattern_ids: [webgpu-safe-boot, webgpu-device-loss-fallback, webgpu-capability-gate, tsl-fullscreen-background, tsl-compute-particles, renderpipeline-bloom, tsl-vertex-displacement]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # three.js WebGPU path
@@ -44,7 +44,7 @@ renderPipeline.outputNode = scenePassColor.add(bloomPass);
 
 ## Performance and accessibility cost
 
-The full build is large; lazy-load it. WebGPU does not by itself make a scene fast: fill rate, draw calls and post passes still dominate. There is no reduced-motion handling in the library; freeze your own time uniform and render on demand. Canvas content is invisible to assistive technology, so keep text and controls in the DOM.
+The full build is large; lazy-load it. WebGPU does not by itself make a scene fast: fill rate, draw calls and post passes still dominate. The library has no handling for reduced motion; freeze your own time uniform and render on demand. Canvas content is invisible to assistive technology, so keep text and controls in the DOM.
 
 ## Licence and reuse
 

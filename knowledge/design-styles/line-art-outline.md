@@ -4,7 +4,7 @@ kind: design-style
 summary: "Interfaces drawn with strokes of one consistent weight instead of fills: outlined icons, contour illustrations, hairline rules and outlined display type. Covers stroke discipline, 3:1 contrast for thin lines, draw-on motion with stroke-dashoffset, forced-colors handling and the weak affordance of outline-only controls."
 source_ids: [vengeance-ui]
 pattern_ids: [style-line-art-outline]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Line art and outline
@@ -33,14 +33,14 @@ Line art builds the interface from strokes instead of masses of colour: contour 
 - Thin lines look lighter than their colour value, because anti-aliasing mixes them with the ground. WCAG 1.4.11 asks for 3:1 against adjacent colours for graphics needed to understand the content, and 4.5:1 applies to text.
 - On paper #FAF7F0: ink #1A1A1A is 16.3:1, grey #595959 6.6:1, #6E6E6E 4.8:1 and blue #2B4FD8 6.1:1. A pale grey #B8B8B8 is 1.9:1 and #E8E4DA is 1.2:1, so use those for decoration only.
 - On white: #767676 is 4.5:1, #8A8A8A is 3.5:1 (fine for non-text strokes, not for text) and #CFCFCF is 1.6:1.
-- Use one line colour and at most one accent. Gradient strokes and glow undermine the precision that is the point.
+- Use one line colour plus a single accent at most. Gradient strokes and glow undermine the precision that is the point.
 - Dark mode: recompute with light strokes on a dark ground; do not just invert.
 
 ## Composition and layout
 - Draw icons and illustration on a grid (24 or 48 px with 2 px padding). Use the same stroke width across sizes by setting it per size, or with `vector-effect: non-scaling-stroke` when scaling SVG.
 - Build hierarchy from line weight and density, not fill: 2 to 3 px for primary shapes, 1 px for detail, dashes for construction, disabled or secondary states.
 - Use hairline rules for sections and tables instead of filled bands. Place 1 px horizontal and vertical lines on half-pixel positions, or the lines blur.
-- Combine with one photograph or one flat filled shape per page so the layout does not look like an unfinished wireframe.
+- Combine with one photograph or one flat filled shape per page to keep the layout from looking like an unfinished wireframe.
 - Give drawn illustrations room; crowded contours turn to noise.
 
 ## Interaction and motion
@@ -55,7 +55,7 @@ Line art builds the interface from strokes instead of masses of colour: contour 
 - Outline-only buttons have weak affordance. Use them for secondary actions; make the primary action filled, with a 3:1 border and 4.5:1 label.
 - Decorative drawings are `aria-hidden="true"` and `focusable="false"`. Icons that carry meaning need a name, and icon-only buttons need an accessible label. Keep at least a 24 px target (WCAG 2.5.8), preferably 44 px on touch, even if the glyph is 20 px.
 - Forced-colors mode adapts system-visible properties, not every hard-coded SVG paint. Use `currentColor` for strokes and set `CanvasText` or `LinkText` explicitly there. Display words with a transparent fill and a text stroke can vanish, so restore the fill.
-- Dashes and weight must not be the only signal of a disabled or selected state.
+- Dashes and weight cannot be the sole signal of a disabled or selected state.
 
 ## Common mistakes
 - Mixed stroke widths, caps and corner radii in one set, or icons from two libraries side by side.
@@ -87,7 +87,7 @@ Line art builds the interface from strokes instead of masses of colour: contour 
 @media (forced-colors: active) { svg { stroke: CanvasText; } .outline-word { -webkit-text-fill-color: CanvasText; } }
 ```
 
-- Closest local relative: `vengeance-ui:src/components/ui/line-hover-link.tsx` draws SVG arc and scribble underlines on a `pathLength="1"` path by animating `stroke-dashoffset` from 1 to 0 (0.4 s for the arc, 0.6 s for the scribble) on hover and `:focus-visible`, and it ships a `prefers-reduced-motion` block that turns animation off. It is a link effect, not a full line-art system, but the dash technique is the same one used above. Check round caps in your target browsers for a stray dot at the start of a path.
+- Closest local relative: `vengeance-ui:src/components/ui/line-hover-link.tsx` draws SVG arc and scribble underlines on a `pathLength="1"` path by animating `stroke-dashoffset` from 1 to 0 (0.4 s for the arc, 0.6 s for the scribble) on hover and `:focus-visible`, and it ships a `prefers-reduced-motion` block that turns animation off. It is a link effect, not a full line-art system, but the dash technique is the same one used above. Check round caps in your target browsers for a stray dot where a path begins.
 
 ## Sources
 Original guidance written for this project. vengeance-ui is MIT-licensed and cited as reference only. WCAG 2.2 criteria 1.4.11 and 2.5.8 are cited by number only.

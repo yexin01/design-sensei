@@ -4,7 +4,7 @@ kind: guide
 summary: "Guide to Nutlope/hallmark: its pre-flight and shape steps, the floor, reflex and finish gate tiers with written waivers, fresh-context reviews, the redesign preservation rules, scripts that must not be run blindly, limits and licence."
 source_ids: [hallmark]
 pattern_ids: [tiered-design-gates, material-inventory, mirror-test-divergence, redesign-preservation-inventory, fresh-context-review-verdict]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Hallmark
@@ -61,7 +61,7 @@ screenshots and facts, opens with `recapture`, `rebuild`, `fix` or `ship` and gi
 
 `hallmark:skills/hallmark/references/redesign.md` keeps, by default, the content (facts, claims and figures marked for
 verification), the wiring (links, forms, handlers, routes, ids, test hooks, analytics) and the files (no deletion without an
-approved file plan, no edited tests), plus the brand if the user wants it kept. Depth is chosen first (full, restyle or
+approved file plan, no edited tests), plus keeping the brand on request. Depth is chosen first (full, restyle or
 polish), before-screenshots are captured, and the final review also answers what the old page did better.
 
 ## Strengths, limits and licence

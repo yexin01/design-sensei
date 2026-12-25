@@ -1,10 +1,10 @@
 ---
 title: "Organic and tactile"
 kind: design-style
-summary: "Soft, natural, hand-made interfaces: earthy palettes, humanist type, blob shapes and squishy spring micro-interactions that feel physical. Covers contrast on muted palettes, bounded spring motion, and reduced-motion handling for tactile effects."
+summary: "Soft, natural, hand-made interfaces: earthy palettes, humanist type, blob shapes and squishy spring micro-interactions that feel physical. Covers contrast on muted palettes, spring movement within limits, and reduced-motion handling for tactile effects."
 source_ids: [astryx, fancy, react-bits]
 pattern_ids: [style-organic-tactile]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Organic and tactile
@@ -64,7 +64,7 @@ Organic-tactile design aims for warmth and physicality: earth tones, humanist or
 ## How to build it
 - Pattern: `style-organic-tactile`. Tokens: a ground and ink from the material, one action accent, one supporting tone, three large radii, one spring preset.
 - Theme references: Astryx ships earthy themes described as calm and organic (matcha), warm stone and slate with a handcrafted feel (stone), rich browns with Fraunces headings (chocolate) and creamy yellows (butter): `astryx:packages/themes/matcha/README.md`, `astryx:packages/themes/stone/README.md`, `astryx:packages/themes/chocolate/README.md`, `astryx:packages/themes/butter/README.md`.
-- Physics and goo: `fancy:src/fancy/components/physics/gravity.tsx` (matter-js bodies for DOM elements; `gravity`, `resetOnResize`, `autoStart`) and `fancy:src/fancy/components/filter/gooey-svg-filter.tsx` (blur plus alpha-contrast matrix). Neither has a reduced-motion path.
+- Physics and goo: `fancy:src/fancy/components/physics/gravity.tsx` (matter-js bodies for DOM elements; `gravity`, `resetOnResize`, `autoStart`) and `fancy:src/fancy/components/filter/gooey-svg-filter.tsx` (blur plus alpha-contrast matrix). Neither handles reduced motion.
 - Tactile micro-interactions, described only because react-bits is licence-restricted: `react-bits:src/content/Micro/JellyRadio/JellyRadio.jsx` and `.css`, `react-bits:src/content/Micro/SquishSwitch/SquishSwitch.jsx`.
 
 ## Sources

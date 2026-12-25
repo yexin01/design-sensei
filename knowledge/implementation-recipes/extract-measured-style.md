@@ -4,14 +4,14 @@ kind: recipe
 summary: "Original recipe that collects computed colours, fonts, sizes and radii from a rendered page with a console snippet and turns the counts into a short set of numbered rules, without copying brand assets."
 source_ids: [ibelick-skills]
 pattern_ids: [measured-style-extraction]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Measured style extraction
 
 ## Goal
 
-Replace "make it look like this" with numbers you can build and check. The measure-then-state-rules idea follows
+Replace "make ours look like that" with numbers you can build and check. The measure-then-state-rules idea follows
 `ibelick-skills:skills/extract-taste/SKILL.md`; the snippet is original.
 
 ## When to use, when not to

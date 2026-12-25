@@ -4,7 +4,7 @@ kind: recipe
 summary: "Original recipe that turns Design Sensei's three 1-10 dials (design_variance, motion_intensity, visual_density) into concrete typography, colour, layout, spacing, surface and motion decisions, with one decision table per band and tested token code."
 source_ids: [taste-skill-classics, taste-skill]
 pattern_ids: [taste-skill-three-dials]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Art-direction brief from the three dials

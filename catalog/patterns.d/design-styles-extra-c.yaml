@@ -67,7 +67,7 @@ patterns:
     accessibility:
       motion: subtle
       reduced_motion_alternative: true
-      notes: "Draw-on is skipped under reduced motion and the finished drawing is the default state. Thin pale strokes must reach 3:1 (WCAG 1.4.11); outline-only buttons have weak affordance; use currentColor and set CanvasText in forced-colors mode."
+      notes: "Reduced motion skips the draw-on; the finished drawing is the default state. Thin pale strokes must reach 3:1 (WCAG 1.4.11); outline-only buttons have weak affordance; use currentColor and set CanvasText in forced-colors mode."
     source_paths:
       - vengeance-ui:src/components/ui/line-hover-link.tsx
     knowledge_doc: knowledge/design-styles/line-art-outline.md

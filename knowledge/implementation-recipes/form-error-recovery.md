@@ -1,7 +1,7 @@
 ---
 title: "Form errors that keep input and lead to the fix"
 kind: recipe
-summary: "Original HTML and JavaScript recipe for accessible form validation: validate on blur and submit, keep what was typed, focus the first invalid field, show what happened and how to fix it, and ignore repeat submits only while pending."
+summary: "Original HTML and JavaScript recipe for accessible form validation: validate on blur and submit, keep what was typed, move focus to the first field in error, say what went wrong and what to do, and ignore repeat submits only while pending."
 source_ids: [web-interface-guidelines, open-design]
 pattern_ids: [form-error-recovery]
 updated: "2026-12-25"
@@ -125,7 +125,7 @@ No shake animations. If a state change is animated, use opacity only under `pref
 
 Lines marked (run) behaved as written in headless Chromium 159 on 2026-12-25, with a mocked endpoint.
 
-- [ ] Errors say what happened and how to fix it, next to the field (run).
+- [ ] Each error sits next to its field and says what went wrong and what to do (run).
 - [ ] Focus moves to the first invalid field and the status region says how many need attention (run; not tried with a
       screen reader).
 - [ ] Input survives a failed request: an error status, no network, and no answer within 15 seconds (run).

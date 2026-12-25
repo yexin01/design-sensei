@@ -5,7 +5,7 @@
 schema_version: 1
 patterns:
   - id: shadcn-registry-agent-install
-    title: Install components with the shadcn CLI, MCP server and skill
+    title: "shadcn registry installs: CLI, MCP server and skill"
     category: workflow
     summary: "Let an agent find, preview and add components from shadcn and third-party registries with the CLI or MCP server, reading the project base first and reviewing every added file."
     provenance: upstream
@@ -121,7 +121,7 @@ patterns:
   - id: base-css-enter-exit
     title: CSS enter and exit transitions on Base UI popups
     category: animation
-    summary: "Animate dialogs, popovers and menus without a JavaScript library by styling data-starting-style and data-ending-style; Base UI keeps the popup mounted until the transition finishes."
+    summary: "Animate dialogs, popovers and menus without a JavaScript library by styling data-starting-style and data-ending-style; the popup stays mounted in Base UI until the transition finishes."
     provenance: upstream
     tags: [css-transitions, enter-exit, data-starting-style, popover, dialog]
     source_ids: [base-ui]

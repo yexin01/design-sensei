@@ -4,7 +4,7 @@ kind: animation
 summary: "What Lenis 1.3.32 is and how its scroll loop works: options (including keyboard smoothing), methods, anchors, modals, nested scroll, React, Vue/Nuxt and snap, the official agent skill, pitfalls and accessibility, read from the cloned source."
 source_ids: [lenis, gsap]
 pattern_ids: [smooth-scroll-lenis, lenis-react-provider, lenis-vue-nuxt-module, lenis-scroll-snap, lenis-nested-scroll-and-modals, lenis-gsap-scrolltrigger-sync]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Lenis smooth scroll
@@ -47,7 +47,7 @@ scrolling was a side effect.
 `dist/` is build output and is not in the checkout; the `exports` map in `lenis:package.json` and the `pack` section of
 `lenis:vite.config.ts` define it (ES modules as `.mjs`, plus `lenis.min.js` and `lenis-snap.min.js` global builds).
 `react`, `vue` and `@nuxt/kit` are optional peer dependencies. The React bundle gets a `"use client"` banner in the build
-config. A Framer adapter is linked from the README but is not part of this repository.
+config. A Framer adapter is linked from the README but lives outside this repository.
 
 The repository also ships an official agent skill, `lenis:skills/lenis/SKILL.md` (MIT), with a plugin manifest and a
 marketplace entry. Use it with this note: it covers choosing one frame-loop driver, ScrollTrigger and Tempus ordering,

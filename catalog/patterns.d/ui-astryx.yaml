@@ -83,7 +83,7 @@ patterns:
     performance:
       gpu_intensity: none
       fallback_required: false
-      notes: "Each package ships theme.css plus a fonts.css with local woff2 files (SIL OFL texts included), loaded only if imported; nothing comes from a third party and the system stack is the documented fallback."
+      notes: "Each package ships theme.css plus a fonts.css with local woff2 files (SIL OFL texts included), loaded only if imported; there is no third-party request and the system stack is the documented fallback."
     accessibility:
       motion: subtle
       reduced_motion_alternative: true
@@ -230,7 +230,7 @@ patterns:
     frameworks: [react, typescript, css]
     dependencies: ["@astryxdesign/core"]
     implementation_status: reference_only
-    use_cases: [primary and secondary actions, icon-only toolbars, persistent toggles, connected action groups]
+    use_cases: [main and secondary actions, icon-only toolbars, persistent toggles, connected action groups]
     fit:
       surfaces: [button, form]
     performance:

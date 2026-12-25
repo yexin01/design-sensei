@@ -4,12 +4,12 @@ kind: design-style
 summary: "Surfaces that behave like molten metal, oil, gel or water: shader-driven chrome and iridescence, goo and metaball shapes, physically based glass and metal in 3D. Covers the four implementation families, fragment-cost limits, static and reduced-motion fallbacks and legibility."
 source_ids: [fancy, img2threejs, liquid-logo, react-bits, vengeance-ui]
 pattern_ids: [style-liquid-materials]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Liquid materials
 
-Liquid materials make an interface surface look like it flows: mercury and chrome, oil-slick iridescence, gel, water, or glass that bends what is behind it. Four implementation families exist. A fragment shader over a logo or image texture. A background shader on a full-screen quad. Physically based materials in a 3D scene. And 2D SVG techniques (goo filters, metaball paths). The material is the message, which makes it powerful for a logo or a hero object and harmful as general decoration.
+Liquid materials make an interface surface look like it flows: mercury and chrome, oil-slick iridescence, gel, water, or glass that refracts its backdrop. Four implementation families exist. A fragment shader over a logo or image texture. A background shader on a full-screen quad. Physically based materials in a 3D scene. And 2D SVG techniques (goo filters, metaball paths). The material is the message, which makes it powerful for a logo or a hero object and harmful as general decoration.
 
 ## Visual characteristics
 - Continuous flowing surfaces with hard reflection bands, fresnel rims and specular highlights.
@@ -59,7 +59,7 @@ Liquid materials make an interface surface look like it flows: mercury and chrom
 
 ## Typical mistakes of AI-generated versions
 - A "chrome blob" or a blurred white card called "liquid glass", plus metallic CSS gradients on headlines.
-- A pasted full-screen mercury shader at 60 fps with no pause, no poster and no reduced-motion path.
+- A pasted full-screen mercury shader at 60 fps with no pause, no poster and nothing for reduced motion.
 - The same pink-and-blue iridescent gradient on every output.
 
 ## How to build it

@@ -4,7 +4,7 @@ kind: design-style
 summary: "Wobbly outlines, marker underlines, arrows, sticky notes and handwriting accents that make an interface feel made by a person. Covers where to keep the human touch and where to keep the machine, pen-colour contrast numbers, CSS and SVG wobble techniques and static fallbacks for line-boil motion."
 source_ids: []
 pattern_ids: [style-hand-drawn-doodle]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Hand-drawn and doodle
@@ -44,7 +44,7 @@ Hand-drawn design borrows the look of a notebook, whiteboard or sketchpad: uneve
 - Responsive: scale rotation and doodle size down on phones, drop margin doodles first, never let a decoration overlap a tap target.
 
 ## Interaction and motion
-- Draw-on strokes (`stroke-dashoffset`, 500-900 ms) for underlines and arrows when they enter the viewport; a gentle wiggle of 1-2 degrees on hover for cards or stickers over 150-250 ms.
+- Draw-on strokes (`stroke-dashoffset`, 500-900 ms) for underlines and arrows as each one appears on screen; a gentle wiggle of 1-2 degrees on hover for cards or stickers over 150-250 ms.
 - Line boil: alternating two or three slightly different versions of a shape at 3-6 frames per second gives the classic hand-animated shimmer. Use it on one or two illustrations at most, and implement it by swapping prepared SVG paths or sprite frames rather than recalculating filters every frame.
 - Controls still behave like controls: instant, clearly pressed states; no wobble on buttons while they are being clicked.
 - Reduced motion: show every stroke already drawn, remove wiggle and boil, keep a colour or underline change for hover.
@@ -80,7 +80,7 @@ Hand-drawn design borrows the look of a notebook, whiteboard or sketchpad: uneve
 ```
 
 - Wobble for an extra-sketchy edge: put the outline on a decorative `::before` layer and apply a small SVG filter to it only (`feTurbulence` `baseFrequency` about 0.03 with `feDisplacementMap` `scale` 2-3 and a fixed `seed`), never to the text container. For hand-placed arrows and circles, draw the paths once in a vector editor, or generate jittered paths at build time, then ship them as static inline SVG with `stroke-linecap: round` and `fill: none`.
-- Arrow or underline draw-on: set `pathLength="1"`, `stroke-dasharray: 1`, animate `stroke-dashoffset` from 1 to 0, and set it to 0 outright when reduced motion is requested.
+- Arrow or underline draw-on: set `pathLength="1"`, `stroke-dasharray: 1`, animate `stroke-dashoffset` from 1 to 0, or jump straight to 0 for visitors who ask for reduced motion.
 
 ## Sources
 Original guidance written for this project; no local source files are cited.

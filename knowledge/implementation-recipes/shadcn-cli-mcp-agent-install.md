@@ -30,7 +30,7 @@ Projects with `components.json`. In a project using another design system, do no
 4. Add: `npx shadcn@latest add calendar`. Use `--overwrite` only after reading the diff. For a file that exists,
    `add` asks first; with no answer it keeps your file and still exits 0, so check the result rather than the exit code.
 5. Docs for the base in use: `npx shadcn@latest docs calendar`.
-6. Optional MCP server for Claude Code: `npx shadcn@latest mcp init --client claude` writes `.mcp.json`; the tools
+6. Optionally, add the MCP server to Claude Code: `npx shadcn@latest mcp init --client claude` writes `.mcp.json`; the tools
    include search, view, examples, the add command and an audit checklist. It also adds `shadcn` to your dev
    dependencies, and the written config runs `shadcn@latest`: edit it to a fixed version.
 

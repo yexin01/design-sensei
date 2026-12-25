@@ -16,7 +16,7 @@ motion, cleans up after itself, and does not break modals or nested scroll areas
 
 ## When to use, and when not
 
-Use it on marketing, portfolio and editorial pages where scroll feel is part of the brand. Skip it for app-like UIs with
+Use it on marketing, portfolio and editorial pages where the brand includes how scrolling feels. Skip it for app-like UIs with
 many nested scroll panes, documentation, iframe-heavy pages, or when `allowed_dependencies` forbids a new package. If you
 only need smooth jumps to anchors, CSS `scroll-behavior: smooth` is enough.
 
@@ -279,8 +279,7 @@ export function useScrollLock(locked: boolean) {
 }
 ```
 
-Style the bar with `transform: scaleX(var(--progress, 0))` and `transform-origin: left`; writing a CSS variable avoids a
-React render per frame. Function-valued options (`easing`, `prevent`) do not trigger instance recreation when they
+Style the bar with `transform: scaleX(var(--progress, 0))` and `transform-origin: left`; writing a CSS variable keeps React from re-rendering on every frame. Function-valued options (`easing`, `prevent`) do not trigger instance recreation when they
 change, because the wrapper compares options through JSON (`lenis:packages/react/src/provider.tsx`); define them once.
 
 ### 6. Optional: section snap
@@ -330,7 +329,7 @@ Lines marked (run) behaved as written in the Chromium run above; repeat them in 
 - [ ] Emulate `prefers-reduced-motion: reduce` and back while the page is open: no smoothing, then smoothing again,
       including section snap (run).
 - [ ] Modal open: the page behind does not move and the panel scrolls; it stays locked if the preference changes while
-      it is open; close: page scrolls again (run with the wheel; page keys were also tried with Lenis active).
+      open; after closing, the page scrolls again (run with the wheel; page keys were also tried with Lenis active).
 - [ ] A nested scroller with `data-lenis-prevent` scrolls on wheel without moving the page (run).
 - [ ] Touch keeps native scrolling (`syncTouch` off): with synthetic touch events no `touchmove` was cancelled (run).
       Momentum on a real phone: not verified.
