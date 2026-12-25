@@ -12,12 +12,14 @@ Reduced-motion coverage is judged where the motion is, never once for the whole 
 
 from __future__ import annotations
 
+import itertools
 import posixpath
 import re
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from .. import cssscan
-from .common import class_tokens, covers, inline_decls, last_value, parse_selector, seconds, specificity, split_variants
+from .common import (MAX_CANDIDATES, SelectorIndex, class_tokens, covers, inline_decls, last_value, parse_selector, seconds, specificity,
+                     split_variants)
 from .context import Context, StyleEntry
 from .project import SourceFile
 
@@ -84,6 +86,7 @@ class _Motion(object):
         self.intensity = intensity if isinstance(intensity, int) else 5
         self.level = "error" if self.static_first else "warning"
         self.overrides = [e for e in ctx.entries if e.motion_query() == "reduce"]
+        self._indexes = {}  # type: Dict[str, SelectorIndex]
         self.universal = {kind: self._universal_reset(kind) for kind in ("animation", "transition", "scroll")}
 
     # -- CSS coverage ------------------------------------------------------------
@@ -136,21 +139,39 @@ class _Motion(object):
         if (self.universal[kind] and not entry.sheet.scoped) or entry.source in self.universal[kind]:
             return True
         wanted = specificity(parse_selector(selector))
-        for other in self.overrides:
+        index = self._index(kind)
+        for read, (other, candidate, important) in enumerate(itertools.chain(index.candidates(selector), index.universal)):
+            if read >= MAX_CANDIDATES:
+                return True
             if other.sheet is not entry.sheet and (other.sheet.scoped and other.source is not entry.source):
                 continue
-            if not self.neutralizes(other, kind):
-                continue
-            important = self.neutralizes(other, kind, important_only=True)
-            for candidate in other.rule.selectors:
-                if candidate not in _UNIVERSAL and covers(candidate, selector):
-                    weight = specificity(parse_selector(candidate))
-                    later = other.sheet is not entry.sheet or other.rule.order > entry.rule.order
-                    if important or weight > wanted or (weight == wanted and later):
-                        return True
-                elif candidate in _UNIVERSAL and important:
+            if candidate not in _UNIVERSAL and covers(candidate, selector):
+                weight = specificity(parse_selector(candidate))
+                later = other.sheet is not entry.sheet or other.rule.order > entry.rule.order
+                if important or weight > wanted or (weight == wanted and later):
                     return True
+            elif candidate in _UNIVERSAL and important:
+                return True
         return False
+
+    def _index(self, kind: str) -> "SelectorIndex":
+        """The ``reduce`` rules that stop this kind of motion, by what they target."""
+        found = self._indexes.get(kind)
+        if found is None:
+            pairs, universal = [], []
+            for other in self.overrides:
+                if not self.neutralizes(other, kind):
+                    continue
+                important = self.neutralizes(other, kind, important_only=True)
+                for candidate in other.rule.selectors:
+                    item = (other, candidate, important)
+                    if candidate in _UNIVERSAL:
+                        universal.append(item)
+                    else:
+                        pairs.append((candidate, item))
+            found = self._indexes[kind] = SelectorIndex(pairs)
+            found.universal = [item for item in universal if item[2]]  # only an !important one covers
+        return found
 
     def uncovered(self, entry: StyleEntry, kind: str) -> str:
         for selector in entry.rule.selectors:
@@ -290,11 +311,12 @@ _RAF = re.compile(r"\brequestAnimationFrame\s*\(\s*([A-Za-z_$][\w$]*)?")
 
 def raf_loop_line(code: str) -> int:
     """Line of a self-rescheduling requestAnimationFrame loop in masked code, or 0."""
-    calls = list(_RAF.finditer(code))
-    for call in calls:
+    tried = set()  # type: set
+    for call in _RAF.finditer(code):
         name = call.group(1)
-        if not name or name in ("function", "async"):
+        if not name or name in ("function", "async") or name in tried or len(tried) >= MAX_CANDIDATES:
             continue
+        tried.add(name)  # each definition is searched for once
         definition = re.search(r"\bfunction\s+%s\b|\b(?:const|let|var)\s+%s\s*=\s*(?:async\s*)?(?:function|\()|\b%s\s*=\s*(?:\([^()]*\)|\w+)\s*=>" % ((re.escape(name),) * 3), code)
         if definition and len(re.findall(r"\b%s\b" % re.escape(name), code)) >= 3:
             return code.count("\n", 0, call.start()) + 1
@@ -377,11 +399,9 @@ def _javascript(ctx: Context, motion: _Motion) -> None:
                 evidence.append((node.line, "Lenis smooth scrolling"))
             elif node.has("data-aos"):
                 evidence.append((node.line, "scroll reveal (data-aos)"))
-        for m in re.finditer(r"\b(?:scrollIntoView|scrollTo|scrollBy)\s*\(\s*\{[^{}]*\bbehavior\s*:", code):
-            smooth_at = code.count("\n", 0, m.start()) + 1
-            if any(value == "smooth" for _, _, value in scan.strings):
-                smooth = smooth_at
-                break
+        m = re.search(r"\b(?:scrollIntoView|scrollTo|scrollBy)\s*\(\s*\{[^{}]*\bbehavior\s*:", code)
+        if m and any(value == "smooth" for _, _, value in scan.strings):
+            smooth = code.count("\n", 0, m.start()) + 1
         if evidence or smooth:
             handled = handles_reduced_motion(ctx, source)
             if evidence and not handled:

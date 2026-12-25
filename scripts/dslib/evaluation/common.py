@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Iterable, Iterator, List, NamedTuple, Optional, Sequence, Set, Tuple
+from typing import Dict, Iterable, Iterator, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 from .. import cssscan
 from ..htmlscan import Node
@@ -140,7 +140,7 @@ def inline_decls(node: Node) -> List[cssscan.Decl]:
 
 
 ICON_PACKAGES = r"(?:lucide-react|lucide-vue-next|lucide-svelte|@lucide/\w+|@heroicons/[\w/.-]+|react-icons(?:/\w+)?|@phosphor-icons/\w+|@radix-ui/react-icons|@tabler/icons(?:-\w+)?|@mui/icons-material(?:/\w+)?|react-feather)"
-_ICON_IMPORT = re.compile(r"""import\s+(?:type\s+)?(\{[^}]*\}|[\w$]+)\s+from\s*["'](""" + ICON_PACKAGES + r""")["']""")
+_ICON_IMPORT = re.compile(r"""import\s+(?:type\s+)?(\{[^{}]*\}|[\w$]+)\s+from\s*["'](""" + ICON_PACKAGES + r""")["']""")
 _ICON_NAME = re.compile(r"(?:Icon$|^Icon[A-Z]|^(?:Fa|Fi|Hi|Io|Md|Lu|Bs|Ri|Tb|Ai|Ph)[A-Z]\w+)")
 
 
@@ -175,7 +175,14 @@ def has_naming_attribute(node: Node) -> bool:
     return False
 
 
-_EXPR_HAS_TEXT = re.compile(r"""['"`][^'"`<>\n]*[^\W\d_][^'"`<>\n]*['"`]|[?:]\s*[A-Za-z_$][\w$.]*\s*(?:[:})]|$)""")
+_QUOTED = re.compile(r"""['"`]([^'"`<>\n]*)(?=['"`])""")  # the closing quote may open the next match
+_LETTER = re.compile(r"[^\W\d_]")
+_REFERENCE_BRANCH = re.compile(r"""[?:]\s*[A-Za-z_$][\w$.]*\s*(?:[:})]|$)""")
+
+
+def _expression_has_text(expr: str) -> bool:
+    """A quoted string with a letter in it, or a ternary that yields a variable."""
+    return any(_LETTER.search(m.group(1)) for m in _QUOTED.finditer(expr)) or bool(_REFERENCE_BRANCH.search(expr))
 
 
 def has_accessible_name(node: Node, icons: set, depth: int = 0) -> bool:
@@ -185,7 +192,7 @@ def has_accessible_name(node: Node, icons: set, depth: int = 0) -> bool:
     if any(t.strip() for t, _ in node.texts):
         return True
     for expr, _ in node.exprs:
-        if "<" not in expr or _EXPR_HAS_TEXT.search(re.sub(r"<[^<>]*>", " ", expr)):
+        if "<" not in expr or _expression_has_text(re.sub(r"<[^<>]*>", " ", expr)):
             return True
     if depth > 12:
         return True
@@ -345,6 +352,40 @@ def covers(general: str, specific: str, ignore_pseudos: Sequence[str] = ()) -> b
     return True
 
 
+MAX_CANDIDATES = 200  # one lookup reads this many entries at most; a project with more is given the benefit of the doubt
+
+
+class SelectorIndex(object):
+    """Items filed under one thing their selector requires of an element, so that asking what could ``cover`` a
+    target reads only those, not every rule of the project."""
+
+    def __init__(self, items: Sequence[Tuple[str, object]]):
+        """``items``: (selector, item) pairs."""
+        last = [(parse_selector(selector).compounds[-1], item) for selector, item in items]
+        rarity = {}  # type: Dict[str, int]
+        for compound, _ in last:
+            for name in compound.classes:
+                rarity[name] = rarity.get(name, 0) + 1
+        self.buckets = {}  # type: Dict[str, List[object]]
+        for compound, item in last:
+            if compound.classes:
+                key = "." + min(compound.classes, key=lambda name: (rarity[name], name))
+            elif compound.ids:
+                key = "#" + min(compound.ids)
+            elif compound.attrs:
+                key = "[" + min(compound.attrs)
+            else:
+                key = compound.tag
+            self.buckets.setdefault(key, []).append(item)
+        self.universal = []  # type: List[object]  # for callers that keep "*" rules apart
+
+    def candidates(self, target: str) -> Iterator[object]:
+        compound = parse_selector(target).compounds[-1]
+        keys = ["." + name for name in compound.classes] + ["#" + name for name in compound.ids] + ["[" + spec for spec in compound.attrs]
+        for key in keys + ([compound.tag, ""] if compound.tag else [""]):
+            yield from self.buckets.get(key, ())
+
+
 def _attr_matches(node: Node, spec: str) -> bool:
     m = re.match(r"^([-\w:]+)\s*(?:([~|^$*]?)=([^\]]*?)(?:\s*[is])?)?$", spec)
     if not m:
@@ -419,10 +460,14 @@ def length_px(value: str) -> Optional[float]:
 def font_size_px(value: str, parent: Optional[float] = None) -> Optional[float]:
     """px of a ``font-size``; ``clamp()`` uses its minimum, em and % need the parent size."""
     v = value.strip().lower()
-    if v.startswith(("clamp(", "max(")):
-        inner = v[v.index("(") + 1:]  # strictly shorter, so nesting always ends
+    for _ in range(8):  # clamp(max(...), ...): a few levels are real, thousands are not
+        if not v.startswith(("clamp(", "max(")):
+            break
+        inner = v[v.index("(") + 1:]
         parts = cssscan.split_list(inner[:-1] if inner.endswith(")") else inner)
-        return font_size_px(parts[0], parent) if parts else None
+        if not parts:
+            return None
+        v = parts[0].strip()
     fixed = length_px(v)
     if fixed is not None:
         return fixed
