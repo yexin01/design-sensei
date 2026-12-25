@@ -195,7 +195,7 @@ patterns:
       notes: "Extra full-screen passes; reduce pixel ratio first."
     accessibility:
       motion: subtle
-      reduced_motion_alternative: true
+      reduced_motion_alternative: false
       notes: "Disable under reduced motion if it pulses; glow reduces legibility of nearby text."
     source_paths:
       - threejs:src/renderers/common/RenderPipeline.js
@@ -227,8 +227,8 @@ patterns:
       reduced_motion_alternative: true
       notes: "Freeze the time uniform under reduced motion."
     source_paths:
-      - threejs:docs/llms.txt
-      - threejs:src/Three.TSL.js
+      - threejs:examples/webgpu_tsl_raging_sea.html
+      - threejs:src/nodes/accessors/Position.js
     knowledge_doc: knowledge/shaders/tsl-fundamentals.md
     related: [tsl-fullscreen-background]
 

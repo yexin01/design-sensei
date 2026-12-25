@@ -58,10 +58,19 @@ function ToastList() {
 
 export function archiveWithUndo(archive: () => void, restore: () => void) {
   archive()
-  toasts.add({
+  let undone = false  // the toast stays clickable while it animates out
+  const id = toasts.add({
     title: 'Project archived',
     timeout: 10000,
-    actionProps: { children: 'Undo', onClick: restore },
+    actionProps: {
+      children: 'Undo',
+      onClick: () => {
+        if (undone) return
+        undone = true
+        restore()
+        toasts.close(id)  // Base UI does not close the toast on its action
+      },
+    },
   })
 }
 ```
@@ -96,6 +105,7 @@ The Base UI CSS above keeps only opacity; Sonner removes its own transitions und
 
 - [ ] The message is announced; F6 (Base UI) or Alt+T (Sonner) reaches the toast.
 - [ ] Hover or focus pauses the timer.
+- [ ] "Undo" runs once, also on a double click, and the toast closes.
 - [ ] A failed save is also visible next to the form.
 
 ## Upstream references

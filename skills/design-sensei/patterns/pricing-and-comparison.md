@@ -12,6 +12,10 @@ In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## Choose the shape
 
+Start from the question the buyer asks ("what would 12 people cost?", "which plan has the audit log?") and answer it first, in
+their units. Three boxed cards with the middle one bordered is the category default: take it only when the plans really differ in
+a few lines each; a single table with plans as columns, or an estimator, often says more.
+
 | Situation | Shape | Notes |
 | --- | --- | --- |
 | 2-4 plans, a few differences | Plan columns with the difference stated | Show "everything in X, plus" only when true |
@@ -29,7 +33,7 @@ In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## Layout rules
 
-- One emphasised plan at most, for a stated reason (fits most teams per your data). Emphasis by border, position or size, not by dimming others to illegibility.
+- Emphasise no plan unless there is a stated reason (fits most teams per your data), and never more than one. Emphasis by border, position or size, not by dimming others to illegibility.
 - Align plan names, prices, actions and first features across columns (grid rows or `subgrid`, check Baseline).
 - Each plan has one action with a specific verb ("Start Team trial"), and the same label after click.
 - Billing toggle: a real radio group or switch; both periods' totals visible or recalculated without layout shift; state the saving as an amount, computed from the prices.

@@ -124,7 +124,8 @@ document.querySelectorAll('.reveal').forEach((el) => io.observe(el))
 ## `motion_intensity` budgets
 
 `motion_intensity` is an integer from 1 (essentially static) to 10 (cinematic, motion-led) in the project configuration.
-Treat these rows as ceilings. Table A covers time-based motion, table B scroll-linked motion.
+Treat these rows as ceilings. Table A covers time-based motion, table B scroll-linked motion. They detail the intensity
+budgets in the skill reference `ref:motion-design`, which also sets the WebGL ceilings.
 
 Table A, time-based:
 

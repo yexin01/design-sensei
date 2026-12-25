@@ -22,7 +22,7 @@ Kinetic typography makes letterforms the moving subject: reveals by character, w
 - Supporting influences that work: editorial, brutalism, swiss-international-typographic, maximalism, motion-led-storytelling, cyberpunk. Combine with minimalism only if the motion stays restrained.
 
 ## Typography
-- Choose faces with the axes you will animate: variable fonts with `wght`, `wdth`, `slnt` or `opsz` (Roboto Flex, Bricolage Grotesque, Fraunces, Anybody, Recursive). Positional-only motion works with any display face.
+- Choose faces with the axes you will animate: variable fonts with `wght`, `wdth`, `slnt` or `opsz` (Roboto Flex, Bricolage Grotesque, Literata, Anybody, Recursive). Positional-only motion works with any display face.
 - Hero size `clamp(3rem, 12vw, 14rem)`, line-height 0.85-1.0, resting tracking -0.03 to -0.06em. Do not animate tracking over large ranges; it reflows lines.
 - Animate axes only on short strings, inside fixed-width `inline-block` or `ch`-sized containers so neighbours do not shift.
 - Split and measure after fonts load (`document.fonts.ready`). Per-character `inline-block` spans break kerning, so split long strings by word.

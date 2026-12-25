@@ -134,9 +134,13 @@ Not verified from this checkout: the generated registry JSON (`public/` is not c
 
 `react-bits:LICENSE.md` is a custom text, "MIT + Commons Clause", copyright David Haz. It changed with the sound library and tools. In paraphrase:
 
-- You may use, copy, modify, merge, publish and distribute the software as part of an application, website or product, commercial ones included, keeping the copyright and permission notice with copies.
-- You may not sell, sublicense or redistribute the components themselves, whether alone, in a bundle or as a port. The same now applies to the React Bits tools (Background Studio, Texture Lab, Shape Magic, Center Stage, Sound Lab and later ones) and to the sounds in the sound library, including offering a tool or a substantially similar copy as a hosted service.
-- What you make with the tools is yours to use (exported code, images, video, audio, in any application, website or product, paid or not), but you may not sell or redistribute an export on its own, individually or as the product itself, for example as a sound, texture, background or template pack.
+- Shipping the components inside your own app, site or product is permitted, paid or free; the licence and copyright
+  notices travel with substantial copies.
+- Passing the components on as the goods is not: no selling, relicensing or handing them out, singly, as a collection or
+  ported. The sound library update extended this to the site's design tools and sounds, including hosting a tool or a
+  close copy of it for others.
+- Output from the tools may be used in your work, but not offered as a product by itself (a background, texture, sound or
+  template pack, for example).
 
 Design Sensei therefore describes and cites React Bits and never copies or republishes its components, tool code or sounds. This is not legal advice; see `knowledge/implementation-recipes/react-bits-license-safe-usage.md`.
 

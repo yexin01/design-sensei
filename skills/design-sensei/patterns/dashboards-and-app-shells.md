@@ -49,7 +49,7 @@ headings, not boxes around boxes. One grid; panel sizes follow importance.
 
 ## Density and feedback
 
-- Density dial 7-9: 13-14 px, tabular numerals, hairlines and tonal bands instead of cards, 32-40 px rows.
+- Density dial 8-10: 13-14 px, tabular numerals, hairlines and tonal bands instead of cards, 32-40 px rows.
 - Stable layout: data refresh must not move controls. Keep old data while refetching; show a "last updated" time.
 - Every panel has its own loading, empty and error state ([states](states-empty-loading-error.md)); one failing panel does not blank the page.
 - Destructive or irreversible actions: confirm naming the object, or undo.

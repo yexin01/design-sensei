@@ -41,10 +41,14 @@ Use React Bits components in real projects without breaking the terms, and keep 
 
 Source: `react-bits:LICENSE.md` at the pinned commit (a custom "MIT + Commons Clause" text, copyright 2026 David Haz), with the README licence and credit sections (`react-bits:README.md`).
 
-1. You may use, copy, modify, merge, publish and distribute the software as part of an application, website or product, provided the copyright notice and permission notice are included in all copies or substantial portions.
-2. Commercial use is fine, as long as you do not sell, sublicense or redistribute the components themselves, whether alone, in a bundle or as a ported version.
-3. The same restriction covers the React Bits tools (Background Studio, Texture Lab, Shape Magic, Center Stage, Sound Lab and any added later) and the sounds in the sound library. You may not sell, sublicense or redistribute the tools or sounds themselves, or offer the tools or a substantially similar copy as a hosted service.
-4. What you make with the tools is yours to use (exported code, images, video and audio, in personal or commercial applications, websites and products), but you may not sell or redistribute the exports on their own, individually or as the product itself, such as a sound, texture, background or template pack.
+1. Building the components into your own app, site or product is permitted, paid products included. Keep the upstream
+   licence and copyright notices with any copy of them that is more than trivial.
+2. What is not permitted is passing the components on as the goods: no selling them, relicensing them or handing them out,
+   whether one at a time, as a collection or rewritten for another framework.
+3. The same limit applies to the site's design tools and sound library, and also forbids running those tools, or a close
+   look-alike, as a service for others.
+4. Output from the tools (code, stills, video, sound) can go into your work. It cannot become a product by itself, for
+   instance a pack of backgrounds, textures, sounds or templates.
 5. The software comes with no warranty.
 6. The README calls it free for personal and commercial use, says some components draw on public code examples (credit requests go through an issue) and that some Texture Lab effects and Shape Magic materials are adapted from third-party libraries listed in `react-bits:src/tools/texture-lab/THIRD_PARTY_NOTICES.md` and `react-bits:src/tools/shape-magic/THIRD_PARTY_NOTICES.md`.
 7. Community contributions of new components are not accepted (`react-bits:CONTRIBUTING.md`), so the maintainer is the sole upstream.

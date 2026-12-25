@@ -39,7 +39,7 @@ private addresses, and a colour recalled from memory counts as a failure (`hallm
 
 | Tier | Meaning | Examples |
 | --- | --- | --- |
-| Floor | never waivable | invented metric or logo wall, fake "sent" state, content hidden at rest, no `:focus-visible`, missing reduced-motion fallback, `transition: all`, eyebrow labels, middle-dot meta strings, tracked caps labels (four of these are declared house rules) |
+| Floor | never waivable | invented metric or logo wall, fake "sent" state, content hidden at rest, no `:focus-visible`, missing reduced-motion fallback, `transition: all`, and four declared house rules: eyebrow labels, the screen budget (about 80 words a screen), middle-dot meta strings, tracked caps labels |
 | Reflex | a model default; waivable in writing | cream paper with serif and terracotta, framework default palette, identical three-column icon cards, mono as decoration, gap rhythm under 120px |
 | Finish | craft detail, reported, never blocking | straight quotes, three periods for an ellipsis, unbalanced display headings |
 

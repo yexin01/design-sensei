@@ -24,7 +24,7 @@ Line art builds the interface from strokes instead of masses of colour: contour 
 - Supporting influences that work: minimalism, editorial, swiss-international-typographic, generative-design, retro-vintage (engraving), japanese-minimalism. Avoid skeuomorphism, glassmorphism, claymorphism, y2k and neo-brutalism.
 
 ## Typography
-- Match the text to the line. A monoline sans such as Jost, Outfit, DM Sans or Work Sans has stems close to a 1.5 px icon stroke at 16 px; a heavy slab beside hairline icons looks like two systems.
+- Match the text to the line. A monoline sans such as Jost or Work Sans has stems close to a 1.5 px icon stroke at 16 px; a heavy slab beside hairline icons looks like two systems.
 - Outlined display words only large (64 px and up), weight 700 or more, with a 1.5 to 2 px stroke. At body sizes the outline closes up. Variable fonts show their internal overlapping contours when stroked, so use a static instance, or fill and stroke the text in the same colour.
 - Body text stays filled. Use a handwritten face (Caveat, Kalam) only for short annotations.
 - CJK: dense glyphs fill in when outlined, so keep outlined CJK above about 48 px, and keep body weight at 400 or more. A monoline gothic such as Noto Sans JP, or a round one such as Zen Maru Gothic, pairs well with a geometric Latin face. Put the Latin family first in `font-family` so Latin letters come from it and kana and kanji fall through.

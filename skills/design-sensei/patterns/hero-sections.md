@@ -29,7 +29,7 @@ A centred headline, grey subline and two buttons over a gradient is the default,
 | Situation | Pick | Reuse class | Cost and notes |
 | --- | --- | --- | --- |
 | Software with a real interface | [[style-product-led-saas]] | copy_with_attribution | Promise, proof, real screenshot. No background effect needed. |
-| Calm glass over a slow gradient, no dependencies | The original example [glass-hero](../../../examples/glass-hero/index.html) plus [[liquid-glass-css-fallback]] | original / copy_with_attribution | CSS only. Scrim token, `@supports` fallback, `forced-colors`, reduced motion are already in the example. |
+| One glass panel over a map or picture, no dependencies | The original example [glass-hero](../../../examples/glass-hero/index.html) plus [[liquid-glass-css-fallback]] | original / copy_with_attribution | CSS and inline SVG, with solid fallbacks and a reduced-motion guard. |
 | Soft drifting colour blobs | [[fancy-animated-gradient-svg]] | copy_with_attribution | Blurred full-bleed SVG can be paint-heavy (not measured). Needs keyframes in global CSS. |
 | Aurora stripes behind a title (React, Tailwind, framer-motion) | [[vengeance-ui-aurora-hero-backgrounds]] | copy_with_attribution | None of the four components handles reduced motion; wrap with the motion-safe recipe. Title contrast depends on the backdrop. |
 | Animated gradient, dependency-free | [[shader-gradient-background]], fundamentals in [[glsl-background-fundamentals]] | license_review_required | WebGL. Recipe has CSS fallback, still frame, offscreen pause, pixel caps. Package licence unresolved: use the original recipe code. |
@@ -56,7 +56,7 @@ The `reduced-motion alt` flag in search output means the notes define an alterna
 ## Implementation steps
 
 1. Write the one-sentence promise and the primary action. List the proof that exists (real number, real customer, real screenshot); if there is none, leave proof out. Never invent figures, quotes or logos. Decide the LCP element: the headline text or the product image, never the animated background.
-2. Build the static hero first: semantic `h1`, lede, actions, visual, then tokens (type scale, colour, one radius). Copy the structure of the [glass-hero example](../../../examples/glass-hero/index.html) when glass fits: skip link, landmarks, 44 px (2.75 rem) buttons, visible focus.
+2. Build the static hero first: semantic `h1`, lede, actions, visual, then tokens (type scale, colour, one radius). Reuse the semantics of the [glass-hero example](../../../examples/glass-hero/index.html), not its look: skip link, landmarks, 44 px (2.75 rem) buttons, visible focus.
 3. Choose one background tier: solid or CSS gradient, then SVG or canvas 2D, then WebGL. Go up a tier only if the design needs it and `performance_budget` allows.
 4. Give every layer a fallback: a CSS gradient that matches the effect's resting state, a poster for WebGL, a solid colour where `backdrop-filter` is missing.
 5. Add headline motion last, only inside `@media (prefers-reduced-motion: no-preference)` or `gsap.matchMedia()`. Hide content only when script runs, with a CSS timer failsafe ([recipe](../../../knowledge/implementation-recipes/gsap-text-reveal-and-stagger.md)).

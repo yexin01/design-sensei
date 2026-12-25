@@ -24,7 +24,7 @@ Neo-brutalism keeps the exposed edges of brutalism but makes them cheerful and c
 - Supporting influences that work: bento-layouts, retro-vintage print references, kinetic-typography with chunky faces, product-led-saas for playful products. Avoid glassmorphism, neumorphism, art-deco and high-fashion-luxury.
 
 ## Typography
-- Geometric or grotesque sans with personality: Space Grotesk, DM Sans, Lexend, Archivo (ExtraBold or Black), Poppins, Bricolage Grotesque. A mono for small labels.
+- Geometric or grotesque sans with personality: Bricolage Grotesque, Archivo (ExtraBold or Black), Lexend, Familjen Grotesk. A mono for small labels.
 - Headings 48-96 px at weight 700-900, tracking -0.02em, line-height 1.05-1.15. Body 16-18 px at 400-500; never light weights.
 - Uppercase is common on buttons and tags; keep it to short strings.
 

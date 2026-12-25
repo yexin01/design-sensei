@@ -36,7 +36,7 @@ ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "glass" --no-webgl --reduced-mo
 
 ## Original example to start from
 
-[`examples/glass-hero/index.html`](../../../examples/glass-hero/index.html) with [`styles.css`](../../../examples/glass-hero/styles.css) is a project-authored hero: CSS-only frosted glass over a slow transform-only gradient, no JavaScript or dependencies. It demonstrates: a scrim variable independent of the backdrop, `@supports not` swap to an opaque surface, `forced-colors` handling, `prefers-reduced-motion` that stops the drift and hover motion, a skip link, visible focus ring, 44 px (2.75rem) button height and semantic landmarks. Not covered by the example, add in real projects: `prefers-contrast: more` and `prefers-reduced-transparency` overrides (see the recipe's baseline CSS). Original code, free to adapt.
+[`examples/glass-hero/index.html`](../../../examples/glass-hero/index.html) with [`styles.css`](../../../examples/glass-hero/styles.css) is a project-authored hero with one glass surface, a data panel over an original SVG harbour chart, chosen because an overlay on a map should not hide it. No JavaScript or dependencies. It demonstrates a tint strong enough for text over the darkest thing behind it, `@supports not` for a solid surface, `prefers-reduced-transparency`, `prefers-contrast: more` and `forced-colors` overrides, a reduced-motion guard, a skip link, visible focus and 44 px (2.75rem) buttons. Its subject, colours and layout belong to that brief: take the mechanics, not the look. Original code, free to adapt.
 
 ## Implementation steps
 

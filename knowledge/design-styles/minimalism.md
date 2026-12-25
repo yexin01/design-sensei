@@ -24,7 +24,7 @@ Minimalism is reduction with a purpose. Each remaining element has to carry more
 - Supporting influences that work: swiss-international-typographic, editorial, product-led-saas, dark-technical-developer-tools, bento-layouts, very light grain-and-texture. Avoid maximalism, cyberpunk and y2k.
 
 ## Typography
-- A neutral grotesque or humanist sans: Inter, Geist, Public Sans, DM Sans (commercial: Soehne, Helvetica Now). One serif is acceptable for display only.
+- A neutral grotesque or humanist sans: the project's face or system UI, Public Sans, Source Sans 3, Hanken Grotesk (commercial: Soehne, Helvetica Now). One serif is acceptable for display only.
 - Base 16-18 px with a ratio of 1.2-1.25. Display 40-72 px, tracking -0.02 to -0.03em, line-height 1.05-1.15. Body line-height 1.5-1.6, measure 55-70 characters.
 - Weights 400, 500 and 600. Avoid 300 below 18 px. Let size and weight carry hierarchy, not colour alone.
 - Balance headlines with `text-wrap: balance`; align text left.

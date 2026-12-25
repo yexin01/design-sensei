@@ -74,7 +74,8 @@ Under reduced motion the shader is not mounted and the gradient is shown.
 
 ## Verification checklist
 
-- [ ] The network panel shows no request to `shaders.com/api/telemetry`, also on a production hostname.
+- [ ] Every `<Shader>` in the source has `disableTelemetry`. A quiet network panel proves nothing on its own: without the
+      prop only about 5 percent of loads send, and none from localhost.
 - [ ] In a browser without WebGPU the gradient shows and the console is quiet.
 - [ ] Reduced motion shows the gradient.
 - [ ] Contrast is checked against the brightest layer colour.

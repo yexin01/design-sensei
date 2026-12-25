@@ -24,7 +24,7 @@ Glassmorphism stacks translucent, blurred panels over a colourful backdrop so th
 - Supporting influences that work: aurora-gradient-mesh, bento-layouts, futurism, liquid-materials, product-led-saas used lightly. Avoid brutalism, neumorphism, swiss-international-typographic and retro-vintage.
 
 ## Typography
-- Neutral sans (Inter, Geist or a system UI face). Go one weight heavier than on solid surfaces (500 for body) and keep body at 15-16 px or larger.
+- Neutral sans (the project's face, system UI, Public Sans or Source Sans 3). Go one weight heavier than on solid surfaces (500 for body) and keep body at 15-16 px or larger.
 - Near-white (90-95% alpha) on dark glass, near-black on light glass; avoid mid-grey text.
 - A faint `text-shadow` can help over bright patches but does not replace contrast. Avoid weights below 400.
 

@@ -24,7 +24,7 @@ Maximalism is abundance with control. Layered imagery, ornament, pattern, satura
 - Supporting influences that work: retro-vintage, y2k, vaporwave, kinetic-typography, grain-and-texture, generative-design. Avoid minimalism, swiss-international-typographic and dark-technical-developer-tools.
 
 ## Typography
-- Two or three families with separate jobs: an expressive display face (Bricolage Grotesque, Syne, Unbounded), a plain text face (Inter, DM Sans, Source Serif 4), and optionally a mono or script for accents. At least 90% of reading text uses the plain face.
+- Two or three families with separate jobs: an expressive display face (Bricolage Grotesque, Syne, Unbounded), a plain text face (Source Serif 4, Public Sans, Karla), and optionally a mono or script for accents. At least 90% of reading text uses the plain face.
 - Scale extremes: display 10-20vw, body 14-18 px. Display line-height 0.8-0.95 for stacked words.
 - Outlined text (`-webkit-text-stroke`), rotation and text on paths only for five words or fewer, never for paragraphs.
 - Variable fonts with a width axis give a wide expressive range from one file.

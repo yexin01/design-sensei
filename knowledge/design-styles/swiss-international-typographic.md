@@ -24,7 +24,7 @@ The Swiss, or International Typographic, Style organises a page with an explicit
 - Supporting influences that work: minimalism, editorial, generative-design, a restrained kinetic-typography. Do not mix with maximalism, skeuomorphism or vaporwave.
 
 ## Typography
-- Family: a neo-grotesque (Helvetica Neue or Now, Neue Haas Grotesk, Akzidenz-Grotesk, Univers and Suisse are commercial; Inter, Archivo, Public Sans and IBM Plex Sans are free alternatives).
+- Family: a neo-grotesque (Helvetica Neue or Now, Neue Haas Grotesk, Akzidenz-Grotesk, Univers and Suisse are commercial; Archivo, Public Sans, IBM Plex Sans and Inter are free alternatives).
 - Scale: pick one ratio between 1.25 and 1.5 and use few steps, for example 12 / 16 / 24 / 36 / 56 / 96 px. Fluid sizes via `clamp()` for the top steps only.
 - Weights: two (400 and 500-700). Tracking -0.02 to -0.04em at 56 px and above, 0 for body, +0.04 to +0.08em for uppercase labels at 11-12 px.
 - Leading: 1.05-1.15 for display, 1.4-1.5 for body, snapped to a 4 or 8 px baseline unit so neighbouring columns share rows.

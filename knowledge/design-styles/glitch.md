@@ -25,7 +25,7 @@ Glitch treats failure as material: a dropped signal, colour channels that no lon
 - Supporting influences that work: cyberpunk, kinetic-typography, grain-and-texture, dark-technical-developer-tools, brutalism, vaporwave (VHS side). Avoid high-fashion-luxury, organic-tactile, claymorphism and art-deco.
 
 ## Typography
-- Solid letterforms survive slicing: a heavy grotesque or condensed face for display (Archivo Black, Anton, Space Grotesk 700) and a mono for UI and data (JetBrains Mono, Space Mono, IBM Plex Mono). Hairline faces dissolve when cut into bands.
+- Solid letterforms survive slicing: a heavy grotesque or condensed face for display (Archivo Black, Anton) and a mono for UI and data (JetBrains Mono, Space Mono, IBM Plex Mono). Hairline faces dissolve when cut into bands.
 - Display 48-120 px, weight 700-900, tracking 0 to +0.04em. Body 16 px in a plain sans or mono, never glitched.
 - CJK: dense glyphs such as kanji make dramatic slices, but cutting strokes or scrambling from a random pool can produce real characters you did not intend. Draw scramble pools from characters you have read, set `lang` on the element, and keep the true string in the DOM.
 - Avoid zalgo text (stacked combining marks): it overflows the line box and is announced as noise by screen readers.

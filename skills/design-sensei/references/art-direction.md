@@ -17,11 +17,27 @@ Design follows from what you have to show. List every piece of content the page 
 | --- | --- | --- |
 | **real** | supplied or in the codebase: copy, data, schedule, prices, screenshots, logo | use it as is; it can lead the composition |
 | **pictures** | imagery exists but the facts in it are unverified or the quality is uneven | use as texture or evidence with care; never read claims out of a photo |
-| **absent** | nobody has it: testimonials, user counts, customer logos, photography | leave a labelled slot, design around it, or ask |
+| **absent** | nobody has it: testimonials, user counts, customer logos, photography | design around it, ask, or leave a labelled slot |
 
-Never invent metrics, quotes, people, logos or awards. A fabricated "4,000 teams" reads as fact once shipped and it is the owner
-who answers for it. Demo data in an app mock is fine when it is visibly demo data. The inventory also rules directions out:
-phone snapshots of uneven quality rule out a full-bleed photography direction; a detailed, real schedule makes it a strong hero.
+Never invent facts: metrics, quotes, people, logos, awards, prices or dates. A fabricated "4,000 teams" reads as fact once shipped
+and the owner answers for it. Do write the non-factual copy (headings, labels, buttons, how something works as far as you were
+told), mark it as a draft, and list it with every slot under `Open`. Demo data in an app mock is fine when visibly demo data.
+The inventory also rules directions out: uneven phone snapshots rule out full-bleed photography; a real, detailed schedule
+makes a strong hero.
+
+### A brief with no material
+
+"A bookshop in Lisbon, warm, with readings" gives nothing to show, and the category fills the gap. Take the material from the
+subject instead. Jot four short lists before any direction:
+
+- **words** its practitioners use (shelfmark, signature, imprint, second printing);
+- **places and moments** (the window table on Thursday, the queue before the doors);
+- **objects** they handle (index cards, a date stamp, paper bands, the till slip);
+- **data** they read (a call number, a timetable, a tide table, a tolerance, a dosage).
+
+Then derive: structure from a data object (a date-stamp card becomes the events list); each colour from a named thing; type from
+the printing or signage of that world; imagery as your own simple drawing of an object, never posing as a photo of the real one.
+These are design material, not facts about this business: do not claim they own or do any of it.
 
 ## Surface mode sets the ambition
 
@@ -37,8 +53,8 @@ banners, animated entrances, giant numbers) is the most common way to make softw
 
 ## Diverge, then decide
 
-1. Write **2 or 3 directions** that differ in at least two of: structure (what the first screen is), type voice, colour strategy,
-   imagery source, density. Changing only the hue is one direction, not three.
+1. Write **2 or 3 directions**, each with a different page structure (table below) and differing in type voice, colour strategy,
+   imagery source or density. Changing only the hue is one direction, not three.
 2. Three lines each, plus an ASCII wireframe when layout is open:
 
 ```text
@@ -49,21 +65,39 @@ A  Booking board          B  Glaze sample wall        C  Documentary
 [ SAT 17  10:00  9 ]      [ price on the tile     ]   [                        ]
 ```
 
-3. Choose one against the inventory, the mode and the audience, and write the reason. Note what you rejected.
-4. **The sameness test.** Give yourself the same category with a different name and place. If you would produce this plan again, it
-   came from the category, not the brief. Change the part that is generic and say what changed. Then the **swap test**: put a
-   competitor's name on your headline and layout; if nothing feels wrong, it is not specific yet.
+3. Choose one against the inventory, the mode and the audience, and write the reason. Note what you rejected. Name the one element
+   that carries the idea and keep everything around it quiet: several competing ideas read as none.
+4. Run the two-guess test in [anti-slop](anti-slop.md), then the **swap test**: put a competitor's name on your headline and
+   layout; if nothing feels wrong, it is not specific yet. Write down one choice a stranger could not predict from the category.
 
 Why this is mandatory: the first direction that comes to mind is the average of everything seen for that category. Writing a second
 and third forces the choice to be a choice.
+
+### Page structures
+
+Hero, three cards, call to action is one skeleton among many. Pick by what the visitor came to do.
+
+| Structure | The first screen is | Suits |
+| --- | --- | --- |
+| Schedule | dates, times, places left | events, classes, clinics, opening hours |
+| Index | the long scannable list itself, with filters | catalogues, directories, archives |
+| Ledger | real numbers in rows, one row marked | pricing, specifications, comparisons |
+| Specimen | one object, large and annotated | a single product, a typeface, a material |
+| Plan | a map or floor plan that organises the rest | venues, routes, sites |
+| Workbench | the input or tool, usable at once | search, calculators, converters |
+| Questions | the visitor's own questions as headings | services, support, unfamiliar offers |
+| Sequence | the steps of a real process, in order | onboarding, how an order is made |
+| Wall | uneven images with captions | portfolios, collections (needs pictures) |
+| Letter | one voice in prose, actions in the text | announcements, small practices |
+| Split | a statement beside its evidence | the familiar default: choose it on purpose |
 
 ## Colour strategy before colours
 
 | Strategy | Shape | Fits |
 | --- | --- | --- |
-| Restrained | tinted neutrals plus one accent with one job | operate, read, most product UI |
+| Restrained | tinted neutrals plus one action accent | operate, read, most product UI |
 | Committed | one colour owns whole regions (often 30-60%) | persuade, brand-led sites |
-| Full palette | 3 or 4 named roles used consistently | categories, data-rich brand pages |
+| Full palette | 3 or 4 named roles used consistently, one of them the action accent | categories, data-rich brand pages |
 | Drenched | the surface is the colour; text and controls sit on it | campaign, experience, a single hero |
 
 Decide light or dark from one sentence about the use scene: "A ward nurse reads this at 3am beside sleeping patients" forces dark
@@ -103,21 +137,22 @@ to prevent.
 **1. Ceramics studio, weekend workshops, phones mostly.** Inventory: real schedule, price, address; pictures: uneven phone photos;
 absent: testimonials, pro photography. Directions: A booking board (timetable is the hero), B glaze sample wall (drenched, each
 workshop a tile), C documentary full-bleed. Chosen **A**: the dates are the most useful real material; C needs photos that do not
-exist. Committed strategy: a glaze-green field (`oklch(0.42 0.105 150)`, `#135C2C`; off-white on it 7.55:1) sampled from one pot,
-near-white reading area (`#FBFCFA`), a raspberry action colour (`#942D66`, 7.22:1 on it) so booking never blends into the field. One sturdy
-grotesque with tabular numerals; no script, no paper texture.
+exist. Committed strategy: a glaze-green field (`oklch(0.42 0.105 150)`, `#135C2C`) sampled from one pot, near-white reading
+area and text on green (`#FBFCFA`, 7.86:1), a raspberry action (`#942D66`, 7.22:1 on near-white) so booking stands apart. On the
+green field the same action inverts to near-white with green text: raspberry there is 1.09:1, hue without lightness. One
+sturdy grotesque with tabular numerals; no script, no paper texture.
 
 **2. On-call incident dashboard.** Operate; variance 3, density 8, motion 2. One direction is mostly fixed by the task, so
 diverge on information architecture: list-first, timeline-first or service-map-first. Chosen: list-first, severity as shape plus
-colour, cool tinted neutrals, a single deep-teal accent for actions, system UI font, no entrance motion at all. Sameness test
-passes because the row layout follows this team's escalation steps.
+colour, cool tinted neutrals, one deep-teal action accent, a UI face whose 0/O and 1/l stay apart in alert ids (the system
+stack qualifies; check it), no entrance motion. The unpredictable part is the row, which follows this team's escalation steps.
 
-**3. Touring electronic festival.** Experience and persuade; variance 9. Drenched cobalt (`#1D44B9`, off-white 7.58:1) with a
+**3. Touring electronic festival.** Experience and persuade; variance 9. Drenched cobalt (`#1D44B9`, `#FBFCFA` on it 7.91:1) with a
 yellow action (`#F5E05D`, 6.09:1 on the field); the lineup set as huge condensed type is the whole composition; no photography.
 Rejected: the dark neon club look, because every rave site has it.
 
 **4. Night-shift reading app for nurses.** Read; dark forced by the scene. Deep plum ground (`#1D1120`, not black) with soft
-off-white text (15.25:1) and a pale blue link colour (`#7EC8F2`, 9.91:1). Large body type, generous leading, no motion, warm
+off-white text (`#EFEAF2`, 15.37:1) and a pale blue link colour (`#7EC8F2`, 9.91:1). Large body type, generous leading, no motion, warm
 tint avoided because it muddies severity colours.
 
 The four share a process and nothing else: different grounds, type, layout and density.
@@ -133,9 +168,9 @@ tables: [the dials recipe](../../../knowledge/implementation-recipes/art-directi
 | Composition | proven split or stacked | asymmetric spans, offset headings | off-grid, overlaps, large voids |
 | Type | one family, ratio 1.2 | display + text, ratio 1.25-1.333 | expressive display, at most 2 families |
 | Colour | restrained | restrained or committed | committed, full palette or drenched |
-| Motion | hover and focus only | a few reveals, at most one scroll moment | scroll scenes with a purpose each |
 | Density | one idea per screen | 2-3 columns | 4+ per row, dividers instead of cards |
 
+Motion, pinning and 3D per `motion_intensity` have one table: the intensity budgets in [motion design](motion-design.md).
 High variance with high density: keep data regions plain. High motion with high density: animate only state changes. `webgl_enabled:
 false` removes shader and 3D options before you choose.
 
@@ -153,18 +188,13 @@ Write tokens before components. If the project has no token file, offer a `DESIG
 [format note](../../../knowledge/design-intelligence/design-md-format.md)); do not create one unasked. Re-read the brief after
 tokens, type, layout and surfaces; if a decision stopped fitting, change it deliberately, not just the CSS.
 
-## Generic-AI-tells checklist
-
-The tiered list and the test behind it are in [anti-slop](anti-slop.md). Short form: could someone guess this look from the
-category alone, or from "the category, but not the usual cliche"? Then it is not decided yet.
-
 ## Checklist before saying done
 
-- [ ] Inventory written; nothing invented
+- [ ] Inventory written; no invented facts; drafts and slots listed
 - [ ] Surface mode named; ambition and density match it
-- [ ] Two or three directions, one chosen with a reason, sameness and swap tests done
+- [ ] Two or three directions with different structures, one chosen with a reason; one unpredictable choice named
 - [ ] Colour strategy and scheme decided before hex values; tokens exist and components read them
-- [ ] One accent role, one radius rule, one edge language
+- [ ] One action accent, one radius rule, one edge language
 - [ ] Squint test: blurred screenshot still shows hierarchy and primary action
 - [ ] Reduced-motion and no-WebGL states for every effect in the brief
 

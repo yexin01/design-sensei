@@ -13,7 +13,7 @@ This file names kinds of tool; the current candidates come from `design-sensei s
 Take the first that does the job.
 
 1. **What the project already has.** Component library, `components.json`, `components/ui/`, design-system package, tokens,
-   installed motion and chart libraries. Extend it. A second system for the same job is a defect.
+   installed motion and chart libraries. Extend it. A second system for the same job needs a written reason (a Reflex finding otherwise).
 2. **The platform.** Native `button`, `input`, `select`, `dialog`, `details`, `popover`, CSS Grid, container queries,
    scroll snap, transitions. Fewer bytes and built-in accessibility. Check Baseline for newer features
    ([modern CSS](modern-css.md) lists statuses, fallbacks and recipes).
@@ -83,8 +83,8 @@ Never infer popularity or quality from memory. State what you verified and what 
 | Setting | Effect |
 | --- | --- |
 | `motion_intensity` 1-3 | CSS only |
-| `motion_intensity` 4-7 | the project's one animation system |
-| `motion_intensity` 8-10 | timelines, scroll choreography, WebGL allowed, each with a static path |
+| `motion_intensity` 4-6 | the project's one animation system |
+| `motion_intensity` 7-10 | timelines, scroll choreography and WebGL scenes within the [intensity budgets](motion-design.md), each with a static path |
 | `visual_density` high | prefer solid tables, forms and command menus over effect libraries |
 | `allowed_dependencies: none` | native and hand-written; copy-ins count as code you maintain |
 | `reduced_motion: static_first` | prefer components that honour it; otherwise wrap and default off |

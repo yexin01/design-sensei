@@ -6712,7 +6712,7 @@
    "motion": "subtle",
    "recipe": null,
    "redistribution_status": "redistributable_with_notice",
-   "reduced_motion_alternative": true,
+   "reduced_motion_alternative": false,
    "reuse": "copy_with_attribution",
    "source_ids": [
     "threejs"
@@ -9652,7 +9652,7 @@
    "motion": "subtle",
    "recipe": null,
    "redistribution_status": "redistributable_with_notice",
-   "reduced_motion_alternative": true,
+   "reduced_motion_alternative": false,
    "reuse": "copy_with_attribution",
    "source_ids": [
     "drei"
@@ -9850,8 +9850,8 @@
     "threejs"
    ],
    "source_paths": [
-    "threejs:docs/llms.txt",
-    "threejs:src/Three.TSL.js"
+    "threejs:examples/webgpu_tsl_raging_sea.html",
+    "threejs:src/nodes/accessors/Position.js"
    ],
    "summary": "Offset vertices along normals with noise in a positionNode, driven by your own time uniform so it can be frozen.",
    "tags": [
