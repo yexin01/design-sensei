@@ -30,7 +30,7 @@ import shutil
 import stat
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
@@ -461,14 +461,23 @@ def sync_many(layout: Layout, sources: List[Dict[str, Any]], opts: SyncOptions, 
     if jobs == 1:
         results = [sync_one(layout, s, opts) for s in sources]
     else:
-        with ThreadPoolExecutor(max_workers=jobs) as pool:
-            futures = [pool.submit(sync_one, layout, s, opts) for s in sources]
-            try:
-                results = [f.result() for f in futures]
-            except BaseException:  # Ctrl-C: do not start the remaining downloads
-                for future in futures:
-                    future.cancel()
-                raise
+        try:
+            with ThreadPoolExecutor(max_workers=jobs) as pool:
+                futures = [pool.submit(sync_one, layout, s, opts) for s in sources]
+                try:
+                    pending = set(futures)
+                    while pending:  # a timed wait also lets Ctrl-C through on Windows
+                        done, pending = wait(pending, timeout=0.2, return_when=FIRST_EXCEPTION)
+                        for future in done:
+                            future.result()  # a failure in any worker surfaces at once
+                    results = [f.result() for f in futures]
+                except BaseException:  # Ctrl-C: start nothing new, neither downloads nor git commands
+                    gitops.CANCELLED.set()
+                    for future in futures:
+                        future.cancel()
+                    raise
+        finally:  # reached after the workers have stopped
+            gitops.CANCELLED.clear()
     if record and not opts.dry_run:
         by_source = catalog.by_id(sources)  # type: ignore[arg-type]  # by_id only reads the list
         for res in results:

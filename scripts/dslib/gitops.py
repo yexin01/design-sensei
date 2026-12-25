@@ -20,6 +20,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 from typing import Callable, Dict, List, Optional, Sequence, TypeVar
 
@@ -69,12 +70,17 @@ _NOT_FOUND_MARKERS = ("repository not found", "not found", "does not appear to b
 _AUTH_MARKERS = ("authentication failed", "terminal prompts disabled", "permission denied", "could not read username")
 
 
+# Set while parallel work is being interrupted: worker threads must not start further git commands
+# (Ctrl-C kills the running ones, after which a fallback fetch would otherwise start a new download).
+CANCELLED = threading.Event()
+
+
 class GitError(RuntimeError):
     def __init__(self, message: str, returncode: int = 1, stderr: str = "", kind: str = "git_error"):
         super().__init__(message)
         self.returncode = returncode
         self.stderr = stderr
-        self.kind = kind  # network | not_found | auth | timeout | git_error | missing_git | policy
+        self.kind = kind  # network | not_found | auth | timeout | git_error | missing_git | policy | interrupted
 
 
 def git_executable() -> Optional[str]:
@@ -145,6 +151,8 @@ def _env(cwd: Optional[str], allow_local: bool) -> Dict[str, str]:
 def run_git(args: Sequence[str], cwd: Optional[str] = None, timeout: Optional[int] = None, check: bool = True,
             allow_local: bool = False) -> "subprocess.CompletedProcess[str]":
     """Run ``git`` with safe defaults. Raises GitError on failure when ``check`` is true."""
+    if CANCELLED.is_set():
+        raise GitError("interrupted", 130, "", "interrupted")
     exe = git_executable()
     if not exe:
         raise GitError("git is not installed or not on PATH", 127, "", "missing_git")
