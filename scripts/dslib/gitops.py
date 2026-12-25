@@ -3,6 +3,9 @@
 Safety properties relied on by the sync tool:
   * never prompts for credentials (``GIT_TERMINAL_PROMPT=0``), never smudges LFS
   * never runs hooks (``core.hooksPath=/dev/null``) or a file system monitor
+  * a checkout's own settings never run anything: the library can come from anywhere (``--home``), so
+    commits and remote URLs are read without git, changes are listed by a git that sees none of those
+    settings, and git works inside a checkout only when its settings are the ones sync writes
   * never initializes submodules and never runs any script from a downloaded repository
   * only https (and ssh, reachable solely through the user's own ``url.insteadOf``)
     transports; ``file`` only when the caller asks for it; never ``ext::``
@@ -18,11 +21,12 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import stat
 import subprocess
 import tempfile
 import threading
 import time
-from typing import Callable, Dict, List, Optional, Sequence, TypeVar
+from typing import Callable, Dict, List, Optional, Sequence, Tuple, TypeVar
 
 T = TypeVar("T")
 
@@ -35,7 +39,7 @@ _BAD_REF_RE = re.compile(r"^-|\.\.|@\{|[\x00-\x20\x7f~^:?*\[\\]")
 _BAD_URL_RE = re.compile(r"[\x00-\x20\x7f]")
 _PROTOCOLS = ("https", "ssh")
 _SAFE_CONFIG = (
-    "core.hooksPath=/dev/null", "core.fsmonitor=false", "advice.detachedHead=false", "gc.auto=0",
+    "core.hooksPath=/dev/null", "core.fsmonitor=false", "advice.detachedHead=false", "gc.auto=0", "init.defaultRefFormat=files",
     "submodule.recurse=false", "fetch.recurseSubmodules=false", "protocol.ext.allow=never",
     "filter.lfs.smudge=", "filter.lfs.process=", "filter.lfs.required=false",
 )
@@ -173,9 +177,158 @@ def _env(cwd: Optional[str], allow_local: bool) -> Dict[str, str]:
     return env
 
 
+# ---------------------------------------------------------------------------
+# what may be said about a checkout without starting git in it
+# ---------------------------------------------------------------------------
+
+_MAX_GIT_FILE = 1 << 20
+# What `git init`, `remote add`, `fetch` and `sparse-checkout` write in a checkout made by sync, plus the author's
+# name. Everything else (filters, fsmonitor, ssh, proxy and credential commands, includes, url rewriting, another
+# work tree) could run a command or reach another folder.
+_WRITTEN_BY_SYNC = {
+    "core": ("repositoryformatversion", "filemode", "bare", "logallrefupdates", "ignorecase", "precomposeunicode",
+             "symlinks", "autocrlf", "eol", "longpaths", "hidedotfiles", "protectntfs", "protecthfs",
+             "sparsecheckout", "sparsecheckoutcone"),
+    "remote": ("url", "fetch", "promisor", "partialclonefilter", "tagopt"),  # "origin" only
+    "branch": ("remote", "merge"),  # one subsection per branch
+    "extensions": ("partialclone", "worktreeconfig"),
+    "index": ("sparse",),
+    "user": ("name", "email"),
+}
+# The strict subset of git's configuration syntax that git itself writes; anything else is refused, never guessed at.
+_SECTION_RE = re.compile(r'^[ \t]*\[([A-Za-z0-9.-]+)(?:[ \t]+"((?:[^"\\]|\\["\\])*)")?\][ \t]*(?:[#;].*)?\Z', re.DOTALL)
+_VARIABLE_RE = re.compile(r"^[ \t]*([A-Za-z][A-Za-z0-9-]*)[ \t]*(?:=(.*))?\Z", re.DOTALL)
+_BLANK_RE = re.compile(r"^[ \t]*(?:[#;].*)?\Z", re.DOTALL)
+_ESCAPES = {"\\": "\\", '"': '"', "n": "\n", "t": "\t", "b": "\b"}
+
+
+def _read_git_file(path: str, limit: int = _MAX_GIT_FILE) -> Optional[str]:
+    """The text of a regular file inside ``.git``; None when missing, a link, a pipe, too large or not UTF-8."""
+    try:
+        if not stat.S_ISREG(os.lstat(path).st_mode):
+            return None
+        with open(path, "rb") as handle:
+            data = handle.read(limit + 1)
+        return data.decode("utf-8") if len(data) <= limit else None
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def _git_dir(path: str) -> Optional[str]:
+    """``path``/.git when it is a real folder: a link or a ``gitdir:`` file would lead to another repository."""
+    git = os.path.join(path, ".git")
+    return git if os.path.isdir(git) and not os.path.islink(git) else None
+
+
+def _config_value(raw: Optional[str]) -> str:
+    if raw is None:
+        return "true"
+    text = raw.strip(" \t")
+    out = []  # type: List[str]
+    gap, quoted, i = "", False, 0
+    while i < len(text):
+        char = text[i]
+        if char == "\\":
+            if text[i + 1:i + 2] not in _ESCAPES:
+                raise ValueError("has a value git would not write")
+            out.append(gap + _ESCAPES[text[i + 1]])
+            gap, i = "", i + 2
+            continue
+        if char == '"':
+            quoted = not quoted
+        elif not quoted and char in "#;":
+            break
+        elif not quoted and char in " \t":
+            gap += char
+        else:
+            out.append(gap + char)
+            gap = ""
+        i += 1
+    if quoted:
+        raise ValueError("has an unterminated quote")
+    return "".join(out)
+
+
+def parse_config(text: str) -> List[Tuple[str, str, str, str]]:
+    """(section, subsection, key, value) of every setting; ValueError for anything git does not write itself."""
+    if "\0" in text:
+        raise ValueError("holds a NUL byte")
+    out = []  # type: List[Tuple[str, str, str, str]]
+    section, subsection = "", ""
+    for number, line in enumerate(text.lstrip("\ufeff").split("\n"), 1):  # git breaks lines at "\n" only
+        line = line[:-1] if line.endswith("\r") else line
+        if line.endswith("\\"):
+            raise ValueError("continues line %d with a backslash" % number)
+        if _BLANK_RE.match(line):
+            continue
+        header = _SECTION_RE.match(line)
+        if header:
+            section, quoted_name = header.group(1).lower(), header.group(2)
+            if quoted_name is None:
+                section, _, subsection = section.partition(".")
+            else:
+                subsection = re.sub(r"\\(.)", r"\1", quoted_name)
+            continue
+        variable = _VARIABLE_RE.match(line)
+        if not variable or not section:
+            raise ValueError("has a line git does not write (line %d)" % number)
+        out.append((section, subsection, variable.group(1).lower(), _config_value(variable.group(2))))
+    return out
+
+
+def _config_settings(git: str, name: str) -> List[Tuple[str, str, str, str]]:
+    path = os.path.join(git, name)
+    if not os.path.lexists(path):
+        return []
+    text = _read_git_file(path, 1 << 16)
+    if text is None:
+        raise ValueError("is not a small text file")
+    return parse_config(text)
+
+
+def checkout_problem(path: str) -> Optional[str]:
+    """Why git must not be run inside the checkout at ``path``, else None (what sync itself creates)."""
+    git = _git_dir(path)
+    if git is None:
+        return ".git is not a folder"
+    for name in ("commondir", "gitdir"):
+        if os.path.lexists(os.path.join(git, name)):
+            return ".git/%s points git somewhere else" % name
+    count = 0
+    for folder, folders, files in os.walk(git):
+        if folder == git and "hooks" in folders:
+            folders.remove("hooks")  # never run: core.hooksPath
+        count += len(folders) + len(files)
+        if count > 100000:
+            return ".git holds too many files to check"
+        for name in folders + files:
+            if os.path.islink(os.path.join(folder, name)):
+                return "%s is a link" % os.path.relpath(os.path.join(folder, name), path)
+    head = _read_git_file(os.path.join(git, "HEAD"))
+    if head is None or not all(os.path.isdir(os.path.join(git, name)) for name in ("objects", "refs")):
+        return ".git is incomplete"  # git would then take the folder itself, or a parent, for the repository
+    urls = 0
+    for name in ("config", "config.worktree"):
+        try:
+            settings = _config_settings(git, name)
+        except ValueError as exc:
+            return ".git/%s %s" % (name, exc)
+        for section, subsection, key, _ in settings:
+            wanted = subsection == "origin" if section == "remote" else bool(subsection) == (section == "branch")
+            if key not in _WRITTEN_BY_SYNC.get(section, ()) or not wanted:
+                dotted = ".".join(part for part in (section, subsection, key) if part)
+                return ".git/%s sets %s, which sync does not write" % (name, dotted[:80])
+            urls += (section, key) == ("remote", "url")
+    return ".git/config has more than one remote URL" if urls > 1 else None
+
+
 def run_git(args: Sequence[str], cwd: Optional[str] = None, timeout: Optional[int] = None, check: bool = True,
-            allow_local: bool = False) -> "subprocess.CompletedProcess[str]":
-    """Run ``git`` with safe defaults. Raises GitError on failure when ``check`` is true, and always when interrupted."""
+            allow_local: bool = False, isolated: Optional[Dict[str, str]] = None) -> "subprocess.CompletedProcess[str]":
+    """Run ``git`` with safe defaults. Raises GitError on failure when ``check`` is true, and always when interrupted.
+
+    A ``cwd`` that is a checkout must pass :func:`checkout_problem`; git is then pointed at exactly that repository.
+    ``isolated`` adds environment variables that keep git away from every checkout's and the user's settings.
+    """
     if CANCELLED.is_set():
         raise _interrupted()
     exe = git_executable()
@@ -186,6 +339,15 @@ def run_git(args: Sequence[str], cwd: Optional[str] = None, timeout: Optional[in
         cmd += ["-c", setting]
     cmd += list(args)
     env = _env(cwd, allow_local)
+    if isolated is not None:
+        for name in ("GIT_CONFIG", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT", "GIT_ATTR_SOURCE"):
+            env.pop(name, None)
+        env.update(isolated)
+    elif cwd and os.path.lexists(os.path.join(cwd, ".git")):
+        problem = checkout_problem(cwd)
+        if problem:
+            raise GitError("git is not run in %s: %s" % (cwd, problem), 2, "", "policy")
+        env.update({"GIT_DIR": os.path.join(os.path.abspath(cwd), ".git"), "GIT_WORK_TREE": os.path.abspath(cwd)})
     try:
         with _RUNNING_LOCK:  # either cancel() sees this process or this sees CANCELLED
             if CANCELLED.is_set():
@@ -263,33 +425,77 @@ def is_repo(path: str) -> bool:
 
 
 def head_commit(path: str) -> Optional[str]:
-    try:
-        out = run_git(["rev-parse", "HEAD"], cwd=path, timeout=60).stdout.strip()
-    except GitError:
+    """The commit checked out at ``path``, read from ``.git`` without starting git."""
+    git = _git_dir(path)
+    if git is None:
         return None
-    return out if re.match(r"^[0-9a-f]{40}$", out) else None
+    value = (_read_git_file(os.path.join(git, "HEAD")) or "").strip()
+    if value.startswith("ref:"):
+        ref = value[4:].strip()
+        if not ref.startswith("refs/") or ref_problem(ref):
+            return None
+        value = (_read_git_file(os.path.join(git, *ref.split("/"))) or "").strip()
+        if not value:
+            packed = (_read_git_file(os.path.join(git, "packed-refs"), 16 << 20) or "").split("\n")
+            value = next((line.split(" ")[0] for line in packed if line.partition(" ")[2] == ref), "")
+    return value if is_commit_id(value) else None
 
 
-def checked_out_commit(path: str) -> Optional[str]:
-    """`head_commit` without starting git when HEAD is detached, which is how sync leaves every checkout."""
-    try:
-        with open(os.path.join(path, ".git", "HEAD"), encoding="ascii") as handle:
-            text = handle.read(100).strip()
-    except (OSError, UnicodeDecodeError):
-        text = ""
-    return text if re.match(r"^[0-9a-f]{40}$", text) else head_commit(path)
+checked_out_commit = head_commit
 
 
 def remote_url(path: str) -> Optional[str]:
-    try:
-        return run_git(["config", "--get", "remote.origin.url"], cwd=path, timeout=60).stdout.strip() or None
-    except GitError:
+    git = _git_dir(path)
+    if git is None:
         return None
+    try:
+        settings = _config_settings(git, "config")
+    except ValueError:
+        return None
+    urls = [value for section, subsection, key, value in settings if (section, subsection, key) == ("remote", "origin", "url")]
+    return (urls[-1].strip() or None) if urls else None
 
 
 def tracked_changes(path: str) -> List[str]:
-    """Modified/deleted/staged tracked files (untracked files are never a problem for sync)."""
-    out = run_git(["status", "--porcelain", "--untracked-files=no"], cwd=path, timeout=300).stdout
+    """Modified/deleted/staged tracked files (untracked files are never a problem for sync).
+
+    ``git status`` in the checkout would run the filters and monitors its settings name, so git gets a repository
+    made here instead: the checkout's objects, a copy of its index and settings of our own. Submodules are not
+    entered and the checkout's index is not rewritten.
+    """
+    git, head = _git_dir(path), head_commit(path)
+    if git is None or head is None:
+        raise GitError("cannot read the checked-out commit of %s" % path, 128, "", "git_error")
+    index, objects = os.path.join(git, "index"), os.path.join(git, "objects")
+    if os.path.islink(index) or not os.path.isfile(index) or os.path.islink(objects):
+        raise GitError("cannot read the index of %s" % path, 128, "", "git_error")
+    try:
+        theirs = {key: value for section, _, key, value in _config_settings(git, "config") if section == "core"}
+    except ValueError:
+        theirs = {}
+    core = ["repositoryformatversion = %d" % (len(head) == 64), "bare = false", "autocrlf = false", "eol = lf"]
+    core += ["%s = %s" % (key, theirs[key]) for key in ("filemode", "symlinks", "ignorecase", "precomposeunicode")
+             if theirs.get(key) in ("true", "false")]  # what the file system holding the checkout can do
+    config = "[core]\n" + "".join("\t%s\n" % line for line in core)
+    if len(head) == 64:
+        config += "[extensions]\n\tobjectformat = sha256\n"
+    with tempfile.TemporaryDirectory(prefix="ds-status-") as tmp:
+        ours = os.path.join(tmp, "repo")
+        os.makedirs(os.path.join(ours, "refs"))
+        for name, text in (("HEAD", head + "\n"), ("config", config)):
+            with open(os.path.join(ours, name), "w", encoding="utf-8") as handle:
+                handle.write(text)
+        shutil.copy2(index, os.path.join(ours, "index"))  # keeping its time: git trusts file times relative to it
+        shallow = os.path.join(git, "shallow")
+        if os.path.isfile(shallow) and not os.path.islink(shallow):
+            shutil.copy(shallow, os.path.join(ours, "shallow"))
+        isolated = {
+            "GIT_DIR": ours, "GIT_WORK_TREE": os.path.abspath(path), "GIT_OBJECT_DIRECTORY": os.path.abspath(objects),
+            "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_ATTR_NOSYSTEM": "1",
+            "HOME": tmp, "XDG_CONFIG_HOME": tmp,  # git before 2.32 has no GIT_CONFIG_GLOBAL
+        }
+        out = run_git(["status", "--porcelain", "--untracked-files=no", "--ignore-submodules=all", "--no-renames"],
+                      cwd=tmp, timeout=300, isolated=isolated).stdout
     return [line for line in out.splitlines() if line.strip()]
 
 

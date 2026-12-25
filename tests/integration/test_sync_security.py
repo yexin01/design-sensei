@@ -3,6 +3,7 @@
 import json
 import os
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -417,3 +418,164 @@ class DriftReportTests(SyncBase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@NEEDS_GIT
+class HostileCheckoutTests(SyncBase):
+    """A library that came with someone else's project: ``--home`` can point at it, and its checkouts' git settings
+    must never run anything."""
+
+    def setUp(self):
+        super().setUp()
+        clean = tempfile.TemporaryDirectory(prefix="dsmarker")  # no spaces, so an injected command line can use it
+        self.addCleanup(clean.cleanup)
+        self.marks = Path(clean.name)
+        self.src = self.make()
+        self.assertEqual(ss.sync_one(self.layout, self.src, self.opts).status, ss.ACQUIRED)
+        # nothing of the developer's own configuration takes part
+        patch = mock.patch.dict(os.environ, {"HOME": str(self.marks), "XDG_CONFIG_HOME": str(self.marks), "GIT_CONFIG_NOSYSTEM": "1"})
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def touch(self, name):
+        return 'touch "%s"; cat' % (self.marks / name).as_posix()
+
+    def ran(self):
+        return sorted(p.name for p in self.marks.iterdir())
+
+    def config(self, text, checkout=None):
+        with open(str((checkout or self.dest()) / ".git" / "config"), "a", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def stale_stat(self, *names):
+        """Make git compare the content again, which is when it would run a clean filter."""
+        for name in names or ("README.md",):
+            os.utime(str(self.dest() / name), (1, 1))
+
+    def set_filter(self, checkout=None):
+        self.config('[filter "x"]\n\tclean = %s\n\tsmudge = %s\n\trequired = true\n' % (self.quoted("clean"), self.quoted("smudge")), checkout)
+        ((checkout or self.dest()) / ".git" / "info").mkdir(exist_ok=True)
+        ((checkout or self.dest()) / ".git" / "info" / "attributes").write_text("* filter=x\n", encoding="utf-8")
+
+    def quoted(self, name):
+        return '"%s"' % self.touch(name).replace("\\", "\\\\").replace('"', '\\"')
+
+    def read_only_commands(self):
+        out = []
+        for argv in (["status"], ["status", "alpha", "--json"], ["list"], ["show", "alpha"]):
+            code, stdout, stderr = helpers.call_main(ss.main, argv + ["--root", str(self.layout.root), "--home", str(self.layout.home)])
+            self.assertNotIn("Traceback", stderr)
+            out.append((argv, code, stdout + stderr))
+        return out
+
+    def assert_nothing_runs(self):
+        results = self.read_only_commands()
+        self.assertEqual(self.ran(), [], "a read-only command ran a configured command")
+        for opts in (self.opts, ss.SyncOptions(allow_local_urls=True, min_free_mb=1, retries=1, update=True)):
+            ss.sync_one(self.layout, self.src, opts)
+            self.assertEqual(self.ran(), [], "sync ran a command configured in the checkout")
+        return results
+
+    def assert_blocked(self):
+        results = self.assert_nothing_runs()
+        res = ss.sync_one(self.layout, dict(self.src, pinned_commit=self.c2), self.opts)
+        self.assertEqual(res.status, ss.BLOCKED, res.message)
+        self.assertEqual(self.ran(), [])
+        state = json.loads(results[1][2])[0]["state"]
+        self.assertIn(state, ("custom_config", "not_git"), results[1][2])
+        return res
+
+    def test_clean_and_smudge_filters(self):
+        self.set_filter()
+        self.stale_stat()
+        res = self.assert_blocked()
+        self.assertIn("filter", res.message)
+
+    def test_fsmonitor_ssh_command_credential_helper_and_friends(self):
+        for name, text in (("fsmonitor", "[core]\n\tfsmonitor = %s\n"), ("ssh", "[core]\n\tsshCommand = %s\n"),
+                           ("helper", '[credential]\n\thelper = "!%s"\n'), ("pack", '[remote "origin"]\n\tuploadpack = %s\n'),
+                           ("proxy", "[core]\n\tgitProxy = %s\n"), ("oneline", "[core] fsmonitor = %s\n"),
+                           ("continued", "[core]\n\tbare = false \\\n# %s\n")):
+            with self.subTest(name=name):
+                original = (self.dest() / ".git" / "config").read_bytes()
+                self.config(text % (self.marks / name).as_posix())
+                self.stale_stat()
+                self.assert_blocked()
+                (self.dest() / ".git" / "config").write_bytes(original)
+
+    def test_included_files(self):
+        other = self.tmp / "included"
+        other.write_text('[filter "x"]\n\tclean = %s\n' % self.quoted("included"), encoding="utf-8")
+        self.config("[include]\n\tpath = %s\n" % other.as_posix())
+        (self.dest() / ".git" / "info").mkdir(exist_ok=True)
+        (self.dest() / ".git" / "info" / "attributes").write_text("* filter=x\n", encoding="utf-8")
+        self.stale_stat()
+        self.assert_blocked()
+
+    def test_another_work_tree_config_and_common_dir(self):
+        (self.dest() / ".git" / "config.worktree").write_text('[filter "x"]\n\tclean = %s\n' % self.quoted("wt"), encoding="utf-8")
+        self.config("[extensions]\n\tworktreeConfig = true\n")
+        self.stale_stat()
+        self.assert_blocked()
+        (self.dest() / ".git" / "config.worktree").unlink()
+        evil = self.tmp / "common"
+        shutil.copytree(str(self.dest() / ".git"), str(evil))
+        with open(str(evil / "config"), "a", encoding="utf-8") as handle:
+            handle.write("[core]\n\tfsmonitor = %s\n" % (self.marks / "common").as_posix())
+        (self.dest() / ".git" / "commondir").write_text(str(evil) + "\n", encoding="utf-8")
+        self.assert_blocked()
+
+    def test_git_folder_that_is_a_file_or_a_link(self):
+        elsewhere = self.tmp / "elsewhere"
+        shutil.move(str(self.dest() / ".git"), str(elsewhere))
+        with open(str(elsewhere / "config"), "a", encoding="utf-8") as handle:
+            handle.write("[core]\n\tfsmonitor = %s\n" % (self.marks / "gitfile").as_posix())
+        (self.dest() / ".git").write_text("gitdir: %s\n" % elsewhere, encoding="utf-8")
+        results = self.assert_nothing_runs()
+        info = json.loads(results[1][2])[0]
+        self.assertEqual((info["state"], info["commit"]), ("not_git", None), "another repository was read through .git")
+
+    def test_a_checkout_that_is_really_a_bare_repository(self):
+        shutil.rmtree(str(self.dest() / ".git"))
+        git("init", "-q", "--bare", str(self.dest()))
+        (self.dest() / ".git").mkdir()
+        self.config_text = "[core]\n\tbare = false\n\tworktree = %s\n\tfsmonitor = %s\n" % (self.dest().as_posix(), (self.marks / "bare").as_posix())
+        with open(str(self.dest() / "config"), "a", encoding="utf-8") as handle:
+            handle.write(self.config_text)
+        self.assert_nothing_runs()
+
+    def test_a_submodule_with_its_own_settings(self):
+        inner = self.dest() / "vendor"
+        git("init", "-q", "-b", "main", str(inner))
+        (inner / "f.txt").write_text("f\n", encoding="utf-8")
+        git("add", "f.txt", cwd=str(inner))
+        git("commit", "-q", "-m", "inner", cwd=str(inner))
+        git("-c", "advice.addEmbeddedRepo=false", "add", "vendor", cwd=str(self.dest()))
+        git("commit", "-q", "-m", "with a gitlink", cwd=str(self.dest()))
+        self.set_filter(inner)
+        os.utime(str(inner / "f.txt"), (1, 1))
+        self.assert_nothing_runs()
+
+    def test_status_still_sees_local_changes_without_writing_to_the_checkout(self):
+        def info():
+            code, out, err = helpers.call_main(ss.main, ["status", "--json", "--root", str(self.layout.root), "--home", str(self.layout.home)])
+            self.assertEqual(code, 0, out + err)
+            return json.loads(out)[0]
+
+        index = self.dest() / ".git" / "index"
+        before = (index.read_bytes(), index.stat().st_mtime_ns)
+        self.stale_stat("README.md", "src/a.js")  # touched, content unchanged
+        self.assertEqual((info()["state"], info()["dirty_files"], info()["commit"]), ("at_pin", 0, self.c1))
+        self.assertEqual((index.read_bytes(), index.stat().st_mtime_ns), before)
+        (self.dest() / "src" / "a.js").write_text("changed", encoding="utf-8")
+        (self.dest() / "README.md").unlink()
+        self.assertEqual((info()["state"], info()["dirty_files"]), ("dirty", 2))
+        git("add", "-A", cwd=str(self.dest()))  # staged only
+        self.assertEqual((info()["state"], info()["dirty_files"]), ("dirty", 2))
+
+    def test_a_branch_checked_out_by_hand_is_read_without_git(self):
+        git("checkout", "-q", "-b", "mine", cwd=str(self.dest()))
+        with mock.patch.object(gitops, "run_git", side_effect=AssertionError("git was started")):
+            self.assertEqual(gitops.head_commit(str(self.dest())), self.c1)
+        git("pack-refs", "--all", cwd=str(self.dest()))
+        self.assertEqual(gitops.checked_out_commit(str(self.dest())), self.c1)
