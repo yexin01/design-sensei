@@ -230,6 +230,7 @@ sources:
     category: design_intelligence
     acquisition_method: git_sparse
     sparse_paths: [skills/frontend-design]
+    license_file: skills/frontend-design/LICENSE.txt
     default_branch: main
     pinned_commit: 719bc4d770751e89b8937629f83a2f87bcdef070
     license: Apache-2.0
@@ -243,9 +244,9 @@ sources:
     inspection_status: "inspected_local"
     notes: >
       Only skills/frontend-design is downloaded. The licence is per skill:
-      skills/frontend-design/LICENSE.txt is Apache-2.0 (read at the pin). The repository has
-      no root licence file and other skills carry different terms, and the licence tooling
-      checks root files only, so status stays unknown and reuse needs review. Quote nothing.
+      skills/frontend-design/LICENSE.txt is Apache-2.0 (read at the pin; license_file points
+      the tooling at it). The repository has no root licence file and other skills carry
+      different terms, so status stays unknown until a maintainer confirms it. Quote nothing.
 
   - id: emil-skills
     name: Emil Kowalski design engineering skills
@@ -307,9 +308,8 @@ sources:
     inspection_status: inspected_remote
     notes: >
       CC BY 4.0: any reuse must credit Damir Sokolovsky, link the repository and say what
-      changed. Read at the pinned commit; not downloaded by Design Sensei because the
-      licence detector currently reads the official CC BY 4.0 text as CC0 (its preamble
-      mentions CC0). Covers redesigning AI-looking UI, right-to-left and CJK typography.
+      changed. Read at the pinned commit; registered reference-only, so Design Sensei does
+      not download it. Covers redesigning AI-looking UI, right-to-left and CJK typography.
 
   - id: ibelick-skills
     name: ibelick UI skills

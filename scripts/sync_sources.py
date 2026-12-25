@@ -638,6 +638,8 @@ def cmd_show(layout: Layout, args: argparse.Namespace) -> int:
     print("  type/category:  %s / %s" % (src["type"], src["category"]))
     print("  acquisition:    %s%s" % (src["acquisition_method"], " -> " + ", ".join(src.get("sparse_paths") or []) if src.get("sparse_paths") else ""))
     print("  pinned commit:  %s (branch %s, last checked %s)" % (src.get("pinned_commit") or "-", src.get("default_branch") or "-", src.get("last_checked") or "-"))
+    if src.get("license_file"):
+        print("  license file:   %s (inside the repository)" % src["license_file"])
     print("  license:        %s [%s]" % (src["license"], src["license_status"]))
     print("  redistribution: %s" % src["redistribution_status"])
     print("  reuse:          %s - %s" % reuse)
