@@ -380,7 +380,7 @@
    "title": "Astryx layout primitives and regions (Stack, Grid, Layout, Section)"
   },
   {
-   "category": "design-style",
+   "category": "design-system",
    "dependencies": [
     "@astryxdesign/core",
     "@astryxdesign/theme-neutral",
@@ -5436,7 +5436,7 @@
    "title": "Redesign audit before changes"
   },
   {
-   "category": "design-system",
+   "category": "workflow",
    "dependencies": [],
    "frameworks": [
     "css",

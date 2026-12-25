@@ -65,11 +65,10 @@
 | `astryx-charts-config-model` | Astryx charts (config-model SVG charts on d3, canary) | A canary-only React chart library on d3 where marks (bar, line, area, dot, band, candlestick, error bar, reference line) are config objects… | astryx | verified | copy_with_attribution | recipe_available |
 | `astryx-kpi-stat-row` | Astryx KPI tile row (Grid and Card, or lab Stat) | A row of metric tiles built from Grid and Card, or the experimental lab Stat, showing a metric name, tabular-number value, sentiment-aware… | astryx | verified | copy_with_attribution | recipe_available |
 
-## design-style (41)
+## design-style (40)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `astryx-theme-presets` | Astryx shipped themes (neutral, butter, chocolate, gothic, matcha, stone, y2k) | Seven theme packages restyle the same components through tokens and a few component overrides: grayscale, warm and earthy palettes, a dark-… | astryx | verified | copy_with_attribution | recipe_available |
 | `style-art-deco` | Art Deco | 1920s-30s geometric glamour: symmetry, sunbursts, stepped forms, gold on black, navy or emerald, tall lettering and ornamental borders. Gol… | original | verified | original | reference_only |
 | `style-aurora-gradient-mesh` | Aurora and gradient mesh | Soft multi-colour gradients that drift like light, from static CSS to blurred shapes to WebGL shaders. Palette discipline, grain against ba… | fancy, react-bits, shadergradient, vengeance-ui | unknown | license_review_required | reference_only |
 | `style-bauhaus` | Bauhaus | Function-first geometry: red, yellow and blue with black and paper, circles, squares and triangles, diagonal asymmetry, geometric sans-seri… | original | verified | original | reference_only |
@@ -116,9 +115,9 @@
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | `astryx-design-system-react` | Astryx design system (React 19, StyleX, prebuilt CSS) | A React 19 component library with semantic tokens, themes, dark mode and an agent-oriented CLI, delivered as typed components plus one preb… | astryx | verified | copy_with_attribution | recipe_available |
+| `astryx-theme-presets` | Astryx shipped themes (neutral, butter, chocolate, gothic, matcha, stone, y2k) | Seven theme packages restyle the same components through tokens and a few component overrides: grayscale, warm and earthy palettes, a dark-… | astryx | verified | copy_with_attribution | recipe_available |
 | `astryx-theme-token-system` | Astryx semantic tokens, defineTheme and Theme provider | A vocabulary of 188 core tokens (colour with light-dark(), spacing, size, radius, shadow, motion, type, focus ring) plus defineTheme and a… | astryx | verified | copy_with_attribution | recipe_available |
 | `design-md-spec` | DESIGN.md design-system file | A plain-text design system for coding agents that pairs YAML design tokens (colors, typography, rounded, spacing, components) with eight or… | design-md | verified | copy_with_attribution | recipe_available |
-| `taste-skill-three-dials` | Three dials for art direction | Three 1-10 dials (design variance, motion intensity, visual density) that turn a vague brief into concrete layout, motion and spacing decis… | taste-skill | verified | copy_with_attribution | recipe_available |
 | `vengeance-ui-theme-token-layer` | Two-layer CSS token theme for copy-paste components | Two-layer CSS variable theme: semantic --vng-* tokens for colour, radius, spacing and transition speed feed the shadcn-style tokens through… | vengeance-ui | verified | copy_with_attribution | reference_only |
 
 ## gradient (4)
@@ -235,7 +234,7 @@
 | `vengeance-ui-gooey-text-reveal` | Gooey line-by-line text reveal (GSAP SplitText) | Line-by-line text reveal: GSAP SplitText splits headings or paragraphs into lines and an SVG colour-matrix goo filter plus blur resolves ea… | vengeance-ui | verified | copy_with_attribution | recipe_available |
 | `vengeance-ui-kinetic-text-effects` | Kinetic text effects (stagger, flip-fade, count-up, morph) | Small kinetic text components: masked word or letter slide-up on scroll, per-letter flip and fade word cycling, spring count-up stats, and… | vengeance-ui | verified | copy_with_attribution | recipe_available |
 
-## workflow (16)
+## workflow (17)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -253,5 +252,6 @@
 | `taste-skill-anti-generic-ui-checklist` | Anti-generic UI pre-flight checklist | A pre-flight review that checks generated UI against default-look rules (single accent, one radius system, hero limits, eyebrow and zigzag… | taste-skill | verified | copy_with_attribution | reference_only |
 | `taste-skill-image-to-code-workflow` | Image-first design-to-code workflow | Generate large per-section reference images first, analyse text, type, spacing, colour and components in detail, then implement the page to… | taste-skill | verified | copy_with_attribution | reference_only |
 | `taste-skill-redesign-audit-protocol` | Redesign audit before changes | Detect whether a redesign is greenfield, preserve or overhaul, audit typography, colour, layout, states, content and code quality first, th… | taste-skill | verified | copy_with_attribution | reference_only |
+| `taste-skill-three-dials` | Three dials for art direction | Three 1-10 dials (design variance, motion intensity, visual density) that turn a vague brief into concrete layout, motion and spacing decis… | taste-skill | verified | copy_with_attribution | recipe_available |
 | `vengeance-ui-agent-skill-mcp-cli` | Agent-ready library: skill, MCP server and init CLI | Make a component library agent-ready with a short skill, an MCP server that searches a bundled index and prints install commands, and an id… | vengeance-ui | verified | copy_with_attribution | reference_only |
 | `vengeance-ui-registry-copy-paste-install` | Copy-paste component install via a shadcn registry | Ship components as registry JSON files, each embedding its source, npm dependencies and target path, that the shadcn CLI installs by URL or… | vengeance-ui | verified | copy_with_attribution | recipe_available |
