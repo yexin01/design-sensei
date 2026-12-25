@@ -60,7 +60,7 @@ if __package__ in (None, ""):
 from dslib import EXIT_FAILURE, EXIT_OK, EXIT_USAGE
 from dslib import catalog, knowledge
 from dslib.cli import add_global_options, fail, printable, run_with_layout
-from dslib.paths import SOURCES_DIRNAME, Layout
+from dslib.paths import Layout
 
 CARD_BUDGET = 450  # estimated tokens the card tries to stay under
 DEFAULT_CODE_LINES = 80
@@ -447,37 +447,14 @@ def expand_skill_dir(text: str, skill_dir: Path) -> str:
     return _SKILL_DIR_RE.sub(replace, text)
 
 
-def library_dir(layout: Layout) -> Optional[Path]:
-    """The real ``sources/`` folder of the library. None when it is a link: --home can name a folder that came with
-    an untrusted project, and a link there could point anywhere."""
-    path = layout.home.resolve() / SOURCES_DIRNAME
-    return None if path.is_symlink() else path
-
-
-def checkout_dir(layout: Layout, source: Mapping[str, Any]) -> Optional[Path]:
-    """Where a source's download really is, or None unless that is inside the library's ``sources/`` folder."""
-    library = library_dir(layout)
-    if library is None or catalog.unsafe_relative_path(str(source.get("local_path") or source["id"])):
-        return None
-    try:
-        real = layout.source_path(source).resolve()
-    except (OSError, RuntimeError):
-        return None
-    return real if real != library and _within(real, [library]) else None
-
-
 def _roots(layout: Layout) -> List[Path]:
     """What `read` may print from: the toolkit, its skill folder and the downloaded catalog sources."""
-    root = layout.root.resolve()
-    roots = [root]
-    try:
-        skill = layout.skill_dir.resolve()
-    except (OSError, RuntimeError):
-        skill = root
-    if _within(skill, [root]) or (layout.is_bundle() and skill == root.parent):
+    roots = [layout.root.resolve()]
+    skill = layout.own_skill_dir()
+    if skill is not None:
         roots.append(skill)
     for source in _sources(layout).values():
-        checkout = checkout_dir(layout, source)
+        checkout = catalog.checkout_dir(layout, source)
         if checkout is not None:
             roots.append(checkout)
     return roots
@@ -545,6 +522,7 @@ def _pick(kind: str, name: str, mapping: Mapping[str, Path], layout: Layout) -> 
 
 def _kinds(layout: Layout) -> Dict[str, Dict[str, Any]]:
     know = layout.knowledge_dir
+    skill = layout.own_skill_dir()
     notes = {}  # type: Dict[str, List[Path]]
     if know.is_dir():
         for p in sorted(know.rglob("*.md")):
@@ -552,8 +530,8 @@ def _kinds(layout: Layout) -> Dict[str, Dict[str, Any]]:
                 continue
             notes.setdefault(p.stem, []).append(p)
     return {
-        "ref": _md_by_stem(layout.skill_dir / "references"),
-        "playbook": _md_by_stem(layout.skill_dir / "patterns"),
+        "ref": _md_by_stem(skill / "references") if skill else {},
+        "playbook": _md_by_stem(skill / "patterns") if skill else {},
         "recipe": _md_by_stem(know / "implementation-recipes"),
         "style": _md_by_stem(know / "design-styles"),
         "note": {k: v[0] for k, v in notes.items() if len(v) == 1},
@@ -572,7 +550,7 @@ def resolve_source_file(layout: Layout, sid: str, rel: str) -> Resolved:
     if catalog.unsafe_relative_path(local):
         raise ReadError("refused: local_path of %s %s" % (sid, catalog.unsafe_relative_path(local)), EXIT_USAGE)
     base = layout.source_path(srcs[sid])
-    if base.exists() and checkout_dir(layout, srcs[sid]) is None:
+    if base.exists() and catalog.checkout_dir(layout, srcs[sid]) is None:
         raise ReadError("refused: %s is not inside the library's sources folder (a symbolic link?); "
                         "point --home or DESIGN_SENSEI_HOME at the real library" % sid, EXIT_USAGE)
     target = base / rel

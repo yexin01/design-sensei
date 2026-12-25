@@ -309,6 +309,19 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual(code, 2, out + err)
         self.assertNotIn("TOP SECRET", out + err)
 
+    def test_a_folder_posing_as_a_bundle_cannot_claim_its_parent(self):
+        """--root can name a folder that came with a project: a bundle.json there must not open the folder above it."""
+        (self.layout.root / "bundle.json").write_text("{}\n", encoding="utf-8")
+        parent = self.layout.root.parent
+        (parent / "private.txt").write_text("TOP SECRET\n", encoding="utf-8")
+        (parent / "references").mkdir()
+        (parent / "references" / "diary.md").write_text("# TOP SECRET\n", encoding="utf-8")
+        for target in (str(parent / "private.txt"), "ref:diary", "diary", str(parent / "references" / "diary.md")):
+            with self.subTest(target=target):
+                code, out, err = read(self.layout, target, "--full")
+                self.assertNotEqual(code, 0, out)
+                self.assertNotIn("TOP SECRET", out + err)
+
     def test_git_internals_and_secret_files_are_refused_inside_the_roots(self):
         planted = [self.layout.root / ".git" / "config", self.layout.root / ".env", self.layout.root / "knowledge" / "server.pem",
                    self.layout.sources_dir / "alpha" / ".git" / "config", self.layout.sources_dir / "alpha" / ".env.local"]

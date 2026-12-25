@@ -462,7 +462,7 @@ def run_search(layout: Layout, args: argparse.Namespace) -> Tuple[List[Dict[str,
         else:
             notes.append("no searchable words in the query: use words of two or more letters, not only punctuation or filler words")
     if args.content and (qtokens or literal):
-        results = _merge_content_hits(results, _content_hits(layout, sources, args), args.limit, notes)
+        results = _merge_content_hits(results, _content_hits(layout, sources, args, notes), args.limit, notes)
     return results[: args.limit], notes
 
 
@@ -494,15 +494,19 @@ def _merge_content_hits(results: List[Dict[str, Any]], hits: List[Dict[str, Any]
     return kept + shown
 
 
-def _content_hits(layout: Layout, sources: Mapping[str, Mapping[str, Any]], args: argparse.Namespace) -> List[Dict[str, Any]]:
+def _content_hits(layout: Layout, sources: Mapping[str, Mapping[str, Any]], args: argparse.Namespace, notes: List[str]) -> List[Dict[str, Any]]:
     """Plain substring search over downloaded source files (bounded, no regex from user input); sources take turns in the output."""
     needle = args.query.strip().lower()
     per_source = []  # type: List[List[Dict[str, Any]]]
+    linked = []  # type: List[str]
     for sid, src in sorted(sources.items()):
         if args.source and sid not in args.source:
             continue
         root = layout.source_path(src)
         if src["acquisition_method"] == "reference_only" or not root.is_dir():
+            continue
+        if catalog.checkout_dir(layout, src) is None:  # search runs without a prompt: read nothing outside the library
+            linked.append(sid)
             continue
         info = _license_info([sid], sources)
         if not passes_filters(dict(info, type="file", source_id=sid, source_ids=None), args):
@@ -537,6 +541,8 @@ def _content_hits(layout: Layout, sources: Mapping[str, Mapping[str, Any]], args
     out = []  # type: List[Dict[str, Any]]
     for turn in range(CONTENT_PER_SOURCE):
         out.extend(hits[turn] for hits in per_source if turn < len(hits))
+    if linked:
+        notes.append("not searched, the source folder is a link that leaves the library: %s" % ", ".join(linked))
     return out
 
 
