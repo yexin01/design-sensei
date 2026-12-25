@@ -20,9 +20,10 @@ sources:
     url: https://github.com/Leonxlnx/taste-skill
     type: git_repository
     category: design_intelligence
-    acquisition_method: git_shallow
+    acquisition_method: git_sparse
+    sparse_paths: [.claude-plugin, skills/taste-copywriting, skills/taste-skill/references, skills/taste-skill/scripts, tools]
     default_branch: main
-    pinned_commit: 18dfc928b135629e0eddfdd445a06400d04ed439
+    pinned_commit: bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
@@ -30,13 +31,16 @@ sources:
     local_path: taste-skill
     frameworks: []
     tags: [agent-skill, art-direction, anti-slop, design-taste]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
-      Supplied as leonxlnx/taste-skill; GitHub canonicalizes the owner to Leonxlnx.
-      A collection of agent skills (skills/, a Claude plugin manifest and skill.sh)
-      that steer coding agents away from generic AI-looking interfaces. MIT covers
-      the text and code; sponsor logos in assets/sponsors belong to their owners.
+      Version 2.6.0: two skills (design-taste-frontend and taste-copywriting) with a
+      large asset library that is left out of the sparse checkout. The older style
+      skills moved to taste-skill-classics and the image generation skills to
+      imagegen-skills. Upstream declares a Claude Stop hook in SKILL.md that runs
+      scripts/gate.mjs with Node; Design Sensei never runs it or any other script.
+      MIT covers the text and code; OFL fonts and photos in the asset library have
+      their own terms and are not downloaded.
 
   - id: design-md
     name: DESIGN.md format specification
@@ -45,7 +49,7 @@ sources:
     category: design_intelligence
     acquisition_method: git_shallow
     default_branch: main
-    pinned_commit: 9bf8eae67128b6cc55ad9bf86665767deb4c11cd
+    pinned_commit: 326ec860e51fce0241ce4d750df0fe880a374759
     license: Apache-2.0
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
@@ -53,7 +57,7 @@ sources:
     local_path: design-md
     frameworks: [typescript, nodejs]
     tags: [design-md, design-tokens, specification, agent-skill]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
       A format specification (and tooling in packages/) for describing a visual
@@ -128,6 +132,359 @@ sources:
       challenge page to a non-browser client. Nothing from the article was copied.
       The project's design-style taxonomy (knowledge/design-styles/) is original
       writing and does not claim to reproduce the article.
+
+  - id: taste-skill-classics
+    name: Taste Skill classics
+    url: https://github.com/Leonxlnx/taste-skill-classics
+    type: git_repository
+    category: design_intelligence
+    acquisition_method: git_shallow
+    default_branch: main
+    pinned_commit: 5e08c9383dc4ad7fc0df70e1ac8cfa09ec356305
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "taste-skill-classics by Leonxlnx (https://github.com/Leonxlnx/taste-skill-classics)"
+    local_path: taste-skill-classics
+    frameworks: []
+    tags: [agent-skill, art-direction, anti-slop, design-taste]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      The pre-2.x taste-skill styles (soft, minimalist, brutalist, gpt-taste, stitch, v1 and
+      the dial-driven v2 experimental), split out of taste-skill in October 2026. Every
+      skill is opt-in upstream. Near-identical to the files at the earlier taste-skill pin.
+
+  - id: imagegen-skills
+    name: imagegen-skills
+    url: https://github.com/Leonxlnx/imagegen-skills
+    type: git_repository
+    category: design_intelligence
+    acquisition_method: git_shallow
+    default_branch: main
+    pinned_commit: beb16b0d0f4dae9a6f5cb04ea41e97b93a54ab8e
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "imagegen-skills by Leonxlnx (https://github.com/Leonxlnx/imagegen-skills)"
+    local_path: imagegen-skills
+    frameworks: []
+    tags: [agent-skill, image-generation, art-direction]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Image-generation-first skills (web and mobile comps, brand kit, image-to-code),
+      split out of taste-skill in October 2026. Needs an image generation model.
+
+  - id: impeccable
+    name: Impeccable
+    url: https://github.com/pbakaus/impeccable
+    type: git_repository
+    category: design_intelligence
+    acquisition_method: git_sparse
+    sparse_paths: [crates/foundation/src, skill]
+    default_branch: main
+    pinned_commit: dfc1d237aa85aace4f0a0b5d3dfd14a41626803a
+    license: Apache-2.0
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Impeccable by Paul Bakaus (https://github.com/pbakaus/impeccable), Apache-2.0"
+    local_path: impeccable
+    frameworks: []
+    tags: [agent-skill, design-review, anti-slop, detector]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      A design skill with commands, isolated critique sub-agents and a rule-based slop
+      detector (skill/ and crates/foundation). NOTICE.md says the iOS and Android
+      reference files are distilled from ehmo platform-design-skills (MIT). Fonts in the
+      browser extension are OFL and one extension file is MPL-2.0; neither is downloaded.
+
+  - id: hallmark
+    name: Hallmark
+    url: https://github.com/Nutlope/hallmark
+    type: git_repository
+    category: design_intelligence
+    acquisition_method: git_sparse
+    sparse_paths: [skills]
+    default_branch: main
+    pinned_commit: 04977e15f3dfd6ee4b74c887dac3eb52665d6c92
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Hallmark by the Hallmark contributors (https://github.com/Nutlope/hallmark)"
+    local_path: hallmark
+    frameworks: []
+    tags: [agent-skill, design-review, anti-slop, quality-gates]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      A design skill with tiered gates, fresh-context reviews and a Node linter
+      (skills/hallmark). Its installer can write a hook into a project; never run it.
+      Theme preview images are included in skills/ but not reused. site/ not downloaded.
+
+  - id: anthropic-frontend-design
+    name: Anthropic frontend-design skill
+    url: https://github.com/anthropics/skills
+    type: git_repository
+    category: design_intelligence
+    acquisition_method: git_sparse
+    sparse_paths: [skills/frontend-design]
+    default_branch: main
+    pinned_commit: 719bc4d770751e89b8937629f83a2f87bcdef070
+    license: Apache-2.0
+    license_status: unknown
+    redistribution_status: license_specific
+    attribution: "frontend-design skill by Anthropic (https://github.com/anthropics/skills), Apache-2.0 per its folder LICENSE.txt"
+    local_path: anthropic-frontend-design
+    frameworks: []
+    tags: [agent-skill, art-direction, anti-slop]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Only skills/frontend-design is downloaded. The licence is per skill:
+      skills/frontend-design/LICENSE.txt is Apache-2.0 (read at the pin). The repository has
+      no root licence file and other skills carry different terms, and the licence tooling
+      checks root files only, so status stays unknown and reuse needs review. Quote nothing.
+
+  - id: emil-skills
+    name: Emil Kowalski design engineering skills
+    url: https://github.com/emilkowalski/skills
+    type: git_repository
+    category: design_intelligence
+    acquisition_method: git_shallow
+    default_branch: main
+    pinned_commit: 82d613b20ae1ef6e8c1951232d8f8edabf784f95
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Skills by Emil Kowalski (https://github.com/emilkowalski/skills)"
+    local_path: emil-skills
+    frameworks: []
+    tags: [agent-skill, motion, design-engineering, design-review]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Motion, gesture, layout-shift and worst-case-data skills for design engineers.
+
+  - id: web-interface-guidelines
+    name: Vercel Web Interface Guidelines
+    url: https://github.com/vercel-labs/web-interface-guidelines
+    type: git_repository
+    category: design_intelligence
+    acquisition_method: git_shallow
+    default_branch: main
+    pinned_commit: 434b7f91364665f2f733b310ec54809bf8f37937
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Web Interface Guidelines by Vercel Labs (https://github.com/vercel-labs/web-interface-guidelines)"
+    local_path: web-interface-guidelines
+    frameworks: []
+    tags: [guidelines, accessibility, design-review, ux]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      A rule list (AGENTS.md) and a review command (command.md). The installer script
+      writes into agent config folders; it is never run.
+
+  - id: unslop
+    name: unslop
+    url: https://github.com/heydamir/unslop
+    type: git_repository
+    category: design_intelligence
+    acquisition_method: reference_only
+    default_branch: main
+    pinned_commit: 7b01aa91a3f0074dadc00d6d4b3d098ab12dcbfd
+    license: CC-BY-4.0
+    license_status: pending_verification
+    redistribution_status: reference_only
+    attribution: "unslop by Damir Sokolovsky (heydamir), https://github.com/heydamir/unslop, CC BY 4.0"
+    local_path: unslop
+    frameworks: []
+    tags: [agent-skill, anti-slop, rtl, cjk]
+    last_checked: "2026-12-24"
+    inspection_status: inspected_remote
+    notes: >
+      CC BY 4.0: any reuse must credit Damir Sokolovsky, link the repository and say what
+      changed. Read at the pinned commit; not downloaded by Design Sensei because the
+      licence detector currently reads the official CC BY 4.0 text as CC0 (its preamble
+      mentions CC0). Covers redesigning AI-looking UI, right-to-left and CJK typography.
+
+  - id: ibelick-skills
+    name: ibelick UI skills
+    url: https://github.com/ibelick/skills
+    type: git_repository
+    category: design_intelligence
+    acquisition_method: git_shallow
+    default_branch: main
+    pinned_commit: 301548b627b2415413756e85203f1cd1d47b77b4
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Skills by Julien Thibeaut (https://github.com/ibelick/skills)"
+    local_path: ibelick-skills
+    frameworks: []
+    tags: [agent-skill, design-review, style-extraction]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      baseline-ui constraints and extract-taste (measured style extraction) among other
+      skills. extract-taste ships a Node measure script that is never run here.
+
+  - id: stitch-skills
+    name: Google Stitch skills
+    url: https://github.com/google-labs-code/stitch-skills
+    type: git_repository
+    category: design_intelligence
+    acquisition_method: git_shallow
+    default_branch: main
+    pinned_commit: 5f0a59a4b58fd4e1eac60b95447bfb8005412902
+    license: Apache-2.0
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Stitch Agent Skills by Google Labs (https://github.com/google-labs-code/stitch-skills), Apache-2.0"
+    local_path: stitch-skills
+    frameworks: []
+    tags: [agent-skill, design-md, prompting]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Skills for the Google Stitch design tool (design-md, enhance-prompt and more).
+      Most need the Stitch MCP server and an account.
+
+  - id: refero-skill
+    name: Refero design skill
+    url: https://github.com/referodesign/refero_skill
+    type: git_repository
+    category: design_intelligence
+    acquisition_method: git_shallow
+    default_branch: master
+    pinned_commit: 89174b88275f271584e65c6ee121252de818e5a8
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Refero Skill by Refero (https://github.com/referodesign/refero_skill)"
+    local_path: refero-skill
+    frameworks: []
+    tags: [agent-skill, design-research, anti-slop]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      A research-first design method plus craft references. Live research needs the
+      Refero MCP service (account; paid plan per upstream README) and Refero terms of use.
+
+  - id: open-design
+    name: Open Design craft references
+    url: https://github.com/nexu-io/open-design
+    type: git_repository
+    category: design_intelligence
+    acquisition_method: git_sparse
+    sparse_paths: [craft]
+    default_branch: main
+    pinned_commit: d135716440d37817a35256debba056e291543eff
+    license: Apache-2.0
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Open Design by nexu-io (https://github.com/nexu-io/open-design), Apache-2.0; craft/ adapted from refero_skill (MIT)"
+    local_path: open-design
+    frameworks: []
+    tags: [craft, design-review, accessibility, states]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Only craft/ is downloaded (brand-agnostic rulebooks). craft/README.md says the content
+      is adapted from the MIT-licensed refero_skill.
+
+  - id: design-tokens
+    name: Design Tokens Format (DTCG)
+    url: https://github.com/design-tokens/community-group
+    type: git_repository
+    category: design_intelligence
+    acquisition_method: git_sparse
+    sparse_paths: [schemas, technical-reports]
+    default_branch: main
+    pinned_commit: 882ebd6716abef9a46d8ef5fb12e82009d6cee2e
+    license: LicenseRef-W3C-Software-and-Document
+    license_status: custom_terms
+    redistribution_status: license_specific
+    attribution: "Design Tokens Community Group specification (https://github.com/design-tokens/community-group), W3C terms"
+    local_path: design-tokens
+    frameworks: []
+    tags: [design-tokens, specification, dtcg]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      LICENSE.md says reports are under the W3C Software and Document License and tests
+      and software under the W3C 3-clause BSD licence; neither text is in the repository
+      and neither was read here. technical-reports/ at this pin is a preview draft; the
+      stable version listed in README is 2025.10. Quote nothing; link to designtokens.org.
+
+  - id: awesome-design-md
+    name: Awesome DESIGN.md
+    url: https://github.com/VoltAgent/awesome-design-md
+    type: website
+    category: design_intelligence
+    acquisition_method: reference_only
+    default_branch: null
+    pinned_commit: null
+    license: MIT
+    license_status: unknown
+    redistribution_status: reference_only
+    attribution: "awesome-design-md by VoltAgent (https://github.com/VoltAgent/awesome-design-md) - link only"
+    local_path: awesome-design-md
+    frameworks: []
+    tags: [design-md, style-library, inspiration]
+    last_checked: "2026-12-24"
+    inspection_status: inspected_remote
+    notes: >
+      Collection of DESIGN.md analyses named after real companies (134 per the README badge at
+      commit 990a5dc). The repository LICENSE is MIT, but the entries describe other companies
+      identities and trademarks, so Design Sensei only links to it and copies nothing.
+
+  - id: figma-mcp-server-guide
+    name: Figma MCP server guide
+    url: https://github.com/figma/mcp-server-guide
+    type: website
+    category: design_intelligence
+    acquisition_method: reference_only
+    default_branch: null
+    pinned_commit: null
+    license: NOASSERTION
+    license_status: custom_terms
+    redistribution_status: reference_only
+    attribution: "Figma MCP server guide by Figma (https://github.com/figma/mcp-server-guide) - link only"
+    local_path: figma-mcp-server-guide
+    frameworks: []
+    tags: [figma, mcp, design-to-code]
+    last_checked: "2026-12-24"
+    inspection_status: inspected_remote
+    notes: >
+      No licence file at commit e72fb1f; the README says using the server and these skills
+      means agreeing to the Figma Developer Terms. Link only: install it from Figma if wanted.
+      Needs a Figma account; rate limits depend on the plan.
+
+  - id: ui-ux-pro-max
+    name: UI UX Pro Max skill
+    url: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
+    type: website
+    category: design_intelligence
+    acquisition_method: reference_only
+    default_branch: null
+    pinned_commit: null
+    license: MIT
+    license_status: unknown
+    redistribution_status: reference_only
+    attribution: "UI UX Pro Max by Next Level Builder (https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) - link only"
+    local_path: ui-ux-pro-max
+    frameworks: []
+    tags: [agent-skill, style-library, design-data]
+    last_checked: "2026-12-24"
+    inspection_status: inspected_remote
+    notes: >
+      Searchable tables of styles, palettes and rules driven by Python scripts. Root LICENSE is
+      MIT at commit 26c1ca9, but the provenance of the data tables was not reviewed, so it is
+      linked and not downloaded.
 
   # --- B. UI components, effects and visual implementations ---------------
   - id: liquid-logo
