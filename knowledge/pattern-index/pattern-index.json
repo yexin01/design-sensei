@@ -1479,6 +1479,7 @@
    "summary": "Fade and slide content in as it enters the viewport with animation-timeline view(), guarded by @supports and prefers-reduced-motion, with no script.",
    "tags": [
     "scroll-driven-animations",
+    "scroll-driven",
     "view-timeline",
     "reveal",
     "css",
@@ -3747,7 +3748,7 @@
    "frameworks": [
     "react",
     "motion",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "low",
    "id": "magicui-animated-beam",
@@ -3783,7 +3784,7 @@
    "frameworks": [
     "react",
     "motion",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "low",
    "id": "magicui-border-beam",
@@ -3820,7 +3821,7 @@
    "frameworks": [
     "react",
     "motion",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "low",
    "id": "magicui-live-activity-feed",
@@ -3853,7 +3854,7 @@
    "dependencies": [],
    "frameworks": [
     "react",
-    "tailwindcss",
+    "tailwind",
     "css"
    ],
    "gpu_intensity": "low",
@@ -3891,7 +3892,7 @@
    "frameworks": [
     "react",
     "motion",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "low",
    "id": "magicui-number-ticker",
@@ -3913,6 +3914,7 @@
    "tags": [
     "count-up",
     "statistics",
+    "stats",
     "number-animation",
     "in-view"
    ],
@@ -3926,7 +3928,7 @@
    "frameworks": [
     "react",
     "motion",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "low",
    "id": "magicui-scroll-progress-bar",
@@ -4164,6 +4166,9 @@
    "summary": "Show a poster and fetch the model only near the viewport or on request using loading and reveal attributes.",
    "tags": [
     "model-viewer",
+    "product-viewer",
+    "glb",
+    "gltf",
     "poster",
     "lazy-loading",
     "performance",
@@ -4203,6 +4208,7 @@
    "summary": "One web component shows a glTF product with orbit controls and AR modes for supported phones, with a custom AR button.",
    "tags": [
     "model-viewer",
+    "glb",
     "ar",
     "product",
     "gltf",
@@ -4845,7 +4851,7 @@
    "dependencies": [],
    "frameworks": [
     "css",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "none",
    "id": "oklch-token-ramp",
@@ -5111,7 +5117,7 @@
    "frameworks": [
     "react",
     "motion",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "low",
    "id": "primitives-direction-aware-panel",
@@ -5147,7 +5153,7 @@
    "frameworks": [
     "react",
     "motion",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "low",
    "id": "primitives-expandable-toolbar",
@@ -5183,7 +5189,7 @@
    "frameworks": [
     "react",
     "motion",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "low",
    "id": "primitives-in-view-reveal",
@@ -5218,7 +5224,7 @@
    "frameworks": [
     "react",
     "motion",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "low",
    "id": "primitives-morphing-dialog",
@@ -5254,7 +5260,7 @@
    "frameworks": [
     "react",
     "motion",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "medium",
    "id": "primitives-progressive-blur",
@@ -5290,7 +5296,7 @@
    "frameworks": [
     "react",
     "motion",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "low",
    "id": "primitives-text-effect-presets",
@@ -5326,7 +5332,7 @@
    "frameworks": [
     "react",
     "motion",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "low",
    "id": "primitives-text-shimmer",
@@ -6678,6 +6684,7 @@
    "summary": "Look at the built page at phone and desktop widths, at quarter and full size, with reduced motion and keyboard use, compare the weakest view with a peer and report what was not tested.",
    "tags": [
     "verification",
+    "accessibility",
     "screenshots",
     "responsive",
     "keyboard",
@@ -6877,7 +6884,7 @@
    "frameworks": [
     "react",
     "shadcn",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "none",
    "id": "shadcn-app-sidebar",
@@ -6914,7 +6921,7 @@
    "frameworks": [
     "react",
     "shadcn",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "none",
    "id": "shadcn-command-palette",
@@ -6953,7 +6960,7 @@
    "frameworks": [
     "react",
     "shadcn",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "none",
    "id": "shadcn-registry-agent-install",
@@ -6992,7 +6999,7 @@
    "frameworks": [
     "react",
     "shadcn",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "low",
    "id": "shadcn-themed-charts",
@@ -9315,7 +9322,7 @@
    ],
    "frameworks": [
     "css",
-    "tailwindcss"
+    "tailwind"
    ],
    "gpu_intensity": "none",
    "id": "tailwind-v4-theme-tokens",
@@ -9617,6 +9624,7 @@
    "summary": "Sort design checks into floor (never waived), reflex (a default look that needs a written, page-specific reason) and finish (reported, never blocking), so reviews stay strict on honesty and access without turning taste into law.",
    "tags": [
     "review",
+    "accessibility",
     "quality-gates",
     "waivers",
     "anti-slop",
