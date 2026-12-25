@@ -1,6 +1,7 @@
 """Relevance of `recommend` on the real catalog: the golden briefs, the metadata behind them, intent, dials and explanations."""
 
 import json
+import time
 import unittest
 from pathlib import Path
 
@@ -272,6 +273,13 @@ class IntentTests(unittest.TestCase):
     def test_eight_bit_and_accents(self):
         self.assertIn("8bit", textutil.tokenize("8-bit sprites"))
         self.assertEqual(textutil.tokenize("Café déco"), ["cafe", "deco"])
+
+
+    def test_a_long_repetitive_brief_is_read_in_linear_time(self):
+        brief = "why " * 25000 + "we have no " * 10000
+        start = time.perf_counter()
+        textutil.ruling_text(brief)
+        self.assertLess(time.perf_counter() - start, 5)
 
 
 class BehaviourTests(RealCatalog):

@@ -401,16 +401,17 @@ def _computed_decls(style: InlineStyle, line: int) -> List[cssscan.Decl]:
     return [cssscan.Decl(p, _UNKNOWN, False, line) for p in sorted(props) if p == "color" or p in _BG_PROPS]
 
 
-def _exempt(node: Node, dialect: Optional[str] = "html") -> bool:
+def _exempts(node: Node, dialect: Optional[str] = "html") -> bool:
+    """Is the text inside this element, itself included, outside the contrast requirement?"""
     inert = ("head", "script", "style", "title", "svg", "option")
     if dialect != "vue":  # a Vue file's markup lives in <template>; in HTML that element is inert
         inert += ("template",)
-    for n in [node] + list(node.ancestors()):
-        if n.has("disabled", "hidden") or (n.static("aria-hidden") or "") == "true" or (n.static("aria-disabled") or "") == "true":
-            return True
-        if n.lname in inert:
-            return True
-    return False
+    return (node.lname in inert or node.has("disabled", "hidden")
+            or (node.static("aria-hidden") or "") == "true" or (node.static("aria-disabled") or "") == "true")
+
+
+def _exempt(node: Node, dialect: Optional[str] = "html") -> bool:
+    return _exempts(node, dialect) or any(_exempts(a, dialect) for a in node.ancestors())
 
 
 # Pseudo-classes that are false on a page nobody is touching: rules using them do not apply to the base state.
@@ -555,12 +556,14 @@ def _document_pass(ctx: Context, document: SourceFile, by_source: dict, report: 
     judged = []  # type: List[Tuple[Node, _Style, tuple]]
     path = []  # type: List[Tuple[Node, frozenset]]  # the current node's ancestors and their class names
     above = {}  # type: Dict[str, int]  # how many of the ancestors carry each class name
+    above_names = set()  # type: set  # the same names, as the set a rule's needs are compared with
+    exempt = set()  # type: set  # elements whose text the requirement does not cover
     for number, node in enumerate(document.scan.nodes):
         while path and path[-1][0] is not node.parent:
             for name in path.pop()[1]:
                 above[name] -= 1
                 if not above[name]:
-                    del above[name]
+                    above_names.discard(name)
         parent = computed.get(id(node.parent), base) if node.parent is not None else base
         classes = class_set(node)
         written = classes_of(node)
@@ -570,7 +573,7 @@ def _document_pass(ctx: Context, document: SourceFile, by_source: dict, report: 
         matched = {}  # type: Dict[int, Tuple[_Rule, bool]]
         for key_ in keys:
             for rule in cascade.index.get(key_, ()):
-                if rule.above <= above.keys():
+                if rule.above <= above_names:
                     budget[0] -= 1
                     if matches(node, rule.selector, classes, class_set):
                         certain = rule.certain and not (rule.selector.compounds[-1].classes & set(written.conditional)) - set(written.definite)
@@ -580,8 +583,11 @@ def _document_pass(ctx: Context, document: SourceFile, by_source: dict, report: 
             _count_unmatched(report, document, document.scan.nodes[number:])
             break
         path.append((node, classes))
+        if id(node.parent) in exempt or _exempts(node):
+            exempt.add(id(node))
         for name in classes:
             above[name] = above.get(name, 0) + 1
+            above_names.add(name)
         for rule, certain in matched.values():
             if certain:
                 used_entries.add(id(rule.entry.rule))
@@ -603,7 +609,7 @@ def _document_pass(ctx: Context, document: SourceFile, by_source: dict, report: 
             stretched.add(id(node))
         if any(matches(node, selector, classes, class_set) for selector in cascade.overlays):
             overlaid.add(id(node))
-        if style.hidden or _exempt(node) or not any(re.search(r"[^\W_]", text) for text, _ in node.texts):
+        if style.hidden or id(node) in exempt or not any(re.search(r"[^\W_]", text) for text, _ in node.texts):
             continue
         where = style.color_at or style.bg_at
         if where is None or (style.color is None and style.color_at is None):
@@ -710,7 +716,7 @@ def _rule_metrics(entry: StyleEntry, variables: Dict[str, str]) -> Tuple[float, 
 
 
 _IMPORT_TARGET = re.compile(r"""^\s*(?:\([^)]*\)\s*)?(?:url\(\s*)?["']?([^"')\s;,]+)""")
-_PACKAGE_SHEET = re.compile(r"""(?:^|\n)\s*import\s+["'](?![./]|~/|@/)([^"'\n]+\.(?:css|scss|sass|less))["']""")
+_PACKAGE_SHEET = re.compile(r"""^[ \t]*import\s+["'](?![./]|~/|@/)([^"'\n]+\.(?:css|scss|sass|less))["']""", re.MULTILINE)
 # stylesheets of other packages that set no colours of their own: fonts, resets, animations, the Tailwind build itself
 _PAINTLESS = ("sass:", "tailwindcss", "@tailwindcss/", "@fontsource", "normalize.css", "modern-normalize", "sanitize.css", "animate.css")
 _UI_KIT = re.compile(r"""(?:require\s*\(\s*|from\s+)["'](?:daisyui|flowbite|preline)\b""")
@@ -719,7 +725,7 @@ _UI_KIT = re.compile(r"""(?:require\s*\(\s*|from\s+)["'](?:daisyui|flowbite|prel
 def _unseen_styles(ctx: Context) -> bool:
     """Does the project load styles that are not among its files: an imported package stylesheet or a plugin of one?"""
     names = {source.rel for source in ctx.sources}
-    suffixes = {"/" + name for name in names}
+    tails = {"/".join(parts[start:]) for parts in (name.split("/") for name in names) for start in range(1, len(parts))}
     for source in ctx.sources:
         if _UI_KIT.search(source.text) or any(not m.group(1).startswith(_PAINTLESS) for m in _PACKAGE_SHEET.finditer(source.text)):
             return True
@@ -733,7 +739,7 @@ def _unseen_styles(ctx: Context) -> bool:
                 head, tail = posixpath.split(posixpath.normpath(target))
                 stems = (posixpath.join(head, tail), posixpath.join(head, "_" + tail))
                 found = [stem + end for stem in stems for end in ("", ".css", ".scss", ".less", "/index.scss", "/_index.scss")]
-                if not any(name in names or aliased and any(known.endswith("/" + name) for known in suffixes) for name in found):
+                if not any(name in names or aliased and name in tails for name in found):
                     return True
     return False
 
