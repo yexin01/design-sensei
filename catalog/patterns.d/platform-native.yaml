@@ -1,0 +1,515 @@
+# yaml-language-server: $schema=../schemas/patterns.schema.json
+#
+# Modern web platform patterns (HTML and CSS features before JavaScript libraries).
+# Baseline statuses follow web-features at the pinned commit; performance values are
+# estimates from reading the specifications, nothing was benchmarked.
+schema_version: 1
+patterns:
+  - id: css-scroll-reveal-view-timeline
+    title: Scroll reveal with a CSS view timeline
+    category: scroll
+    summary: "Fade and slide content in as it enters the viewport with animation-timeline view(), guarded by @supports and prefers-reduced-motion, with no script."
+    provenance: mixed
+    tags: [scroll-driven-animations, view-timeline, reveal, css, no-js, no-javascript, progressive-enhancement]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [content page reveals, marketing sections, case study pages]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Runs off the main thread when only opacity and transform properties animate; verify with a profiler."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Motion rules sit inside prefers-reduced-motion no-preference, so reduced-motion visitors see finished content."
+    source_paths:
+      - web-features:features/scroll-driven-animations.yml
+    knowledge_doc: knowledge/animations/css-scroll-driven-animations.md
+    recipe: knowledge/implementation-recipes/native-scroll-reveal-and-progress.md
+    related: [css-scroll-progress-bar]
+    notes: "Baseline newly available 2026-10-27; older engines show content in place."
+
+  - id: css-scroll-progress-bar
+    title: Reading progress bar with a scroll timeline
+    category: scroll
+    summary: "A top bar that scales with document scroll using animation-timeline scroll(), without a scroll listener or a script."
+    provenance: mixed
+    tags: [scroll-driven-animations, progress, css, no-js, reading-progress]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [article pages, documentation, long landing pages]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "One composited scale animation."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Tied to the reader own scrolling; recipe shows how to disable it under reduced motion."
+    source_paths:
+      - web-features:features/scroll-driven-animations.yml
+    knowledge_doc: knowledge/animations/css-scroll-driven-animations.md
+    recipe: knowledge/implementation-recipes/native-scroll-reveal-and-progress.md
+    related: [css-scroll-reveal-view-timeline]
+
+  - id: sticky-header-scroll-state
+    title: Sticky header styled when stuck
+    category: navigation
+    summary: "Add shadow and compact spacing to a sticky header once it sticks, using a scroll-state container query with an IntersectionObserver fallback."
+    provenance: mixed
+    tags: [sticky-header, scroll-state, container-query, css, fallback]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [site header, table toolbar, docs navigation]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Style recalculation only; the fallback observes one sentinel."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: "The recipe removes the transition under reduced motion."
+    source_paths:
+      - web-features:features/container-scroll-state-queries.yml
+      - web-features:features/sticky-positioning.yml
+    recipe: knowledge/implementation-recipes/native-sticky-header-scroll-state.md
+    notes: "Scroll-state queries are not Baseline; the fallback is required."
+
+  - id: same-document-view-transition
+    title: Same-document view transition
+    category: page-transition
+    summary: "Animate a DOM update with document.startViewTransition, skipping it for unsupported engines and reduced motion and moving focus to the new view."
+    provenance: mixed
+    tags: [view-transitions, spa, page-transition, navigation, progressive-enhancement]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [list to detail swap, tab content change, route change in a small app]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "The browser snapshots the old and new states; large pages cost memory for the snapshots."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "The recipe swaps instantly under prefers-reduced-motion."
+    source_paths:
+      - web-features:features/view-transitions.yml
+    knowledge_doc: knowledge/animations/view-transitions.md
+    recipe: knowledge/implementation-recipes/native-view-transition-same-document.md
+    related: [shared-element-morph-view-transition-name, cross-document-view-transition-mpa, page-transition-gsap]
+
+  - id: shared-element-morph-view-transition-name
+    title: Shared element morph with view-transition-name
+    category: page-transition
+    summary: "Morph one element, such as a card title, into its place on the next view by giving both a unique view-transition-name during the transition."
+    provenance: mixed
+    tags: [view-transitions, shared-element, morph, view-transition-name, view-transition-class]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [card to detail, thumbnail to hero, filter reorder]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Each named element gets its own snapshot group; keep the number small."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Skipped with the whole transition under reduced motion."
+    source_paths:
+      - web-features:features/view-transitions.yml
+      - web-features:features/view-transition-class.yml
+    knowledge_doc: knowledge/animations/view-transitions.md
+    recipe: knowledge/implementation-recipes/native-view-transition-same-document.md
+    related: [same-document-view-transition]
+
+  - id: cross-document-view-transition-mpa
+    title: Cross-document view transitions for multi-page sites
+    category: page-transition
+    summary: "Cross-fade and morph between ordinary same-origin HTML pages with the @view-transition at-rule, with a reduced-motion opt-out and no JavaScript."
+    provenance: mixed
+    tags: [view-transitions, mpa, static-site, page-transition, no-js]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [static site navigation, server rendered app, documentation site]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Adds its duration to each navigation; keep it short."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "The recipe sets navigation none under reduced motion."
+    source_paths:
+      - web-features:features/cross-document-view-transitions.yml
+    knowledge_doc: knowledge/animations/view-transitions.md
+    recipe: knowledge/implementation-recipes/native-cross-document-view-transition.md
+    related: [same-document-view-transition]
+
+  - id: popover-anchor-tooltip
+    title: Popover tooltip placed with anchor positioning
+    category: navigation
+    summary: "Place a popover next to its trigger with CSS anchor positioning and flip fallbacks, without a positioning library."
+    provenance: mixed
+    tags: [popover, anchor-positioning, tooltip, hint, css]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [tooltip, info hint, context label]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "Layout only."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Transitions are removed under reduced motion; open on focus as well as hover and keep Escape working."
+    source_paths:
+      - web-features:features/popover.yml
+      - web-features:features/popover-hint.yml
+      - web-features:features/anchor-positioning.yml
+    knowledge_doc: knowledge/animations/native-enter-exit-and-anchoring.md
+    recipe: knowledge/implementation-recipes/native-popover-menu-with-anchor.md
+    related: [popover-menu-starting-style]
+    notes: "popover=hint and anchor positioning are recently Baseline; check the centred fallback."
+
+  - id: popover-menu-starting-style
+    title: Popover menu with enter and exit transitions
+    category: navigation
+    summary: "A dropdown built on the popover attribute with light dismiss, anchored to its button and animated with @starting-style and allow-discrete."
+    provenance: mixed
+    tags: [popover, menu, dropdown, starting-style, anchor-positioning, light-dismiss]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [account menu, row actions, filter picker]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Opacity and translate only."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "No transition under reduced motion; a plain action list needs no role menu."
+    source_paths:
+      - web-features:features/popover.yml
+      - web-features:features/starting-style.yml
+      - web-features:features/transition-behavior.yml
+      - web-features:features/anchor-positioning.yml
+      - web-features:features/overlay.yml
+    knowledge_doc: knowledge/animations/native-enter-exit-and-anchoring.md
+    recipe: knowledge/implementation-recipes/native-popover-menu-with-anchor.md
+    related: [popover-anchor-tooltip, dialog-enter-exit-discrete]
+
+  - id: dialog-enter-exit-discrete
+    title: Modal dialog with entry and exit transitions
+    category: animation
+    summary: "Animate a native modal dialog and its backdrop in and out with @starting-style and transition-behavior allow-discrete."
+    provenance: mixed
+    tags: [dialog, modal, starting-style, allow-discrete, backdrop]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [confirmation, short form, media lightbox]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Opacity, scale and backdrop colour."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "The recipe removes transitions and scale under reduced motion. Focus containment and Escape are native."
+    source_paths:
+      - web-features:features/dialog.yml
+      - web-features:features/starting-style.yml
+      - web-features:features/transition-behavior.yml
+      - web-features:features/overlay.yml
+    knowledge_doc: knowledge/animations/native-enter-exit-and-anchoring.md
+    recipe: knowledge/implementation-recipes/native-dialog-with-invoker-commands.md
+    related: [invoker-commands-declarative-controls]
+
+  - id: invoker-commands-declarative-controls
+    title: Invoker commands for buttons that open dialogs
+    category: button
+    summary: "Open and close dialogs or popovers from buttons with commandfor and command, with a few lines of script for engines without invoker commands."
+    provenance: mixed
+    tags: [invoker-commands, commandfor, dialog, popover, declarative]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [dialog triggers, popover toggles, no-framework controls]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "No runtime cost."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: "Real buttons stay keyboard operable; give the dialog an accessible name."
+    source_paths:
+      - web-features:features/invoker-commands.yml
+      - web-features:features/dialog.yml
+    knowledge_doc: knowledge/animations/native-enter-exit-and-anchoring.md
+    recipe: knowledge/implementation-recipes/native-dialog-with-invoker-commands.md
+    related: [dialog-enter-exit-discrete]
+
+  - id: accordion-interpolate-size
+    title: Animated accordion with details and interpolate-size
+    category: animation
+    summary: "Exclusive accordion built from details elements that animates height where interpolate-size exists and snaps open elsewhere, with a grid-rows variant."
+    provenance: mixed
+    tags: [accordion, details, interpolate-size, disclosure, grid-template-rows]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [FAQ, settings groups, filter panels]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Height animation triggers layout; keep panels small."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Transitions removed under reduced motion; details and summary keep native semantics."
+    source_paths:
+      - web-features:features/interpolate-size.yml
+      - web-features:features/details-content.yml
+      - web-features:features/details-name.yml
+      - web-features:features/grid.yml
+    knowledge_doc: knowledge/animations/native-enter-exit-and-anchoring.md
+    recipe: knowledge/implementation-recipes/native-accordion-and-disclosure.md
+    notes: "interpolate-size is not Baseline; the grid-template-rows variant animates in more engines."
+
+  - id: css-spring-linear-easing
+    title: Spring-like easing with linear()
+    category: animation
+    summary: "Give a CSS transition an overshoot-and-settle curve by listing sampled spring points in linear(), with a fixed matching duration."
+    provenance: mixed
+    tags: [easing, linear-easing, spring, micro-interaction, css]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [toggle knob, chip selection, small popups]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Same cost as any transition."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "The recipe removes the transition under reduced motion."
+    source_paths:
+      - web-features:features/linear-easing.yml
+    recipe: knowledge/implementation-recipes/native-spring-easing-and-stagger.md
+    related: [react-bits-micro-spring-controls]
+
+  - id: stagger-sibling-index
+    title: List stagger with sibling-index()
+    category: animation
+    summary: "Compute entrance delays from sibling-index() with an inline custom property as the fallback, so no script assigns indexes."
+    provenance: mixed
+    tags: [stagger, sibling-index, entrance, css, custom-properties]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [menu items, feature list, result cards]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Delays only; cap the total for long lists."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "The recipe disables the entrance animation under reduced motion."
+    source_paths:
+      - web-features:features/sibling-count.yml
+    recipe: knowledge/implementation-recipes/native-spring-easing-and-stagger.md
+    related: [gsap-stagger-reveal]
+
+  - id: container-query-card
+    title: Container query card layout
+    category: card-grid
+    summary: Switch a card between stacked and side-by-side layout based on the width of its own slot using container queries.
+    provenance: mixed
+    tags: [container-queries, card, responsive, component, css]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [dashboard cards, sidebar widgets, design system card]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "Layout only."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: "No motion."
+    source_paths:
+      - web-features:features/container-queries.yml
+    recipe: knowledge/implementation-recipes/native-container-cards-has-and-tokens.md
+    related: [has-parent-state, light-dark-oklch-tokens]
+
+  - id: has-parent-state
+    title: "Style a parent from its child state with :has()"
+    category: responsive-layout
+    summary: "Highlight a card or form row from the state of a checkbox or input inside it with the :has() selector instead of script."
+    provenance: mixed
+    tags: [has-selector, state, form, css, no-js]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [selectable card, form validation row, empty state]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "Selector matching only."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: "Keep a visible control so state is not shown by colour alone."
+    source_paths:
+      - web-features:features/has.yml
+    recipe: knowledge/implementation-recipes/native-container-cards-has-and-tokens.md
+    related: [container-query-card]
+
+  - id: light-dark-oklch-tokens
+    title: "Colour tokens with light-dark(), oklch() and color-mix()"
+    category: design-system
+    summary: "Define light and dark values once with light-dark(), and derive tints and hover shades with color-mix() and relative colour syntax."
+    provenance: mixed
+    tags: [design-tokens, light-dark, oklch, color-mix, dark-mode]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [theming, dark mode, brand palette]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "Colour computation only."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: "Check contrast in both schemes; derived colours are not automatically accessible."
+    source_paths:
+      - web-features:features/light-dark.yml
+      - web-features:features/color-mix.yml
+      - web-features:features/relative-color.yml
+      - web-features:features/oklab.yml
+    recipe: knowledge/implementation-recipes/native-container-cards-has-and-tokens.md
+    related: [astryx-theme-token-system, vengeance-ui-theme-token-layer]
+
+  - id: auto-growing-textarea-field-sizing
+    title: Auto-growing textarea with field-sizing
+    category: responsive-layout
+    summary: "Let a textarea grow with its content between a minimum and maximum height using field-sizing, with a small scrollHeight fallback."
+    provenance: mixed
+    tags: [textarea, field-sizing, form, autosize, css]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [comment box, chat input, note field]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "Layout only."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: "Keep a visible label."
+    source_paths:
+      - web-features:features/field-sizing.yml
+    recipe: knowledge/implementation-recipes/native-form-and-text-polish.md
+
+  - id: text-wrap-balance-headings
+    title: Balanced headings with text-wrap
+    category: typography
+    summary: Balance short headings with text-wrap balance and improve paragraph rag with text-wrap pretty where supported.
+    provenance: mixed
+    tags: [text-wrap, balance, pretty, typography, headings]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [hero headings, pull quotes, card titles]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "Balancing adds layout work; keep it to short blocks."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: "No motion."
+    source_paths:
+      - web-features:features/text-wrap-balance.yml
+      - web-features:features/text-wrap-pretty.yml
+    recipe: knowledge/implementation-recipes/native-form-and-text-polish.md
+
+  - id: css-carousel-scroll-snap
+    title: Carousel built on scroll-snap with real buttons
+    category: card-grid
+    summary: "A swipeable and keyboard-scrollable row using scroll-snap and scrollBy buttons, with no autoplay and no slider library."
+    provenance: mixed
+    tags: [carousel, scroll-snap, slider, keyboard, no-autoplay]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [project row, testimonials, image strip]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Native scrolling; lazy-load off-screen images."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Buttons jump instead of gliding under reduced motion."
+    source_paths:
+      - web-features:features/scroll-snap.yml
+      - web-features:features/scroll-buttons.yml
+      - web-features:features/scroll-markers.yml
+    recipe: knowledge/implementation-recipes/native-scroll-snap-carousel.md
+    related: [fancy-box-carousel]
+
+  - id: content-visibility-long-pages
+    title: Skip off-screen rendering with content-visibility
+    category: responsive-layout
+    summary: Defer layout and paint of off-screen sections on long pages with content-visibility auto plus contain-intrinsic-size to keep the scrollbar stable.
+    provenance: mixed
+    tags: [content-visibility, performance, long-pages, rendering]
+    source_ids: [web-features]
+    frameworks: [html, css, javascript]
+    dependencies: []
+    implementation_status: reference_only
+    use_cases: [long documentation, feeds, report pages]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "Reduces initial rendering work; measure before and after because benefit depends on the page."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: "Content stays in the accessibility tree and searchable in current engines; test with your targets."
+    source_paths:
+      - web-features:features/content-visibility.yml

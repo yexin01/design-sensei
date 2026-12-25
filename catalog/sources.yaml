@@ -919,7 +919,7 @@ sources:
     category: graphics_3d
     acquisition_method: git_shallow
     default_branch: master
-    pinned_commit: d604b18bbda025d9ca682efb322cc76b99350e52
+    pinned_commit: d23a8b4b6415ba8df3516a37d379c076c5343e28
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
@@ -927,11 +927,13 @@ sources:
     local_path: react-three-fiber
     frameworks: [react, three, typescript, webgl]
     tags: [renderer, 3d, scene-graph, hooks]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
       React renderer for Three.js (packages/fiber, docs/, example/). Default
-      branch is master, not main.
+      branch is master, not main. The pinned tree reports 9.8.1 while npm has
+      9.8.2. Upstream v10 (branch v10, 5818c9e) is a beta with a WebGPU
+      default and is not pinned here.
 
   - id: liquid-glass-js
     name: Liquid Glass JS
@@ -948,7 +950,7 @@ sources:
     local_path: liquid-glass-js
     frameworks: [javascript, css]
     tags: [liquid-glass, glass-effect, button, container]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
       Apple-inspired liquid glass effects library (container.js, button.js,
@@ -969,7 +971,7 @@ sources:
     local_path: shadergradient
     frameworks: [react, three, glsl, typescript, vue]
     tags: [gradient, shader, animated-background]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
       Moving gradients for Framer, Figma and React (packages/shadergradient,
@@ -988,7 +990,7 @@ sources:
     category: graphics_3d
     acquisition_method: git_shallow
     default_branch: main
-    pinned_commit: d508b596cb221f1509f6e50ab68fce275a5cfb44
+    pinned_commit: d4a67955a83f4b8c9a2a4da02fe9443f13c560e4
     license: Apache-2.0
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
@@ -996,12 +998,426 @@ sources:
     local_path: img2threejs
     frameworks: [three, python, nodejs]
     tags: [image-to-3d, procedural, agent-skill, three]
-    last_checked: "2026-10-09"
+    last_checked: "2026-12-24"
     inspection_status: "inspected_local"
     notes: >
       Agent skill and Python tooling that rebuilds an object in a reference image
       as a procedural, quality-gated, animation-ready Three.js model (SKILL.md,
-      forge/, grimoire/, integrations/).
+      forge/, grimoire/, integrations/). Skill 2.5.0, installer 0.3.0 at the pin.
+
+  - id: threejs
+    name: "three.js"
+    url: https://github.com/mrdoob/three.js
+    type: git_repository
+    category: graphics_3d
+    acquisition_method: git_sparse
+    sparse_paths: [src/renderers, src/nodes, examples/jsm/tsl, examples/jsm/capabilities, manual/pages, docs]
+    default_branch: dev
+    pinned_commit: 0fe7e6bb91025073059da5e532e569a2e0f377a0
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "three.js authors (https://github.com/mrdoob/three.js)"
+    local_path: threejs
+    frameworks: [three, javascript, webgl, webgpu]
+    tags: [webgpu, tsl, webgl, 3d, engine, compute-shaders]
+    npm_packages: ["three"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      0.188.0 at the pin. WebGLRenderer (default) and WebGPURenderer (WebGL 2
+      fallback) with TSL, compute and RenderPipeline. Sparse checkout: renderers,
+      nodes, TSL addons, capabilities, docs.
+
+  - id: drei
+    name: "drei (helpers for React Three Fiber)"
+    url: https://github.com/pmndrs/drei
+    type: git_repository
+    category: graphics_3d
+    acquisition_method: git_shallow
+    default_branch: master
+    pinned_commit: cde4f6aedb2a8a2cc22ea6b6b5209ce4dca3d823
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "drei by the Poimandres collective (https://github.com/pmndrs/drei)"
+    local_path: drei
+    frameworks: [react, three, r3f, typescript]
+    tags: [helpers, 3d, performance, views, materials]
+    npm_packages: ["@react-three/drei"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Helpers for R3F 9. Peers: @react-three/fiber ^9.0.0, React 19, three
+      >=0.159. Some defaults fetch Draco decoders (gstatic) and HDRI presets
+      (raw.githack).
+
+  - id: paper-shaders
+    name: "Paper Shaders"
+    url: https://github.com/paper-design/shaders
+    type: git_repository
+    category: graphics_3d
+    acquisition_method: git_shallow
+    default_branch: main
+    pinned_commit: 6a745ab08e96aadab785e52923bab84d41a5f9fe
+    license: Apache-2.0
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Paper Shaders by Paper (https://github.com/paper-design/shaders), Apache-2.0; NOTICE: Powered by Paper Shaders https://shaders.paper.design"
+    local_path: paper-shaders
+    frameworks: [react, javascript, webgl, glsl, typescript]
+    tags: [shader, gradient, background, liquid-metal, webgl2]
+    npm_packages: ["@paper-design/shaders", "@paper-design/shaders-react"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      0.0.84; zero-dependency canvas shaders for React and vanilla. Pin exact
+      versions (breaking changes under 0.0.x). Apache-2.0 with a NOTICE file that
+      must travel with copies.
+
+  - id: shaders-com
+    name: "Shaders (shaders.com)"
+    url: https://github.com/shader-effects-inc/shaders
+    type: git_repository
+    category: graphics_3d
+    acquisition_method: git_sparse
+    sparse_paths: [packages/core, packages/react, packages/js, packages/shaders, packages/vue, skills]
+    default_branch: main
+    pinned_commit: bd4e43959cc40b7835567f8fc54b77cb710bfb94
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Shaders by Shader Effects Inc. (https://github.com/shader-effects-inc/shaders)"
+    local_path: shaders-com
+    frameworks: [react, vue, svelte, solid, javascript, webgpu]
+    tags: [shader, webgpu, components, telemetry, background]
+    npm_packages: ["shaders"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      shaders 5.2.0, WebGPU only. Telemetry to https://shaders.com/api/telemetry
+      is on by default (about 5 percent of loads on external hosts); set
+      disableTelemetry. Read packages/core/src/telemetry/ before use.
+
+  - id: postprocessing
+    name: "postprocessing"
+    url: https://github.com/pmndrs/postprocessing
+    type: git_repository
+    category: graphics_3d
+    acquisition_method: git_sparse
+    sparse_paths: [src, types]
+    default_branch: main
+    pinned_commit: a1f103559d15cf56cbcbb15d4373711b09418f3f
+    license: Zlib
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "postprocessing, Copyright (c) 2015 Raoul van Rueschen (https://github.com/pmndrs/postprocessing), Zlib"
+    local_path: postprocessing
+    frameworks: [three, javascript, webgl, glsl]
+    tags: [post-processing, effects, bloom, webgl]
+    npm_packages: ["postprocessing"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      6.39.6, WebGL only; peer three >= 0.168.0 < 0.188.0, so it does not accept
+      three 0.188. Zlib licence: mark altered source versions.
+
+  - id: react-postprocessing
+    name: "React Postprocessing"
+    url: https://github.com/pmndrs/react-postprocessing
+    type: git_repository
+    category: graphics_3d
+    acquisition_method: git_shallow
+    default_branch: master
+    pinned_commit: e07ef9a890c8a202a3b20eac0249032cff4e7805
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "React Postprocessing by the Poimandres collective (https://github.com/pmndrs/react-postprocessing)"
+    local_path: react-postprocessing
+    frameworks: [react, r3f, three, typescript]
+    tags: [post-processing, effects, bloom, r3f]
+    npm_packages: ["@react-three/postprocessing"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      @react-three/postprocessing 3.2.2 on top of postprocessing ^6.36.0; needs
+      fiber >=9.7.0, React 19, three >=0.156.
+
+  - id: spark
+    name: "Spark (3D Gaussian splatting for three.js)"
+    url: https://github.com/sparkjsdev/spark
+    type: git_repository
+    category: graphics_3d
+    acquisition_method: git_sparse
+    sparse_paths: [src, docs, examples/hello-world, examples/splat-reveal-effects, examples/splat-shader-effects, examples/splat-transitions, examples/streaming-lod, examples/on-demand]
+    default_branch: main
+    pinned_commit: 71fa92749a8036ba8ff9d067a2e629b222645add
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Spark, Copyright (c) 2025 World Labs Technologies, Inc. (https://github.com/sparkjsdev/spark)"
+    local_path: spark
+    frameworks: [three, javascript, typescript, webgl]
+    tags: [gaussian-splatting, 3d, point-cloud, photoreal]
+    npm_packages: ["@sparkjsdev/spark"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      @sparkjsdev/spark 2.4.0, Gaussian splat renderer for THREE.WebGLRenderer;
+      three >=0.180.0. Captured splat assets have their own licences.
+
+  - id: model-viewer
+    name: "model-viewer"
+    url: https://github.com/google/model-viewer
+    type: git_repository
+    category: graphics_3d
+    acquisition_method: git_sparse
+    sparse_paths: [packages/model-viewer/src]
+    default_branch: master
+    pinned_commit: 84aa2eb0c6b7798ae761dc5abb3647af13b6a72f
+    license: Apache-2.0
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "model-viewer by Google (https://github.com/google/model-viewer), Apache-2.0"
+    local_path: model-viewer
+    frameworks: [javascript, web-components, three]
+    tags: [3d, ar, web-component, product-viewer, gltf]
+    npm_packages: ["@google/model-viewer"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      @google/model-viewer 4.4.0 web component; module build expects three
+      ^0.183.0, the dist bundle carries its own. No prefers-reduced-motion
+      handling in the source.
+
+  - id: ogl
+    name: "OGL (minimal WebGL library)"
+    url: https://github.com/oframe/ogl
+    type: git_repository
+    category: graphics_3d
+    acquisition_method: git_shallow
+    default_branch: master
+    pinned_commit: 385ce65c352c70734a36dc98c787fdd1d30ddb3b
+    license: Unlicense
+    license_status: "unknown"
+    redistribution_status: "license_specific"
+    attribution: "OGL by oframe (https://github.com/oframe/ogl), declared Unlicense"
+    local_path: ogl
+    frameworks: [javascript, webgl, glsl]
+    tags: [webgl, small-bundle, shader, minimal]
+    npm_packages: ["ogl"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      1.0.11 minimal WebGL library. README and package.json declare the Unlicense
+      but there is no LICENSE file, so the licence is recorded as unverified: use
+      as a dependency, do not copy source.
+
+  - id: samasante-liquid-glass
+    name: "liquid-glass (DOM refraction lens)"
+    url: https://github.com/samasante/liquid-glass
+    type: git_repository
+    category: graphics_3d
+    acquisition_method: git_shallow
+    default_branch: main
+    pinned_commit: 4e7b769e1df7e5a7d3669fef22417fe3d2f79ade
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "liquid-glass by Sam Asante (https://github.com/samasante/liquid-glass)"
+    local_path: samasante-liquid-glass
+    frameworks: [react, typescript, css, svg]
+    tags: [liquid-glass, refraction, svg-filter, lens]
+    npm_packages: ["@samasante/liquid-glass"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      0.1.1 React glass lens using SVG displacement filters. Bending the live
+      backdrop behind a box works in Chromium only; other modes bend the element
+      or a copy.
+
+  - id: uikit
+    name: "pmndrs uikit"
+    url: https://github.com/pmndrs/uikit
+    type: git_repository
+    category: graphics_3d
+    acquisition_method: git_sparse
+    sparse_paths: [packages/uikit, packages/react, docs]
+    default_branch: main
+    pinned_commit: 3663585411ab409161c010046f58e8385e0ef27f
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "uikit by Bela Bohlender and contributors, with code from Coconut Capital (https://github.com/pmndrs/uikit)"
+    local_path: uikit
+    frameworks: [three, react, r3f, typescript]
+    tags: [3d-ui, flexbox, webxr, interface]
+    npm_packages: ["@pmndrs/uikit", "@react-three/uikit"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      pmndrs UI layout in three.js. Two copyright holders in LICENSE (Bela
+      Bohlender, Coconut Capital); package.json says SEE LICENSE IN LICENSE.
+      Canvas text is not accessible.
+
+  - id: shader-skills
+    name: "shader-skills (GLSL agent skill)"
+    url: https://github.com/gokayfem/shader-skills
+    type: git_repository
+    category: graphics_3d
+    acquisition_method: git_sparse
+    sparse_paths: [skills]
+    default_branch: main
+    pinned_commit: 6b5b79a60355a65126fede68501b22306bfc43be
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "shader-skills by gokayfem (https://github.com/gokayfem/shader-skills)"
+    local_path: shader-skills
+    frameworks: [glsl, webgl]
+    tags: [agent-skill, glsl, shader, reference]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Agent skill with procedural GLSL for Shadertoy and WebGL2. Its GLSL says the
+      functions are original and the maths follows cited articles; those articles
+      were not audited.
+
+  - id: threlte
+    name: "Threlte (three.js for Svelte)"
+    url: https://github.com/threlte/threlte
+    type: git_repository
+    category: graphics_3d
+    acquisition_method: git_sparse
+    sparse_paths: [packages/core, packages/extras/src]
+    default_branch: main
+    pinned_commit: a1e0018730b88a93a64951bb84581f1f238a0c78
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "Threlte, Copyright (c) 2022 Grischa Erbe (https://github.com/threlte/threlte)"
+    local_path: threlte
+    frameworks: [svelte, three, typescript]
+    tags: [svelte, 3d, scene-graph, webgpu]
+    npm_packages: ["@threlte/core", "@threlte/extras"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Svelte wrapper for three.js (@threlte/core 8.7.0, svelte >=5, three >=0.172)
+      with a WebGPU Canvas entry.
+
+  - id: tresjs
+    name: "TresJS (three.js for Vue)"
+    url: https://github.com/Tresjs/tres
+    type: git_repository
+    category: graphics_3d
+    acquisition_method: git_sparse
+    sparse_paths: [packages/core]
+    default_branch: main
+    pinned_commit: 66804fb615f12e4b79ee6e8820d91d49e3a9b875
+    license: MIT
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "TresJS by Alvaro Saburido and Tres contributors (https://github.com/Tresjs/tres)"
+    local_path: tresjs
+    frameworks: [vue, three, typescript]
+    tags: [vue, 3d, scene-graph]
+    npm_packages: ["@tresjs/core"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Vue wrapper for three.js (@tresjs/core 5.13.0, vue >=3.4) with a ./webgpu
+      export.
+
+  - id: lygia
+    name: "LYGIA shader library"
+    url: https://github.com/patriciogonzalezvivo/lygia
+    type: git_repository
+    category: graphics_3d
+    acquisition_method: reference_only
+    default_branch: null
+    pinned_commit: null
+    license: LicenseRef-Prosperity-3.0.0
+    license_status: "custom_terms"
+    redistribution_status: "reference_only"
+    attribution: "LYGIA by Patricio Gonzalez Vivo (https://github.com/patriciogonzalezvivo/lygia) - link only"
+    local_path: lygia
+    frameworks: [glsl, hlsl, wgsl]
+    tags: [shader, library, non-commercial]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_remote"
+    notes: >
+      Reference only, never cloned. LICENSE read at commit
+      5a0a52309830c71c67782699d0e92d73f28f42ef: Prosperity Public License 3.0.0,
+      non-commercial with a short commercial trial. Do not copy code.
+
+  - id: spline
+    name: "Spline (hosted 3D design tool)"
+    url: https://spline.design/
+    type: website
+    category: graphics_3d
+    acquisition_method: reference_only
+    default_branch: null
+    pinned_commit: null
+    license: NOASSERTION
+    license_status: "unknown"
+    redistribution_status: "reference_only"
+    attribution: "Spline (https://spline.design/) - link only"
+    local_path: spline
+    frameworks: []
+    tags: [3d, hosted-tool, no-code]
+    last_checked: "2026-12-24"
+    inspection_status: "blocked"
+    notes: >
+      Reference only. Hosted 3D editor; spline.design is denied by the research
+      network policy, so terms were not read. npm @splinetool/runtime and
+      react-spline declare no licence.
+
+  - id: unicorn-studio
+    name: "Unicorn Studio (hosted WebGL effects tool)"
+    url: https://unicorn.studio/
+    type: website
+    category: graphics_3d
+    acquisition_method: reference_only
+    default_branch: null
+    pinned_commit: null
+    license: NOASSERTION
+    license_status: "unknown"
+    redistribution_status: "reference_only"
+    attribution: "Unicorn Studio (https://unicorn.studio/) - link only"
+    local_path: unicorn-studio
+    frameworks: []
+    tags: [webgl, hosted-tool, no-code, effects]
+    last_checked: "2026-12-24"
+    inspection_status: "blocked"
+    notes: >
+      Reference only. Hosted WebGL effects editor; unicorn.studio is denied by the
+      research network policy, so nothing about terms or features was verified.
+
+  # --- Platform data (under C): Baseline statuses cited by the modern CSS notes ---
+  - id: web-features
+    name: "web-features (Baseline status data)"
+    url: https://github.com/web-platform-dx/web-features
+    type: git_repository
+    category: animation
+    acquisition_method: git_sparse
+    sparse_paths: [features]
+    default_branch: main
+    pinned_commit: 45d176fb90efbd1abe8d704db3441f5f734b02f5
+    license: Apache-2.0
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
+    attribution: "web-features by the WebDX Community Group (https://github.com/web-platform-dx/web-features), Apache-2.0"
+    local_path: web-features
+    frameworks: [css, javascript]
+    tags: [baseline, web-platform, css, data]
+    npm_packages: ["web-features"]
+    last_checked: "2026-12-24"
+    inspection_status: "inspected_local"
+    notes: >
+      Web Platform DX feature data (Apache-2.0). Baseline statuses in the platform
+      notes were read from features/*.yml.dist at the pin (dated 2026-12-18).
 
   # --- D. Animation, motion and scrolling ---------------------------------
   - id: lenis

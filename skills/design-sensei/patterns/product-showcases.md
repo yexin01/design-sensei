@@ -22,8 +22,10 @@ Choose how to present a product or a set of images: real interface, image carous
 | Perspective / diagonal carousel with ARIA | [[vengeance-ui-3d-image-carousels]] | copy_with_attribution | Region + arrow keys + `aria-current` on perspective and diagonal variants; ring gallery is pointer-only and defaults to many `img` elements. Wrap with the motion-safe recipe. |
 | Coverflow carousel | [[skiper-ui-coverflow-card-carousel]] | reimplement_only | Idea only, rights unresolved; write your own, or use Swiper's own docs for the effect. No autoplay under reduced motion; pause control otherwise. |
 | Image gallery with drag, sphere or dome | [[react-bits-3d-image-galleries]] | license_review_required | Defaults use remote placeholder images; supply your own sized assets; most do not check reduced motion: use the budget recipe and a plain grid as fallback. |
-| 3D product viewer (GLB) | [[r3f-product-showcase-scene]] | copy_with_attribution | Draggable turntable, studio lighting, on-demand render, pause button, reduced-motion state. Pair with [[r3f-lazy-canvas-webgl-fallback]] and [[r3f-gltf-loading-suspense]]. |
+| One GLB to orbit or place in AR (start here) | [[model-viewer-product-ar]], [[model-viewer-lazy-poster]] | copy_with_attribution (Apache-2.0) | Poster first; add the reduced-motion switch ([recipe](../../../knowledge/implementation-recipes/model-viewer-product-viewer.md)). |
+| Custom 3D viewer with your own lights or shaders | [[r3f-product-showcase-scene]] | copy_with_attribution | Draggable turntable, studio lighting, on-demand render, pause button, reduced-motion state. Pair with [[r3f-lazy-canvas-webgl-fallback]] and [[r3f-gltf-loading-suspense]]. |
 | Packaged 3D (books, particles from an image) | [[vengeance-ui-three-js-scenes]] | copy_with_attribution | GPU cost high; see [3D scenes](three-dimensional-scenes.md). |
+| Real object captured as splats | [[splat-hero-poster-load-on-intent]] | copy_with_attribution | Load on intent; keep poster and text. |
 | Product only exists as a photo, 3D wanted | [[image-to-3d-img2threejs-pipeline]] | copy_with_attribution | Approximate stylized rebuild; see [image to 3D](image-to-3d.md). |
 
 Defaults: real imagery + a grid/bento or scroll-snap row first; a stacked-card or pinned walkthrough as the motion layer; 3D only when the brief justifies it.
@@ -33,7 +35,7 @@ Defaults: real imagery + a grid/bento or scroll-snap row first; a stacked-card o
 ```bash
 ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "product showcase" --category product-showcase
 ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "carousel" --category product-showcase --reduced-motion-safe --max-gpu low
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "product viewer" --framework r3f
+${CLAUDE_SKILL_DIR}/scripts/design-sensei search "product viewer" --category product-showcase
 ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "gallery" --no-webgl --scope all --limit 5
 ```
 
@@ -42,7 +44,7 @@ ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "gallery" --no-webgl --scope al
 1. Gather real assets first: screenshots at native fidelity, photographs, or a licensed GLB; write alt text that says what the interface or object shows. Reserve width/height or aspect ratio to avoid CLS.
 2. Build the static version: semantic list of items, each with image, heading and text; a scroll-snap row or grid is the fallback for every carousel.
 3. Add the chosen enhancement. For a carousel: labelled region (`aria-roledescription="carousel"` pattern or plain region with a label), previous/next buttons that are real `button` elements, arrow keys, `aria-current` on the active item, visible focus ring, no autoplay by default; if autoplay exists, a visible pause control and none under `prefers-reduced-motion`.
-4. 3D viewer: follow [R3F product showcase recipe](../../../knowledge/implementation-recipes/r3f-product-showcase-scene.md) inside the lazy shell from the [canvas recipe](../../../knowledge/implementation-recipes/r3f-canvas-in-a-page-with-fallback.md): fit the model on a wrapper group (never mutate the cached asset), neutral room environment plus one weak directional light, `dpr={[1, 1.5]}`, `frameloop` `always` only while spinning, wheel zoom off so page scroll stays free, pause button, label that states the interaction, product described in text as well.
+4. 3D viewer: prefer `model-viewer`; for a custom scene follow [R3F product showcase recipe](../../../knowledge/implementation-recipes/r3f-product-showcase-scene.md) inside the lazy shell from the [canvas recipe](../../../knowledge/implementation-recipes/r3f-canvas-in-a-page-with-fallback.md): fit the model on a wrapper group (never mutate the cached asset), neutral room environment plus one weak directional light, `dpr={[1, 1.5]}`, `frameloop` `always` only while spinning, wheel zoom off so page scroll stays free, pause button, label that states the interaction, product described in text as well.
 5. Third-party carousels: wrap in the [motion-safe wrapper](../../../knowledge/implementation-recipes/vengeance-ui-motion-safe-wrapper.md) (reduced motion, low-power, no WebGL, offscreen unmount) or the [heavy background budget slot](../../../knowledge/implementation-recipes/react-bits-heavy-background-budget.md) for react-bits; install per the [variant chooser](../../../knowledge/implementation-recipes/react-bits-choose-variant-and-install.md) and respect the [licence guide](../../../knowledge/implementation-recipes/react-bits-license-safe-usage.md).
 6. For `reimplement_only` items write original markup, styles and images; do not copy class strings, markup or images.
 7. Muted demo loops longer than 5 s need a pause control (WCAG 2.2.2); start paused with a play control under reduced motion.
@@ -64,7 +66,7 @@ ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "gallery" --no-webgl --scope al
 - A 150-image ring gallery without lazy loading; remote placeholder images left in.
 - Hiding product facts inside the canvas only.
 - Three identical feature cards with icons; invented testimonials and logos; fake dashboards built from `div`s.
-- Mutating the cached GLTF scene to fit it; showing one model in two places without cloning.
+- Mutating the cached GLTF scene; showing one model in two places without cloning.
 - Pinned walkthrough on touch devices; zoom capturing page scroll.
 - Copying `reimplement_only` source because the demo looks good.
 

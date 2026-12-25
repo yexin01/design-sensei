@@ -22,8 +22,10 @@ Pick the cheapest background technique that delivers the art direction (static C
 | 3D-noise displaced gradient with presets | [[shader-gradient-react]] | license_review_required (licence unresolved: no LICENSE file) | Use the npm package as a dependency, never copy shaders. Heavier (three + R3F). Vue: [[shader-gradient-vue]]. Settings via customizer URL: [[shader-gradient-url-config]]. |
 | Ready-made WebGL background in React | [[react-bits-self-pausing-shader-backgrounds]] first, then [[react-bits-ogl-shader-backgrounds]], [[react-bits-webgpu-backgrounds]], [[react-bits-three-r3f-backgrounds]] | license_review_required (MIT plus Commons Clause) | Prefer components that pause offscreen and honour reduced motion; wrap the rest. |
 | Fallback, reduced motion and teardown for any WebGL effect | [[webgl-effect-fallback-and-reduced-motion]] | license_review_required (original guide) | Apply to everything above that uses a canvas. |
+| Ready-made canvas shader, React | [[paper-mesh-gradient-with-css-fallback]], [[paper-grain-gradient]] | copy_with_attribution (Apache-2.0, keep NOTICE) | Gate WebGL2 and reduced motion yourself. |
+| Small custom shader | [[ogl-fullscreen-triangle-shader]] | license_review_required | Under 15 kB gzipped in the recipe. |
+| WebGPU look | [[tsl-fullscreen-background]], [[shaders-com-layered-background]] | copy_with_attribution | Over a CSS fallback; `shaders` needs `disableTelemetry`. |
 | Animated logo surface | [[liquid-metal-logo]] | copy_with_attribution (MIT) | One logo only; transparent PNG/SVG; `img` stays as the fallback. Logo prep: [[image-background-removal-for-logos]]. |
-| Chrome-border button | [[vengeance-ui-liquid-metal-button]] | copy_with_attribution | Live WebGL per button; do not repeat. |
 
 Rule of thumb: tier 1 static CSS, tier 2 CSS/SVG motion, tier 3 WebGL. Move up a tier only when the lower one cannot deliver the look.
 
@@ -33,7 +35,6 @@ Rule of thumb: tier 1 static CSS, tier 2 CSS/SVG motion, tier 3 WebGL. Move up a
 ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "gradient background" --category gradient
 ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "shader background" --category background-shader --max-gpu medium --reduced-motion-safe
 ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "aurora" --scope all --limit 5
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "background" --no-webgl --category animation
 ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "uniform u_time" --content   # grep downloaded sources
 ```
 
@@ -64,13 +65,12 @@ ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "uniform u_time" --content   # 
 - Several blurred multi-layer animated gradients on mobile; animating `filter: blur()` on a large layer.
 - Text placed over the busiest region; thin type over colour transitions.
 - Treating a third-party shader as safe: many React Bits backgrounds neither pause offscreen nor honour reduced motion (see the budget recipe for which do). Components avoided or needing stripping are listed there.
-- Large time values in `sin`/hash at `mediump` (accumulate and wrap time); assigning `canvas.width` every frame (clears the buffer).
+- Large time values at `mediump` (wrap time); assigning `canvas.width` every frame.
 - Full-screen canvas intercepting wheel or touch: orbit controls on the canvas take over scroll; set pointer events to none.
-- Copying ShaderGradient or React Bits code into the repo instead of using the dependency per its terms.
 - Same indigo-to-pink aurora as every other site.
 
 ## Where to read more
 
 - [GLSL UI fundamentals](../../../knowledge/shaders/glsl-ui-fundamentals.md), [ShaderGradient note](../../../knowledge/shaders/shadergradient.md), [liquid metal logo note](../../../knowledge/shaders/liquid-metal-logo.md), [liquid metal logo recipe](../../../knowledge/implementation-recipes/liquid-metal-logo-integration.md)
-- [React Bits note](../../../knowledge/components/react-bits.md), [React Bits catalog](../../../knowledge/components/react-bits-catalog.md)
+- [WebGPU readiness](../../../knowledge/shaders/webgpu-readiness-2026.md), [React Bits catalog](../../../knowledge/components/react-bits-catalog.md)
 - [shaders-and-webgl reference](../references/shaders-and-webgl.md), [performance](../references/performance.md), [accessibility](../references/accessibility.md); related playbooks [liquid glass](liquid-glass.md), [3D scenes](three-dimensional-scenes.md), [hero sections](hero-sections.md)

@@ -1,0 +1,314 @@
+# yaml-language-server: $schema=../schemas/patterns.schema.json
+#
+# 3D components and renderers: drei, Spark, model-viewer, uikit, Threlte and TresJS.
+# Performance values are conservative estimates from reading the sources; nothing was benchmarked.
+schema_version: 1
+patterns:
+  - id: adaptive-dpr-performance-monitor
+    title: Adaptive pixel ratio from measured frame rate
+    category: three-scene
+    summary: "Step device pixel ratio up and down with drei PerformanceMonitor, start low on small devices and settle after repeated reversals."
+    provenance: mixed
+    tags: [performance, dpr, drei, adaptive, r3f, frame-rate]
+    source_ids: [drei, react-three-fiber]
+    frameworks: [react, r3f, three]
+    dependencies: ["@react-three/drei", "@react-three/fiber", three]
+    implementation_status: recipe_available
+    use_cases: [heavy animated scenes, mobile tiering, transmission materials]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "Reduces load; monitoring itself is cheap."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: "Monitor not mounted and loop on demand under reduced motion."
+    source_paths:
+      - drei:src/core/PerformanceMonitor.tsx
+      - react-three-fiber:docs/advanced/scaling-performance.mdx
+    knowledge_doc: knowledge/components/drei.md
+    recipe: knowledge/implementation-recipes/r3f-adaptive-quality-drei.md
+    related: [drei-adaptive-dpr-regress, r3f-on-demand-rendering]
+
+  - id: drei-adaptive-dpr-regress
+    title: Lower resolution during interaction with AdaptiveDpr
+    category: three-scene
+    summary: Use AdaptiveDpr and performance.regress so resolution drops while controls move and recovers when they stop.
+    provenance: upstream
+    tags: [adaptive-dpr, regress, drei, controls, performance]
+    source_ids: [drei, react-three-fiber]
+    frameworks: [react, r3f, three]
+    dependencies: ["@react-three/drei", "@react-three/fiber"]
+    implementation_status: reference_only
+    use_cases: [orbit controls on heavy scenes, model inspection]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "Saves fill rate during motion."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: "Softness during movement only."
+    source_paths:
+      - drei:src/core/AdaptiveDpr.tsx
+      - drei:src/core/AdaptiveEvents.tsx
+      - react-three-fiber:docs/advanced/scaling-performance.mdx
+    knowledge_doc: knowledge/components/drei.md
+    related: [adaptive-dpr-performance-monitor]
+
+  - id: drei-view-many-canvases
+    title: Many 3D views from one canvas with drei View
+    category: three-scene
+    summary: "Render several DOM-slotted 3D scenes through a single fixed canvas using View and View.Port, avoiding one WebGL context per card."
+    provenance: mixed
+    tags: [drei, view, scissor, multiple-canvases, context-limit, cards]
+    source_ids: [drei, react-three-fiber]
+    frameworks: [react, r3f, three]
+    dependencies: ["@react-three/drei", "@react-three/fiber", three]
+    implementation_status: recipe_available
+    use_cases: [product cards, feature tiles, documentation figures]
+    performance:
+      gpu_intensity: medium
+      fallback_required: true
+      notes: "Cost is the sum of the scenes; scissor keeps it to their rectangles."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Skip useFrame animation under reduced motion; give each tile a text label."
+    source_paths:
+      - drei:src/web/View.tsx
+      - drei:docs/portals/view.mdx
+    knowledge_doc: knowledge/components/drei.md
+    recipe: knowledge/implementation-recipes/drei-view-multiple-scenes.md
+    related: [r3f-canvas-setup]
+
+  - id: transmission-glass-object
+    title: Glass object with MeshTransmissionMaterial
+    category: three-scene
+    summary: "Render frosted or clear glass objects with chromatic aberration using drei MeshTransmissionMaterial, on WebGLRenderer only."
+    provenance: mixed
+    tags: [glass, transmission, refraction, drei, material, webgl]
+    source_ids: [drei]
+    frameworks: [react, r3f, three, webgl]
+    dependencies: ["@react-three/drei", three]
+    implementation_status: reference_only
+    use_cases: [hero glass object, brand mark, product cap]
+    performance:
+      gpu_intensity: high
+      fallback_required: true
+      notes: "Renders extra samples and buffers; lower samples and resolution on weak devices."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Freeze rotation under reduced motion; provide a still image without WebGL."
+    source_paths:
+      - drei:src/core/MeshTransmissionMaterial.tsx
+    knowledge_doc: knowledge/components/drei.md
+    related: [liquid-glass-css-fallback]
+    notes: "Uses onBeforeCompile, so it does not work with WebGPURenderer."
+
+  - id: splat-hero-poster-load-on-intent
+    title: Gaussian splat hero loaded on intent
+    category: product-showcase
+    summary: "Show a poster and load three.js, Spark and the splat file only when the visitor asks, then dispose everything on close."
+    provenance: mixed
+    tags: [gaussian-splatting, splat, spark, lazy-load, intent, 3d-capture]
+    source_ids: [spark]
+    frameworks: [javascript, three, webgl]
+    dependencies: ["@sparkjsdev/spark", three]
+    implementation_status: recipe_available
+    use_cases: [venue tour, real object capture, portfolio piece]
+    performance:
+      gpu_intensity: high
+      fallback_required: true
+      notes: "Transfer and memory scale with splat count; keep within the budgets in the project docs."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Auto rotation off under reduced motion; poster alt text carries the meaning."
+    source_paths:
+      - spark:README.md
+      - spark:docs/docs/performance.md
+      - spark:docs/docs/loading-splats.md
+      - spark:src/SplatMesh.ts
+    knowledge_doc: knowledge/components/spark-gaussian-splats.md
+    recipe: knowledge/implementation-recipes/spark-splat-hero-on-intent.md
+    related: [splat-on-demand-render, splat-reveal-shader]
+
+  - id: splat-reveal-shader
+    title: Animated reveal of a splat scene
+    category: three-scene
+    summary: Modify splats on the GPU with a dyno shader graph to reveal a capture progressively.
+    provenance: mixed
+    tags: [gaussian-splatting, reveal, dyno, shader-graph, transition]
+    source_ids: [spark]
+    frameworks: [javascript, three, webgl]
+    dependencies: ["@sparkjsdev/spark", three]
+    implementation_status: reference_only
+    use_cases: [scene intro, capture presentation]
+    performance:
+      gpu_intensity: high
+      fallback_required: true
+      notes: "Regenerates splats each frame while animating."
+    accessibility:
+      motion: intense
+      reduced_motion_alternative: true
+      notes: "Skip the animation and show the final state under reduced motion."
+    source_paths:
+      - spark:examples/splat-reveal-effects/index.html
+      - spark:src/SplatMesh.ts
+    knowledge_doc: knowledge/components/spark-gaussian-splats.md
+    related: [splat-hero-poster-load-on-intent]
+
+  - id: splat-on-demand-render
+    title: Render splats only when something changes
+    category: three-scene
+    summary: Use SparkRenderer onDirty to schedule single frames so an idle splat view does not run a loop.
+    provenance: upstream
+    tags: [gaussian-splatting, on-demand, battery, render-loop, spark]
+    source_ids: [spark]
+    frameworks: [javascript, three, webgl]
+    dependencies: ["@sparkjsdev/spark", three]
+    implementation_status: reference_only
+    use_cases: [static viewer, battery-sensitive pages]
+    performance:
+      gpu_intensity: low
+      fallback_required: true
+      notes: "Idle when nothing changes."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: "No autonomous motion."
+    source_paths:
+      - spark:src/SparkRenderer.ts
+      - spark:examples/on-demand/index.html
+    knowledge_doc: knowledge/components/spark-gaussian-splats.md
+    related: [splat-hero-poster-load-on-intent, r3f-on-demand-rendering]
+
+  - id: model-viewer-product-ar
+    title: Product viewer with AR using model-viewer
+    category: product-showcase
+    summary: "One web component shows a glTF product with orbit controls and AR modes for supported phones, with a custom AR button."
+    provenance: mixed
+    tags: [model-viewer, ar, product, gltf, webxr, quick-look]
+    source_ids: [model-viewer]
+    frameworks: [html, javascript, webgl]
+    dependencies: ["@google/model-viewer"]
+    implementation_status: recipe_available
+    use_cases: [ecommerce product page, furniture preview, catalogue]
+    performance:
+      gpu_intensity: medium
+      fallback_required: true
+      notes: "Bundle and model transfer dominate; keep textures small."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Remove auto-rotate and the interaction prompt under reduced motion; arrow keys orbit."
+    source_paths:
+      - model-viewer:packages/model-viewer/src/features/ar.ts
+      - model-viewer:packages/model-viewer/src/features/controls.ts
+      - model-viewer:packages/model-viewer/src/features/staging.ts
+      - model-viewer:packages/model-viewer/src/template.ts
+    knowledge_doc: knowledge/components/model-viewer.md
+    recipe: knowledge/implementation-recipes/model-viewer-product-viewer.md
+    related: [model-viewer-lazy-poster, r3f-product-showcase-scene]
+
+  - id: model-viewer-lazy-poster
+    title: Poster-first lazy model loading
+    category: product-showcase
+    summary: Show a poster and fetch the model only near the viewport or on request using loading and reveal attributes.
+    provenance: mixed
+    tags: [model-viewer, poster, lazy-loading, performance, lcp]
+    source_ids: [model-viewer]
+    frameworks: [html, javascript]
+    dependencies: ["@google/model-viewer"]
+    implementation_status: recipe_available
+    use_cases: [below-the-fold viewer, many products on a page]
+    performance:
+      gpu_intensity: low
+      fallback_required: true
+      notes: "No model bytes until near the viewport."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: "The poster is a still image."
+    source_paths:
+      - model-viewer:packages/model-viewer/src/features/loading.ts
+    knowledge_doc: knowledge/components/model-viewer.md
+    recipe: knowledge/implementation-recipes/model-viewer-product-viewer.md
+    related: [model-viewer-product-ar, splat-hero-poster-load-on-intent]
+
+  - id: uikit-3d-interface
+    title: Flexbox interface inside a 3D scene with uikit
+    category: three-scene
+    summary: "Lay out panels and text in three.js with uikit flexbox containers, for in-world interfaces that need an HTML equivalent."
+    provenance: upstream
+    tags: [uikit, 3d-ui, yoga, flexbox, xr, panels]
+    source_ids: [uikit]
+    frameworks: [react, r3f, three, webgl]
+    dependencies: ["@react-three/uikit", "@react-three/fiber", three]
+    implementation_status: reference_only
+    use_cases: [in-world panel, XR menu, 3D dashboard demo]
+    performance:
+      gpu_intensity: medium
+      fallback_required: true
+      notes: "Text and panels are drawn on the GPU each frame."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: false
+      notes: "Canvas text is invisible to assistive technology; provide HTML for the same content."
+    source_paths:
+      - uikit:docs/getting-started/first-layout.mdx
+      - uikit:docs/getting-started/components-and-properties.md
+      - uikit:packages/uikit/package.json
+    knowledge_doc: knowledge/components/vue-svelte-3d-and-uikit.md
+
+  - id: threlte-webgpu-canvas
+    title: Svelte WebGPU canvas with Threlte
+    category: three-scene
+    summary: Use the Threlte webgpu entry whose Canvas creates a WebGPURenderer and awaits init before using it.
+    provenance: upstream
+    tags: [threlte, svelte, webgpu, canvas]
+    source_ids: [threlte]
+    frameworks: [svelte, three, webgpu]
+    dependencies: ["@threlte/core", three]
+    implementation_status: reference_only
+    use_cases: [SvelteKit 3D section]
+    performance:
+      gpu_intensity: medium
+      fallback_required: true
+      notes: "Same cost as the scene; add your own poster and reduced-motion handling."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: "No motion handling built in."
+    source_paths:
+      - threlte:packages/core/src/lib/webgpu/Canvas.svelte
+      - threlte:packages/core/package.json
+    knowledge_doc: knowledge/components/vue-svelte-3d-and-uikit.md
+    related: [tresjs-webgpu-canvas]
+
+  - id: tresjs-webgpu-canvas
+    title: Vue WebGPU canvas with TresJS
+    category: three-scene
+    summary: Use the TresJS webgpu export for a TresCanvas backed by WebGPURenderer in Vue applications.
+    provenance: upstream
+    tags: [tresjs, vue, nuxt, webgpu, canvas]
+    source_ids: [tresjs]
+    frameworks: [vue, three, webgpu]
+    dependencies: ["@tresjs/core", three]
+    implementation_status: reference_only
+    use_cases: [Vue or Nuxt 3D section]
+    performance:
+      gpu_intensity: medium
+      fallback_required: true
+      notes: "Same cost as the scene; add your own poster and reduced-motion handling."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: "No motion handling built in."
+    source_paths:
+      - tresjs:packages/core/src/webgpu/index.ts
+      - tresjs:packages/core/package.json
+    knowledge_doc: knowledge/components/vue-svelte-3d-and-uikit.md
+    related: [threlte-webgpu-canvas]

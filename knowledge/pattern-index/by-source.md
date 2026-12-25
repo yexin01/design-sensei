@@ -318,9 +318,9 @@
 
 - URL: https://github.com/pmndrs/react-three-fiber
 - License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
-- Acquisition: git_shallow; pinned commit: `d604b18bbda0`
-- Patterns (12): `r3f-adaptive-resolution-performance`, `r3f-canvas-setup`, `r3f-frame-loop-animation`, `r3f-gltf-loading-suspense`, `r3f-instancing-and-resource-reuse`, `r3f-lazy-canvas-webgl-fallback`, `r3f-on-demand-rendering`, `r3f-pointer-events-interaction`, `r3f-product-showcase-scene`, `r3f-test-renderer-unit-tests`, `style-experimental-3d`, `style-futurism`
-- Notes (7): [R3F animation loop and performance checklist](../animations/r3f-animation-and-performance.md), [React Three Fiber (R3F)](../components/react-three-fiber.md), [Experimental 3D](../design-styles/experimental-3d.md), [Futurism (digital sci-fi)](../design-styles/futurism.md), [Image to 3D with img2threejs and React Three Fiber](../implementation-recipes/image-to-3d-with-img2threejs.md), [R3F canvas in a page with lazy loading and fallback](../implementation-recipes/r3f-canvas-in-a-page-with-fallback.md), [R3F product showcase scene](../implementation-recipes/r3f-product-showcase-scene.md)
+- Acquisition: git_shallow; pinned commit: `d23a8b4b6415`
+- Patterns (16): `adaptive-dpr-performance-monitor`, `drei-adaptive-dpr-regress`, `drei-view-many-canvases`, `r3f-adaptive-resolution-performance`, `r3f-canvas-setup`, `r3f-frame-loop-animation`, `r3f-gltf-loading-suspense`, `r3f-instancing-and-resource-reuse`, `r3f-lazy-canvas-webgl-fallback`, `r3f-on-demand-rendering`, `r3f-pointer-events-interaction`, `r3f-product-showcase-scene`, `r3f-test-renderer-unit-tests`, `style-experimental-3d`, `style-futurism`, `webgpu-device-tiering-budget`
+- Notes (11): [R3F animation loop and performance checklist](../animations/r3f-animation-and-performance.md), [React Three Fiber (R3F)](../components/react-three-fiber.md), [Experimental 3D](../design-styles/experimental-3d.md), [Futurism (digital sci-fi)](../design-styles/futurism.md), [Many 3D views in the page from one canvas with drei View](../implementation-recipes/drei-view-multiple-scenes.md), [Image to 3D with img2threejs and React Three Fiber](../implementation-recipes/image-to-3d-with-img2threejs.md), [R3F quality tiering with drei PerformanceMonitor](../implementation-recipes/r3f-adaptive-quality-drei.md), [R3F canvas in a page with lazy loading and fallback](../implementation-recipes/r3f-canvas-in-a-page-with-fallback.md), [Merged post effects in R3F with bloom, vignette and SMAA](../implementation-recipes/r3f-merged-postprocessing.md), [R3F product showcase scene](../implementation-recipes/r3f-product-showcase-scene.md), [WebGPU readiness decision guide, 2026](../shaders/webgpu-readiness-2026.md)
 
 ## Liquid Glass JS (`liquid-glass-js`)
 
@@ -328,7 +328,7 @@
 - License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
 - Acquisition: git_shallow; pinned commit: `78cb6ccb0b99`
 - Patterns (5): `glsl-background-fundamentals`, `liquid-glass-button`, `liquid-glass-container`, `liquid-glass-css-fallback`, `style-glassmorphism`
-- Notes (4): [Glassmorphism](../design-styles/glassmorphism.md), [Recipe: glass UI with a CSS baseline and an optional WebGL layer](../implementation-recipes/liquid-glass-ui-with-css-fallback.md), [GLSL UI fundamentals: fragment-shader backgrounds](../shaders/glsl-ui-fundamentals.md), [Liquid glass (liquid-glass-js)](../shaders/liquid-glass.md)
+- Notes (4): [Glassmorphism](../design-styles/glassmorphism.md), [Recipe: glass UI with a CSS baseline and an optional WebGL layer](../implementation-recipes/liquid-glass-ui-with-css-fallback.md), [GLSL UI fundamentals: fragment-shader backgrounds](../shaders/glsl-ui-fundamentals.md), [Liquid glass in 2026: DOM refraction, canvas snapshots and CSS frost](../shaders/liquid-glass.md)
 
 ## ShaderGradient (`shadergradient`)
 
@@ -336,15 +336,159 @@
 - License: `MIT` (unknown); redistribution: license_specific; reuse: **license_review_required**
 - Acquisition: git_shallow; pinned commit: `68bdd740037a`
 - Patterns (8): `glsl-background-fundamentals`, `shader-gradient-background`, `shader-gradient-react`, `shader-gradient-url-config`, `shader-gradient-vue`, `style-aurora-gradient-mesh`, `style-grain-and-texture`, `webgl-effect-fallback-and-reduced-motion`
-- Notes (6): [Aurora and gradient mesh](../design-styles/aurora-gradient-mesh.md), [Grain and texture](../design-styles/grain-and-texture.md), [Recipe: animated shader gradient background](../implementation-recipes/animated-shader-gradient-background.md), [GLSL UI fundamentals: fragment-shader backgrounds](../shaders/glsl-ui-fundamentals.md), [Liquid glass (liquid-glass-js)](../shaders/liquid-glass.md), [ShaderGradient (React, Vue, Framer, Figma)](../shaders/shadergradient.md)
+- Notes (6): [Aurora and gradient mesh](../design-styles/aurora-gradient-mesh.md), [Grain and texture](../design-styles/grain-and-texture.md), [Recipe: animated shader gradient background](../implementation-recipes/animated-shader-gradient-background.md), [GLSL UI fundamentals: fragment-shader backgrounds](../shaders/glsl-ui-fundamentals.md), [Liquid glass in 2026: DOM refraction, canvas snapshots and CSS frost](../shaders/liquid-glass.md), [ShaderGradient (React, Vue, Framer, Figma)](../shaders/shadergradient.md)
 
 ## img2threejs (`img2threejs`)
 
 - URL: https://github.com/img2threejs/img2threejs
 - License: `Apache-2.0` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
-- Acquisition: git_shallow; pinned commit: `d508b596cb22`
+- Acquisition: git_shallow; pinned commit: `d4a67955a83f`
 - Patterns (7): `image-to-3d-img2threejs-pipeline`, `image-to-3d-procedural-rig-animation-gates`, `image-to-3d-review-gates-and-correction-loop`, `style-experimental-3d`, `style-generative-design`, `style-liquid-materials`, `style-skeuomorphism`
 - Notes (7): [img2threejs image-to-Three.js skill](../components/img2threejs.md), [Experimental 3D](../design-styles/experimental-3d.md), [Generative design](../design-styles/generative-design.md), [Liquid materials](../design-styles/liquid-materials.md), [Skeuomorphism](../design-styles/skeuomorphism.md), [Image to 3D with img2threejs and React Three Fiber](../implementation-recipes/image-to-3d-with-img2threejs.md), [R3F product showcase scene](../implementation-recipes/r3f-product-showcase-scene.md)
+
+## three.js (`threejs`)
+
+- URL: https://github.com/mrdoob/three.js
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `0fe7e6bb9102`
+- Patterns (8): `renderpipeline-bloom`, `tsl-compute-particles`, `tsl-fullscreen-background`, `tsl-vertex-displacement`, `webgpu-capability-gate`, `webgpu-device-loss-fallback`, `webgpu-device-tiering-budget`, `webgpu-safe-boot`
+- Notes (6): [three.js WebGPURenderer, TSL and RenderPipeline](../components/threejs-webgpu-tsl.md), [Animated gradient background in TSL with a frozen reduced-motion frame](../implementation-recipes/tsl-animated-background.md), [GPU particles with TSL compute](../implementation-recipes/tsl-compute-particles.md), [WebGPU safe boot with WebGL2 fallback and poster](../implementation-recipes/webgpu-safe-boot.md), [TSL fundamentals and shader reference sources](../shaders/tsl-fundamentals.md), [WebGPU readiness decision guide, 2026](../shaders/webgpu-readiness-2026.md)
+
+## drei (helpers for React Three Fiber) (`drei`)
+
+- URL: https://github.com/pmndrs/drei
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_shallow; pinned commit: `cde4f6aedb2a`
+- Patterns (5): `adaptive-dpr-performance-monitor`, `drei-adaptive-dpr-regress`, `drei-view-many-canvases`, `transmission-glass-object`, `webgpu-device-tiering-budget`
+- Notes (4): [drei helpers for React Three Fiber](../components/drei.md), [Many 3D views in the page from one canvas with drei View](../implementation-recipes/drei-view-multiple-scenes.md), [R3F quality tiering with drei PerformanceMonitor](../implementation-recipes/r3f-adaptive-quality-drei.md), [WebGPU readiness decision guide, 2026](../shaders/webgpu-readiness-2026.md)
+
+## Paper Shaders (`paper-shaders`)
+
+- URL: https://github.com/paper-design/shaders
+- License: `Apache-2.0` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_shallow; pinned commit: `6a745ab08e96`
+- Patterns (3): `paper-grain-gradient`, `paper-liquid-metal-logo`, `paper-mesh-gradient-with-css-fallback`
+- Notes (2): [Paper mesh gradient over a CSS gradient](../implementation-recipes/paper-mesh-gradient-with-fallback.md), [Paper Shaders](../shaders/paper-shaders.md)
+
+## Shaders (shaders.com) (`shaders-com`)
+
+- URL: https://github.com/shader-effects-inc/shaders
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `bd4e43959cc4`
+- Patterns (1): `shaders-com-layered-background`
+- Notes (2): [Layered shaders.com background with telemetry off](../implementation-recipes/shaders-com-layered-background.md), [shaders (shaders.com engine)](../shaders/shaders-com.md)
+
+## postprocessing (`postprocessing`)
+
+- URL: https://github.com/pmndrs/postprocessing
+- License: `Zlib` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `a1f103559d15`
+- Patterns (3): `merged-effect-pass`, `selective-bloom-emissive`, `smaa-pass`
+- Notes (3): [Merged post effects in R3F with bloom, vignette and SMAA](../implementation-recipes/r3f-merged-postprocessing.md), [postprocessing and @react-three/postprocessing](../shaders/postprocessing.md), [WebGPU readiness decision guide, 2026](../shaders/webgpu-readiness-2026.md)
+
+## React Postprocessing (`react-postprocessing`)
+
+- URL: https://github.com/pmndrs/react-postprocessing
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_shallow; pinned commit: `e07ef9a890c8`
+- Patterns (3): `merged-effect-pass`, `selective-bloom-emissive`, `smaa-pass`
+- Notes (2): [Merged post effects in R3F with bloom, vignette and SMAA](../implementation-recipes/r3f-merged-postprocessing.md), [postprocessing and @react-three/postprocessing](../shaders/postprocessing.md)
+
+## Spark (3D Gaussian splatting for three.js) (`spark`)
+
+- URL: https://github.com/sparkjsdev/spark
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `71fa92749a80`
+- Patterns (3): `splat-hero-poster-load-on-intent`, `splat-on-demand-render`, `splat-reveal-shader`
+- Notes (2): [Spark: Gaussian splat renderer for three.js](../components/spark-gaussian-splats.md), [Gaussian splat hero loaded on intent](../implementation-recipes/spark-splat-hero-on-intent.md)
+
+## model-viewer (`model-viewer`)
+
+- URL: https://github.com/google/model-viewer
+- License: `Apache-2.0` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `84aa2eb0c6b7`
+- Patterns (2): `model-viewer-lazy-poster`, `model-viewer-product-ar`
+- Notes (2): [model-viewer web component](../components/model-viewer.md), [model-viewer product viewer with poster, lazy load and AR](../implementation-recipes/model-viewer-product-viewer.md)
+
+## OGL (minimal WebGL library) (`ogl`)
+
+- URL: https://github.com/oframe/ogl
+- License: `Unlicense` (unknown); redistribution: license_specific; reuse: **license_review_required**
+- Acquisition: git_shallow; pinned commit: `385ce65c352c`
+- Patterns (2): `ogl-flowmap-cursor`, `ogl-fullscreen-triangle-shader`
+- Notes (2): [Full-screen fragment shader with OGL in a small bundle](../implementation-recipes/ogl-fullscreen-shader.md), [OGL: minimal WebGL library](../shaders/ogl.md)
+
+## liquid-glass (DOM refraction lens) (`samasante-liquid-glass`)
+
+- URL: https://github.com/samasante/liquid-glass
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_shallow; pinned commit: `4e7b769e1df7`
+- Patterns (2): `canvas-refraction-liquid-glass-video`, `dom-refraction-liquid-glass`
+- Notes (1): [Liquid glass in 2026: DOM refraction, canvas snapshots and CSS frost](../shaders/liquid-glass.md)
+
+## pmndrs uikit (`uikit`)
+
+- URL: https://github.com/pmndrs/uikit
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `3663585411ab`
+- Patterns (1): `uikit-3d-interface`
+- Notes (1): [Threlte, TresJS and uikit](../components/vue-svelte-3d-and-uikit.md)
+
+## shader-skills (GLSL agent skill) (`shader-skills`)
+
+- URL: https://github.com/gokayfem/shader-skills
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `6b5b79a60355`
+- Patterns (1): `shader-art-coding-reference`
+- Notes (1): [TSL fundamentals and shader reference sources](../shaders/tsl-fundamentals.md)
+
+## Threlte (three.js for Svelte) (`threlte`)
+
+- URL: https://github.com/threlte/threlte
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `a1e0018730b8`
+- Patterns (1): `threlte-webgpu-canvas`
+- Notes (1): [Threlte, TresJS and uikit](../components/vue-svelte-3d-and-uikit.md)
+
+## TresJS (three.js for Vue) (`tresjs`)
+
+- URL: https://github.com/Tresjs/tres
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `66804fb615f1`
+- Patterns (1): `tresjs-webgpu-canvas`
+- Notes (1): [Threlte, TresJS and uikit](../components/vue-svelte-3d-and-uikit.md)
+
+## LYGIA shader library (`lygia`)
+
+- URL: https://github.com/patriciogonzalezvivo/lygia
+- License: `LicenseRef-Prosperity-3.0.0` (custom_terms); redistribution: reference_only; reuse: **reference_only**
+- Acquisition: reference_only; pinned commit: -
+- Patterns (0): -
+- Notes (1): [TSL fundamentals and shader reference sources](../shaders/tsl-fundamentals.md)
+
+## Spline (hosted 3D design tool) (`spline`)
+
+- URL: https://spline.design/
+- License: `NOASSERTION` (unknown); redistribution: reference_only; reuse: **reference_only**
+- Acquisition: reference_only; pinned commit: -
+- Patterns (0): -
+- Notes (1): [Hosted 3D and effects tools: Spline and Unicorn Studio](../components/hosted-3d-tools.md)
+
+## Unicorn Studio (hosted WebGL effects tool) (`unicorn-studio`)
+
+- URL: https://unicorn.studio/
+- License: `NOASSERTION` (unknown); redistribution: reference_only; reuse: **reference_only**
+- Acquisition: reference_only; pinned commit: -
+- Patterns (0): -
+- Notes (1): [Hosted 3D and effects tools: Spline and Unicorn Studio](../components/hosted-3d-tools.md)
+
+## web-features (Baseline status data) (`web-features`)
+
+- URL: https://github.com/web-platform-dx/web-features
+- License: `Apache-2.0` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `45d176fb90ef`
+- Patterns (20): `accordion-interpolate-size`, `auto-growing-textarea-field-sizing`, `container-query-card`, `content-visibility-long-pages`, `cross-document-view-transition-mpa`, `css-carousel-scroll-snap`, `css-scroll-progress-bar`, `css-scroll-reveal-view-timeline`, `css-spring-linear-easing`, `dialog-enter-exit-discrete`, `has-parent-state`, `invoker-commands-declarative-controls`, `light-dark-oklch-tokens`, `popover-anchor-tooltip`, `popover-menu-starting-style`, `same-document-view-transition`, `shared-element-morph-view-transition-name`, `stagger-sibling-index`, `sticky-header-scroll-state`, `text-wrap-balance-headings`
+- Notes (15): [CSS scroll-driven animations](../animations/css-scroll-driven-animations.md), [Native enter and exit transitions, popovers, dialogs and anchoring](../animations/native-enter-exit-and-anchoring.md), [View Transitions, same-document and cross-document](../animations/view-transitions.md), [Animated accordion with details, interpolate-size and a grid fallback](../implementation-recipes/native-accordion-and-disclosure.md), [Component cards with container queries, :has() and light-dark tokens](../implementation-recipes/native-container-cards-has-and-tokens.md), [Cross-document view transitions for a multi-page site](../implementation-recipes/native-cross-document-view-transition.md), [Modal dialog with enter and exit transitions and invoker commands](../implementation-recipes/native-dialog-with-invoker-commands.md), [Auto-growing textarea and balanced headings](../implementation-recipes/native-form-and-text-polish.md), [Popover menu anchored to its button with enter and exit transitions](../implementation-recipes/native-popover-menu-with-anchor.md), [Scroll reveal and reading progress bar with CSS scroll timelines](../implementation-recipes/native-scroll-reveal-and-progress.md), [Scroll-snap carousel with real buttons](../implementation-recipes/native-scroll-snap-carousel.md), [Spring easing with linear() and stagger with sibling-index()](../implementation-recipes/native-spring-easing-and-stagger.md), [Sticky header that reacts when it sticks](../implementation-recipes/native-sticky-header-scroll-state.md), [Same-document view transition with a shared element](../implementation-recipes/native-view-transition-same-document.md), [WebGPU readiness decision guide, 2026](../shaders/webgpu-readiness-2026.md)
 
 ## Lenis (`lenis`)
 

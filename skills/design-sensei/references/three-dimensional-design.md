@@ -1,8 +1,8 @@
 # Three-dimensional design
 
-Decide whether real-time 3D earns its cost, then build it with React Three Fiber (R3F) so it loads late, renders only when needed, stays within budget and falls back to a poster. Load this before adding a three.js or R3F scene, a product viewer, or an image-to-3D model.
+Decide whether real-time 3D earns its cost, then build it so it loads late, renders only when needed, stays within budget and falls back to a poster. Pick `model-viewer` for one product, React Three Fiber (R3F) for custom scenes. Load this before adding a three.js or R3F scene, a product viewer, or an image-to-3D model.
 
-Claims about R3F come from the [R3F note](../../../knowledge/components/react-three-fiber.md) and the [R3F animation and performance note](../../../knowledge/animations/r3f-animation-and-performance.md) (v9.8.1 at the pin; read the manifest of the release you install). Thresholds marked heuristic are Design Sensei guidance, not measurements. The art-direction side lives in the [experimental 3D style note](../../../knowledge/design-styles/experimental-3d.md).
+Claims about R3F come from the [R3F note](../../../knowledge/components/react-three-fiber.md) and the [R3F animation and performance note](../../../knowledge/animations/r3f-animation-and-performance.md) (v9.8.1 at the pin, 9.8.2 on npm; v10 is an upstream beta with a WebGPU default, so do not upgrade by accident; read the manifest of the release you install). Thresholds marked heuristic are Design Sensei guidance, not measurements. The art-direction side lives in the [experimental 3D style note](../../../knowledge/design-styles/experimental-3d.md).
 
 ## Does 3D earn its cost?
 
@@ -10,13 +10,15 @@ Claims about R3F come from the [R3F note](../../../knowledge/components/react-th
 
 | Situation | Choice |
 | --- | --- |
-| Shape, finish or scale is the product (hardware, footwear, furniture, vehicle) | R3F product viewer: [[r3f-product-showcase-scene]] |
+| One product with orbit and AR (hardware, footwear, furniture) | `model-viewer` by default: [[model-viewer-product-ar]], [[model-viewer-lazy-poster]] |
+| Custom shaders, linked parts, scroll choreography or game-like input | R3F: [[r3f-product-showcase-scene]] |
+| A captured real place or object | Gaussian splats, loaded on intent: [[splat-hero-poster-load-on-intent]] |
 | Decorative depth, abstract object | Image, video or CSS 3D transform; not R3F |
 | Scroll-driven camera journey | Only at `motion_intensity` 7+, one canvas, a still image per section for reduced motion |
 | Photo of an object, no GLB available, approximate result acceptable | Image-to-3D, see below |
 | Exact geometry or CAD fidelity needed | Supplied GLB via `useLoader`, [[r3f-gltf-loading-suspense]] |
 | Content-heavy, SEO-critical, forms, checkout, low-power or mobile-first audience | No 3D, or a lite mode with a poster |
-| Several small 3D widgets | One canvas with several views, not several canvases |
+| Several small 3D widgets | One canvas with several views ([[drei-view-many-canvases]]), not several canvases |
 
 Config gates:
 
@@ -36,6 +38,12 @@ Config gates:
 2. `Canvas` fills its parent and creates its root only once the parent has non-zero size: give the wrapper an explicit height.
 3. Never render the scene on the server. Pattern [[r3f-lazy-canvas-webgl-fallback]]: the poster is the initial output; a lazy chunk mounts after effects confirm WebGL support and the section is near the viewport. Wrap in an error boundary, because a failed renderer throws out of `Canvas` and `Canvas`'s `fallback` prop is not a WebGL detector. Recipe: [canvas with fallback](../../../knowledge/implementation-recipes/r3f-canvas-in-a-page-with-fallback.md).
 4. Pattern [[r3f-canvas-setup]] for the declarative scene.
+
+## Device tiers and quality
+
+Start low and earn quality; budgets here are heuristics. Small or coarse-pointer devices: DPR 1, no post effects, no shadows, fewer particles. Mid: DPR 1.5. Large: DPR up to 2. Adjust from measured frame time ([[adaptive-dpr-performance-monitor]], [recipe](../../../knowledge/implementation-recipes/r3f-adaptive-quality-drei.md), [[webgpu-device-tiering-budget]]). Use drei only for the helpers you need: its Draco decoder and HDRI presets load from third-party hosts unless you self-host ([drei note](../../../knowledge/components/drei.md)).
+
+WebGPU is optional: `WebGPURenderer` falls back to WebGL 2, but `ShaderMaterial` and `postprocessing` code stays on `WebGLRenderer`. See `shaders-and-webgl.md`.
 
 ## Frame loop: always versus on demand
 
@@ -76,6 +84,7 @@ Config gates:
 | Models | Compressed GLB (Draco or Meshopt), KTX2 textures, low-quality first with nested `Suspense`. Triangle budget set up front (img2threejs tiers: up to 6,000 low, up to 60,000 standard). |
 | Resolution | `dpr={[1, 1.5]}` or similar; test antialiasing off at DPR 2+ (catalog guidance, unbenchmarked); adaptive: [[r3f-adaptive-resolution-performance]]. Hold a dynamic ratio in React state and pass it as the `dpr` prop. |
 | Phones | Cap DPR near 1.5, no shadows or post effects, simpler model or the poster (heuristic). |
+| Splats | Keep to roughly 1-3 million splats on phones and 1-5 million on desktop (upstream Spark guidance, not measured). |
 | Loading | Poster for first paint, loading feedback, lazy chunk. The poster is the LCP candidate, not the canvas. |
 | Idle | After the scene settles, check idle CPU and GPU in the performance panel. |
 | Count | Canvases within `max_webgl_canvases`; loop stops offscreen. |
@@ -117,5 +126,5 @@ Patterns: [[image-to-3d-img2threejs-pipeline]], [[image-to-3d-review-gates-and-c
 ## Related
 
 - Patterns: [[r3f-canvas-setup]], [[r3f-lazy-canvas-webgl-fallback]], [[r3f-on-demand-rendering]], [[r3f-frame-loop-animation]], [[r3f-adaptive-resolution-performance]], [[r3f-instancing-and-resource-reuse]], [[r3f-gltf-loading-suspense]], [[r3f-product-showcase-scene]], [[image-to-3d-img2threejs-pipeline]], [[style-experimental-3d]], [[vengeance-ui-three-js-scenes]].
-- Recipes: [product showcase scene](../../../knowledge/implementation-recipes/r3f-product-showcase-scene.md), [canvas with fallback](../../../knowledge/implementation-recipes/r3f-canvas-in-a-page-with-fallback.md), [image to 3D](../../../knowledge/implementation-recipes/image-to-3d-with-img2threejs.md).
+- Recipes: [model-viewer](../../../knowledge/implementation-recipes/model-viewer-product-viewer.md), [splat on intent](../../../knowledge/implementation-recipes/spark-splat-hero-on-intent.md), [shared views](../../../knowledge/implementation-recipes/drei-view-multiple-scenes.md), [product showcase scene](../../../knowledge/implementation-recipes/r3f-product-showcase-scene.md), [canvas with fallback](../../../knowledge/implementation-recipes/r3f-canvas-in-a-page-with-fallback.md), [image to 3D](../../../knowledge/implementation-recipes/image-to-3d-with-img2threejs.md).
 - Other references: `performance.md`, `motion-design.md`, `shaders-and-webgl.md`, `accessibility.md`, `source-usage.md`.

@@ -1,0 +1,238 @@
+# yaml-language-server: $schema=../schemas/patterns.schema.json
+#
+# three.js WebGPU, TSL and device patterns (threejs, plus related drei and R3F paths).
+# Performance values are conservative estimates from reading the sources; nothing was benchmarked.
+schema_version: 1
+patterns:
+  - id: webgpu-safe-boot
+    title: WebGPU safe boot with WebGL2 fallback and poster
+    category: three-scene
+    summary: "Start a three.js WebGPURenderer behind a poster: awaited init, automatic WebGL2 fallback, poster kept on failure, loop stopped offscreen and for reduced motion."
+    provenance: mixed
+    tags: [webgpu, webgl2, fallback, poster, boot, progressive-enhancement]
+    source_ids: [threejs]
+    frameworks: [javascript, typescript, three, webgpu, webgl]
+    dependencies: [three]
+    implementation_status: recipe_available
+    use_cases: [3D hero, product background, any WebGPU scene]
+    performance:
+      gpu_intensity: medium
+      fallback_required: true
+      notes: "Lazy-load the three.js chunk; cap pixel ratio; render only while visible."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "One still frame under reduced motion; canvas is aria-hidden and content stays in the DOM."
+    source_paths:
+      - threejs:src/renderers/webgpu/WebGPURenderer.js
+      - threejs:src/renderers/common/Renderer.js
+      - threejs:docs/llms.txt
+    knowledge_doc: knowledge/components/threejs-webgpu-tsl.md
+    recipe: knowledge/implementation-recipes/webgpu-safe-boot.md
+    related: [webgpu-device-loss-fallback, webgl-effect-fallback-and-reduced-motion, r3f-lazy-canvas-webgl-fallback]
+
+  - id: webgpu-device-loss-fallback
+    title: Fall back to the poster when the GPU device is lost
+    category: three-scene
+    summary: "Override renderer.onDeviceLost while calling the original, stop the loop and reveal the poster, since no automatic restore path was found in three.js."
+    provenance: mixed
+    tags: [webgpu, device-lost, context-lost, fallback, resilience]
+    source_ids: [threejs]
+    frameworks: [javascript, typescript, three, webgpu, webgl]
+    dependencies: [three]
+    implementation_status: recipe_available
+    use_cases: [long-running pages, kiosk display, mobile hero]
+    performance:
+      gpu_intensity: none
+      fallback_required: true
+      notes: "Handling only; runs when the device is lost."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: "The poster restores a readable state."
+    source_paths:
+      - threejs:src/renderers/common/Renderer.js
+      - threejs:src/renderers/webgpu/WebGPUBackend.js
+      - threejs:src/renderers/webgl-fallback/WebGLBackend.js
+    knowledge_doc: knowledge/components/threejs-webgpu-tsl.md
+    recipe: knowledge/implementation-recipes/webgpu-safe-boot.md
+    related: [webgpu-safe-boot]
+
+  - id: webgpu-capability-gate
+    title: Detect WebGPU support before building UI around it
+    category: workflow
+    summary: "Use the three.js capabilities helper or navigator.gpu to choose a path before downloading a WebGPU-only chunk, remembering that an adapter can still be refused."
+    provenance: mixed
+    tags: [webgpu, detect, support, feature-detection, capability, adapter]
+    source_ids: [threejs]
+    frameworks: [javascript, typescript, three, webgpu, webgl]
+    dependencies: [three]
+    implementation_status: reference_only
+    use_cases: [progressive enhancement, effect tiering]
+    performance:
+      gpu_intensity: none
+      fallback_required: true
+      notes: "The helper requests an adapter when its module loads."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: "The gate chooses the static path for unsupported engines."
+    source_paths:
+      - threejs:examples/jsm/capabilities/WebGPU.js
+      - threejs:src/renderers/webgpu/WebGPURenderer.js
+    knowledge_doc: knowledge/shaders/webgpu-readiness-2026.md
+    related: [webgpu-safe-boot]
+
+  - id: webgpu-device-tiering-budget
+    title: Device tiers and budgets for GPU effects
+    category: workflow
+    summary: "Start small on coarse-pointer and small screens, scale particle counts, pixel ratio and effects by tier, and adjust from measured frame time."
+    provenance: mixed
+    tags: [tiering, budget, performance, dpr, mobile, power]
+    source_ids: [threejs, react-three-fiber, drei]
+    frameworks: [javascript, typescript, three, webgpu, webgl]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [mobile-first 3D, responsive effects, battery saving]
+    performance:
+      gpu_intensity: none
+      fallback_required: true
+      notes: "A policy, not an effect; the heuristic budgets are unmeasured."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: "Reduced motion selects a still tier."
+    source_paths:
+      - drei:src/core/PerformanceMonitor.tsx
+      - react-three-fiber:docs/advanced/scaling-performance.mdx
+    knowledge_doc: knowledge/shaders/webgpu-readiness-2026.md
+    recipe: knowledge/implementation-recipes/r3f-adaptive-quality-drei.md
+    related: [adaptive-dpr-performance-monitor]
+
+  - id: tsl-fullscreen-background
+    title: Full-screen animated background in TSL
+    category: background-shader
+    summary: "A noise gradient written once in TSL and drawn with QuadMesh on WebGPU or WebGL2, over a CSS gradient, with a controlled time uniform."
+    provenance: mixed
+    tags: [tsl, background, gradient, noise, webgpu, webgl2, quadmesh]
+    source_ids: [threejs]
+    frameworks: [javascript, typescript, three, webgpu, webgl]
+    dependencies: [three]
+    implementation_status: recipe_available
+    use_cases: [hero background, section backdrop, ambient brand layer]
+    performance:
+      gpu_intensity: medium
+      fallback_required: true
+      notes: "Fill-rate bound; render below CSS resolution and pause offscreen."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "A single frozen frame under reduced motion; CSS gradient without GPU."
+    source_paths:
+      - threejs:src/renderers/common/QuadMesh.js
+      - threejs:examples/webgpu_tsl_galaxy.html
+    knowledge_doc: knowledge/shaders/tsl-fundamentals.md
+    recipe: knowledge/implementation-recipes/tsl-animated-background.md
+    related: [glsl-background-fundamentals, webgpu-safe-boot]
+
+  - id: tsl-compute-particles
+    title: GPU particle field with TSL compute
+    category: three-scene
+    summary: "Simulate thousands of particles with instancedArray and compute nodes, draw them as instanced sprites, with a particle budget per device tier."
+    provenance: mixed
+    tags: [tsl, compute, particles, webgpu, instancing, sprites]
+    source_ids: [threejs]
+    frameworks: [javascript, typescript, three, webgpu, webgl]
+    dependencies: [three]
+    implementation_status: recipe_available
+    use_cases: [hero particle field, data art, interactive showcase]
+    performance:
+      gpu_intensity: high
+      fallback_required: true
+      notes: "Scales with particle count and overdraw; WebGL2 compute emulation is slower."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Compute is not run under reduced motion."
+    source_paths:
+      - threejs:examples/webgpu_compute_particles.html
+      - threejs:src/renderers/common/Renderer.js
+      - threejs:src/nodes/shapes/Shapes.js
+    knowledge_doc: knowledge/components/threejs-webgpu-tsl.md
+    recipe: knowledge/implementation-recipes/tsl-compute-particles.md
+    related: [webgpu-safe-boot]
+
+  - id: renderpipeline-bloom
+    title: Bloom with the WebGPU RenderPipeline
+    category: three-scene
+    summary: "Compose a scene pass and a TSL bloom node through THREE.RenderPipeline, the node-based replacement for EffectComposer on WebGPURenderer."
+    provenance: mixed
+    tags: [renderpipeline, bloom, post-processing, tsl, webgpu]
+    source_ids: [threejs]
+    frameworks: [javascript, typescript, three, webgpu, webgl]
+    dependencies: [three]
+    implementation_status: reference_only
+    use_cases: [glow on emissive objects, product hero, dark scenes]
+    performance:
+      gpu_intensity: high
+      fallback_required: true
+      notes: "Extra full-screen passes; reduce pixel ratio first."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Disable under reduced motion if it pulses; glow reduces legibility of nearby text."
+    source_paths:
+      - threejs:src/renderers/common/RenderPipeline.js
+      - threejs:examples/webgpu_postprocessing_bloom.html
+      - threejs:examples/jsm/tsl/display/BloomNode.js
+    knowledge_doc: knowledge/components/threejs-webgpu-tsl.md
+    related: [merged-effect-pass, selective-bloom-emissive]
+
+  - id: tsl-vertex-displacement
+    title: Vertex displacement in TSL
+    category: three-scene
+    summary: "Offset vertices along normals with noise in a positionNode, driven by your own time uniform so it can be frozen."
+    provenance: mixed
+    tags: [tsl, displacement, vertex, noise, node-material]
+    source_ids: [threejs]
+    frameworks: [javascript, typescript, three, webgpu, webgl]
+    dependencies: [three]
+    implementation_status: reference_only
+    use_cases: [organic blob, liquid surface, reactive object]
+    performance:
+      gpu_intensity: low
+      fallback_required: true
+      notes: "Cost scales with vertex count."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Freeze the time uniform under reduced motion."
+    source_paths:
+      - threejs:docs/llms.txt
+      - threejs:src/Three.TSL.js
+    knowledge_doc: knowledge/shaders/tsl-fundamentals.md
+    related: [tsl-fullscreen-background]
+
+  - id: shader-art-coding-reference
+    title: Procedural GLSL reference skill
+    category: workflow
+    summary: "An MIT agent skill for writing and checking procedural GLSL for Shadertoy and WebGL2, useful as technique reference when hand-writing shaders."
+    provenance: upstream
+    tags: [glsl, shader, sdf, noise, agent-skill, reference]
+    source_ids: [shader-skills]
+    frameworks: [glsl, webgl]
+    dependencies: []
+    implementation_status: reference_only
+    use_cases: [learning shader technique, reviewing a shader, prototyping effects]
+    performance:
+      gpu_intensity: unknown
+      fallback_required: false
+      notes: "Reference material; cost depends on the shader written."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: "Add your own reduced-motion handling to any animated shader."
+    source_paths:
+      - shader-skills:skills/shader-art-coding/SKILL.md
+      - shader-skills:skills/shader-art-coding/glsl/noise.glsl
+    knowledge_doc: knowledge/shaders/tsl-fundamentals.md
