@@ -2,7 +2,7 @@
 
 Add light and dark (and brand) themes from semantic tokens, without a flash on load and without simply inverting colours.
 
-In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 

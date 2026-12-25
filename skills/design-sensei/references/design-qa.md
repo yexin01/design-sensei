@@ -16,7 +16,7 @@ Load it before a release, for a review or audit, or when asked for a score; an o
 ## Run order
 
 1. Project checks: build, type-check, lint, tests (the project's own commands from `package.json`).
-2. `${CLAUDE_SKILL_DIR}/scripts/design-sensei eval <project-dir>`. Options: `--verbose` (info findings), `--json`, `--format github|sarif`, `--fail-on warning`, `--select`/`--ignore`, `--rules`. Exit 1 means an error (or a warning when asked to fail on warnings). For one colour pair: `${CLAUDE_SKILL_DIR}/scripts/design-sensei contrast '#777' '#fff'`.
+2. `design-sensei eval <project-dir>` (`design-sensei` is the launcher path written in SKILL.md). Options: `--verbose` (info findings), `--json`, `--format github|sarif`, `--fail-on warning`, `--select`/`--ignore`, `--rules`. Exit 1 means an error (or a warning when asked to fail on warnings). For one colour pair: `${CLAUDE_SKILL_DIR}/scripts/design-sensei contrast '#777' '#fff'`.
 3. Browser verification (below).
 4. Score the ten categories, write the report.
 
@@ -100,7 +100,7 @@ Codes are `design-sensei eval` rule ids; "partial" means the linter covers a thi
 Use the session's browser tool (Playwright or Chrome DevTools MCP, or a headless-browser skill). Start the app with the project's own dev command; keep screenshots outside the repository.
 
 1. Load, let fonts and the first animation settle, read console and network: every error and non-2xx request.
-2. Run the audit at 375 and 1280: `${CLAUDE_SKILL_DIR}/scripts/browser-audit.js` returns JSON (overflow, contrast, tap targets, images, focus styles, headings, names, running animations, fixed layers, fonts). Evaluate the file in the page: Playwright `page.evaluate(source)`; tools that want a function, send `() => ` plus the file. Start from `summary`; `unverified` contrast still needs eyes, `notInspected.frames` counts frames it did not enter, and its focus checks call `focus()`, so page handlers run.
+2. Run the audit at 375 and 1280: `scripts/browser-audit.js` in this skill's folder returns JSON (overflow, contrast, tap targets, images, focus styles, headings, names, running animations, fixed layers, fonts). Evaluate the file in the page: Playwright `page.evaluate(source)`; tools that want a function, send `() => ` plus the file. Start from `summary`; `unverified` contrast still needs eyes, `notInspected.frames` counts frames it did not enter, and its focus checks call `focus()`, so page handlers run.
 3. At 375, 768, 1280, 1920: screenshot viewport and full page, check `scrollWidth > clientWidth`, scroll every section (scroll-triggered content must appear).
 4. Emulate `prefers-reduced-motion: reduce`, reload, repeat 375 and 1280 (the audit's `motion.moving` should be empty), and toggle it live once. Also `forced-colors: active` and dark scheme if designed.
 5. Keyboard: Tab from the top with real key presses; record focus at key points; open and close every modal or menu.

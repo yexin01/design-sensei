@@ -2,7 +2,7 @@
 
 Choose and build pointer-driven effects (custom cursors, trails, proximity text, spotlights) that are decorative, gated to fine pointers and safe for keyboard and touch users.
 
-In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 

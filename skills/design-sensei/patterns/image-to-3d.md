@@ -2,6 +2,8 @@
 
 Decide whether to rebuild the object in a reference image as a code-only Three.js model (img2threejs), load a supplied model, or fall back to a photo, and run that workflow with gates.
 
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+
 ## When to use / when not
 
 - Use when a site needs a 3D hero or prop derived from one reference image, an approximate stylized result is acceptable, the object is hard-surface (product, tool, prop), and the project can afford a long agent session with screenshot review.
@@ -25,10 +27,10 @@ Decide whether to rebuild the object in a reference image as a code-only Three.j
 ## Search commands
 
 ```bash
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "image to 3d" --category image-to-3d
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "reference image three.js model" --scope all --limit 5
-${CLAUDE_SKILL_DIR}/scripts/design-sensei sources show img2threejs
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "img2threejs" --content   # only if the source is downloaded
+design-sensei search "image to 3d" --category image-to-3d
+design-sensei search "reference image three.js model" --scope all --limit 5
+design-sensei sources show img2threejs
+design-sensei search "img2threejs" --content   # only if the source is downloaded
 ```
 
 ## Implementation steps

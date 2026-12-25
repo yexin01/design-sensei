@@ -2,7 +2,7 @@
 
 Choose and build site headers, app shells, mobile menus and animated link treatments that stay keyboard-operable and do not shift layout.
 
-In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 

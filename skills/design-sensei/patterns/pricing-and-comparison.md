@@ -2,7 +2,7 @@
 
 Present plans and options so people can tell which one is theirs, what it costs, and what they give up, without tricks.
 
-In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 

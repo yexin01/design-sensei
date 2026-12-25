@@ -2,9 +2,11 @@
 
 Add a real-time 3D scene only where it carries information, and ship it lazy-loaded, capped, pausable and with a static fallback.
 
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+
 ## When to use / when not
 
-- Use for a hero object or product detail where shape, finish or scale matters; immersive portfolios, explainers, data landscapes.
+- Use where shape, finish or scale matters (hero object, product detail); immersive portfolios, explainers, data landscapes.
 - Do not use for content-heavy or SEO-critical pages, forms and checkout, low-power-first audiences without a lite mode, or a spinning shape with no tie to the message. A CSS or video background, a photo or a turntable video often does the job.
 - Gate by dials: `webgl_enabled: false` means do not build it (poster, video or CSS only). `allowed_dependencies` none/existing: no `three`/R3F unless installed. `motion_intensity` <= 4: static pose with manual drag only ([budgets](../references/motion-design.md)). `performance_budget` (initial JS, LCP, CLS, `max_webgl_canvases`) outranks the effect; default allows one canvas.
 - Typical AI output to avoid: a rotating wireframe torus knot or glass blob with `OrbitControls`, a stock environment preset and bloom, whatever the product.
@@ -32,13 +34,13 @@ Add a real-time 3D scene only where it carries information, and ship it lazy-loa
 | Scene built from a reference image | [[image-to-3d-img2threejs-pipeline]] | copy_with_attribution (Apache-2.0) | See [image to 3D](image-to-3d.md). |
 | Animated shader backdrop instead of geometry | see [background shaders](background-shaders.md) | | Cheaper than a full scene. |
 
-Defaults: `model-viewer` for one product; otherwise R3F with plain three.js add-ons, adding drei only for helpers you need. One `Canvas` per page; several tracked views from a single canvas if more are needed.
+Defaults: `model-viewer` for one product; otherwise R3F with plain three.js add-ons, drei only for helpers you need. One `Canvas` per page; track several views from it if more are needed.
 
 ## Search commands
 
 ```bash
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "r3f canvas" --category three-scene
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "scene" --category three-scene --max-gpu medium --reduced-motion-safe
+design-sensei search "r3f canvas" --category three-scene
+design-sensei search "scene" --category three-scene --max-gpu medium --reduced-motion-safe
 ```
 
 ## Implementation steps

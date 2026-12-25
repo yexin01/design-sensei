@@ -2,7 +2,7 @@
 
 Design forms people can finish: the right field types, labels that stay, validation that helps and submit flows that never lose work.
 
-In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 

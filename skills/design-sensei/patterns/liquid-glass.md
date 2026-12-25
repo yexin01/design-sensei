@@ -2,6 +2,8 @@
 
 Build glass-style surfaces (cards, nav pills, buttons, hero panels) that stay readable everywhere: plain CSS first, refraction only as an optional showpiece.
 
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+
 ## When to use / when not
 
 - Use for overlays, nav, media controls, hero cards and widgets over a rich backdrop (gradient, mesh, photo) where something worth blurring sits behind the panel.
@@ -29,9 +31,9 @@ Defaults: always CSS (`liquid-glass-css-fallback`). Add `liquid-glass-container`
 ## Search commands
 
 ```bash
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "glass" --category liquid-glass
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "frosted glass backdrop blur" --scope all --limit 5
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "glass" --no-webgl --reduced-motion-safe
+design-sensei search "glass" --category liquid-glass
+design-sensei search "frosted glass backdrop blur" --scope all --limit 5
+design-sensei search "glass" --no-webgl --reduced-motion-safe
 ```
 
 ## Original example to start from

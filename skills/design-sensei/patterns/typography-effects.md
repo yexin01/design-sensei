@@ -2,7 +2,7 @@
 
 Choose and build animated or expressive text (reveals, swaps, scramble, variable-font motion, counters) without hurting readability, layout stability or screen-reader output.
 
-In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 

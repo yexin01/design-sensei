@@ -2,6 +2,8 @@
 
 Pick the cheapest background technique that delivers the art direction (static CSS, CSS/SVG motion, canvas, WebGL shader), and ship it with a fallback, a reduced-motion path and a pause.
 
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+
 ## When to use / when not
 
 - Use for hero or section backdrops, ambient gradients, aurora and mesh looks, an animated brand logo surface, generative texture.
@@ -32,10 +34,10 @@ Rule of thumb: tier 1 static CSS, tier 2 CSS/SVG motion, tier 3 WebGL. Move up a
 ## Search commands
 
 ```bash
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "gradient background" --category gradient
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "shader background" --category background-shader --max-gpu medium --reduced-motion-safe
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "aurora" --scope all --limit 5
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "uniform u_time" --content   # grep downloaded sources
+design-sensei search "gradient background" --category gradient
+design-sensei search "shader background" --category background-shader --max-gpu medium --reduced-motion-safe
+design-sensei search "aurora" --scope all --limit 5
+design-sensei search "uniform u_time" --content   # grep downloaded sources
 ```
 
 ## Implementation steps

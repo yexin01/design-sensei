@@ -2,6 +2,8 @@
 
 Pick a layout approach for each page region, write it mobile-first, and verify from 320 to 1920 px, including the heavy effects that must degrade on small devices.
 
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+
 The rules and values live in the [responsive design reference](../references/responsive-design.md); this playbook maps situations to patterns and steps. The catalog has few patterns in the `responsive-layout` category, so most guidance here is platform CSS practice plus the neighbouring patterns below.
 
 ## When to use / when not
@@ -32,11 +34,11 @@ Default when nothing else is specified: mobile-first CSS Grid/flex with `gap`, i
 ## Search commands
 
 ```bash
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "responsive layout grid" --category responsive-layout
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "bento grid" --category card-grid --reduced-motion-safe
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "mobile navigation drawer" --category navigation
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "matchMedia reduced motion" --scope all --limit 5
-${CLAUDE_SKILL_DIR}/scripts/design-sensei eval .     # RESP-001..006, A11Y-005, PERF-001, PERF-006, TYPO-002
+design-sensei search "responsive layout grid" --category responsive-layout
+design-sensei search "bento grid" --category card-grid --reduced-motion-safe
+design-sensei search "mobile navigation drawer" --category navigation
+design-sensei search "matchMedia reduced motion" --scope all --limit 5
+design-sensei eval .     # RESP-001..006, A11Y-005, PERF-001, PERF-006, TYPO-002
 ```
 
 ## Implementation steps

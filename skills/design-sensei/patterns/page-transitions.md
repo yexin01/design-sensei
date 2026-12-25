@@ -2,7 +2,7 @@
 
 Choose and build route-change and state-change transitions (curtain, theme reveal, layout morph) that keep focus, scroll, titles and back-button behaviour correct. Try the platform's View Transitions before any library.
 
-In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 
