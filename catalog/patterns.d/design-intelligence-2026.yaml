@@ -1,0 +1,793 @@
+# yaml-language-server: $schema=../schemas/patterns.schema.json
+#
+# Design-intelligence workflow and review patterns added for the 2026 sources (impeccable, hallmark,
+# frontend-design, emil-skills, web-interface-guidelines, open-design, design-tokens and others).
+# Every source_paths entry was read at the pinned commit. unslop is reference-only and therefore
+# never appears in source_paths; its notes link to it by URL. Notes: knowledge/design-intelligence/.
+schema_version: 1
+patterns:
+  - id: tiered-design-gates
+    title: Tiered design gates with written waivers
+    category: workflow
+    summary: Sort design checks into floor (never waived), reflex (a default look that needs a written, page-specific reason) and finish (reported, never blocking), so reviews stay strict on honesty and access without turning taste into law.
+    provenance: mixed
+    tags: [review, quality-gates, waivers, anti-slop, checklist]
+    source_ids: [hallmark, impeccable]
+    frameworks: []
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - review a page before handing it over
+      - stop style opinions from blocking a release
+      - record why a default-looking choice was kept
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Review process; no runtime cost.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: The floor tier requires a reduced-motion path for any movement, visible focus and readable content.
+    source_paths:
+      - hallmark:skills/hallmark/references/gates.md
+      - impeccable:skill/reference/craft-floor.md
+    knowledge_doc: knowledge/design-intelligence/hallmark.md
+    recipe: knowledge/implementation-recipes/tiered-design-review.md
+    related: [generic-ui-tell-audit, fresh-context-review-verdict]
+
+  - id: generic-ui-tell-audit
+    title: Audit a screen for generic AI-looking UI
+    category: workflow
+    summary: Find classic AI-slop tells and the second-generation looks that replace them (cream with serif and terracotta, near-black with acid accent, eyebrows, middle dots, identical cards), then fix or justify each with file and line.
+    provenance: mixed
+    tags: [ai-slop, generic-ui, audit, anti-slop, review, tells]
+    source_ids: [impeccable, hallmark, anthropic-frontend-design, open-design, refero-skill, taste-skill]
+    frameworks: []
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - answer whether a page looks AI generated
+      - remove template looks without swapping in another default
+      - second-generation slop check before shipping
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Review process; no runtime cost.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: Tells include low contrast, grey text on colour and motion without reduced-motion support.
+    source_paths:
+      - impeccable:crates/foundation/src/registry.rs
+      - hallmark:skills/hallmark/references/gates.md
+      - anthropic-frontend-design:skills/frontend-design/SKILL.md
+      - open-design:craft/anti-ai-slop.md
+      - refero-skill:skills/refero-design/references/anti-ai-slop.md
+      - taste-skill:skills/taste-skill/SKILL.md
+    knowledge_doc: knowledge/design-intelligence/anti-slop-field-guide-2026.md
+    recipe: knowledge/implementation-recipes/tiered-design-review.md
+    related: [tiered-design-gates, taste-skill-anti-generic-ui-checklist, mirror-test-divergence]
+
+  - id: isolated-dual-critique
+    title: Isolated two-assessor design critique
+    category: workflow
+    summary: Run a design-judgement pass and a measurement pass in separate contexts, finish the judgement before reading tool output, then merge findings by severity and state clearly when isolation was not possible.
+    provenance: mixed
+    tags: [critique, sub-agents, review, heuristics, severity]
+    source_ids: [impeccable]
+    frameworks: []
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - critique a new or redesigned interface
+      - keep a linter from steering the design verdict
+      - rank findings for a release decision
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Costs additional agent runs; ask before running in a metered setting.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: The measurement pass covers contrast, keyboard order, focus visibility, zoom and reduced motion.
+    source_paths:
+      - impeccable:skill/reference/critique.md
+      - impeccable:skill/reference/critique-rubric.md
+    knowledge_doc: knowledge/design-intelligence/impeccable.md
+    recipe: knowledge/implementation-recipes/isolated-critique-and-fresh-review.md
+    related: [fresh-context-review-verdict, tiered-design-gates]
+
+  - id: fresh-context-review-verdict
+    title: Fresh-context reviewer with a one-word verdict
+    category: workflow
+    summary: Give a reviewer that never saw the build only screenshots and facts; it answers recapture, rebuild, fix or ship with a few ranked findings, and fixes are applied in one batch and re-captured.
+    provenance: mixed
+    tags: [review, screenshots, fresh-context, verdict, sub-agents]
+    source_ids: [impeccable, hallmark]
+    frameworks: []
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - final check before shipping UI
+      - avoid the builder grading its own work
+      - review a hero section before building the rest
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: One extra agent run per round.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: Captures include a reduced-motion view.
+    source_paths:
+      - impeccable:skill/agents/impeccable-finish-reviewer.md
+      - hallmark:skills/hallmark/references/review-finish.md
+      - hallmark:skills/hallmark/references/review-hero.md
+    knowledge_doc: knowledge/design-intelligence/impeccable.md
+    recipe: knowledge/implementation-recipes/isolated-critique-and-fresh-review.md
+    related: [isolated-dual-critique, rendered-page-verification]
+
+  - id: material-inventory
+    title: Material inventory before design
+    category: workflow
+    summary: Sort every piece of content into real, pictures or absent before designing; cut or visibly placeholder what is absent and never invent metrics, testimonials, customer logos or features.
+    provenance: mixed
+    tags: [content, inventory, honesty, placeholders, discovery]
+    source_ids: [hallmark, open-design, taste-skill]
+    frameworks: []
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - start a landing page without made-up proof
+      - decide which sections the content can support
+      - ask the user for missing assets once
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Planning step.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+    source_paths:
+      - hallmark:skills/hallmark/references/flow.md
+      - open-design:craft/anti-ai-slop.md
+      - taste-skill:skills/taste-skill/SKILL.md
+    knowledge_doc: knowledge/design-intelligence/hallmark.md
+    recipe: knowledge/implementation-recipes/material-inventory-and-direction.md
+    related: [mirror-test-divergence, surface-mode-ambition]
+
+  - id: mirror-test-divergence
+    title: Diverge on named axes and run the mirror test
+    category: workflow
+    summary: Produce at least three directions that differ on named axes, reject the page you would make by default, and ask whether a similar brief would get the same combination before committing to one.
+    provenance: mixed
+    tags: [divergence, art-direction, mirror-test, variants, originality]
+    source_ids: [hallmark, impeccable, emil-skills, anthropic-frontend-design]
+    frameworks: []
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - avoid the first template a model reaches for
+      - show a client three real alternatives
+      - make a page that could only belong to this product
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Planning step; prototypes cost extra build time.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+    source_paths:
+      - hallmark:skills/hallmark/references/flow.md
+      - hallmark:skills/hallmark/references/direction.md
+      - impeccable:skill/reference/new-work.md
+      - emil-skills:skills/prototype/SKILL.md
+      - anthropic-frontend-design:skills/frontend-design/SKILL.md
+    knowledge_doc: knowledge/design-intelligence/hallmark.md
+    recipe: knowledge/implementation-recipes/material-inventory-and-direction.md
+    related: [material-inventory, generic-ui-tell-audit]
+
+  - id: surface-mode-ambition
+    title: Set ambition by surface mode
+    category: workflow
+    summary: Classify a surface as persuade, experience, operate or read by what the visitor does there, and spend boldness only where it helps, so dashboards and docs stay precise while landing pages commit to a point of view.
+    provenance: mixed
+    tags: [surface-mode, product-ui, landing-page, documentation, art-direction]
+    source_ids: [impeccable]
+    frameworks: []
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - stop dashboards being styled like marketing pages
+      - decide how expressive a page should be
+      - brief an agent on tone for a mixed product
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Planning step.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+    source_paths:
+      - impeccable:skill/SKILL.src.md
+      - impeccable:skill/reference/mode-operate.md
+      - impeccable:skill/reference/mode-persuade.md
+      - impeccable:skill/reference/mode-read.md
+    knowledge_doc: knowledge/design-intelligence/impeccable.md
+    recipe: knowledge/implementation-recipes/material-inventory-and-direction.md
+    related: [colour-strategy-first, material-inventory]
+
+  - id: colour-strategy-first
+    title: Choose a colour strategy before colours
+    category: design-system
+    summary: Decide restrained, committed, full palette or drenched and the viewing scene first, then write OKLCH role tokens for light and dark and check every text pair for contrast.
+    provenance: mixed
+    tags: [color, colour-strategy, oklch, tokens, contrast, theming]
+    source_ids: [impeccable, hallmark]
+    frameworks: [css]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - build a palette that is not framework default indigo
+      - design a dark theme on purpose
+      - decide how much accent a product needs
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Plain CSS custom properties.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: Contrast checked by script; status must not rely on colour alone.
+    source_paths:
+      - impeccable:skill/reference/new-work.md
+      - hallmark:skills/hallmark/references/craft.md
+    knowledge_doc: knowledge/design-intelligence/impeccable.md
+    recipe: knowledge/implementation-recipes/colour-strategy-tokens.md
+    related: [surface-mode-ambition, design-token-dtcg-format]
+
+  - id: redesign-preservation-inventory
+    title: Redesign preservation inventory
+    category: workflow
+    summary: Record links, anchors, form fields, legal text, analytics hooks, claims and SEO elements before a redesign, then diff the result against that list so nothing changes silently.
+    provenance: mixed
+    tags: [redesign, preservation, regression, seo, forms]
+    source_ids: [hallmark, taste-skill-classics]
+    frameworks: []
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - redesign a live site without breaking links or forms
+      - keep analytics and test hooks during a restyle
+      - list claims that must be verified, not rewritten
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: A small Node script compares before and after HTML.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: Any movement added by the redesign gets a reduced-motion path.
+    source_paths:
+      - hallmark:skills/hallmark/references/redesign.md
+      - taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md
+    knowledge_doc: knowledge/design-intelligence/hallmark.md
+    recipe: knowledge/implementation-recipes/redesign-preservation-audit.md
+    related: [triage-before-redesign, taste-skill-redesign-audit-protocol]
+
+  - id: triage-before-redesign
+    title: Triage before redesigning
+    category: workflow
+    summary: Decide first whether a screen needs nothing, targeted polish, a restyle or a full redesign, and leave a good screen alone instead of changing it just to make it different.
+    provenance: mixed
+    tags: [triage, redesign, scope, polish, restyle]
+    source_ids: [hallmark, impeccable, unslop]
+    frameworks: []
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - scope a vague request to make a page nicer
+      - avoid unrequested rewrites of working UI
+      - choose polish over redesign for a mature product
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Planning step.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+    source_paths:
+      - hallmark:skills/hallmark/references/redesign.md
+      - impeccable:skill/SKILL.src.md
+    knowledge_doc: knowledge/design-intelligence/unslop.md
+    recipe: knowledge/implementation-recipes/redesign-preservation-audit.md
+    related: [redesign-preservation-inventory, generic-ui-tell-audit]
+
+  - id: worst-case-data-stress
+    title: Stress test components with worst-case data
+    category: workflow
+    summary: Keep the component and swap its data for long names, unbreakable addresses, CJK and Arabic text, emoji, zero, huge and invalid numbers, then check 320px, zoom, dark and right-to-left layouts.
+    provenance: mixed
+    tags: [edge-cases, fixtures, overflow, responsive, testing]
+    source_ids: [emil-skills, open-design]
+    frameworks: [typescript, css]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - find text overflow before users do
+      - demo and worst-case toggle for a table or card
+      - check translated and right-to-left strings
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Development-only toggle; keep it out of production builds.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: Includes 200 percent zoom and right-to-left checks; skeletons stop under reduced motion.
+    source_paths:
+      - emil-skills:skills/break-ui/SKILL.md
+      - emil-skills:skills/break-ui/CATALOG.md
+      - open-design:craft/state-coverage.md
+    knowledge_doc: knowledge/design-intelligence/emil-kowalski-skills.md
+    recipe: knowledge/implementation-recipes/worst-case-data-stress-test.md
+    related: [ui-state-coverage, layout-shift-diagnosis]
+
+  - id: ui-state-coverage
+    title: Cover loading, empty, error, populated and edge states
+    category: workflow
+    summary: Design all five states of every data view with time-based loading feedback, one action in empty states, errors that say what to do next with input preserved, and announcements for screen readers.
+    provenance: mixed
+    tags: [states, loading, empty-state, error-state, aria-live]
+    source_ids: [open-design]
+    frameworks: []
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - design empty and error states for a dashboard
+      - choose a skeleton or a progress bar
+      - review a feature before release
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Keep skeletons the size of the content to avoid layout shift.
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: Skeleton shimmer and spinners become static text status under reduced motion.
+    source_paths:
+      - open-design:craft/state-coverage.md
+    knowledge_doc: knowledge/design-intelligence/smaller-design-skills.md
+    recipe: knowledge/implementation-recipes/worst-case-data-stress-test.md
+    related: [worst-case-data-stress, form-error-recovery]
+
+  - id: layout-shift-diagnosis
+    title: Diagnose layout shift on a slow cold load
+    category: workflow
+    summary: Reproduce on a throttled cold load, record layout-shift entries and their source elements, fix the real cause (image size, font metrics, late data, scrollbar) and re-run the same test.
+    provenance: mixed
+    tags: [layout-shift, cls, performance, fonts, skeletons]
+    source_ids: [emil-skills]
+    frameworks: [css, javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - content jumps while the page loads
+      - text reflows when the web font arrives
+      - buttons move when data appears
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: The Layout Instability API is available in Chromium-based browsers only.
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: Do not animate layout corrections; stop shimmer under reduced motion.
+    source_paths:
+      - emil-skills:skills/fix-layout-shift/SKILL.md
+      - emil-skills:skills/fix-layout-shift/CATALOG.md
+    knowledge_doc: knowledge/design-intelligence/emil-kowalski-skills.md
+    recipe: knowledge/implementation-recipes/diagnose-layout-shift.md
+    related: [worst-case-data-stress]
+
+  - id: motion-timing-standards
+    title: Motion timing and easing tokens
+    category: animation
+    summary: A small token set for press, popover, menu and panel durations with ease-out entrances and a reduced-motion variant; UI transitions stay under 300ms and frequent keyboard actions do not animate.
+    provenance: mixed
+    tags: [motion, easing, duration, tokens, micro-interaction, reduced-motion]
+    source_ids: [emil-skills, design-md]
+    frameworks: [css]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - pick durations and easing for buttons and popovers
+      - make an app feel faster
+      - write motion tokens into a design system
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: Animate transform and opacity only.
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: Recipe removes travel and scale under prefers-reduced-motion and keeps short opacity changes.
+    source_paths:
+      - emil-skills:skills/animate/SKILL.md
+      - emil-skills:skills/review-animations/STANDARDS.md
+      - design-md:docs/spec.md
+    knowledge_doc: knowledge/design-intelligence/emil-kowalski-skills.md
+    recipe: knowledge/implementation-recipes/motion-review-gate.md
+    related: [animation-review-gate, design-md-motion-and-voice]
+
+  - id: animation-review-gate
+    title: Block or approve animation review
+    category: workflow
+    summary: Review motion by asking whether it should exist at all, then duration, easing, origin, interruptibility and compositor use, and report before, after and why with a block or approve verdict.
+    provenance: mixed
+    tags: [animation, review, transition, performance, interruptible]
+    source_ids: [emil-skills]
+    frameworks: [css]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - review a pull request that adds animation
+      - find transition all on a rendered page
+      - decide which animations to delete
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: Flags layout-property and transition-all animation.
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: Reduced motion means fewer and gentler movements, not none.
+    source_paths:
+      - emil-skills:skills/review-animations/SKILL.md
+      - emil-skills:skills/review-animations/STANDARDS.md
+      - emil-skills:skills/animation-performance/SKILL.md
+    knowledge_doc: knowledge/design-intelligence/emil-kowalski-skills.md
+    recipe: knowledge/implementation-recipes/motion-review-gate.md
+    related: [motion-timing-standards]
+
+  - id: url-as-state
+    title: Keep view state in the URL
+    category: navigation
+    summary: Store filters, search, sort, tabs and pagination in the query string with defaults omitted, push history on deliberate changes and replace it while typing, so reload, share and the back button work.
+    provenance: mixed
+    tags: [url-state, history, filters, deep-linking, tabs]
+    source_ids: [web-interface-guidelines]
+    frameworks: [typescript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - shareable filtered tables and search results
+      - back button support for tabs and panels
+      - restore a view after reload
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Native History API; no dependency.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: Use real links for navigation so they work with keyboard and new-tab actions.
+    source_paths:
+      - web-interface-guidelines:command.md
+      - web-interface-guidelines:AGENTS.md
+    knowledge_doc: knowledge/design-intelligence/web-interface-guidelines.md
+    recipe: knowledge/implementation-recipes/url-state-and-undo.md
+    related: [destructive-action-undo]
+
+  - id: destructive-action-undo
+    title: Undo window for destructive actions
+    category: button
+    summary: Remove the item immediately, offer undo for a few seconds and commit afterwards, preferably as a server soft delete; use a confirmation dialog instead when the action cannot be reversed.
+    provenance: mixed
+    tags: [undo, delete, confirmation, toast, optimistic-ui]
+    source_ids: [web-interface-guidelines, ibelick-skills]
+    frameworks: [typescript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - delete or archive list items safely
+      - replace an are-you-sure dialog on cheap actions
+      - recover from accidental bulk actions
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: A delayed client commit is lost if the page closes; prefer a server-side restore.
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: Announce in a status region; keep Undo keyboard reachable long enough; fade without sliding under reduced motion.
+    source_paths:
+      - web-interface-guidelines:command.md
+      - ibelick-skills:skills/baseline-ui/SKILL.md
+    knowledge_doc: knowledge/design-intelligence/web-interface-guidelines.md
+    recipe: knowledge/implementation-recipes/url-state-and-undo.md
+    related: [url-as-state, form-error-recovery]
+
+  - id: form-error-recovery
+    title: Form errors that keep input and point to the fix
+    category: workflow
+    summary: Validate on blur and submit, keep what was typed, focus the first invalid field, say what happened and how to fix it, disable submit only while pending and report success only when the server confirms.
+    provenance: mixed
+    tags: [forms, validation, errors, aria, focus-management]
+    source_ids: [web-interface-guidelines, open-design]
+    frameworks: [javascript, css]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - sign-up and checkout form errors
+      - accessible inline validation
+      - stop double submission
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Uses the browser Constraint Validation API.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: aria-invalid, aria-describedby, role=status and focus on the first invalid field.
+    source_paths:
+      - web-interface-guidelines:command.md
+      - open-design:craft/state-coverage.md
+      - open-design:craft/form-validation.md
+    knowledge_doc: knowledge/design-intelligence/web-interface-guidelines.md
+    recipe: knowledge/implementation-recipes/form-error-recovery.md
+    related: [ui-state-coverage, destructive-action-undo]
+
+  - id: rtl-logical-properties
+    title: Right-to-left layout with logical properties
+    category: responsive-layout
+    summary: Set lang and dir, use logical CSS properties, isolate mixed-direction text with bdi and dir=auto, and mirror directional icons only, never logos, photos or media controls.
+    provenance: mixed
+    tags: [rtl, bidi, i18n, arabic, hebrew, logical-properties]
+    source_ids: [open-design, unslop]
+    frameworks: [css]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - add Arabic or Hebrew to an existing site
+      - mixed Latin numbers inside right-to-left sentences
+      - build components that work in both directions
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Plain CSS.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: Slide-ins follow writing direction and become opacity-only under reduced motion.
+    source_paths:
+      - open-design:craft/rtl-and-bidi.md
+    knowledge_doc: knowledge/design-intelligence/unslop.md
+    recipe: knowledge/implementation-recipes/rtl-and-cjk-basics.md
+    related: [cjk-typography-basics, worst-case-data-stress]
+
+  - id: cjk-typography-basics
+    title: CJK typography settings
+    category: typography
+    summary: Use a font drawn for the script with the right lang, more line height than Latin, no negative tracking or fake italics, keep-all line breaking for Korean and strict line breaking for Japanese and Chinese.
+    provenance: mixed
+    tags: [cjk, korean, japanese, chinese, line-height, i18n]
+    source_ids: [open-design, unslop]
+    frameworks: [css]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - localise a landing page to Japanese or Korean
+      - stop multi-line Chinese headlines colliding
+      - fix awkward Korean word breaks
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: CJK fonts are large; subset or load per language.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: Have a native reader check line breaks and tone.
+    source_paths:
+      - open-design:craft/typography.md
+    knowledge_doc: knowledge/design-intelligence/unslop.md
+    recipe: knowledge/implementation-recipes/rtl-and-cjk-basics.md
+    related: [rtl-logical-properties]
+
+  - id: design-token-dtcg-format
+    title: Design tokens in the DTCG format
+    category: design-system
+    summary: Write typed tokens with $value and $type, aliases and groups in the Design Tokens Community Group 2025.10 shape, then build CSS variables from them; DESIGN.md can export the same shape without motion.
+    provenance: mixed
+    tags: [design-tokens, dtcg, w3c, interoperability, css-variables]
+    source_ids: [design-tokens, design-md]
+    frameworks: [css, nodejs]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - share tokens between design tools and code
+      - generate CSS variables from one typed file
+      - export DESIGN.md tokens for another tool
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Build-time only.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: Duration tokens need a reduced-motion override in the CSS that ships.
+    source_paths:
+      - design-tokens:schemas/src/2025.10/format.json
+      - design-tokens:technical-reports/format/design-token.md
+      - design-tokens:technical-reports/format/aliases.md
+      - design-md:packages/cli/src/linter/dtcg/handler.ts
+    knowledge_doc: knowledge/design-intelligence/design-tokens-dtcg.md
+    recipe: knowledge/implementation-recipes/author-dtcg-tokens.md
+    related: [design-md-spec, colour-strategy-first]
+
+  - id: design-md-motion-and-voice
+    title: Motion tokens and voice in DESIGN.md
+    category: design-system
+    summary: Record motion tokens (duration, delay, easing) and a voice section (tone, button labels, empty, loading and error wording, formats) in DESIGN.md so agents keep behaviour and copy consistent, not only colours.
+    provenance: mixed
+    tags: [design-md, motion-tokens, voice, content-strategy, microcopy]
+    source_ids: [design-md]
+    frameworks: [css]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - give agents consistent button labels and error wording
+      - store animation durations with the design system
+      - add motion guidance to an existing DESIGN.md
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Only the Tailwind v3 JSON export carries motion tokens.
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: The Motion section states the reduced-motion behaviour.
+    source_paths:
+      - design-md:docs/spec.md
+      - design-md:packages/cli/src/linter/model/handler.ts
+      - design-md:packages/cli/src/linter/tailwind/handler.ts
+    knowledge_doc: knowledge/design-intelligence/design-md-format.md
+    recipe: knowledge/implementation-recipes/write-a-design-md.md
+    related: [design-md-spec, motion-timing-standards]
+
+  - id: measured-style-extraction
+    title: Measure a page and state its style as rules
+    category: workflow
+    summary: Count computed colours, fonts, sizes, radii and shadows on a rendered page, turn them into a few numbered rules and a specimen with your own content, without copying logos, photos or text.
+    provenance: mixed
+    tags: [reference, extraction, tokens, measurement, design-md]
+    source_ids: [ibelick-skills]
+    frameworks: [javascript]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - turn make it look like this into concrete numbers
+      - document an existing product style before changing it
+      - compare a build against a reference
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: A console snippet; no runtime cost.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: Check contrast of extracted pairs before reuse.
+    source_paths:
+      - ibelick-skills:skills/extract-taste/SKILL.md
+    knowledge_doc: knowledge/design-intelligence/smaller-design-skills.md
+    recipe: knowledge/implementation-recipes/extract-measured-style.md
+    related: [design-md-spec, research-before-design]
+
+  - id: prompt-enhancement-for-ui
+    title: Sharpen a UI generation prompt
+    category: workflow
+    summary: Before generating a screen, name the platform and page type, list components and a short mood, lay out numbered sections, give colours by name, hex and role, and change one thing at a time when editing.
+    provenance: upstream
+    tags: [prompting, generation, stitch, brief, editing]
+    source_ids: [stitch-skills]
+    frameworks: []
+    dependencies: []
+    implementation_status: reference_only
+    use_cases:
+      - turn a vague screen request into a precise prompt
+      - edit a generated screen without losing other parts
+      - hand a brief to an image or UI generator
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Prompt writing only.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+    source_paths:
+      - stitch-skills:plugins/stitch-utilities/skills/enhance-prompt/SKILL.md
+    knowledge_doc: knowledge/design-intelligence/smaller-design-skills.md
+    related: [material-inventory]
+
+  - id: rendered-page-verification
+    title: Verify the rendered page, not the code
+    category: workflow
+    summary: Look at the built page at phone and desktop widths, at quarter and full size, with reduced motion and keyboard use, compare the weakest view with a peer and report what was not tested.
+    provenance: mixed
+    tags: [verification, screenshots, responsive, keyboard, qa]
+    source_ids: [taste-skill, impeccable]
+    frameworks: []
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases:
+      - check a design before saying it is done
+      - catch overlap and clipping that code review misses
+      - test the main action with a keyboard
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Needs a browser that can render and screenshot.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: true
+      notes: Includes a reduced-motion emulation pass.
+    source_paths:
+      - taste-skill:skills/taste-skill/SKILL.md
+      - impeccable:skill/SKILL.src.md
+    knowledge_doc: knowledge/design-intelligence/anti-slop-process-2026.md
+    recipe: knowledge/implementation-recipes/tiered-design-review.md
+    related: [fresh-context-review-verdict, worst-case-data-stress]
+
+  - id: research-before-design
+    title: Study references before designing
+    category: workflow
+    summary: Study several strong examples (visual style, screens, flows), borrow relationships rather than looks, do not copy or average them, and lock a written direction before building.
+    provenance: mixed
+    tags: [research, references, inspiration, moodboard, direction]
+    source_ids: [refero-skill, taste-skill, hallmark]
+    frameworks: []
+    dependencies: []
+    implementation_status: reference_only
+    use_cases:
+      - gather references for a new product page
+      - learn how good products handle a flow
+      - write a direction before coding
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Refero's live catalogue needs its paid service; public sites can be studied directly.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+    source_paths:
+      - refero-skill:skills/refero-design/SKILL.md
+      - taste-skill:skills/taste-skill/SKILL.md
+      - hallmark:skills/hallmark/references/brand-truth.md
+    knowledge_doc: knowledge/design-intelligence/smaller-design-skills.md
+    related: [measured-style-extraction, mirror-test-divergence]
+
+  - id: taste-capture-from-corrections
+    title: Turn design corrections into rules
+    category: workflow
+    summary: When a user corrects a design, propose a rule with their reason, never invent the reason, record it in DESIGN.md after approval and prefer a check over a sentence where one is possible.
+    provenance: upstream
+    tags: [preferences, design-md, feedback, rules, memory]
+    source_ids: [emil-skills]
+    frameworks: []
+    dependencies: []
+    implementation_status: reference_only
+    use_cases:
+      - remember what a user disliked
+      - stop repeating the same design mistake
+      - grow a DESIGN.md from review feedback
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: Process only.
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+    source_paths:
+      - emil-skills:skills/learn-taste/SKILL.md
+    knowledge_doc: knowledge/design-intelligence/emil-kowalski-skills.md
+    related: [design-md-spec]
