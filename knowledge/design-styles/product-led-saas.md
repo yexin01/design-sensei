@@ -2,7 +2,7 @@
 title: "Product-led SaaS"
 kind: design-style
 summary: "Marketing and product sites where the real product interface is the hero: a clear value proposition, restrained polish, hairline structure, proof and a short path to trying it. Includes page anatomy, tokens, and how to avoid the generic AI-landing-page look."
-source_ids: [design-md, taste-skill, vengeance-ui]
+source_ids: [design-md, taste-skill-classics, vengeance-ui]
 pattern_ids: [style-product-led-saas]
 updated: "2026-10-09"
 ---
@@ -57,14 +57,14 @@ Product-led SaaS design lets the product speak. The page states one clear promis
 - Competing calls to action and no clear primary.
 
 ## Typical mistakes of AI-generated versions
-- A centred hero, violet-to-blue gradient, three icon cards, "10x faster" claims, invented testimonials with stock names, and a fake dashboard built from div rectangles. This is the stereotype the taste-skill catalogue of "AI tells" lists (generic names, fake round numbers, filler verbs, div-based fake screenshots).
+- A centred hero, violet-to-blue gradient, three icon cards, "10x faster" claims, invented testimonials with stock names, and a fake dashboard built from div rectangles. This is the stereotype the taste-skill-classics catalogue of "AI tells" lists (generic names, fake round numbers, filler verbs, div-based fake screenshots).
 - The same layout whatever the product does.
 
 ## How to build it
 - Pattern: `style-product-led-saas`. Write the one-sentence promise and gather real proof before designing; then tokens, hero, anatomy.
 - `vengeance-ui:src/components/landing/hero.tsx`, `vengeance-ui:src/components/landing/features.tsx` and `vengeance-ui:src/components/landing/cta.tsx` form a hairline-divided landing skeleton: a two-column hero with a primary and a secondary action, alternating two-column feature rows and a closing call to action, with a border-beam accent on one element.
 - A consumer-service counterpart with ambient shadows, tonal layers and an 8 px rhythm is described as a DESIGN.md in `design-md:examples/paws-and-paths/DESIGN.md`.
-- Anti-generic checklist: `taste-skill:skills/taste-skill/SKILL.md` section on AI tells and `taste-skill:skills/redesign-skill/SKILL.md` audit list. Treat their numeric rules as one opinion.
+- Anti-generic checklist: `taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md` section 9 (AI tells) and section 11 (redesign protocol). Treat their numeric rules as one opinion.
 
 ## Sources
-Original guidance written for this project. design-md (Apache-2.0), taste-skill and vengeance-ui (MIT) are cited as reference only.
+Original guidance written for this project. design-md (Apache-2.0), taste-skill-classics and vengeance-ui (MIT) are cited as reference only.

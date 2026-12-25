@@ -2,7 +2,7 @@
 title: "Editorial design"
 kind: design-style
 summary: "Magazine and long-form publishing aesthetics for the web: a strong typographic hierarchy, deliberate image crops, hairline rules and asymmetric column grids that let copy and photography carry the page without app-style chrome."
-source_ids: [astryx, fancy, taste-skill]
+source_ids: [astryx, fancy, taste-skill-classics]
 pattern_ids: [style-editorial]
 updated: "2026-10-09"
 ---
@@ -72,7 +72,7 @@ Editorial design takes its structure from magazines, newspapers and long-form jo
 - Pattern: `style-editorial`. Define tokens first (type scale, measure, paper, ink, accent, rule weights), then the article template, then index pages.
 - Headline reveal: `fancy:src/fancy/components/text/vertical-cut-reveal.tsx` (Motion-based; options `splitBy`, `staggerDuration`, `staggerFrom`, `autoStart`; it renders an `sr-only` copy and hides the split pieces from assistive tech). It has no reduced-motion branch, so wrap it and render plain text when `prefers-reduced-motion: reduce` matches.
 - Hierarchy principles to check against: `astryx:docs/design/typography-hierarchy.md` (a draft record that distinguishes dense and editorial personalities while keeping role order).
-- The Editorial Luxury archetype in `taste-skill:skills/soft-skill/SKILL.md` pairs warm paper tones, variable serifs and a faint grain overlay; treat its numbers as one opinion, not a rule.
+- The Editorial Luxury archetype in `taste-skill-classics:skills/soft-skill/SKILL.md` pairs warm paper tones, variable serifs and a faint grain overlay; treat its numbers as one opinion, not a rule.
 
 ## Sources
-Original guidance written for this project. Local code is cited as reference only: astryx, fancy and taste-skill are MIT-licensed.
+Original guidance written for this project. Local code is cited as reference only: astryx, fancy and taste-skill-classics are MIT-licensed.

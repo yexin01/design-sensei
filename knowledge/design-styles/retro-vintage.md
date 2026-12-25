@@ -2,7 +2,7 @@
 title: "Retro and vintage"
 kind: design-style
 summary: "Nostalgia built from print and analogue production logic: spot-colour palettes on paper, era-specific type, badges and stamps, halftone and grain, mechanical motion. Explains how to commit to one era, keep text legible and avoid the sepia-filter shortcut."
-source_ids: [react-bits, taste-skill]
+source_ids: [react-bits, taste-skill-classics]
 pattern_ids: [style-retro-vintage]
 updated: "2026-10-09"
 ---
@@ -70,7 +70,7 @@ Retro design borrows the logic of printing and analogue media from roughly the 1
 - Pattern: `style-retro-vintage`. Tokens: paper, ink, three or four spot colours, one tileable texture under 64 KB, a halftone made from a CSS radial-gradient pattern or a pre-processed image.
 - Vocabulary for print-and-analogue treatments (grain, halftone, Bayer dither at 2, 4 and 8 sizes, scanlines, CRT, duotone, paper and dust overlays) is enumerated in `react-bits:src/tools/texture-lab/types.js`, which also holds named presets such as Analog Film, Newsprint, Risograph and Retro CRT. Reference only: react-bits is licence-restricted, so use it as a dependency per its terms and do not copy code.
 - A film-grain, dust, scratch and scanline overlay with a `fps` option that freezes under `prefers-reduced-motion` is `react-bits:src/content/Animations/Noise/Noise.jsx`; a CRT shader with `paused`, `fps` and `scanlineStrength` props is `react-bits:src/content/Backgrounds/CRTWarp/CRTWarp.jsx`.
-- CSS recipes for halftone dots with multiply blending and scanlines from a repeating linear gradient appear in the industrial section of `taste-skill:skills/brutalist-skill/SKILL.md`.
+- CSS recipes for halftone dots with multiply blending and scanlines from a repeating linear gradient appear in the industrial section of `taste-skill-classics:skills/brutalist-skill/SKILL.md`.
 
 ## Sources
-Original guidance written for this project. taste-skill is MIT-licensed; react-bits is MIT with the Commons Clause and is described, not quoted.
+Original guidance written for this project. taste-skill-classics is MIT-licensed; react-bits is MIT with the Commons Clause and is described, not quoted.

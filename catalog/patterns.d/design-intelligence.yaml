@@ -1,14 +1,15 @@
 # yaml-language-server: $schema=../schemas/patterns.schema.json
 #
 # Design-intelligence patterns: the DESIGN.md format and tooling (design-md), the Taste Skill
-# rule sets and workflows (taste-skill) and the Opus prompt corpus (awesome-opus-videos).
+# rule sets and workflows (taste-skill, taste-skill-classics, imagegen-skills) and the Opus
+# prompt corpus (awesome-opus-videos).
 # Every source_paths entry was read at the pinned commit. Notes: knowledge/design-intelligence/.
 schema_version: 1
 patterns:
   - id: design-md-spec
     title: DESIGN.md design-system file
     category: design-system
-    summary: A plain-text design system for coding agents that pairs YAML design tokens (colors, typography, rounded, spacing, components) with eight ordered prose sections, so agents get exact values and the intent behind them.
+    summary: A plain-text design system for coding agents that pairs YAML design tokens (colors, typography, rounded, spacing, motion, components) with ten ordered prose sections, so agents get exact values and the intent behind them.
     provenance: mixed
     tags: [design-md, design-tokens, front-matter, specification, agent-context]
     source_ids: [design-md]
@@ -26,7 +27,7 @@ patterns:
     accessibility:
       motion: none
       reduced_motion_alternative: false
-      notes: The spec defines no motion tokens. Component text and background pairs can be checked against WCAG AA 4.5:1 (the linter ignores alpha).
+      notes: The spec defines motion tokens (duration, delay, timingFunction) and asks authors to honour prefers-reduced-motion. Component pairs are checked against WCAG AA 4.5:1 (the linter ignores alpha).
     source_paths:
       - design-md:docs/spec.md
       - design-md:README.md
@@ -36,13 +37,13 @@ patterns:
       - design-md:examples/paws-and-paths/DESIGN.md
     knowledge_doc: knowledge/design-intelligence/design-md-format.md
     recipe: knowledge/implementation-recipes/write-a-design-md.md
-    related: [design-md-lint-and-export, taste-skill-three-dials]
-    notes: The format is version alpha and may change. The format note lists gaps between the spec and the linter code.
+    related: [design-md-lint-and-export, design-md-motion-and-voice, taste-skill-three-dials]
+    notes: The format is version alpha and may change (read at CLI 0.5.0). The format note lists gaps between the spec and the linter code.
 
   - id: design-md-lint-and-export
     title: Lint a DESIGN.md and export its tokens
     category: workflow
-    summary: Validate a DESIGN.md with the official CLI (reference checks, WCAG contrast, section order) and export its tokens to Tailwind v3 JSON, a Tailwind v4 CSS theme, CSS variables or W3C design-token JSON.
+    summary: Validate a DESIGN.md with the official CLI (token and @file reference checks, WCAG contrast, section order) and export its tokens to Tailwind v3 JSON, a Tailwind v4 CSS theme, CSS variables or W3C design-token JSON.
     provenance: mixed
     tags: [design-md, lint, design-tokens, tailwind, css-variables, dtcg]
     source_ids: [design-md]
@@ -61,13 +62,14 @@ patterns:
     accessibility:
       motion: none
       reduced_motion_alternative: false
-      notes: The contrast rule flags component pairs under 4.5:1 but ignores alpha. Exporters never emit component tokens.
+      notes: The contrast rule flags component pairs under 4.5:1 but ignores alpha. Exporters never emit component tokens, and only the Tailwind v3 JSON export emits motion tokens.
     source_paths:
       - design-md:packages/cli/package.json
       - design-md:packages/cli/src/commands/lint.ts
       - design-md:packages/cli/src/commands/export.ts
       - design-md:packages/cli/src/linter/linter/rules/index.ts
       - design-md:packages/cli/src/linter/tailwind/v4/handler.ts
+      - design-md:packages/cli/src/linter/tailwind/handler.ts
       - design-md:packages/cli/src/linter/dtcg/handler.ts
     knowledge_doc: knowledge/design-intelligence/design-md-format.md
     recipe: knowledge/implementation-recipes/write-a-design-md.md
@@ -77,10 +79,10 @@ patterns:
   - id: taste-skill-three-dials
     title: Three dials for art direction
     category: design-system
-    summary: Three 1-10 dials (design variance, motion intensity, visual density) that turn a vague brief into concrete layout, motion and spacing decisions. Design Sensei maps them to design_variance, motion_intensity and visual_density.
+    summary: Three 1-10 dials (design variance, motion intensity, visual density) from the classic Taste Skill that turn a vague brief into layout, motion and spacing decisions. Design Sensei maps them to design_variance, motion_intensity and visual_density.
     provenance: mixed
     tags: [dials, art-direction, design-variance, motion-intensity, visual-density, brief-inference]
-    source_ids: [taste-skill]
+    source_ids: [taste-skill-classics, taste-skill]
     frameworks: [css, tailwind]
     dependencies: []
     implementation_status: recipe_available
@@ -97,14 +99,14 @@ patterns:
       reduced_motion_alternative: true
       notes: Output ranges from static to scroll-led. The recipe requires a prefers-reduced-motion alternative for motion 4 or more and gives a helper for JavaScript scenes.
     source_paths:
-      - taste-skill:skills/taste-skill/SKILL.md
-      - taste-skill:skills/taste-skill-v1/SKILL.md
-      - taste-skill:skills/stitch-skill/DESIGN.md
+      - taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md
+      - taste-skill-classics:skills/taste-skill-v1/SKILL.md
+      - taste-skill-classics:skills/stitch-skill/DESIGN.md
       - taste-skill:CHANGELOG.md
     knowledge_doc: knowledge/design-intelligence/taste-skill.md
     recipe: knowledge/implementation-recipes/art-direction-brief-from-dials.md
     related: [taste-skill-anti-generic-ui-checklist, design-md-spec]
-    notes: Upstream baseline is 8 / 6 / 4; Design Sensei defaults are 6 / 5 / 5. The decision tables and token code in the recipe are original.
+    notes: Dials belong to the classic versions; the current 2.6 skill does not use them. Classic baseline is 8 / 6 / 4; Design Sensei defaults are 6 / 5 / 5. The decision tables and token code in the recipe are original.
 
   - id: taste-skill-anti-generic-ui-checklist
     title: Anti-generic UI pre-flight checklist
@@ -112,7 +114,7 @@ patterns:
     summary: A pre-flight review that checks generated UI against default-look rules (single accent, one radius system, hero limits, eyebrow and zigzag caps, placeholder content, reduced motion) before delivery. Treat each rule as a default with an override.
     provenance: upstream
     tags: [anti-slop, checklist, design-review, generic-ui, pre-flight]
-    source_ids: [taste-skill]
+    source_ids: [taste-skill-classics, taste-skill]
     frameworks: [css, tailwind, react]
     dependencies: []
     implementation_status: reference_only
@@ -129,13 +131,13 @@ patterns:
       reduced_motion_alternative: false
       notes: Includes contrast checks for buttons and forms and a reduced-motion rule; the paraphrased rules are in the knowledge note.
     source_paths:
+      - taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md
+      - taste-skill-classics:skills/taste-skill-v1/SKILL.md
       - taste-skill:skills/taste-skill/SKILL.md
-      - taste-skill:skills/redesign-skill/SKILL.md
-      - taste-skill:skills/taste-skill-v1/SKILL.md
       - taste-skill:CHANGELOG.md
     knowledge_doc: knowledge/design-intelligence/taste-skill.md
     related: [taste-skill-three-dials, taste-skill-redesign-audit-protocol]
-    notes: Rules are opinionated, absolute in tone and aimed at marketing pages; sibling skills in the repo contradict each other. The repository ships no evaluation data.
+    notes: Rules are opinionated, absolute in tone and aimed at marketing pages; the classic skills contradict each other and current 2.6 states a shorter list. The broader 2026 synthesis is the anti-slop field guide.
 
   - id: taste-skill-image-to-code-workflow
     title: Image-first design-to-code workflow
@@ -143,7 +145,7 @@ patterns:
     summary: Generate large per-section reference images first, analyse text, type, spacing, colour and components in detail, then implement the page to match them, regenerating unclear sections instead of cropping old images.
     provenance: upstream
     tags: [image-to-code, reference-images, design-analysis, workflow, art-direction]
-    source_ids: [taste-skill]
+    source_ids: [imagegen-skills]
     frameworks: []
     dependencies: []
     implementation_status: reference_only
@@ -160,20 +162,20 @@ patterns:
       reduced_motion_alternative: false
       notes: The images only imply motion; implementation must still follow the project's reduced-motion rules.
     source_paths:
-      - taste-skill:skills/image-to-code-skill/SKILL.md
-      - taste-skill:skills/imagegen-frontend-web/SKILL.md
-      - taste-skill:README.md
+      - imagegen-skills:skills/image-to-code/SKILL.md
+      - imagegen-skills:skills/imagegen-frontend-web/SKILL.md
+      - imagegen-skills:README.md
     knowledge_doc: knowledge/design-intelligence/taste-skill.md
     related: [taste-skill-anti-generic-ui-checklist]
-    notes: Written mainly for Codex. Without an image generator the main skill falls back to seeded placeholder photos and labelled empty slots.
+    notes: Written mainly for Codex and needs an image generator. It moved from taste-skill to imagegen-skills; without a generator use real photography or labelled placeholder slots.
 
   - id: taste-skill-redesign-audit-protocol
     title: Redesign audit before changes
     category: workflow
-    summary: Detect whether a redesign is greenfield, preserve or overhaul, audit typography, colour, layout, states, content and code quality first, then apply fixes in a fixed priority order without changing the stack or silently altering URLs and form names.
+    summary: Detect whether a redesign is greenfield, preserve or overhaul, audit brand tokens, structure, content, SEO and accessibility wins first, then apply changes in a fixed lever order without silently altering URLs, nav labels, form fields, logo or legal copy.
     provenance: upstream
     tags: [redesign, audit, existing-project, design-review, workflow]
-    source_ids: [taste-skill]
+    source_ids: [taste-skill-classics, taste-skill]
     frameworks: [css, tailwind]
     dependencies: []
     implementation_status: reference_only
@@ -190,11 +192,11 @@ patterns:
       reduced_motion_alternative: false
       notes: Requires preserving existing focus states, alt text, keyboard navigation and contrast.
     source_paths:
-      - taste-skill:skills/redesign-skill/SKILL.md
+      - taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md
       - taste-skill:skills/taste-skill/SKILL.md
     knowledge_doc: knowledge/design-intelligence/taste-skill.md
     related: [taste-skill-anti-generic-ui-checklist, taste-skill-three-dials]
-    notes: The audit list lives in the standalone redesign skill; the mode detection and preservation rules are in section 11 of the default skill.
+    notes: The standalone redesign skill was removed upstream; the protocol is section 11 of the classic v2 skill. Current 2.6 asks to respect identity and stack and to critique the biggest issue first.
 
   - id: awesome-opus-videos-prompt-mining
     title: Mine a prompt library for art-direction vocabulary

@@ -2,7 +2,7 @@
 title: "Grain and texture"
 kind: design-style
 summary: "Tactile surface treatment through film grain, paper, halftone and dither: how to add warmth and remove gradient banding cheaply, keep text legible, avoid full-screen blend-mode jank and freeze the effect under reduced motion. Draws on verified local grain implementations."
-source_ids: [react-bits, shadergradient, taste-skill]
+source_ids: [react-bits, shadergradient, taste-skill-classics]
 pattern_ids: [style-grain-and-texture]
 updated: "2026-10-09"
 ---
@@ -65,7 +65,7 @@ Grain and texture put a physical surface under digital shapes: film grain, paper
 - `react-bits:src/content/Backgrounds/Grainient/Grainient.jsx` bakes grain into a shader gradient (`grainAmount`, `grainScale`, `grainAnimated`) and pauses when off-screen or the tab is hidden.
 - `react-bits:src/tools/texture-lab/types.js` lists a wide effect vocabulary: noise, grain, halftone, Bayer dither, paper and film-grain overlays, scanlines, duotone, light leak.
 - `shadergradient:packages/shadergradient/src/types.ts` shows `grain` (on or off) and `grainBlending` options on a gradient.
-- `taste-skill:skills/soft-skill/SKILL.md` advises applying grain only to fixed, pointer-events-none layers and never to scrolling containers.
+- `taste-skill-classics:skills/soft-skill/SKILL.md` advises applying grain only to fixed, pointer-events-none layers and never to scrolling containers.
 
 ## Sources
-Original guidance written for this project. taste-skill is MIT-licensed; shadergradient declares MIT without a licence file and react-bits is MIT with the Commons Clause, so both are described and referenced by path only.
+Original guidance written for this project. taste-skill-classics is MIT-licensed; shadergradient declares MIT without a licence file and react-bits is MIT with the Commons Clause, so both are described and referenced by path only.
