@@ -69,6 +69,54 @@ class SchemaTests(unittest.TestCase):
         with self.assertRaises(SchemaError):
             validate(1, {"$ref": "http://example.com/schema.json"})
 
+    def test_unknown_format_is_a_schema_error_not_silently_accepted(self):
+        with self.assertRaises(SchemaError) as ctx:
+            validate("x", {"type": "string", "format": "email"})
+        self.assertIn("email", str(ctx.exception))
+        with self.assertRaises(SchemaError):
+            validate(1, {"format": "uri4"})  # even when the instance is not a string
+        self.assertTrue(any("unsupported format" in p for p in check_schema({"properties": {"a": {"format": "email"}}})))
+
+    def test_unknown_type_is_a_schema_error_not_a_key_error(self):
+        for schema in ({"type": "strin"}, {"type": ["string", "nul"]}, {"type": 3}, {"type": []}):
+            with self.subTest(schema=schema):
+                with self.assertRaises(SchemaError):
+                    validate("x", schema)
+                self.assertTrue(check_schema(schema))
+        self.assertTrue(check_schema({"items": {"properties": {"a": {"type": "strin"}}}}))
+
+    def test_malformed_keyword_values_are_schema_errors(self):
+        cases = ({"pattern": "("}, {"patternProperties": {"(": {}}}, {"required": "a"}, {"properties": []}, {"enum": "abc"},
+                 {"minLength": "3"}, {"minimum": "1"}, {"allOf": {}}, {"items": 3})
+        for schema in cases:
+            with self.subTest(schema=schema):
+                for instance in ("abc", 2, ["a"], {"a": 1}):
+                    with self.assertRaises(SchemaError):
+                        validate(instance, schema)
+                self.assertTrue(check_schema(schema), "check_schema must report %r" % (schema,))
+
+    def test_circular_ref_is_a_schema_error_not_a_recursion_crash(self):
+        with self.assertRaises(SchemaError):
+            validate("x", {"$ref": "#"})
+        with self.assertRaises(SchemaError):
+            validate("x", {"definitions": {"a": {"$ref": "#/definitions/b"}, "b": {"allOf": [{"$ref": "#/definitions/a"}]}}, "$ref": "#/definitions/a"})
+
+    def test_recursive_ref_that_descends_into_the_instance_still_works(self):
+        schema = {"definitions": {"tree": {"type": "object", "properties": {"child": {"$ref": "#/definitions/tree"}}}}, "$ref": "#/definitions/tree"}
+        self.assertEqual(validate({"child": {"child": {}}}, schema), [])
+        self.assertEqual(len(validate({"child": {"child": 1}}, schema)), 1)
+
+    def test_anchored_patterns_do_not_accept_a_trailing_newline(self):
+        self.assertTrue(validate("abc\n", {"type": "string", "pattern": "^[a-z]+$"}))
+        self.assertTrue(validate("https://example.com\n", {"format": "uri"}))
+        self.assertEqual(validate("a$", {"pattern": "a\\$"}), [])
+
+    def test_booleans_are_not_numbers_for_enum_const_and_unique_items(self):
+        self.assertTrue(validate(True, {"const": 1}))
+        self.assertTrue(validate(1, {"enum": [True]}))
+        self.assertEqual(validate([1, True, 0, False], {"uniqueItems": True}), [])
+        self.assertTrue(validate([1, 1.0], {"uniqueItems": True}))
+
     def test_repository_schemas_use_only_supported_keywords(self):
         import json
         for path in (helpers.ROOT / "catalog" / "schemas").glob("*.json"):
