@@ -3,7 +3,9 @@
 import json
 import os
 import shlex
+import signal
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -244,6 +246,61 @@ class InterruptTests(unittest.TestCase):
             with self.assertRaises(KeyboardInterrupt):
                 ss.sync_many(None, sources, ss.SyncOptions(), jobs=2, record=False)
         self.assertLessEqual(len(started), 3, started)
+
+    def test_running_workers_may_not_start_further_git_commands(self):
+        seen = []
+        running = threading.Event()
+
+        def fake(layout, src, opts):
+            if src["id"] == "s0":
+                running.wait(5)  # interrupt only once the other download is under way
+                raise KeyboardInterrupt
+            running.set()
+            gitops.CANCELLED.wait(5)
+            try:
+                gitops.run_git(["--version"])
+            except gitops.GitError as exc:
+                seen.append(exc.kind)
+            return ss.SyncResult(src["id"], ss.FAILED, "")
+
+        with mock.patch.object(ss, "sync_one", fake):
+            with self.assertRaises(KeyboardInterrupt):
+                ss.sync_many(None, [make_source("s0"), make_source("s1")], ss.SyncOptions(), jobs=2, record=False)
+        self.assertEqual(seen, ["interrupted"])
+        self.assertFalse(gitops.CANCELLED.is_set())
+
+
+@NEEDS_GIT
+@unittest.skipUnless(os.name == "posix", "sends a terminal-style SIGINT to a process group")
+class CtrlCTests(SyncBase):
+    def test_ctrl_c_during_parallel_downloads_exits_promptly_and_leaves_nothing(self):
+        started = self.tmp / "fetch started"
+        fake = self.tmp / "bin" / "git"  # a git whose fetch hangs stands in for a slow download
+        fake.parent.mkdir()
+        fake.write_text("#!/bin/sh\nfor a in \"$@\"; do [ \"$a\" = fetch ] && { : > %s; exec sleep 25; }; done\nexec %s \"$@\"\n"
+                        % (shlex.quote(str(started)), shlex.quote(GIT)), encoding="utf-8")
+        fake.chmod(0o755)
+        sources = [make_source("s%d" % i, url=self.up.url, pinned_commit=self.c1) for i in range(4)]
+        self.layout = helpers.make_toolkit(self.tmp, sources=sources)
+        env = dict(os.environ, PATH=str(fake.parent) + os.pathsep + os.environ["PATH"])
+        argv = [sys.executable, str(helpers.SCRIPTS / "design_sensei.py"), "sources", "sync", "--all", "--allow-local-urls", "--min-free-mb", "1",
+                "--jobs", "2", "--root", str(self.layout.root), "--home", str(self.layout.home)]
+        proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, start_new_session=True,
+                                preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))  # as started from a terminal
+        try:
+            deadline = time.time() + 30
+            while not started.exists() and time.time() < deadline:
+                time.sleep(0.05)
+            self.assertTrue(started.exists(), "the download never started")
+            time.sleep(0.2)
+            os.killpg(proc.pid, signal.SIGINT)
+            _, err = proc.communicate(timeout=15)
+        finally:
+            if proc.poll() is None:
+                os.killpg(proc.pid, signal.SIGKILL)
+                proc.communicate()
+        self.assertEqual(proc.returncode, 130, err)
+        self.assertEqual([p.name for p in self.layout.sources_dir.iterdir()], [])
 
 
 @NEEDS_GIT
