@@ -6,17 +6,17 @@
 
 - URL: https://github.com/Leonxlnx/taste-skill
 - License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
-- Acquisition: git_shallow; pinned commit: `18dfc928b135`
-- Patterns (14): `style-bento-layouts`, `style-brutalism`, `style-dark-technical-developer-tools`, `style-editorial`, `style-grain-and-texture`, `style-high-fashion-luxury`, `style-minimalism`, `style-product-led-saas`, `style-retro-vintage`, `style-swiss-international-typographic`, `taste-skill-anti-generic-ui-checklist`, `taste-skill-image-to-code-workflow`, `taste-skill-redesign-audit-protocol`, `taste-skill-three-dials`
-- Notes (13): [DESIGN.md format and tooling](../design-intelligence/design-md-format.md), [Taste Skill: anti-generic UI skills and dials](../design-intelligence/taste-skill.md), [Bento layouts](../design-styles/bento-layouts.md), [Brutalism](../design-styles/brutalism.md), [Dark technical / developer tools](../design-styles/dark-technical-developer-tools.md), [Editorial design](../design-styles/editorial.md), [Grain and texture](../design-styles/grain-and-texture.md), [High-fashion and luxury](../design-styles/high-fashion-luxury.md), [Minimalism](../design-styles/minimalism.md), [Product-led SaaS](../design-styles/product-led-saas.md), [Retro and vintage](../design-styles/retro-vintage.md), [Swiss / International Typographic Style](../design-styles/swiss-international-typographic.md), [Art-direction brief from the three dials](../implementation-recipes/art-direction-brief-from-dials.md)
+- Acquisition: git_sparse; pinned commit: `bada7b70eb0c`
+- Patterns (7): `generic-ui-tell-audit`, `material-inventory`, `rendered-page-verification`, `research-before-design`, `taste-skill-anti-generic-ui-checklist`, `taste-skill-redesign-audit-protocol`, `taste-skill-three-dials`
+- Notes (4): [Anti-slop field guide 2026: generic-looking UI tells and fixes](../design-intelligence/anti-slop-field-guide-2026.md), [Anti-slop process 2026: moves that prevent generic design](../design-intelligence/anti-slop-process-2026.md), [Taste Skill: 2.6, classic skills, image skills and dials](../design-intelligence/taste-skill.md), [Art-direction brief from the three dials](../implementation-recipes/art-direction-brief-from-dials.md)
 
 ## DESIGN.md format specification (`design-md`)
 
 - URL: https://github.com/google-labs-code/design.md
 - License: `Apache-2.0` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
-- Acquisition: git_shallow; pinned commit: `9bf8eae67128`
-- Patterns (5): `design-md-lint-and-export`, `design-md-spec`, `style-flat-design`, `style-glassmorphism`, `style-product-led-saas`
-- Notes (5): [DESIGN.md format and tooling](../design-intelligence/design-md-format.md), [Flat design](../design-styles/flat-design.md), [Glassmorphism](../design-styles/glassmorphism.md), [Product-led SaaS](../design-styles/product-led-saas.md), [Write and validate a DESIGN.md](../implementation-recipes/write-a-design-md.md)
+- Acquisition: git_shallow; pinned commit: `326ec860e51f`
+- Patterns (8): `design-md-lint-and-export`, `design-md-motion-and-voice`, `design-md-spec`, `design-token-dtcg-format`, `motion-timing-standards`, `style-flat-design`, `style-glassmorphism`, `style-product-led-saas`
+- Notes (8): [DESIGN.md format and tooling](../design-intelligence/design-md-format.md), [Design Tokens (DTCG) format 2025.10](../design-intelligence/design-tokens-dtcg.md), [Emil Kowalski's skills: motion standards and UI stress tests](../design-intelligence/emil-kowalski-skills.md), [Flat design](../design-styles/flat-design.md), [Glassmorphism](../design-styles/glassmorphism.md), [Product-led SaaS](../design-styles/product-led-saas.md), [Motion timing tokens and an animation review gate](../implementation-recipes/motion-review-gate.md), [Write and validate a DESIGN.md](../implementation-recipes/write-a-design-md.md)
 
 ## Awesome Opus 5.5 videos (`awesome-opus-videos`)
 
@@ -41,6 +41,134 @@
 - Acquisition: reference_only; pinned commit: -
 - Patterns (1): `reference-uxplanet-design-styles`
 - Notes (1): [UX Planet: 50 Design Styles (article reference)](../website-references/uxplanet-50-design-styles.md)
+
+## Taste Skill classics (`taste-skill-classics`)
+
+- URL: https://github.com/Leonxlnx/taste-skill-classics
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_shallow; pinned commit: `5e08c9383dc4`
+- Patterns (14): `redesign-preservation-inventory`, `style-bento-layouts`, `style-brutalism`, `style-dark-technical-developer-tools`, `style-editorial`, `style-grain-and-texture`, `style-high-fashion-luxury`, `style-minimalism`, `style-product-led-saas`, `style-retro-vintage`, `style-swiss-international-typographic`, `taste-skill-anti-generic-ui-checklist`, `taste-skill-redesign-audit-protocol`, `taste-skill-three-dials`
+- Notes (16): [Anti-slop field guide 2026: generic-looking UI tells and fixes](../design-intelligence/anti-slop-field-guide-2026.md), [Anti-slop process 2026: moves that prevent generic design](../design-intelligence/anti-slop-process-2026.md), [DESIGN.md format and tooling](../design-intelligence/design-md-format.md), [Taste Skill: 2.6, classic skills, image skills and dials](../design-intelligence/taste-skill.md), [Bento layouts](../design-styles/bento-layouts.md), [Brutalism](../design-styles/brutalism.md), [Dark technical / developer tools](../design-styles/dark-technical-developer-tools.md), [Editorial design](../design-styles/editorial.md), [Grain and texture](../design-styles/grain-and-texture.md), [High-fashion and luxury](../design-styles/high-fashion-luxury.md), [Minimalism](../design-styles/minimalism.md), [Product-led SaaS](../design-styles/product-led-saas.md), [Retro and vintage](../design-styles/retro-vintage.md), [Swiss / International Typographic Style](../design-styles/swiss-international-typographic.md), [Art-direction brief from the three dials](../implementation-recipes/art-direction-brief-from-dials.md), [Redesign preservation inventory and triage](../implementation-recipes/redesign-preservation-audit.md)
+
+## imagegen-skills (`imagegen-skills`)
+
+- URL: https://github.com/Leonxlnx/imagegen-skills
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_shallow; pinned commit: `beb16b0d0f4d`
+- Patterns (1): `taste-skill-image-to-code-workflow`
+- Notes (1): [Taste Skill: 2.6, classic skills, image skills and dials](../design-intelligence/taste-skill.md)
+
+## Impeccable (`impeccable`)
+
+- URL: https://github.com/pbakaus/impeccable
+- License: `Apache-2.0` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `dfc1d237aa85`
+- Patterns (9): `colour-strategy-first`, `fresh-context-review-verdict`, `generic-ui-tell-audit`, `isolated-dual-critique`, `mirror-test-divergence`, `rendered-page-verification`, `surface-mode-ambition`, `tiered-design-gates`, `triage-before-redesign`
+- Notes (8): [Anti-slop field guide 2026: generic-looking UI tells and fixes](../design-intelligence/anti-slop-field-guide-2026.md), [Anti-slop process 2026: moves that prevent generic design](../design-intelligence/anti-slop-process-2026.md), [Impeccable: modes, craft floor, isolated critique and a slop detector](../design-intelligence/impeccable.md), [Colour strategy before colours, with checked OKLCH tokens](../implementation-recipes/colour-strategy-tokens.md), [Isolated critique and fresh-context review](../implementation-recipes/isolated-critique-and-fresh-review.md), [Material inventory, surface mode and divergent direction](../implementation-recipes/material-inventory-and-direction.md), [Redesign preservation inventory and triage](../implementation-recipes/redesign-preservation-audit.md), [Tiered design review with written waivers](../implementation-recipes/tiered-design-review.md)
+
+## Hallmark (`hallmark`)
+
+- URL: https://github.com/Nutlope/hallmark
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `04977e15f3df`
+- Patterns (9): `colour-strategy-first`, `fresh-context-review-verdict`, `generic-ui-tell-audit`, `material-inventory`, `mirror-test-divergence`, `redesign-preservation-inventory`, `research-before-design`, `tiered-design-gates`, `triage-before-redesign`
+- Notes (8): [Anti-slop field guide 2026: generic-looking UI tells and fixes](../design-intelligence/anti-slop-field-guide-2026.md), [Anti-slop process 2026: moves that prevent generic design](../design-intelligence/anti-slop-process-2026.md), [Hallmark: material inventory, mirror test and tiered gates](../design-intelligence/hallmark.md), [Colour strategy before colours, with checked OKLCH tokens](../implementation-recipes/colour-strategy-tokens.md), [Isolated critique and fresh-context review](../implementation-recipes/isolated-critique-and-fresh-review.md), [Material inventory, surface mode and divergent direction](../implementation-recipes/material-inventory-and-direction.md), [Redesign preservation inventory and triage](../implementation-recipes/redesign-preservation-audit.md), [Tiered design review with written waivers](../implementation-recipes/tiered-design-review.md)
+
+## Anthropic frontend-design skill (`anthropic-frontend-design`)
+
+- URL: https://github.com/anthropics/skills
+- License: `Apache-2.0` (unknown); redistribution: license_specific; reuse: **license_review_required**
+- Acquisition: git_sparse; pinned commit: `719bc4d77075`
+- Patterns (2): `generic-ui-tell-audit`, `mirror-test-divergence`
+- Notes (4): [Anti-slop field guide 2026: generic-looking UI tells and fixes](../design-intelligence/anti-slop-field-guide-2026.md), [Anti-slop process 2026: moves that prevent generic design](../design-intelligence/anti-slop-process-2026.md), [Anthropic frontend-design skill: distinctive work and current tells](../design-intelligence/frontend-design.md), [Material inventory, surface mode and divergent direction](../implementation-recipes/material-inventory-and-direction.md)
+
+## Emil Kowalski design engineering skills (`emil-skills`)
+
+- URL: https://github.com/emilkowalski/skills
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_shallow; pinned commit: `82d613b20ae1`
+- Patterns (6): `animation-review-gate`, `layout-shift-diagnosis`, `mirror-test-divergence`, `motion-timing-standards`, `taste-capture-from-corrections`, `worst-case-data-stress`
+- Notes (7): [Anti-slop field guide 2026: generic-looking UI tells and fixes](../design-intelligence/anti-slop-field-guide-2026.md), [Anti-slop process 2026: moves that prevent generic design](../design-intelligence/anti-slop-process-2026.md), [Emil Kowalski's skills: motion standards and UI stress tests](../design-intelligence/emil-kowalski-skills.md), [Diagnose and fix layout shift](../implementation-recipes/diagnose-layout-shift.md), [Material inventory, surface mode and divergent direction](../implementation-recipes/material-inventory-and-direction.md), [Motion timing tokens and an animation review gate](../implementation-recipes/motion-review-gate.md), [Worst-case data and UI state stress test](../implementation-recipes/worst-case-data-stress-test.md)
+
+## Vercel Web Interface Guidelines (`web-interface-guidelines`)
+
+- URL: https://github.com/vercel-labs/web-interface-guidelines
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_shallow; pinned commit: `434b7f913646`
+- Patterns (3): `destructive-action-undo`, `form-error-recovery`, `url-as-state`
+- Notes (3): [Web Interface Guidelines: a mechanical UI review list](../design-intelligence/web-interface-guidelines.md), [Form errors that keep input and lead to the fix](../implementation-recipes/form-error-recovery.md), [URL as state and undo for destructive actions](../implementation-recipes/url-state-and-undo.md)
+
+## unslop (`unslop`)
+
+- URL: https://github.com/heydamir/unslop
+- License: `CC-BY-4.0` (pending_verification); redistribution: reference_only; reuse: **reference_only**
+- Acquisition: reference_only; pinned commit: `7b01aa91a3f0`
+- Patterns (3): `cjk-typography-basics`, `rtl-logical-properties`, `triage-before-redesign`
+- Notes (3): [Anti-slop field guide 2026: generic-looking UI tells and fixes](../design-intelligence/anti-slop-field-guide-2026.md), [Anti-slop process 2026: moves that prevent generic design](../design-intelligence/anti-slop-process-2026.md), [Unslop: triage, direction and nine repair passes](../design-intelligence/unslop.md)
+
+## ibelick UI skills (`ibelick-skills`)
+
+- URL: https://github.com/ibelick/skills
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_shallow; pinned commit: `301548b627b2`
+- Patterns (2): `destructive-action-undo`, `measured-style-extraction`
+- Notes (4): [Anti-slop field guide 2026: generic-looking UI tells and fixes](../design-intelligence/anti-slop-field-guide-2026.md), [Smaller design skills: UI Skills, Stitch, Refero and craft files](../design-intelligence/smaller-design-skills.md), [Measure an existing interface and state its rules](../implementation-recipes/extract-measured-style.md), [URL as state and undo for destructive actions](../implementation-recipes/url-state-and-undo.md)
+
+## Google Stitch skills (`stitch-skills`)
+
+- URL: https://github.com/google-labs-code/stitch-skills
+- License: `Apache-2.0` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_shallow; pinned commit: `5f0a59a4b58f`
+- Patterns (1): `prompt-enhancement-for-ui`
+- Notes (2): [DESIGN.md format and tooling](../design-intelligence/design-md-format.md), [Smaller design skills: UI Skills, Stitch, Refero and craft files](../design-intelligence/smaller-design-skills.md)
+
+## Refero design skill (`refero-skill`)
+
+- URL: https://github.com/referodesign/refero_skill
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_shallow; pinned commit: `89174b88275f`
+- Patterns (2): `generic-ui-tell-audit`, `research-before-design`
+- Notes (2): [Anti-slop field guide 2026: generic-looking UI tells and fixes](../design-intelligence/anti-slop-field-guide-2026.md), [Smaller design skills: UI Skills, Stitch, Refero and craft files](../design-intelligence/smaller-design-skills.md)
+
+## Open Design craft references (`open-design`)
+
+- URL: https://github.com/nexu-io/open-design
+- License: `Apache-2.0` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `d135716440d3`
+- Patterns (7): `cjk-typography-basics`, `form-error-recovery`, `generic-ui-tell-audit`, `material-inventory`, `rtl-logical-properties`, `ui-state-coverage`, `worst-case-data-stress`
+- Notes (6): [Anti-slop field guide 2026: generic-looking UI tells and fixes](../design-intelligence/anti-slop-field-guide-2026.md), [Anti-slop process 2026: moves that prevent generic design](../design-intelligence/anti-slop-process-2026.md), [Smaller design skills: UI Skills, Stitch, Refero and craft files](../design-intelligence/smaller-design-skills.md), [Form errors that keep input and lead to the fix](../implementation-recipes/form-error-recovery.md), [Right-to-left and CJK basics](../implementation-recipes/rtl-and-cjk-basics.md), [Worst-case data and UI state stress test](../implementation-recipes/worst-case-data-stress-test.md)
+
+## Design Tokens Format (DTCG) (`design-tokens`)
+
+- URL: https://github.com/design-tokens/community-group
+- License: `LicenseRef-W3C-Software-and-Document` (custom_terms); redistribution: license_specific; reuse: **license_review_required**
+- Acquisition: git_sparse; pinned commit: `882ebd6716ab`
+- Patterns (1): `design-token-dtcg-format`
+- Notes (2): [Design Tokens (DTCG) format 2025.10](../design-intelligence/design-tokens-dtcg.md), [Author DTCG tokens and build CSS variables](../implementation-recipes/author-dtcg-tokens.md)
+
+## Awesome DESIGN.md (`awesome-design-md`)
+
+- URL: https://github.com/VoltAgent/awesome-design-md
+- License: `MIT` (unknown); redistribution: reference_only; reuse: **reference_only**
+- Acquisition: reference_only; pinned commit: -
+- Patterns (0): -
+- Notes (1): [Smaller design skills: UI Skills, Stitch, Refero and craft files](../design-intelligence/smaller-design-skills.md)
+
+## Figma MCP server guide (`figma-mcp-server-guide`)
+
+- URL: https://github.com/figma/mcp-server-guide
+- License: `NOASSERTION` (custom_terms); redistribution: reference_only; reuse: **reference_only**
+- Acquisition: reference_only; pinned commit: -
+- Patterns (0): -
+- Notes (1): [Smaller design skills: UI Skills, Stitch, Refero and craft files](../design-intelligence/smaller-design-skills.md)
+
+## UI UX Pro Max skill (`ui-ux-pro-max`)
+
+- URL: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
+- License: `MIT` (unknown); redistribution: reference_only; reuse: **reference_only**
+- Acquisition: reference_only; pinned commit: -
+- Patterns (0): -
+- Notes (1): [Smaller design skills: UI Skills, Stitch, Refero and craft files](../design-intelligence/smaller-design-skills.md)
 
 ## Liquid Logo (`liquid-logo`)
 

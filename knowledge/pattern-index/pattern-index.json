@@ -4,6 +4,40 @@
    "category": "workflow",
    "dependencies": [],
    "frameworks": [
+    "css"
+   ],
+   "gpu_intensity": "low",
+   "id": "animation-review-gate",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/emil-kowalski-skills.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/motion-review-gate.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "emil-skills"
+   ],
+   "source_paths": [
+    "emil-skills:skills/review-animations/SKILL.md",
+    "emil-skills:skills/review-animations/STANDARDS.md",
+    "emil-skills:skills/animation-performance/SKILL.md"
+   ],
+   "summary": "Review motion by asking whether it should exist at all, then duration, easing, origin, interruptibility and compositor use, and report before, after and why with a block or approve verdict.",
+   "tags": [
+    "animation",
+    "review",
+    "transition",
+    "performance",
+    "interruptible"
+   ],
+   "title": "Block or approve animation review"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [
     "typescript",
     "react"
    ],
@@ -546,6 +580,75 @@
    "title": "Mine a prompt library for art-direction vocabulary"
   },
   {
+   "category": "typography",
+   "dependencies": [],
+   "frameworks": [
+    "css"
+   ],
+   "gpu_intensity": "none",
+   "id": "cjk-typography-basics",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/unslop.md",
+   "license_status": "pending_verification",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/rtl-and-cjk-basics.md",
+   "redistribution_status": "reference_only",
+   "reduced_motion_alternative": false,
+   "reuse": "reference_only",
+   "source_ids": [
+    "open-design",
+    "unslop"
+   ],
+   "source_paths": [
+    "open-design:craft/typography.md"
+   ],
+   "summary": "Use a font drawn for the script with the right lang, more line height than Latin, no negative tracking or fake italics, keep-all line breaking for Korean and strict line breaking for Japanese and Chinese.",
+   "tags": [
+    "cjk",
+    "korean",
+    "japanese",
+    "chinese",
+    "line-height",
+    "i18n"
+   ],
+   "title": "CJK typography settings"
+  },
+  {
+   "category": "design-system",
+   "dependencies": [],
+   "frameworks": [
+    "css"
+   ],
+   "gpu_intensity": "none",
+   "id": "colour-strategy-first",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/impeccable.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/colour-strategy-tokens.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "impeccable",
+    "hallmark"
+   ],
+   "source_paths": [
+    "impeccable:skill/reference/new-work.md",
+    "hallmark:skills/hallmark/references/craft.md"
+   ],
+   "summary": "Decide restrained, committed, full palette or drenched and the viewing scene first, then write OKLCH role tokens for light and dark and check every text pair for contrast.",
+   "tags": [
+    "color",
+    "colour-strategy",
+    "oklch",
+    "tokens",
+    "contrast",
+    "theming"
+   ],
+   "title": "Choose a colour strategy before colours"
+  },
+  {
    "category": "workflow",
    "dependencies": [
     "@google/design.md"
@@ -574,9 +677,10 @@
     "design-md:packages/cli/src/commands/export.ts",
     "design-md:packages/cli/src/linter/linter/rules/index.ts",
     "design-md:packages/cli/src/linter/tailwind/v4/handler.ts",
+    "design-md:packages/cli/src/linter/tailwind/handler.ts",
     "design-md:packages/cli/src/linter/dtcg/handler.ts"
    ],
-   "summary": "Validate a DESIGN.md with the official CLI (reference checks, WCAG contrast, section order) and export its tokens to Tailwind v3 JSON, a Tailwind v4 CSS theme, CSS variables or W3C design-token JSON.",
+   "summary": "Validate a DESIGN.md with the official CLI (token and @file reference checks, WCAG contrast, section order) and export its tokens to Tailwind v3 JSON, a Tailwind v4 CSS theme, CSS variables or W3C design-token JSON.",
    "tags": [
     "design-md",
     "lint",
@@ -586,6 +690,40 @@
     "dtcg"
    ],
    "title": "Lint a DESIGN.md and export its tokens"
+  },
+  {
+   "category": "design-system",
+   "dependencies": [],
+   "frameworks": [
+    "css"
+   ],
+   "gpu_intensity": "none",
+   "id": "design-md-motion-and-voice",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/design-md-format.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/write-a-design-md.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "design-md"
+   ],
+   "source_paths": [
+    "design-md:docs/spec.md",
+    "design-md:packages/cli/src/linter/model/handler.ts",
+    "design-md:packages/cli/src/linter/tailwind/handler.ts"
+   ],
+   "summary": "Record motion tokens (duration, delay, easing) and a voice section (tone, button labels, empty, loading and error wording, formats) in DESIGN.md so agents keep behaviour and copy consistent, not only colours.",
+   "tags": [
+    "design-md",
+    "motion-tokens",
+    "voice",
+    "content-strategy",
+    "microcopy"
+   ],
+   "title": "Motion tokens and voice in DESIGN.md"
   },
   {
    "category": "design-system",
@@ -615,7 +753,7 @@
     "design-md:examples/atmospheric-glass/DESIGN.md",
     "design-md:examples/paws-and-paths/DESIGN.md"
    ],
-   "summary": "A plain-text design system for coding agents that pairs YAML design tokens (colors, typography, rounded, spacing, components) with eight ordered prose sections, so agents get exact values and the intent behind them.",
+   "summary": "A plain-text design system for coding agents that pairs YAML design tokens (colors, typography, rounded, spacing, motion, components) with ten ordered prose sections, so agents get exact values and the intent behind them.",
    "tags": [
     "design-md",
     "design-tokens",
@@ -624,6 +762,77 @@
     "agent-context"
    ],
    "title": "DESIGN.md design-system file"
+  },
+  {
+   "category": "design-system",
+   "dependencies": [],
+   "frameworks": [
+    "css",
+    "nodejs"
+   ],
+   "gpu_intensity": "none",
+   "id": "design-token-dtcg-format",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/design-tokens-dtcg.md",
+   "license_status": "custom_terms",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/author-dtcg-tokens.md",
+   "redistribution_status": "license_specific",
+   "reduced_motion_alternative": true,
+   "reuse": "license_review_required",
+   "source_ids": [
+    "design-tokens",
+    "design-md"
+   ],
+   "source_paths": [
+    "design-tokens:schemas/src/2025.10/format.json",
+    "design-tokens:technical-reports/format/design-token.md",
+    "design-tokens:technical-reports/format/aliases.md",
+    "design-md:packages/cli/src/linter/dtcg/handler.ts"
+   ],
+   "summary": "Write typed tokens with $value and $type, aliases and groups in the Design Tokens Community Group 2025.10 shape, then build CSS variables from them; DESIGN.md can export the same shape without motion.",
+   "tags": [
+    "design-tokens",
+    "dtcg",
+    "w3c",
+    "interoperability",
+    "css-variables"
+   ],
+   "title": "Design tokens in the DTCG format"
+  },
+  {
+   "category": "button",
+   "dependencies": [],
+   "frameworks": [
+    "typescript"
+   ],
+   "gpu_intensity": "none",
+   "id": "destructive-action-undo",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/web-interface-guidelines.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/url-state-and-undo.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-interface-guidelines",
+    "ibelick-skills"
+   ],
+   "source_paths": [
+    "web-interface-guidelines:command.md",
+    "ibelick-skills:skills/baseline-ui/SKILL.md"
+   ],
+   "summary": "Remove the item immediately, offer undo for a few seconds and commit afterwards, preferably as a server soft delete; use a confirmation dialog instead when the action cannot be reversed.",
+   "tags": [
+    "undo",
+    "delete",
+    "confirmation",
+    "toast",
+    "optimistic-ui"
+   ],
+   "title": "Undo window for destructive actions"
   },
   {
    "category": "gradient",
@@ -1260,6 +1469,116 @@
    "title": "Vertical cut text reveal (Fancy)"
   },
   {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [
+    "javascript",
+    "css"
+   ],
+   "gpu_intensity": "none",
+   "id": "form-error-recovery",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/web-interface-guidelines.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/form-error-recovery.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-interface-guidelines",
+    "open-design"
+   ],
+   "source_paths": [
+    "web-interface-guidelines:command.md",
+    "open-design:craft/state-coverage.md",
+    "open-design:craft/form-validation.md"
+   ],
+   "summary": "Validate on blur and submit, keep what was typed, focus the first invalid field, say what happened and how to fix it, disable submit only while pending and report success only when the server confirms.",
+   "tags": [
+    "forms",
+    "validation",
+    "errors",
+    "aria",
+    "focus-management"
+   ],
+   "title": "Form errors that keep input and point to the fix"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [],
+   "gpu_intensity": "none",
+   "id": "fresh-context-review-verdict",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/impeccable.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/isolated-critique-and-fresh-review.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "impeccable",
+    "hallmark"
+   ],
+   "source_paths": [
+    "impeccable:skill/agents/impeccable-finish-reviewer.md",
+    "hallmark:skills/hallmark/references/review-finish.md",
+    "hallmark:skills/hallmark/references/review-hero.md"
+   ],
+   "summary": "Give a reviewer that never saw the build only screenshots and facts; it answers recapture, rebuild, fix or ship with a few ranked findings, and fixes are applied in one batch and re-captured.",
+   "tags": [
+    "review",
+    "screenshots",
+    "fresh-context",
+    "verdict",
+    "sub-agents"
+   ],
+   "title": "Fresh-context reviewer with a one-word verdict"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [],
+   "gpu_intensity": "none",
+   "id": "generic-ui-tell-audit",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/anti-slop-field-guide-2026.md",
+   "license_status": "unknown",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/tiered-design-review.md",
+   "redistribution_status": "license_specific",
+   "reduced_motion_alternative": false,
+   "reuse": "license_review_required",
+   "source_ids": [
+    "impeccable",
+    "hallmark",
+    "anthropic-frontend-design",
+    "open-design",
+    "refero-skill",
+    "taste-skill"
+   ],
+   "source_paths": [
+    "impeccable:crates/foundation/src/registry.rs",
+    "hallmark:skills/hallmark/references/gates.md",
+    "anthropic-frontend-design:skills/frontend-design/SKILL.md",
+    "open-design:craft/anti-ai-slop.md",
+    "refero-skill:skills/refero-design/references/anti-ai-slop.md",
+    "taste-skill:skills/taste-skill/SKILL.md"
+   ],
+   "summary": "Find classic AI-slop tells and the second-generation looks that replace them (cream with serif and terracotta, near-black with acid accent, eyebrows, middle dots, identical cards), then fix or justify each with file and line.",
+   "tags": [
+    "ai-slop",
+    "generic-ui",
+    "audit",
+    "anti-slop",
+    "review",
+    "tells"
+   ],
+   "title": "Audit a screen for generic AI-looking UI"
+  },
+  {
    "category": "background-shader",
    "dependencies": [],
    "frameworks": [
@@ -1705,6 +2024,71 @@
    "title": "Render-versus-reference review gates for generated 3D"
   },
   {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [],
+   "gpu_intensity": "none",
+   "id": "isolated-dual-critique",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/impeccable.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/isolated-critique-and-fresh-review.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "impeccable"
+   ],
+   "source_paths": [
+    "impeccable:skill/reference/critique.md",
+    "impeccable:skill/reference/critique-rubric.md"
+   ],
+   "summary": "Run a design-judgement pass and a measurement pass in separate contexts, finish the judgement before reading tool output, then merge findings by severity and state clearly when isolation was not possible.",
+   "tags": [
+    "critique",
+    "sub-agents",
+    "review",
+    "heuristics",
+    "severity"
+   ],
+   "title": "Isolated two-assessor design critique"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [
+    "css",
+    "javascript"
+   ],
+   "gpu_intensity": "none",
+   "id": "layout-shift-diagnosis",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/emil-kowalski-skills.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/diagnose-layout-shift.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "emil-skills"
+   ],
+   "source_paths": [
+    "emil-skills:skills/fix-layout-shift/SKILL.md",
+    "emil-skills:skills/fix-layout-shift/CATALOG.md"
+   ],
+   "summary": "Reproduce on a throttled cold load, record layout-shift entries and their source elements, fix the real cause (image size, font metrics, late data, scrollbar) and re-run the same test.",
+   "tags": [
+    "layout-shift",
+    "cls",
+    "performance",
+    "fonts",
+    "skeletons"
+   ],
+   "title": "Diagnose layout shift on a slow cold load"
+  },
+  {
    "category": "scroll",
    "dependencies": [
     "lenis",
@@ -2110,6 +2494,109 @@
    "title": "Export a WebGL canvas as PNG or MP4"
   },
   {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [],
+   "gpu_intensity": "none",
+   "id": "material-inventory",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/hallmark.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/material-inventory-and-direction.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "hallmark",
+    "open-design",
+    "taste-skill"
+   ],
+   "source_paths": [
+    "hallmark:skills/hallmark/references/flow.md",
+    "open-design:craft/anti-ai-slop.md",
+    "taste-skill:skills/taste-skill/SKILL.md"
+   ],
+   "summary": "Sort every piece of content into real, pictures or absent before designing; cut or visibly placeholder what is absent and never invent metrics, testimonials, customer logos or features.",
+   "tags": [
+    "content",
+    "inventory",
+    "honesty",
+    "placeholders",
+    "discovery"
+   ],
+   "title": "Material inventory before design"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [
+    "javascript"
+   ],
+   "gpu_intensity": "none",
+   "id": "measured-style-extraction",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/smaller-design-skills.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/extract-measured-style.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "ibelick-skills"
+   ],
+   "source_paths": [
+    "ibelick-skills:skills/extract-taste/SKILL.md"
+   ],
+   "summary": "Count computed colours, fonts, sizes, radii and shadows on a rendered page, turn them into a few numbered rules and a specimen with your own content, without copying logos, photos or text.",
+   "tags": [
+    "reference",
+    "extraction",
+    "tokens",
+    "measurement",
+    "design-md"
+   ],
+   "title": "Measure a page and state its style as rules"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [],
+   "gpu_intensity": "none",
+   "id": "mirror-test-divergence",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/hallmark.md",
+   "license_status": "unknown",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/material-inventory-and-direction.md",
+   "redistribution_status": "license_specific",
+   "reduced_motion_alternative": false,
+   "reuse": "license_review_required",
+   "source_ids": [
+    "hallmark",
+    "impeccable",
+    "emil-skills",
+    "anthropic-frontend-design"
+   ],
+   "source_paths": [
+    "hallmark:skills/hallmark/references/flow.md",
+    "hallmark:skills/hallmark/references/direction.md",
+    "impeccable:skill/reference/new-work.md",
+    "emil-skills:skills/prototype/SKILL.md",
+    "anthropic-frontend-design:skills/frontend-design/SKILL.md"
+   ],
+   "summary": "Produce at least three directions that differ on named axes, reject the page you would make by default, and ask whether a similar brief would get the same combination before committing to one.",
+   "tags": [
+    "divergence",
+    "art-direction",
+    "mirror-test",
+    "variants",
+    "originality"
+   ],
+   "title": "Diverge on named axes and run the mirror test"
+  },
+  {
    "category": "animation",
    "dependencies": [],
    "frameworks": [
@@ -2140,6 +2627,42 @@
     "budget"
    ],
    "title": "Motion principles for interfaces"
+  },
+  {
+   "category": "animation",
+   "dependencies": [],
+   "frameworks": [
+    "css"
+   ],
+   "gpu_intensity": "low",
+   "id": "motion-timing-standards",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/emil-kowalski-skills.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/motion-review-gate.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "emil-skills",
+    "design-md"
+   ],
+   "source_paths": [
+    "emil-skills:skills/animate/SKILL.md",
+    "emil-skills:skills/review-animations/STANDARDS.md",
+    "design-md:docs/spec.md"
+   ],
+   "summary": "A small token set for press, popover, menu and panel durations with ease-out entrances and a reduced-motion variant; UI transitions stay under 300ms and frequent keyboard actions do not animate.",
+   "tags": [
+    "motion",
+    "easing",
+    "duration",
+    "tokens",
+    "micro-interaction",
+    "reduced-motion"
+   ],
+   "title": "Motion timing and easing tokens"
   },
   {
    "category": "page-transition",
@@ -2180,6 +2703,36 @@
     "gsap-context"
    ],
    "title": "Curtain page transition with GSAP"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [],
+   "gpu_intensity": "none",
+   "id": "prompt-enhancement-for-ui",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/design-intelligence/smaller-design-skills.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "stitch-skills"
+   ],
+   "source_paths": [
+    "stitch-skills:plugins/stitch-utilities/skills/enhance-prompt/SKILL.md"
+   ],
+   "summary": "Before generating a screen, name the platform and page type, list components and a short mood, lay out numbered sections, give colours by name, hex and role, and change one thing at a time when editing.",
+   "tags": [
+    "prompting",
+    "generation",
+    "stitch",
+    "brief",
+    "editing"
+   ],
+   "title": "Sharpen a UI generation prompt"
   },
   {
    "category": "three-scene",
@@ -3372,6 +3925,38 @@
    "dependencies": [],
    "frameworks": [],
    "gpu_intensity": "none",
+   "id": "redesign-preservation-inventory",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/hallmark.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/redesign-preservation-audit.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "hallmark",
+    "taste-skill-classics"
+   ],
+   "source_paths": [
+    "hallmark:skills/hallmark/references/redesign.md",
+    "taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md"
+   ],
+   "summary": "Record links, anchors, form fields, legal text, analytics hooks, claims and SEO elements before a redesign, then diff the result against that list so nothing changes silently.",
+   "tags": [
+    "redesign",
+    "preservation",
+    "regression",
+    "seo",
+    "forms"
+   ],
+   "title": "Redesign preservation inventory"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [],
+   "gpu_intensity": "none",
    "id": "reference-animmaster-lib",
    "implementation_status": "reference_only",
    "knowledge_doc": "knowledge/website-references/animmaster-lib.md",
@@ -3450,6 +4035,106 @@
     "reference"
    ],
    "title": "UX Planet design styles article reference"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [],
+   "gpu_intensity": "none",
+   "id": "rendered-page-verification",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/anti-slop-process-2026.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/tiered-design-review.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "taste-skill",
+    "impeccable"
+   ],
+   "source_paths": [
+    "taste-skill:skills/taste-skill/SKILL.md",
+    "impeccable:skill/SKILL.src.md"
+   ],
+   "summary": "Look at the built page at phone and desktop widths, at quarter and full size, with reduced motion and keyboard use, compare the weakest view with a peer and report what was not tested.",
+   "tags": [
+    "verification",
+    "screenshots",
+    "responsive",
+    "keyboard",
+    "qa"
+   ],
+   "title": "Verify the rendered page, not the code"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [],
+   "gpu_intensity": "none",
+   "id": "research-before-design",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/design-intelligence/smaller-design-skills.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "refero-skill",
+    "taste-skill",
+    "hallmark"
+   ],
+   "source_paths": [
+    "refero-skill:skills/refero-design/SKILL.md",
+    "taste-skill:skills/taste-skill/SKILL.md",
+    "hallmark:skills/hallmark/references/brand-truth.md"
+   ],
+   "summary": "Study several strong examples (visual style, screens, flows), borrow relationships rather than looks, do not copy or average them, and lock a written direction before building.",
+   "tags": [
+    "research",
+    "references",
+    "inspiration",
+    "moodboard",
+    "direction"
+   ],
+   "title": "Study references before designing"
+  },
+  {
+   "category": "responsive-layout",
+   "dependencies": [],
+   "frameworks": [
+    "css"
+   ],
+   "gpu_intensity": "none",
+   "id": "rtl-logical-properties",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/unslop.md",
+   "license_status": "pending_verification",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/rtl-and-cjk-basics.md",
+   "redistribution_status": "reference_only",
+   "reduced_motion_alternative": true,
+   "reuse": "reference_only",
+   "source_ids": [
+    "open-design",
+    "unslop"
+   ],
+   "source_paths": [
+    "open-design:craft/rtl-and-bidi.md"
+   ],
+   "summary": "Set lang and dir, use logical CSS properties, isolate mixed-direction text with bdi and dir=auto, and mirror directional icons only, never logos, photos or media controls.",
+   "tags": [
+    "rtl",
+    "bidi",
+    "i18n",
+    "arabic",
+    "hebrew",
+    "logical-properties"
+   ],
+   "title": "Right-to-left layout with logical properties"
   },
   {
    "category": "gradient",
@@ -3915,7 +4600,7 @@
    "reuse": "license_review_required",
    "source_ids": [
     "react-bits",
-    "taste-skill",
+    "taste-skill-classics",
     "vengeance-ui"
    ],
    "source_paths": [
@@ -3923,7 +4608,7 @@
     "react-bits:src/content/Components/MagicBento/MagicBento.css",
     "vengeance-ui:src/components/ui/research-bento-grid.tsx",
     "vengeance-ui:src/components/ui/why-us-bento.tsx",
-    "taste-skill:skills/soft-skill/SKILL.md"
+    "taste-skill-classics:skills/soft-skill/SKILL.md"
    ],
    "summary": "Modular grid of rounded tiles of varied sizes, each holding one idea, where size signals priority. Covers responsive collapse, container queries, reading order and motion-safe tiles.",
    "tags": [
@@ -3955,11 +4640,11 @@
    "reuse": "copy_with_attribution",
    "source_ids": [
     "astryx",
-    "taste-skill"
+    "taste-skill-classics"
    ],
    "source_paths": [
     "astryx:packages/core/src/theme/defineTheme.ts",
-    "taste-skill:skills/brutalist-skill/SKILL.md"
+    "taste-skill-classics:skills/brutalist-skill/SKILL.md"
    ],
    "summary": "Raw, exposed-structure design: default or heavy type, hard borders, harsh contrast and no gloss, in raw-HTML and industrial flavours. Needs an internal logic and a mobile pass to stay usable.",
    "tags": [
@@ -4100,7 +4785,7 @@
    "reuse": "copy_with_attribution",
    "source_ids": [
     "astryx",
-    "taste-skill",
+    "taste-skill-classics",
     "vengeance-ui"
    ],
    "source_paths": [
@@ -4108,7 +4793,7 @@
     "vengeance-ui:src/components/ui/kbd.tsx",
     "vengeance-ui:src/components/ui/command.tsx",
     "vengeance-ui:src/components/ui/code-block.tsx",
-    "taste-skill:skills/brutalist-skill/SKILL.md"
+    "taste-skill-classics:skills/brutalist-skill/SKILL.md"
    ],
    "summary": "Dark-first, dense, keyboard-centric UI for developers: cool near-black surfaces, alpha borders, monospace for code, paired syntax themes and quiet fast motion. Measure muted text and focus rings in dark.",
    "tags": [
@@ -4184,13 +4869,13 @@
    "source_ids": [
     "astryx",
     "fancy",
-    "taste-skill"
+    "taste-skill-classics"
    ],
    "source_paths": [
     "astryx:packages/themes/gothic/src/gothicTheme.ts",
     "astryx:docs/design/typography-hierarchy.md",
     "fancy:src/fancy/components/text/vertical-cut-reveal.tsx",
-    "taste-skill:skills/soft-skill/SKILL.md"
+    "taste-skill-classics:skills/soft-skill/SKILL.md"
    ],
    "summary": "Magazine-style hierarchy for the web: kicker, headline, standfirst, byline, body measure, captions and rules on an asymmetric grid. Best for publications, long-form features and brand storytelling with real copy and photography.",
    "tags": [
@@ -4480,14 +5165,14 @@
    "source_ids": [
     "react-bits",
     "shadergradient",
-    "taste-skill"
+    "taste-skill-classics"
    ],
    "source_paths": [
     "react-bits:src/content/Animations/Noise/Noise.jsx",
     "react-bits:src/content/Backgrounds/Grainient/Grainient.jsx",
     "react-bits:src/tools/texture-lab/types.js",
     "shadergradient:packages/shadergradient/src/types.ts",
-    "taste-skill:skills/soft-skill/SKILL.md"
+    "taste-skill-classics:skills/soft-skill/SKILL.md"
    ],
    "summary": "Film grain, paper, halftone and dither as a finishing layer that adds warmth and removes banding. Keep opacity low, text above the texture, overlays fixed and non-interactive, and freeze under reduced motion.",
    "tags": [
@@ -4553,12 +5238,12 @@
    "reuse": "copy_with_attribution",
    "source_ids": [
     "lenis",
-    "taste-skill"
+    "taste-skill-classics"
    ],
    "source_paths": [
     "lenis:README.md",
     "lenis:packages/core/src/lenis.ts",
-    "taste-skill:skills/soft-skill/SKILL.md"
+    "taste-skill-classics:skills/soft-skill/SKILL.md"
    ],
    "summary": "Exclusivity through restraint: art-directed full-bleed imagery, high-contrast serifs or light grotesques, wide-tracked small caps, muted metals and slow motion. Avoids the black-and-gold cliche.",
    "tags": [
@@ -4888,13 +5573,13 @@
    "reuse": "copy_with_attribution",
    "source_ids": [
     "astryx",
-    "taste-skill"
+    "taste-skill-classics"
    ],
    "source_paths": [
     "astryx:packages/themes/neutral/README.md",
     "astryx:packages/themes/neutral/neutral.spec.md",
     "astryx:docs/design/elevation-hierarchy.md",
-    "taste-skill:skills/minimalist-skill/SKILL.md"
+    "taste-skill-classics:skills/minimalist-skill/SKILL.md"
    ],
    "summary": "Reduction with purpose: one type family, a near-neutral palette, generous space and carefully designed quiet states. Includes the contrast and affordance traps of minimal interfaces.",
    "tags": [
@@ -5122,7 +5807,7 @@
    "reuse": "copy_with_attribution",
    "source_ids": [
     "design-md",
-    "taste-skill",
+    "taste-skill-classics",
     "vengeance-ui"
    ],
    "source_paths": [
@@ -5130,7 +5815,7 @@
     "vengeance-ui:src/components/landing/features.tsx",
     "vengeance-ui:src/components/landing/cta.tsx",
     "design-md:examples/paws-and-paths/DESIGN.md",
-    "taste-skill:skills/taste-skill/SKILL.md"
+    "taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md"
    ],
    "summary": "Marketing and product sites where the real interface is the hero: a clear promise, proof, hairline structure and restrained polish. Page anatomy, tokens and avoiding the generic AI landing page.",
    "tags": [
@@ -5163,13 +5848,13 @@
    "reuse": "license_review_required",
    "source_ids": [
     "react-bits",
-    "taste-skill"
+    "taste-skill-classics"
    ],
    "source_paths": [
     "react-bits:src/content/Animations/Noise/Noise.jsx",
     "react-bits:src/content/Backgrounds/CRTWarp/CRTWarp.jsx",
     "react-bits:src/tools/texture-lab/types.js",
-    "taste-skill:skills/brutalist-skill/SKILL.md"
+    "taste-skill-classics:skills/brutalist-skill/SKILL.md"
    ],
    "summary": "Nostalgia from print and analogue production logic: spot-colour palettes on paper, era-specific type, badges and stamps, halftone and grain, mechanical motion. Commit to one era.",
    "tags": [
@@ -5241,12 +5926,12 @@
    "reuse": "copy_with_attribution",
    "source_ids": [
     "astryx",
-    "taste-skill"
+    "taste-skill-classics"
    ],
    "source_paths": [
     "astryx:docs/design/spatial-hierarchy.md",
     "astryx:docs/design/typography-hierarchy.md",
-    "taste-skill:skills/brutalist-skill/SKILL.md"
+    "taste-skill-classics:skills/brutalist-skill/SKILL.md"
    ],
    "summary": "Grid-governed layout with one neo-grotesque, flush-left ragged-right text, objective imagery and a single signal colour. Hierarchy comes from scale and alignment, not decoration; built with CSS Grid and subgrid.",
    "tags": [
@@ -5335,6 +6020,69 @@
   {
    "category": "workflow",
    "dependencies": [],
+   "frameworks": [],
+   "gpu_intensity": "none",
+   "id": "surface-mode-ambition",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/impeccable.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/material-inventory-and-direction.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "impeccable"
+   ],
+   "source_paths": [
+    "impeccable:skill/SKILL.src.md",
+    "impeccable:skill/reference/mode-operate.md",
+    "impeccable:skill/reference/mode-persuade.md",
+    "impeccable:skill/reference/mode-read.md"
+   ],
+   "summary": "Classify a surface as persuade, experience, operate or read by what the visitor does there, and spend boldness only where it helps, so dashboards and docs stay precise while landing pages commit to a point of view.",
+   "tags": [
+    "surface-mode",
+    "product-ui",
+    "landing-page",
+    "documentation",
+    "art-direction"
+   ],
+   "title": "Set ambition by surface mode"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [],
+   "gpu_intensity": "none",
+   "id": "taste-capture-from-corrections",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/design-intelligence/emil-kowalski-skills.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "emil-skills"
+   ],
+   "source_paths": [
+    "emil-skills:skills/learn-taste/SKILL.md"
+   ],
+   "summary": "When a user corrects a design, propose a rule with their reason, never invent the reason, record it in DESIGN.md after approval and prefer a check over a sentence where one is possible.",
+   "tags": [
+    "preferences",
+    "design-md",
+    "feedback",
+    "rules",
+    "memory"
+   ],
+   "title": "Turn design corrections into rules"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
    "frameworks": [
     "css",
     "tailwind",
@@ -5351,12 +6099,13 @@
    "reduced_motion_alternative": false,
    "reuse": "copy_with_attribution",
    "source_ids": [
+    "taste-skill-classics",
     "taste-skill"
    ],
    "source_paths": [
+    "taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md",
+    "taste-skill-classics:skills/taste-skill-v1/SKILL.md",
     "taste-skill:skills/taste-skill/SKILL.md",
-    "taste-skill:skills/redesign-skill/SKILL.md",
-    "taste-skill:skills/taste-skill-v1/SKILL.md",
     "taste-skill:CHANGELOG.md"
    ],
    "summary": "A pre-flight review that checks generated UI against default-look rules (single accent, one radius system, hero limits, eyebrow and zigzag caps, placeholder content, reduced motion) before delivery. Treat each rule as a default with an override.",
@@ -5384,12 +6133,12 @@
    "reduced_motion_alternative": false,
    "reuse": "copy_with_attribution",
    "source_ids": [
-    "taste-skill"
+    "imagegen-skills"
    ],
    "source_paths": [
-    "taste-skill:skills/image-to-code-skill/SKILL.md",
-    "taste-skill:skills/imagegen-frontend-web/SKILL.md",
-    "taste-skill:README.md"
+    "imagegen-skills:skills/image-to-code/SKILL.md",
+    "imagegen-skills:skills/imagegen-frontend-web/SKILL.md",
+    "imagegen-skills:README.md"
    ],
    "summary": "Generate large per-section reference images first, analyse text, type, spacing, colour and components in detail, then implement the page to match them, regenerating unclear sections instead of cropping old images.",
    "tags": [
@@ -5419,13 +6168,14 @@
    "reduced_motion_alternative": false,
    "reuse": "copy_with_attribution",
    "source_ids": [
+    "taste-skill-classics",
     "taste-skill"
    ],
    "source_paths": [
-    "taste-skill:skills/redesign-skill/SKILL.md",
+    "taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md",
     "taste-skill:skills/taste-skill/SKILL.md"
    ],
-   "summary": "Detect whether a redesign is greenfield, preserve or overhaul, audit typography, colour, layout, states, content and code quality first, then apply fixes in a fixed priority order without changing the stack or silently altering URLs and form names.",
+   "summary": "Detect whether a redesign is greenfield, preserve or overhaul, audit brand tokens, structure, content, SEO and accessibility wins first, then apply changes in a fixed lever order without silently altering URLs, nav labels, form fields, logo or legal copy.",
    "tags": [
     "redesign",
     "audit",
@@ -5453,15 +6203,16 @@
    "reduced_motion_alternative": true,
    "reuse": "copy_with_attribution",
    "source_ids": [
+    "taste-skill-classics",
     "taste-skill"
    ],
    "source_paths": [
-    "taste-skill:skills/taste-skill/SKILL.md",
-    "taste-skill:skills/taste-skill-v1/SKILL.md",
-    "taste-skill:skills/stitch-skill/DESIGN.md",
+    "taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md",
+    "taste-skill-classics:skills/taste-skill-v1/SKILL.md",
+    "taste-skill-classics:skills/stitch-skill/DESIGN.md",
     "taste-skill:CHANGELOG.md"
    ],
-   "summary": "Three 1-10 dials (design variance, motion intensity, visual density) that turn a vague brief into concrete layout, motion and spacing decisions. Design Sensei maps them to design_variance, motion_intensity and visual_density.",
+   "summary": "Three 1-10 dials (design variance, motion intensity, visual density) from the classic Taste Skill that turn a vague brief into layout, motion and spacing decisions. Design Sensei maps them to design_variance, motion_intensity and visual_density.",
    "tags": [
     "dials",
     "art-direction",
@@ -5471,6 +6222,134 @@
     "brief-inference"
    ],
    "title": "Three dials for art direction"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [],
+   "gpu_intensity": "none",
+   "id": "tiered-design-gates",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/hallmark.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/tiered-design-review.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "hallmark",
+    "impeccable"
+   ],
+   "source_paths": [
+    "hallmark:skills/hallmark/references/gates.md",
+    "impeccable:skill/reference/craft-floor.md"
+   ],
+   "summary": "Sort design checks into floor (never waived), reflex (a default look that needs a written, page-specific reason) and finish (reported, never blocking), so reviews stay strict on honesty and access without turning taste into law.",
+   "tags": [
+    "review",
+    "quality-gates",
+    "waivers",
+    "anti-slop",
+    "checklist"
+   ],
+   "title": "Tiered design gates with written waivers"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [],
+   "gpu_intensity": "none",
+   "id": "triage-before-redesign",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/unslop.md",
+   "license_status": "pending_verification",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/redesign-preservation-audit.md",
+   "redistribution_status": "reference_only",
+   "reduced_motion_alternative": false,
+   "reuse": "reference_only",
+   "source_ids": [
+    "hallmark",
+    "impeccable",
+    "unslop"
+   ],
+   "source_paths": [
+    "hallmark:skills/hallmark/references/redesign.md",
+    "impeccable:skill/SKILL.src.md"
+   ],
+   "summary": "Decide first whether a screen needs nothing, targeted polish, a restyle or a full redesign, and leave a good screen alone instead of changing it just to make it different.",
+   "tags": [
+    "triage",
+    "redesign",
+    "scope",
+    "polish",
+    "restyle"
+   ],
+   "title": "Triage before redesigning"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [],
+   "gpu_intensity": "none",
+   "id": "ui-state-coverage",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/smaller-design-skills.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/worst-case-data-stress-test.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "open-design"
+   ],
+   "source_paths": [
+    "open-design:craft/state-coverage.md"
+   ],
+   "summary": "Design all five states of every data view with time-based loading feedback, one action in empty states, errors that say what to do next with input preserved, and announcements for screen readers.",
+   "tags": [
+    "states",
+    "loading",
+    "empty-state",
+    "error-state",
+    "aria-live"
+   ],
+   "title": "Cover loading, empty, error, populated and edge states"
+  },
+  {
+   "category": "navigation",
+   "dependencies": [],
+   "frameworks": [
+    "typescript"
+   ],
+   "gpu_intensity": "none",
+   "id": "url-as-state",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/web-interface-guidelines.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/url-state-and-undo.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "web-interface-guidelines"
+   ],
+   "source_paths": [
+    "web-interface-guidelines:command.md",
+    "web-interface-guidelines:AGENTS.md"
+   ],
+   "summary": "Store filters, search, sort, tabs and pagination in the query string with defaults omitted, push history on deliberate changes and replace it while typing, so reload, share and the back button work.",
+   "tags": [
+    "url-state",
+    "history",
+    "filters",
+    "deep-linking",
+    "tabs"
+   ],
+   "title": "Keep view state in the URL"
   },
   {
    "category": "product-showcase",
@@ -6120,6 +6999,42 @@
     "accessibility"
    ],
    "title": "WebGL effect fallback, reduced motion and teardown"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [
+    "typescript",
+    "css"
+   ],
+   "gpu_intensity": "none",
+   "id": "worst-case-data-stress",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/design-intelligence/emil-kowalski-skills.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/worst-case-data-stress-test.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "emil-skills",
+    "open-design"
+   ],
+   "source_paths": [
+    "emil-skills:skills/break-ui/SKILL.md",
+    "emil-skills:skills/break-ui/CATALOG.md",
+    "open-design:craft/state-coverage.md"
+   ],
+   "summary": "Keep the component and swap its data for long names, unbreakable addresses, CJK and Arabic text, emoji, zero, huge and invalid numbers, then check 320px, zoom, dark and right-to-left layouts.",
+   "tags": [
+    "edge-cases",
+    "fixtures",
+    "overflow",
+    "responsive",
+    "testing"
+   ],
+   "title": "Stress test components with worst-case data"
   }
  ],
  "version": 1

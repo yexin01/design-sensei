@@ -16,11 +16,27 @@ upstream license text before copying any code or assets.
 
 | Source | Type | License | Status | Redistribution | Pinned commit |
 | --- | --- | --- | --- | --- | --- |
-| [Taste Skill](https://github.com/Leonxlnx/taste-skill) | git_repository | MIT | verified | redistributable_with_notice | `18dfc928b135` |
-| [DESIGN.md format specification](https://github.com/google-labs-code/design.md) | git_repository | Apache-2.0 | verified | redistributable_with_notice | `9bf8eae67128` |
+| [Taste Skill](https://github.com/Leonxlnx/taste-skill) | git_repository | MIT | verified | redistributable_with_notice | `bada7b70eb0c` |
+| [DESIGN.md format specification](https://github.com/google-labs-code/design.md) | git_repository | Apache-2.0 | verified | redistributable_with_notice | `326ec860e51f` |
 | [Awesome Opus 5.5 videos](https://github.com/yihui-dev/awesome-opus5-5-videos) | git_repository | MIT | verified | redistributable_with_notice | `756290289742` |
 | [Refero Styles](https://styles.refero.design/) | website | NOASSERTION | unknown | reference_only | - |
 | [50 Design Styles Every Designer Should Know (UX Planet)](https://uxplanet.org/50-design-styles-every-designer-should-know-for-better-prompting-56c09d55db62) | article | NOASSERTION | unknown | reference_only | - |
+| [Taste Skill classics](https://github.com/Leonxlnx/taste-skill-classics) | git_repository | MIT | verified | redistributable_with_notice | `5e08c9383dc4` |
+| [imagegen-skills](https://github.com/Leonxlnx/imagegen-skills) | git_repository | MIT | verified | redistributable_with_notice | `beb16b0d0f4d` |
+| [Impeccable](https://github.com/pbakaus/impeccable) | git_repository | Apache-2.0 | verified | redistributable_with_notice | `dfc1d237aa85` |
+| [Hallmark](https://github.com/Nutlope/hallmark) | git_repository | MIT | verified | redistributable_with_notice | `04977e15f3df` |
+| [Anthropic frontend-design skill](https://github.com/anthropics/skills) | git_repository | Apache-2.0 | unknown | license_specific | `719bc4d77075` |
+| [Emil Kowalski design engineering skills](https://github.com/emilkowalski/skills) | git_repository | MIT | verified | redistributable_with_notice | `82d613b20ae1` |
+| [Vercel Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines) | git_repository | MIT | verified | redistributable_with_notice | `434b7f913646` |
+| [unslop](https://github.com/heydamir/unslop) | git_repository | CC-BY-4.0 | pending_verification | reference_only | `7b01aa91a3f0` |
+| [ibelick UI skills](https://github.com/ibelick/skills) | git_repository | MIT | verified | redistributable_with_notice | `301548b627b2` |
+| [Google Stitch skills](https://github.com/google-labs-code/stitch-skills) | git_repository | Apache-2.0 | verified | redistributable_with_notice | `5f0a59a4b58f` |
+| [Refero design skill](https://github.com/referodesign/refero_skill) | git_repository | MIT | verified | redistributable_with_notice | `89174b88275f` |
+| [Open Design craft references](https://github.com/nexu-io/open-design) | git_repository | Apache-2.0 | verified | redistributable_with_notice | `d135716440d3` |
+| [Design Tokens Format (DTCG)](https://github.com/design-tokens/community-group) | git_repository | LicenseRef-W3C-Software-and-Document | custom_terms | license_specific | `882ebd6716ab` |
+| [Awesome DESIGN.md](https://github.com/VoltAgent/awesome-design-md) | website | MIT | unknown | reference_only | - |
+| [Figma MCP server guide](https://github.com/figma/mcp-server-guide) | website | NOASSERTION | custom_terms | reference_only | - |
+| [UI UX Pro Max skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | website | MIT | unknown | reference_only | - |
 | [Liquid Logo](https://github.com/collidingScopes/liquid-logo) | git_repository | MIT | verified | redistributable_with_notice | `c733c38a0430` |
 | [Skiper UI](https://github.com/nischayhq/skiper-ui) | git_repository | NOASSERTION | not_found | unresolved | `f9dfd89bf03f` |
 | [Vengeance UI](https://github.com/Ashutoshx7/VengeanceUI) | git_repository | MIT | verified | redistributable_with_notice | `87f5a77651ce` |
@@ -43,11 +59,11 @@ upstream license text before copying any code or assets.
 - Attribution: Taste Skill by Leonxlnx (https://github.com/Leonxlnx/taste-skill)
 - License: `MIT` (status: verified)
 - Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
-- Acquisition: git_shallow
+- Acquisition: git_sparse (sparse: .claude-plugin, skills/taste-copywriting, skills/taste-skill/references, skills/taste-skill/scripts, tools)
 - License files at the pinned commit: `LICENSE`
 - Copyright notice: Copyright (c) 2026 Leonxlnx
 - Review status: auto checked
-- Notes: Supplied as leonxlnx/taste-skill; GitHub canonicalizes the owner to Leonxlnx. A collection of agent skills (skills/, a Claude plugin manifest and skill.sh) that steer coding agents away from generic AI-looking interfaces. MIT covers the text and code; sponsor logos in assets/sponsors belong to their owners.
+- Notes: Version 2.6.0: two skills (design-taste-frontend and taste-copywriting) with a large asset library that is left out of the sparse checkout. The older style skills moved to taste-skill-classics and the image generation skills to imagegen-skills. Upstream declares a Claude Stop hook in SKILL.md that runs scripts/gate.mjs with Node; Design Sensei never runs it or any other script. MIT covers the text and code; OFL fonts and photos in the asset library have their own terms and are not downloaded.
 
 ### DESIGN.md format specification (`design-md`)
 
@@ -89,6 +105,185 @@ upstream license text before copying any code or assets.
 - Redistribution: reference_only - Link and describe only: do not copy or redistribute any of its content.
 - Acquisition: reference_only
 - Notes: Inspection blocked on 2026-10-09: the URL answered HTTP 403 with a Cloudflare challenge page to a non-browser client. Nothing from the article was copied. The project's design-style taxonomy (knowledge/design-styles/) is original writing and does not claim to reproduce the article.
+
+### Taste Skill classics (`taste-skill-classics`)
+
+- URL: https://github.com/Leonxlnx/taste-skill-classics
+- Attribution: taste-skill-classics by Leonxlnx (https://github.com/Leonxlnx/taste-skill-classics)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_shallow
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright (c) 2026 Leonxlnx
+- Review status: auto checked
+- Notes: The pre-2.x taste-skill styles (soft, minimalist, brutalist, gpt-taste, stitch, v1 and the dial-driven v2 experimental), split out of taste-skill in October 2026. Every skill is opt-in upstream. Near-identical to the files at the earlier taste-skill pin.
+
+### imagegen-skills (`imagegen-skills`)
+
+- URL: https://github.com/Leonxlnx/imagegen-skills
+- Attribution: imagegen-skills by Leonxlnx (https://github.com/Leonxlnx/imagegen-skills)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_shallow
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright (c) 2026 Leonxlnx
+- Review status: auto checked
+- Notes: Image-generation-first skills (web and mobile comps, brand kit, image-to-code), split out of taste-skill in October 2026. Needs an image generation model.
+
+### Impeccable (`impeccable`)
+
+- URL: https://github.com/pbakaus/impeccable
+- Attribution: Impeccable by Paul Bakaus (https://github.com/pbakaus/impeccable), Apache-2.0
+- License: `Apache-2.0` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: crates/foundation/src, skill)
+- License files at the pinned commit: `LICENSE`, `NOTICE.md`
+- Copyright notice: Copyright 2025 Paul Bakaus
+- Review status: auto checked
+- Notes: A design skill with commands, isolated critique sub-agents and a rule-based slop detector (skill/ and crates/foundation). NOTICE.md says the iOS and Android reference files are distilled from ehmo platform-design-skills (MIT). Fonts in the browser extension are OFL and one extension file is MPL-2.0; neither is downloaded.
+
+### Hallmark (`hallmark`)
+
+- URL: https://github.com/Nutlope/hallmark
+- Attribution: Hallmark by the Hallmark contributors (https://github.com/Nutlope/hallmark)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: skills)
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright (c) 2026 Hallmark contributors
+- Review status: auto checked
+- Notes: A design skill with tiered gates, fresh-context reviews and a Node linter (skills/hallmark). Its installer can write a hook into a project; never run it. Theme preview images are included in skills/ but not reused. site/ not downloaded.
+
+### Anthropic frontend-design skill (`anthropic-frontend-design`)
+
+- URL: https://github.com/anthropics/skills
+- Attribution: frontend-design skill by Anthropic (https://github.com/anthropics/skills), Apache-2.0 per its folder LICENSE.txt
+- License: `Apache-2.0` (status: unknown)
+- Redistribution: license_specific - License has special terms: read the license text and the review notes before copying anything.
+- Acquisition: git_sparse (sparse: skills/frontend-design)
+- License files at the pinned commit: none found
+- Review status: needs human review
+- Review notes: Per-skill licence at skills/frontend-design/LICENSE.txt is Apache-2.0 (read at the pinned commit). No root licence file exists and other skills in the repository carry different terms, so the tooling cannot verify it; quote nothing until a person confirms.
+- Notes: Only skills/frontend-design is downloaded. The licence is per skill: skills/frontend-design/LICENSE.txt is Apache-2.0 (read at the pin). The repository has no root licence file and other skills carry different terms, and the licence tooling checks root files only, so status stays unknown and reuse needs review. Quote nothing.
+
+### Emil Kowalski design engineering skills (`emil-skills`)
+
+- URL: https://github.com/emilkowalski/skills
+- Attribution: Skills by Emil Kowalski (https://github.com/emilkowalski/skills)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_shallow
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright (c) 2026 Emil Kowalski
+- Review status: auto checked
+- Notes: Motion, gesture, layout-shift and worst-case-data skills for design engineers.
+
+### Vercel Web Interface Guidelines (`web-interface-guidelines`)
+
+- URL: https://github.com/vercel-labs/web-interface-guidelines
+- Attribution: Web Interface Guidelines by Vercel Labs (https://github.com/vercel-labs/web-interface-guidelines)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_shallow
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright (c) 2025 Vercel Labs
+- Review status: auto checked
+- Notes: A rule list (AGENTS.md) and a review command (command.md). The installer script writes into agent config folders; it is never run.
+
+### unslop (`unslop`)
+
+- URL: https://github.com/heydamir/unslop
+- Attribution: unslop by Damir Sokolovsky (heydamir), https://github.com/heydamir/unslop, CC BY 4.0
+- License: `CC-BY-4.0` (status: pending_verification)
+- Redistribution: reference_only - Link and describe only: do not copy or redistribute any of its content.
+- Acquisition: reference_only
+- Notes: CC BY 4.0: any reuse must credit Damir Sokolovsky, link the repository and say what changed. Read at the pinned commit; not downloaded by Design Sensei because the licence detector currently reads the official CC BY 4.0 text as CC0 (its preamble mentions CC0). Covers redesigning AI-looking UI, right-to-left and CJK typography.
+
+### ibelick UI skills (`ibelick-skills`)
+
+- URL: https://github.com/ibelick/skills
+- Attribution: Skills by Julien Thibeaut (https://github.com/ibelick/skills)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_shallow
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright (c) 2026 Julien Thibeaut
+- Review status: auto checked
+- Notes: baseline-ui constraints and extract-taste (measured style extraction) among other skills. extract-taste ships a Node measure script that is never run here.
+
+### Google Stitch skills (`stitch-skills`)
+
+- URL: https://github.com/google-labs-code/stitch-skills
+- Attribution: Stitch Agent Skills by Google Labs (https://github.com/google-labs-code/stitch-skills), Apache-2.0
+- License: `Apache-2.0` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_shallow
+- License files at the pinned commit: `LICENSE`
+- Review status: auto checked
+- Notes: Skills for the Google Stitch design tool (design-md, enhance-prompt and more). Most need the Stitch MCP server and an account.
+
+### Refero design skill (`refero-skill`)
+
+- URL: https://github.com/referodesign/refero_skill
+- Attribution: Refero Skill by Refero (https://github.com/referodesign/refero_skill)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_shallow
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright (c) 2026 Refero
+- Review status: auto checked
+- Notes: A research-first design method plus craft references. Live research needs the Refero MCP service (account; paid plan per upstream README) and Refero terms of use.
+
+### Open Design craft references (`open-design`)
+
+- URL: https://github.com/nexu-io/open-design
+- Attribution: Open Design by nexu-io (https://github.com/nexu-io/open-design), Apache-2.0; craft/ adapted from refero_skill (MIT)
+- License: `Apache-2.0` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: craft)
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright 2026 Open Design contributors
+- Review status: auto checked
+- Notes: Only craft/ is downloaded (brand-agnostic rulebooks). craft/README.md says the content is adapted from the MIT-licensed refero_skill.
+
+### Design Tokens Format (DTCG) (`design-tokens`)
+
+- URL: https://github.com/design-tokens/community-group
+- Attribution: Design Tokens Community Group specification (https://github.com/design-tokens/community-group), W3C terms
+- License: `LicenseRef-W3C-Software-and-Document` (status: custom_terms)
+- Redistribution: license_specific - License has special terms: read the license text and the review notes before copying anything.
+- Acquisition: git_sparse (sparse: schemas, technical-reports)
+- License files at the pinned commit: `LICENSE.md`
+- Review status: needs human review
+- Review notes: LICENSE.md assigns the Reports to the W3C Software and Document License and test suites and software to the W3C 3-clause BSD License, by link only; neither text was read. Link to designtokens.org instead of copying.
+- Notes: LICENSE.md says reports are under the W3C Software and Document License and tests and software under the W3C 3-clause BSD licence; neither text is in the repository and neither was read here. technical-reports/ at this pin is a preview draft; the stable version listed in README is 2025.10. Quote nothing; link to designtokens.org.
+
+### Awesome DESIGN.md (`awesome-design-md`)
+
+- URL: https://github.com/VoltAgent/awesome-design-md
+- Attribution: awesome-design-md by VoltAgent (https://github.com/VoltAgent/awesome-design-md) - link only
+- License: `MIT` (status: unknown)
+- Redistribution: reference_only - Link and describe only: do not copy or redistribute any of its content.
+- Acquisition: reference_only
+- Notes: Collection of DESIGN.md analyses named after real companies (134 per the README badge at commit 990a5dc). The repository LICENSE is MIT, but the entries describe other companies identities and trademarks, so Design Sensei only links to it and copies nothing.
+
+### Figma MCP server guide (`figma-mcp-server-guide`)
+
+- URL: https://github.com/figma/mcp-server-guide
+- Attribution: Figma MCP server guide by Figma (https://github.com/figma/mcp-server-guide) - link only
+- License: `NOASSERTION` (status: custom_terms)
+- Redistribution: reference_only - Link and describe only: do not copy or redistribute any of its content.
+- Acquisition: reference_only
+- Notes: No licence file at commit e72fb1f; the README says using the server and these skills means agreeing to the Figma Developer Terms. Link only: install it from Figma if wanted. Needs a Figma account; rate limits depend on the plan.
+
+### UI UX Pro Max skill (`ui-ux-pro-max`)
+
+- URL: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
+- Attribution: UI UX Pro Max by Next Level Builder (https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) - link only
+- License: `MIT` (status: unknown)
+- Redistribution: reference_only - Link and describe only: do not copy or redistribute any of its content.
+- Acquisition: reference_only
+- Notes: Searchable tables of styles, palettes and rules driven by Python scripts. Root LICENSE is MIT at commit 26c1ca9, but the provenance of the data tables was not reviewed, so it is linked and not downloaded.
 
 ### Liquid Logo (`liquid-logo`)
 
