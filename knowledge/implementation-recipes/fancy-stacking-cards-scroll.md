@@ -26,8 +26,9 @@ Differences: the wrapper tracks the window only (upstream also accepts scroll op
 
 ## Prerequisites
 
-- React and `motion` (Fancy pins `motion` ^12.23.24, `fancy:package.json`). Tailwind classes are optional.
-- Status: type-checked with TypeScript 5.9 against `motion` 12.38 and React 19 types, server-rendered once, and rendered in jsdom. Scroll-linked behaviour was not run in a real browser.
+- React and `motion` (Fancy pins `motion` ^12.23.24, `fancy:package.json`). The class names are Tailwind's.
+- Status: run in headless Chromium 159 with `motion` 12.43, React 19.3 (Strict Mode) and Tailwind 4.3 on 2026-12-25.
+  Not run in Safari, Firefox or on a phone.
 
 ## Steps
 
@@ -36,14 +37,36 @@ Differences: the wrapper tracks the window only (upstream also accepts scroll op
 ```tsx
 "use client"
 
-import { createContext, useContext, useRef, type ReactNode } from "react"
-import {
-  motion,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-  type MotionValue,
-} from "motion/react"
+import { createContext, useContext, useRef, useSyncExternalStore, type FocusEvent, type ReactNode } from "react"
+import { motion, useScroll, useTransform, type MotionValue } from "motion/react"
+
+const REDUCED = "(prefers-reduced-motion: reduce)"
+
+function subscribeReduced(onChange: () => void) {
+  const query = window.matchMedia(REDUCED)
+  query.addEventListener("change", onChange)
+  return () => query.removeEventListener("change", onChange)
+}
+
+// Follows live changes. Motion's useReducedMotion() reads the preference once, when the component mounts.
+function useReducedMotion() {
+  return useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED).matches, () => false)
+}
+
+// The browser does not scroll to a focused element that a later card covers (it counts as in view),
+// so scroll its card back to the top of the pile.
+function revealFocused(event: FocusEvent<HTMLDivElement>) {
+  const target = event.target as HTMLElement
+  const box = target.getBoundingClientRect()
+  const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+  if (hit && target.contains(hit)) return
+  const item = event.currentTarget
+  let top = item.parentElement!.getBoundingClientRect().top + window.scrollY
+  for (let el = item.previousElementSibling; el; el = el.previousElementSibling) {
+    top += (el as HTMLElement).offsetHeight
+  }
+  window.scrollTo({ top })
+}
 
 type StackState = {
   progress: MotionValue<number>
@@ -71,7 +94,7 @@ type CardStackProps = {
 
 export function CardStack({ total, shrink = 0.04, className, children }: CardStackProps) {
   const ref = useRef<HTMLDivElement>(null)
-  const reduced = useReducedMotion() ?? false
+  const reduced = useReducedMotion()
   // 0 when the stack's top reaches the viewport top, 1 when its bottom reaches the viewport bottom.
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] })
 
@@ -99,9 +122,14 @@ export function CardStackItem({ index, gap = 16, className, children }: CardStac
   const endScale = reduced ? 1 : 1 - (total - 1 - index) * shrink
   const scale = useTransform(progress, [index / total, 1], [1, endScale])
 
+  // Each slot is one screen tall and sticks at the top; the card is offset inside it. A slot only as tall
+  // as its card would leave the last card short of its place when the stack ends.
   return (
-    <div className="sticky" style={{ top: 24 + index * gap }}>
-      <motion.div style={{ scale, transformOrigin: "top center" }} className={className}>
+    <div className="pointer-events-none sticky top-0 h-svh" onFocus={revealFocused}>
+      <motion.div
+        style={{ position: "relative", top: 24 + index * gap, scale, transformOrigin: "top center" }}
+        className={["pointer-events-auto", className].filter(Boolean).join(" ")}
+      >
         {children}
       </motion.div>
     </div>
@@ -109,36 +137,44 @@ export function CardStackItem({ index, gap = 16, className, children }: CardStac
 }
 ```
 
-2. Use them. Give every card the same explicit height; the stack takes its height from its cards:
+2. Use them. Give every card the same explicit height, low enough that 24 px plus all the gaps plus the card fits the
+   smallest screen, and let it scroll if its copy might not fit. The stack is one screen tall per card:
 
 ```tsx
 <CardStack total={cards.length} className="relative">
   {cards.map((card, index) => (
-    <CardStackItem key={card.title} index={index} className="h-[70vh] rounded-3xl p-8">
+    <CardStackItem key={card.title} index={index} className="h-[70svh] overflow-y-auto rounded-3xl p-8">
       {card.content}
     </CardStackItem>
   ))}
 </CardStack>
 ```
 
-3. Tune `shrink` (scale lost per later card) and `gap` (pixels between sticky offsets). The first sticky offset is 24 px from the top; change it for a fixed header.
+3. Tune `shrink` (scale lost per later card) and `gap` (pixels between the card offsets). The first card sits 24 px from the top; change it for a fixed header. Give the cards an opaque background.
 4. Make sure no ancestor between the stack and the page sets `overflow` to anything but `visible`: `position: sticky` pins to the nearest scrolling ancestor and will not work otherwise.
 
 ## How it works
 
 - `useScroll` with `target` and the offset `["start start", "end end"]` gives a 0 to 1 value: 0 when the stack's top meets the viewport top, 1 when its bottom meets the viewport bottom. Fancy's component uses the same default offset.
-- Each item is a `position: sticky` wrapper with a growing `top`, so later cards stop slightly lower and the earlier ones peek out above them.
+- Each item is a `position: sticky` slot one screen tall, and the card inside is moved down by a growing offset, so later cards stop slightly lower and the earlier ones peek out above them. The slot ignores the pointer so it does not block the strips it covers.
+- When keyboard focus lands on something a later card covers, the page scrolls that card back into view.
 - Inside, a `motion.div` scales from 1 to a per-card end value as the progress passes the card's own start fraction (`index / total`). The last card keeps scale 1.
 - With reduced motion the end scale is 1, so cards still stack but nothing scales.
 
 ## Verification checklist
 
-- Scroll down: cards stick at increasing offsets, earlier cards shrink progressively, the last card stays at full size. Scroll back up: it reverses without jumps.
-- Emulate `prefers-reduced-motion: reduce`: layering stays, scaling stops.
-- Test a 600 px high laptop viewport, a phone, and iOS Safari with its collapsing toolbar: card height plus offsets must fit.
-- Temporarily set `overflow: hidden` on a parent to confirm that this is what breaks stickiness, then remove it.
-- Console clean; no layout shift when the page loads.
-- DevTools paint flashing should not flash the whole page while you scroll.
+Lines marked (run) behaved as written in the Chromium run above; repeat them in your app.
+
+- Scroll down: cards stick at increasing offsets, earlier cards shrink progressively, the last card ends in its place at
+  full size. Scroll back up: the scaling reverses (run).
+- Emulate `prefers-reduced-motion: reduce`, also with the page already open: layering stays, scaling stops (run).
+- Keyboard: Tab forward and Shift+Tab back through links in the cards; the focused link is never covered (run).
+- A 600 px high desktop window and a 390 by 700 px screen: card height plus offsets must fit, and long copy scrolls
+  inside its card (run). iOS Safari with its collapsing toolbar: not verified.
+- Temporarily set `overflow: hidden` on a parent to confirm that this is what breaks stickiness, then remove it (not
+  verified).
+- Console clean (run). No layout shift when the page loads, and no full-page paint flashing while scrolling (not
+  verified).
 
 ## Pitfalls
 
