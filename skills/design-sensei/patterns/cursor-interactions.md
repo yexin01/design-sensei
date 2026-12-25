@@ -8,12 +8,14 @@ In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 - Use for portfolios, creative and campaign sites where pointer play is part of the brand, on desktop with a mouse or trackpad.
 - Not for dashboards, forms, checkout, documentation or any page where users read or act under pressure.
+- A custom cursor is a common flourish with little payoff. Propose it only when the written direction names what it does for this subject.
 - Treat every cursor effect as decoration. Nothing essential may be reachable only by pointer, and keyboard users get no equivalent from these effects, so the page must stand without them. Choose one cursor effect per site.
 
 ## Pick the approach
 
 | Situation | Pick | Reuse class | Cost and notes |
 | --- | --- | --- | --- |
+| A different pointer shape on one area | CSS `cursor: url(...) x y, pointer` | original | No script, native behaviour and accessibility settings intact. Keep the keyword fallback; images above 32 px may be ignored. |
 | Cursor that locks onto links and buttons | [[react-bits-target-cursor]] | license_review_required | DOM and GSAP, no GPU. Hides the native cursor on the whole page by default: pass `hideDefaultCursor={false}` or keep a fallback. Touch detection by sniffing: gate it yourself. |
 | Images follow the pointer after a distance threshold | [[vengeance-ui-cursor-image-trails]] | copy_with_attribution | `image-trail` caps live items and has a `disabled` prop to bind to the visitor's setting; defaults hotlink Unsplash photos. Pointer only. |
 | Same idea with a pooled child set | [[fancy-image-trail]] | copy_with_attribution | Mutates inline styles on pointer events; `repeatChildren` duplicates ids and refs. Motion intensity: intense. |
@@ -41,7 +43,7 @@ design-sensei search "cursor pointer" --scope docs
 1. Decide the single effect and its job (brand personality, link targeting). If the job is information, use text, not the cursor.
 2. Build the page without it. Native cursor, native focus ring, full keyboard path.
 3. Gate mounting: `(prefers-reduced-motion: no-preference)` and `(hover: hover) and (pointer: fine)`, evaluated live with `matchMedia` (React Bits: `MotionGate requireFinePointer`; Vengeance: `disabled={!ready || !motionOk}` on `image-trail`). Prefer feature detection to user-agent sniffing.
-4. Listen to `pointermove` on the container, not the whole window, where possible; write one reusable setter per property (`gsap.quickTo` or CSS variables) instead of creating a tween or React state update per event.
+4. A follower element is `aria-hidden`, `pointer-events: none`, positioned fixed and moved only with `transform` or `translate`. Listen to `pointermove` on the container, not the whole window, where possible; write one reusable setter per property (`gsap.quickTo` or CSS variables) instead of creating a tween or React state update per event.
 5. Never hide the native cursor unless the replacement is mounted and working; restore it on unmount and on gate change.
 6. Keep trails bounded: cap live items (Vengeance `image-trail` `maxItems`), remove timers on unmount, pause when the tab is hidden or the section is offscreen.
 7. Keyboard parity: where a cursor effect highlights a target, the focus ring must do the same job (the catalog notes say these cursors give keyboard users no focus indicator).

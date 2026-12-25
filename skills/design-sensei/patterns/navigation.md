@@ -22,6 +22,7 @@ In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 | Link or button label that rolls on hover | [[fancy-letter-swap-text]] | copy_with_attribution | Use the recipe version: it listens on focus too. Do not apply to long labels. |
 | Glass nav pill over imagery | [[liquid-glass-css-fallback]] | copy_with_attribution | Needs a solid fallback and a scrim; see [hero sections](hero-sections.md). |
 | Plain responsive header, one level | Native `header`, `nav`, `ul`, `a` with your tokens | original | Right answer when `allowed_dependencies` is `none` or `existing`. |
+| Small dropdown or disclosure, no heavy library | `popover` attribute with a button; CSS anchor positioning for placement | original | Light dismiss and Escape come free; check Baseline for anchor positioning and keep a simple fallback position. |
 
 Dials: `motion_intensity` 1-3 means colour and underline changes only; 4-7 allows a sliding indicator or staggered panel under about 400 ms; 8+ allows overlay menus with choreography. `design_variance` high favours overlay or off-grid menus, but never at the cost of a visible text label for each destination.
 
@@ -41,8 +42,9 @@ design-sensei search "navigation" --scope docs
 3. Mobile: below the breakpoint, a button opens a modal surface (native `<dialog>` with `showModal()` is the pattern in the [Astryx accessibility note](../../../knowledge/components/astryx-accessibility-spec.md)): focus moves inside, Escape closes one layer, focus returns to the button, body scroll is locked (with Lenis: `stop` and `start`, see [[lenis-nested-scroll-and-modals]]).
 4. Add the effect. Hover styling goes inside `@media (hover: hover)`; every hover effect has a focus-visible equivalent.
 5. If a component library is chosen, install through its documented route ([Vengeance install recipe](../../../knowledge/implementation-recipes/vengeance-ui-install-and-verify-component.md), [React Bits install recipe](../../../knowledge/implementation-recipes/react-bits-choose-variant-and-install.md)), then run `tsc` and a keyboard pass: some payloads import site modules they do not ship.
-6. Reserve the header height (fixed or `min-height`) so the sticky bar causes no layout shift; set `scroll-padding-top` so anchor targets and focused elements are not hidden behind it.
-7. Gate looping or spotlight motion with the motion-safe wrapper for Vengeance components or `MotionGate` for React Bits.
+6. Tabs, filters and section switches that change what is shown keep their state in the URL ([dashboards](dashboards-and-app-shells.md)).
+7. Reserve the header height (fixed or `min-height`) so the sticky bar causes no layout shift; set `scroll-padding-top` so anchor targets and focused elements are not hidden behind it.
+8. Gate looping or spotlight motion with the motion-safe wrapper for Vengeance components or `MotionGate` for React Bits.
 
 ## Accessibility and performance gates
 
@@ -62,10 +64,12 @@ design-sensei search "navigation" --scope docs
 - Mixing a React Bits menu, a Vengeance dock and Astryx shell in one app: pick one navigation system.
 - Copying PillNav or StaggeredMenu into a template repository (licence gate: use in your own app only).
 - Fixed header with no height reservation, causing CLS.
+- Command palette or keyboard menu that animates open: frequent actions get no motion.
+- Arrow glyphs appended to every link; icons with no labels.
 
 ## Where to read more
 
 - Notes: [Astryx](../../../knowledge/components/astryx.md), [Astryx accessibility spec](../../../knowledge/components/astryx-accessibility-spec.md), [Vengeance UI](../../../knowledge/components/vengeance-ui.md), [React Bits catalog](../../../knowledge/components/react-bits-catalog.md) (navigation table), [React Bits licence use](../../../knowledge/implementation-recipes/react-bits-license-safe-usage.md).
 - Recipes: [letter swap](../../../knowledge/implementation-recipes/fancy-letter-swap-text.md), [motion-safe wrapper](../../../knowledge/implementation-recipes/vengeance-ui-motion-safe-wrapper.md).
-- Related playbooks: [hero sections](hero-sections.md), [microinteractions](microinteractions.md), [page transitions](page-transitions.md), [responsive layouts](responsive-layouts.md).
+- Related playbooks: [hero sections](hero-sections.md), [dashboards and app shells](dashboards-and-app-shells.md), [footers and content pages](footers-and-content-pages.md), [microinteractions](microinteractions.md), [page transitions](page-transitions.md), [responsive layouts](responsive-layouts.md).
 - References: [accessibility](../references/accessibility.md), [responsive design](../references/responsive-design.md), [component selection](../references/component-selection.md).

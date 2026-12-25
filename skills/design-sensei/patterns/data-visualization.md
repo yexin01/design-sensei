@@ -1,73 +1,102 @@
 # Data visualization playbook
 
-Build KPI tiles and charts that are readable without hover, themed with the project, accessible by data table, and honest about what the catalog covers.
+Choose the right chart or number, make it readable without hover, theme it from the project, give it a text or table equivalent, and keep the data honest, in any library.
 
 In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 
-- Use for dashboard sections, metric rows, report pages and landing-page proof blocks that show real data.
-- Not for decorative "fake dashboards" built from `div` rectangles; the product-led SaaS note lists them as an AI tell. Show a real screenshot or a real chart.
-- Catalog coverage is thin: two patterns, both Astryx (React 19, TypeScript). There is no catalog pattern for Vue, Svelte, plain HTML, pie or donut, maps, or stable-channel charts. In those cases use the project's existing chart library and apply the gates below; do not invent a source id.
+- Use for dashboard sections, metric rows, reports and proof blocks that show real data.
+- Not for decorative "fake dashboards" built from `div` rectangles, or charts of invented figures. Without data, leave the chart out or label it illustrative.
+- A single number with context often beats a chart. A table often beats a chart when people need exact values ([tables](tables-and-data-density.md)).
 
-## Pick the approach
+## Choose the form from the question
 
-| Situation | Pick | Reuse class | Notes |
-| --- | --- | --- | --- |
-| Bar, line, area, dot, band, candlestick, error bar, reference line in React | [[astryx-charts-config-model]] | copy_with_attribution | `@astryxdesign/charts` is canary-only, peer-pins core to 0.6.6, built on d3. Marks are single-use per `Chart`: keep one fresh `series` array per chart. |
-| Row of metric tiles | [[astryx-kpi-stat-row]] | copy_with_attribution | Build from `Grid` and `Card` (works without the lab package). The lab `Stat` does not format numbers and is canary-only. |
-| Tile container and reflow | [[astryx-card-and-grid-collections]], [[astryx-responsive-layout-primitives]] | copy_with_attribution | `Grid columns={{minWidth, max}}` gives fluid tracks. |
-| Dashboard layout language | [[style-bento-layouts]], [[style-dark-technical-developer-tools]] | license_review_required / copy_with_attribution | Priority by tile size; dark-mode contrast traps in the second note. |
-| Accessibility method for custom charts | [[astryx-accessibility-spec-contracts]] | copy_with_attribution | Method to copy: expectations as data, evidence layers, known failures recorded exactly. |
-| Count-up numbers | [[vengeance-ui-kinetic-text-effects]] or [[react-bits-lightweight-text-effects]] | copy_with_attribution / license_review_required | Show the final value under reduced motion; see [typography effects](typography-effects.md). |
-| Pie, donut, radar, Sankey, 3D | none in the catalog | n/a | Astryx lab has `RadialChart`, `SankeyChart`, `ThreeDChart` (canary); otherwise use the project's library. |
+| Question | Form | Avoid |
+| --- | --- | --- |
+| How much, compared across items | horizontal or vertical bars, zero baseline | truncated axis without saying so |
+| Trend over time | line; area only for a single total | many crossing lines without labels |
+| Part of a whole | stacked bar; donut only with 2-4 parts | many-slice pie, 3D |
+| Distribution | histogram, box or dot strip | average alone |
+| Relationship | scatter | dual y-axes |
+| Actual against target | bar with target mark, or bullet | gauges and dials |
+| Change at a glance | big number, delta with baseline, sparkline | a sparkline with no scale or period |
 
-Dials: `visual_density` 7-10 suits tabular numerals, small multiples and 14 px axis text; 1-4 means one chart per screen and annotations. `motion_intensity` above 3 allows an entrance of marks (once); axes stay still. `design_variance` high changes framing and annotation, not scale honesty.
+## Pick the library
+
+| Situation | Pick | Notes |
+| --- | --- | --- |
+| Project already has a chart library | use it and apply the gates below | do not add a second |
+| React with Astryx, or adopting it | [[astryx-charts-config-model]], [[astryx-kpi-stat-row]] (copy_with_attribution) | charts package is canary-only and peer-pins core; marks are single-use per `Chart`; see [recipe](../../../knowledge/implementation-recipes/astryx-charts-dashboard-section.md) |
+| A few simple bars or a sparkline | inline SVG or CSS, hand-written | keep a text equivalent |
+| Custom or unusual forms | a maintained SVG or canvas library | check licence, bundle size, accessibility |
+
+The catalog has only Astryx chart patterns; do not invent source ids for other libraries.
+
+## Honest and readable
+
+- State the unit, period and source in the title or subtitle; show when data was last updated.
+- Bars start at zero; if a line axis does not, say so. One axis unit per chart.
+- Label series directly where possible; legend in the reading order of the lines. Sort categories by value unless order means something.
+- Gridlines faint and few; no chart borders, gradients or 3D; annotate the point that matters.
+- Format with `Intl.NumberFormat` (compact, percent, currency) and `Intl.DateTimeFormat` for the locale; tabular numerals in tiles and axes.
+- A delta needs a baseline ("vs last week"), a sign and a word; set whether up is good (error rate is not).
+
+## Colour
+
+- Categorical: at most about 6 distinguishable hues that also differ in lightness; group the rest as "Other".
+- Sequential for ordered values, diverging with a neutral midpoint for above/below.
+- Reserve red and green for status; add shape, dash or label so hue is never the only cue.
+- Define series colours as tokens for both schemes ([colour](../references/color-systems.md)). Test dark mode: defaults often fail (the recipe measured a default purple at 2.53:1 on a dark surface).
+
+## Accessible charts
+
+1. Give the chart an accessible name and a one-sentence summary of what it shows (`figure` with `figcaption`, or `role="img"` with label on SVG).
+2. Provide the data as a table (visible or toggle). Tooltips are supplemental, never the only way to read a value.
+3. Interactive points must be keyboard reachable with visible focus, or the table must make interaction unnecessary.
+4. Announce filter results politely; keep old chart while loading; show empty and error states ([states](states-empty-loading-error.md)).
+
+```html
+<figure>
+  <figcaption>Orders per week, last 8 weeks (week 8 up 12% on week 7)</figcaption>
+  <svg role="img" aria-label="Line chart of weekly orders; values in the table below">…</svg>
+  <details><summary>View data</summary><table>…</table></details>
+</figure>
+```
 
 ## Search commands
 
 ```bash
 design-sensei search "chart" --category data-visualization
 design-sensei search "dashboard kpi" --scope all --limit 6
-design-sensei search "metric tiles" --category card-grid,data-visualization
 design-sensei search "data table chart accessibility" --scope docs
 ```
 
 ## Implementation steps
 
-1. Write the question each chart answers and choose the form from it (comparison: bars; trend: line; part-to-whole: stacked bar before pie). State the unit and period in the title and subtitle.
-2. Inspect the stack. If the project is React with Astryx, or is willing to adopt it, follow the [dashboard recipe](../../../knowledge/implementation-recipes/astryx-charts-dashboard-section.md). Otherwise reuse the project's chart library and map the rules below onto it.
-3. Compose the section: heading, KPI `Grid` of `Card`s (label, value in tabular numerals, delta with glyph and text), then one chart in a white or surface `Card`.
-4. Format with the locale: currency, compact number, percent and date formatters take the locale (`useLocale()`); never hard-code separators.
-5. Colour: take series colours from theme data tokens (or explicit values), add a second cue (shape, dash, direct label), and name every series in a legend or direct label. Set sentiment explicitly for inverted metrics such as error rate.
-6. Provide a data equivalent: Astryx mirrors up to 100 cells (rows times series) into a hidden table; above that, add your own summary or table view next to the chart.
-7. Tooltips are supplemental. Every value a user needs must also be readable without hover (labels, table, summary).
-8. Motion: disable axis tick animation under reduced motion (`animated={!reduceMotion}` in the recipe); chart entrance is optional and short.
-9. Server rendering: the chart renders an empty box of the requested height until its width is measured, so reserve height and expect no SVG in the server output.
-10. Verify at 320 and 1440 px, light and dark, reduced motion on, and with only the keyboard.
+1. Write the question each chart answers; choose the form; cut charts that answer none.
+2. Inspect the stack and tokens; pick the library.
+3. Build the section: heading, KPI row, one main chart, table equivalent.
+4. Apply colour, formatting and labels; then states.
+5. Verify at 320 and 1440 px, light and dark, reduced motion, keyboard only, empty data, one point, thousands, negative and very large values.
 
 ## Accessibility and performance gates
 
-- Text 4.5:1 and graphics (marks, axis lines needed to understand the chart) 3:1 against their surface in light and dark. The recipe computed the default purple categorical colour at 2.53:1 on the default dark surface; check your theme and set explicit colours where needed.
-- Colour is never the only carrier of meaning (WCAG 1.4.1): delta glyphs and text, patterns, labels.
-- The chart has an accessible name and description (`role="img"` with title and subtitle in Astryx) and a data table or text summary reachable by keyboard and screen reader.
-- No pointer-only information. Hover states can enhance, not gate.
-- Reduced motion: no sliding ticks or growing marks; static final state.
-- SVG marks are CPU-drawn: thousands of marks need aggregation or canvas; WebGL marks in the Astryx package are partly flagged as needing work, so provide an SVG or table fallback if you use them.
-- CLS at most 0.1: fixed chart height; LCP is rarely the chart, so lazy-load chart code below the fold.
+- Text 4.5:1; marks and lines needed to understand 3:1 against their surface (WCAG 1.4.11).
+- Reduced motion: final state, no growing marks or sliding ticks; entrance motion otherwise once and short.
+- Reserve chart height (CLS at most 0.1); lazy-load chart code below the fold.
+- Aggregate or use canvas beyond a few thousand marks; never block input (INP at most 200 ms).
 
 ## Common mistakes
 
-- Truncated or non-zero baselines on bars without saying so; 3D or dual-axis charts that mislead.
-- Ten-colour rainbow series with no direct labels; relying on the legend alone.
-- Sharing one `series` array between two `Chart` elements (marks are annotated during layout and are single-use).
-- Formatting numbers with string concatenation in one locale; unformatted values in `Stat`.
-- Using canary packages in a project that needs a stable channel without pinning exact versions.
-- Fake data presented as real in a marketing page without saying it is illustrative.
+- Rainbow series relying on a legend; donut of eleven slices.
+- Charts readable only by hover; colour-only status.
+- Hand-formatted numbers; unstated unit or period.
+- Sharing one mark array between two Astryx charts; canary packages unpinned.
+- Fake data presented as real.
 
 ## Where to read more
 
-- Notes: [Astryx](../../../knowledge/components/astryx.md), [Astryx accessibility spec](../../../knowledge/components/astryx-accessibility-spec.md), [Astryx themes and tokens](../../../knowledge/components/astryx-themes-and-tokens.md), [bento layouts](../../../knowledge/design-styles/bento-layouts.md), [dark technical interfaces](../../../knowledge/design-styles/dark-technical-developer-tools.md).
-- Recipes: [KPI and chart section](../../../knowledge/implementation-recipes/astryx-charts-dashboard-section.md), [Astryx theme tokens in an existing app](../../../knowledge/implementation-recipes/astryx-theme-tokens-in-existing-app.md).
-- Related playbooks: [cards and grids](cards-and-grids.md), [typography effects](typography-effects.md), [responsive layouts](responsive-layouts.md).
-- References: [color systems](../references/color-systems.md), [accessibility](../references/accessibility.md), [responsive design](../references/responsive-design.md).
+- Notes: [Astryx](../../../knowledge/components/astryx.md), [Astryx accessibility spec](../../../knowledge/components/astryx-accessibility-spec.md), [dark technical interfaces](../../../knowledge/design-styles/dark-technical-developer-tools.md).
+- Related playbooks: [dashboards and app shells](dashboards-and-app-shells.md), [tables](tables-and-data-density.md), [cards and grids](cards-and-grids.md), [responsive layouts](responsive-layouts.md).
+- References: [colour](../references/color-systems.md), [accessibility](../references/accessibility.md), [performance](../references/performance.md).
