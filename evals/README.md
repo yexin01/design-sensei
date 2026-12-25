@@ -4,10 +4,16 @@ Two kinds of evals for the `design-sensei` skill, both in the format used by Ant
 
 | File | What it is | Status |
 | --- | --- | --- |
-| `trigger-queries.json` | 24 realistic prompts (12 should trigger the skill, 12 near-misses that should not) | run, see `results-trigger.md` |
-| `results-trigger.md` | baseline vs final trigger rates, iteration table, chosen description | generated |
-| `evals.json` | 5 behavioural task prompts with verifiable expectations | authored, not run yet |
-| `run_eval-local-patch.diff` | the three small changes we made to skill-creator's `run_eval.py` (below) | reference |
+| `trigger-queries.json` | 40 realistic prompts (22 should trigger the skill, 18 near-misses that should not) | the first 24 were run once, with an earlier description; the other 16 never |
+| `results-trigger.md` | baseline vs final trigger rates, iteration table, chosen description | measured 2026-10-09 |
+| `evals.json` | 9 behavioural task prompts with verifiable expectations | authored, not run |
+| `run_eval-local-patch.diff` | the changes we made to skill-creator's `run_eval.py` (below) | reference |
+
+**Current status.** The skill description was rewritten for 0.2.0 after those measurements. Its trigger rate has **not** been
+measured, so none of the numbers in `results-trigger.md` describe the current skill.
+
+`claude plugin eval` expects a different layout (`<case>/case.yaml` or `prompt.md` with `graders/`) and has no dry run that
+checks cases without model calls, so these files have not been converted to it.
 
 ## Trigger evals (does the description make Claude pick the skill?)
 
