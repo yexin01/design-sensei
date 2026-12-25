@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -111,10 +112,22 @@ class Upstream(object):
         for rel, text in files.items():
             target = self.path / rel
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(text, encoding="utf-8")
+            target.write_bytes(text.encode("utf-8"))  # text mode would commit CRLF on Windows
         self._git("add", "-A")
         self._git("commit", "-q", "-m", message)
         return self._git("rev-parse", "HEAD")
+
+
+def rmtree(path: Any) -> None:
+    """shutil.rmtree that also removes git's object files, which Windows will not delete while they are read-only."""
+    def retry(func: Any, target: str, _info: Any) -> None:
+        os.chmod(target, stat.S_IWRITE)
+        func(target)
+
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(str(path), onexc=retry)
+    else:
+        shutil.rmtree(str(path), onerror=retry)
 
 
 def run_cli(argv: Sequence[str], env: Optional[Dict[str, str]] = None) -> Tuple[int, str, str]:

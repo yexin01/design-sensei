@@ -4,7 +4,9 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from tests import helpers
 from tests.helpers import make_pattern, run_cli
@@ -143,7 +145,7 @@ class LauncherTests(unittest.TestCase):
         text = (helpers.ROOT / "bin" / "design-sensei.cmd").read_bytes()
         self.assertIn(b"\"%~dp0design-sensei\" %*", text)
         # cmd.exe looks in the current folder first: a project could ship its own py.bat
-        self.assertLess(text.index(b"NoDefaultCurrentDirectoryInExePath=1"), text.index(b"where py"))
+        self.assertLess(text.index(b"NoDefaultCurrentDirectoryInExePath=1"), text.index(b"where $PATH:py"))
         self.assertEqual(text.count(b"\n"), text.count(b"\r\n"), "cmd.exe needs CRLF line endings (.gitattributes)")
 
     @unittest.skipUnless(os.name == "nt", "cmd.exe launcher")
@@ -151,6 +153,21 @@ class LauncherTests(unittest.TestCase):
         proc = subprocess.run([str(helpers.ROOT / "bin" / "design-sensei.cmd"), "--version"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("design-sensei", proc.stdout)
+
+    @unittest.skipUnless(os.name == "nt", "cmd.exe launcher")
+    def test_windows_launcher_never_runs_programs_from_the_current_folder(self):
+        system32 = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
+        paths = {"with the py launcher": os.environ["PATH"],
+                 "without it": os.pathsep.join([os.path.dirname(sys.executable), system32])}
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("py.bat", "python.bat"):
+                Path(tmp, name).write_bytes(b"@echo PLANTED\r\n")
+            for label, search in paths.items():
+                with self.subTest(label):
+                    proc = subprocess.run([str(helpers.ROOT / "bin" / "design-sensei.cmd"), "--version"], cwd=tmp,
+                                          env=dict(os.environ, PATH=search), stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+                    self.assertNotIn("PLANTED", proc.stdout + proc.stderr)
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
 
     def test_launchers_are_executable_and_run(self):
         for rel in ("bin/design-sensei", "skills/design-sensei/scripts/design-sensei"):

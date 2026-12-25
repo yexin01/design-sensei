@@ -3,6 +3,7 @@
 import json
 import socket
 import unittest
+from pathlib import Path
 
 from tests import helpers
 from tests.helpers import make_pattern, make_source, run_cli
@@ -193,7 +194,7 @@ class StyleTests(RecommendBase):
         self.assertEqual(sorted(d["style"]["primary"]["pairs_well_with"]), ["editorial", "liquid-materials"])
         self.assertEqual(d["style"]["primary"]["avoid"], ["brutalism"])
         self.assertEqual(d["style"]["supporting"]["id"], "style-liquid-materials")
-        self.assertTrue(d["style"]["primary"]["note_path"].endswith("design-styles/glassmorphism.md"))
+        self.assertEqual(Path(d["style"]["primary"]["note_path"]).parts[-2:], ("design-styles", "glassmorphism.md"))
 
     def test_at_most_one_supporting_style_and_avoided_styles_are_not_combined(self):
         d = self.data("glassmorphism brutalism")  # both match, and each note says to avoid the other
