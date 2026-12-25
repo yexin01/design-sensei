@@ -73,13 +73,14 @@ export function createTransition(curtain) {
   park()
 
   return {
+    park,
     async leave() {
       if (reduceQuery.matches) return // instant swap: no curtain at all
       await gsap.fromTo(curtain, { yPercent: 100 }, { yPercent: 0, duration: 0.3, ease: 'power3.inOut' })
     },
     async enter() {
-      if (reduceQuery.matches) return
-      await gsap.to(curtain, { yPercent: -100, duration: 0.3, ease: 'power3.inOut' })
+      // Park even if the preference changed after leave(), or the curtain would stay over the page.
+      if (!reduceQuery.matches) await gsap.to(curtain, { yPercent: -100, duration: 0.3, ease: 'power3.inOut' })
       park()
     },
   }
@@ -121,6 +122,8 @@ export const page = {
 // router.js
 import { ScrollTrigger } from './lib/gsap'
 
+const samePage = (a, b) => a.pathname === b.pathname && a.search === b.search
+
 export function startRouter({ transition, page, getLenis = () => null, outlet = '#main' }) {
   const announcer = document.getElementById('route-announcer')
   let busy = false
@@ -135,9 +138,13 @@ export function startRouter({ transition, page, getLenis = () => null, outlet = 
     return new DOMParser().parseFromString(await response.text(), 'text/html')
   }
 
-  function resetScroll() {
+  function resetScroll(hash) {
+    const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null
     const lenis = getLenis()
-    if (lenis) lenis.scrollTo(0, { immediate: true, force: true })
+    if (lenis) {
+      lenis.resize() // the new page may be taller than the limit Lenis last measured
+      lenis.scrollTo(target ?? 0, { immediate: true, force: true })
+    } else if (target) target.scrollIntoView()
     else window.scrollTo(0, 0)
   }
 
@@ -145,9 +152,13 @@ export function startRouter({ transition, page, getLenis = () => null, outlet = 
     if (busy) return
     busy = true
     getLenis()?.stop()
+    const from = new URL(location.href)
+    let failed = false
 
     try {
       const [next] = await Promise.all([load(url), transition.leave()])
+      // Back or Forward was pressed while loading: drop this page; `finally` follows the address bar.
+      if (!samePage(new URL(location.href), from)) return await transition.enter()
       const incoming = next.querySelector(outlet)
       if (!incoming) throw new Error('Outlet missing in response')
 
@@ -157,7 +168,7 @@ export function startRouter({ transition, page, getLenis = () => null, outlet = 
       if (push) history.pushState({}, '', url)
       current = new URL(url, location.href)
 
-      resetScroll()
+      resetScroll(current.hash)
       page.mount(incoming)
       requestAnimationFrame(() => ScrollTrigger.refresh())
 
@@ -167,10 +178,14 @@ export function startRouter({ transition, page, getLenis = () => null, outlet = 
 
       await transition.enter()
     } catch {
-      window.location.assign(url) // anything unexpected: fall back to a normal navigation
+      failed = true
+      transition.park() // the browser may restore this page on Back; do not leave the curtain on it
+      window.location[push ? 'assign' : 'replace'](url) // anything unexpected: a normal navigation
     } finally {
       busy = false
       getLenis()?.start()
+      // Back or Forward pressed during the transition was ignored above: catch up with it now.
+      if (!failed && !samePage(new URL(location.href), current)) go(location.href, { push: false })
     }
   }
 
@@ -181,14 +196,14 @@ export function startRouter({ transition, page, getLenis = () => null, outlet = 
     if (!link || link.target || link.hasAttribute('download') || 'noTransition' in link.dataset) return
     const url = new URL(link.href, location.href)
     if (url.origin !== location.origin) return
-    if (url.pathname === current.pathname && url.search === current.search) return // same page or hash only
+    if (samePage(url, current)) return // same page or hash only
     event.preventDefault()
     go(url.href)
   })
 
   window.addEventListener('popstate', () => {
     const next = new URL(location.href)
-    if (next.pathname === current.pathname && next.search === current.search) {
+    if (samePage(next, current)) {
       current = next // hash-only change: let the browser and Lenis handle it
       return
     }
@@ -213,14 +228,22 @@ links are left to the browser and, if enabled, Lenis' `anchors` option.
 
 ## Verification checklist
 
-- [ ] Clicking an internal link covers, swaps, reveals; the URL and title update; Back and Forward work.
-- [ ] Modifier clicks, middle clicks, `target`, `download`, external and hash-only links behave natively.
-- [ ] Reduced motion emulated: instant swap, no curtain, still scrolled to the top with focus on `main`.
-- [ ] A screen reader announces the new title; keyboard focus lands on `main`; Tab continues from there.
-- [ ] Scroll resets to the top, Lenis resumes with no leftover momentum, and wheel scrolling works again once the transition ends.
-- [ ] `ScrollTrigger.getAll().length` matches the new page's own triggers after every navigation (it must not grow).
-- [ ] Double-clicking a link does not navigate twice; a failed fetch falls back to a normal page load.
-- [ ] No layout shift when content swaps; the whole transition stays inside the project's motion budget.
+Lines marked (run) behaved as written on 2026-12-25 in headless Chromium 159 on a three-page test site with `gsap`
+3.15.1, `lenis` 1.3.32 and the two shared recipes' modules.
+
+- [ ] Clicking an internal link covers, swaps, reveals; the URL and title update; Back and Forward work, also when
+      pressed during a transition (run).
+- [ ] A link to another page with a `#hash` lands on that element (run).
+- [ ] Ctrl or Cmd click, `target` and hash-only links behave natively (run with Ctrl). Middle click, `download` and
+      external links: not verified.
+- [ ] Reduced motion emulated: instant swap, no curtain, still scrolled to the top with focus on `main`; switching it on
+      during a transition leaves no curtain behind (run).
+- [ ] Keyboard focus lands on `main` and Tab continues from there (run); that a screen reader announces the new title is
+      not verified.
+- [ ] Scroll resets to the top, Lenis resumes and wheel scrolling works once the transition ends (run).
+- [ ] `ScrollTrigger.getAll().length` matches the new page's own triggers after every navigation (it must not grow) (run).
+- [ ] Double-clicking a link does not navigate twice; a failed fetch falls back to a normal page load (run).
+- [ ] No layout shift when content swaps; the whole transition stays inside the project's motion budget (not measured).
 
 ## Upstream references
 
