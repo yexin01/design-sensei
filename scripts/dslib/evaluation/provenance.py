@@ -108,7 +108,7 @@ def check(ctx: Context) -> None:
     loads = [(source, line, url) for source in ctx.sources for url, line in _load_urls(source)]
     for sid, src in sorted(ctx.catalog.items()):
         reuse, guidance = catalog.reuse_for(str(src["redistribution_status"]))
-        found = []  # type: List[Tuple[str, int, str]]
+        found: List[Tuple[str, int, str]] = []
         if comments:
             pattern = _credit_pattern(sid, src)
             for source, line, text in comments:

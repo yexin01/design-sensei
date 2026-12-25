@@ -85,7 +85,10 @@ class CliTests(TempDirTest):
 
     def test_select_and_ignore_accept_ids_and_prefixes(self):
         root = self.project(a__css=".a { transition: all 0.2s; }\n.b { transition: width 0.2s; }\nsmall { font-size: 9px; }\n")
-        rules = lambda *argv: sorted({f["rule"] for f in self.report(root, *argv)[1]["findings"]})
+
+        def rules(*argv):
+            return sorted({f["rule"] for f in self.report(root, *argv)[1]["findings"]})
+
         self.assertEqual(rules("--select", "MOT"), ["MOT-004", "MOT-005"])
         self.assertEqual(rules("--select", "mot-005,TYPO-004"), ["MOT-005", "TYPO-004"])
         self.assertEqual(rules("--select", "MOT", "--ignore", "MOT-004"), ["MOT-005"])
@@ -150,7 +153,7 @@ class CliTests(TempDirTest):
         root = self.project(a__html="<img src=x.png>")
         code, out, _ = self.run_eval(root, "--format", "github")
         self.assertEqual(code, 1)
-        line = next(l for l in out.splitlines() if "A11Y-001" in l)
+        line = next(row for row in out.splitlines() if "A11Y-001" in row)
         self.assertTrue(line.startswith("::error file="), line)
         self.assertIn(",line=1,title=A11Y-001::", line)
         self.assertEqual(report._escape("a%b\nc"), "a%25b%0Ac")

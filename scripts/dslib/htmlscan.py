@@ -60,8 +60,8 @@ class Node(object):
         self.line = line
         self.parent = parent
         self.children = []  # type: List[Node]
-        self.texts = []  # type: List[Tuple[str, int]]
-        self.exprs = []  # type: List[Tuple[str, int]]
+        self.texts: List[Tuple[str, int]] = []
+        self.exprs: List[Tuple[str, int]] = []
         self.self_closing = False
         self.in_svg = self.lname == "svg" or bool(parent and parent.in_svg)
         self._index = None
@@ -125,12 +125,12 @@ class Node(object):
 class Scan(object):
     def __init__(self) -> None:
         self.nodes = []  # type: List[Node]  # document order
-        self.comments = []  # type: List[Tuple[int, str]]
-        self.scripts = []  # type: List[Tuple[int, str, dict]]
-        self.styles = []  # type: List[Tuple[int, str, dict]]
-        self.strings = []  # type: List[Tuple[int, int, str]]  # (offset, line, value) of JS string literals
-        self.templates = []  # type: List[Tuple[int, str, str]]  # (line, tag, content)
-        self.imports = []  # type: List[Tuple[str, int]]
+        self.comments: List[Tuple[int, str]] = []
+        self.scripts: List[Tuple[int, str, dict]] = []
+        self.styles: List[Tuple[int, str, dict]] = []
+        self.strings: List[Tuple[int, int, str]] = []  # (offset, line, value) of JS string literals
+        self.templates: List[Tuple[int, str, str]] = []  # (line, tag, content)
+        self.imports: List[Tuple[str, int]] = []
         self.code = ""  # masked JavaScript of all scripts, line structure not guaranteed across blocks
         self.code_blocks = []  # type: List[Tuple[int, str]]  # (first line, masked code)
         self.has_doctype = False

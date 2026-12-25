@@ -33,19 +33,19 @@ def load_yaml(path: Path) -> Any:
     try:
         return yamlite.load(path)
     except FileNotFoundError:
-        raise CatalogError("missing file: %s" % path)
+        raise CatalogError("missing file: %s" % path) from None
     except yamlite.YamlError as exc:
-        raise CatalogError(str(exc))
+        raise CatalogError(str(exc)) from exc
 
 
 def load_json(path: Path) -> Any:
     try:
-        with open(str(path), "r", encoding="utf-8") as handle:
+        with open(str(path), encoding="utf-8") as handle:
             return json.load(handle)
     except FileNotFoundError:
-        raise CatalogError("missing file: %s" % path)
+        raise CatalogError("missing file: %s" % path) from None
     except ValueError as exc:
-        raise CatalogError("invalid JSON in %s: %s" % (path, exc))
+        raise CatalogError("invalid JSON in %s: %s" % (path, exc)) from exc
 
 
 def load_sources(layout: Layout) -> List[Dict[str, Any]]:

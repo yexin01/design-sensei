@@ -10,7 +10,6 @@ import os
 import re
 import tempfile
 import unittest
-from pathlib import Path
 
 from tests import helpers
 from dslib import catalog, knowledge

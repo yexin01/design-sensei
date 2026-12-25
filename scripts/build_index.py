@@ -25,7 +25,7 @@ if __package__ in (None, ""):
 import index_sources
 from dslib import EXIT_FAILURE, EXIT_OK
 from dslib import catalog, knowledge
-from dslib.cli import add_global_options, eprint, fail, print_json, run_with_layout
+from dslib.cli import add_global_options, eprint, fail, run_with_layout
 from dslib.paths import Layout
 from dslib.textutil import truncate
 
