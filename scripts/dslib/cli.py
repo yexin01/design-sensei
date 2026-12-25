@@ -7,6 +7,7 @@ import codecs
 import errno
 import json
 import os
+import re
 import sys
 from typing import Any, Callable, List, Mapping, Optional, Sequence
 
@@ -50,6 +51,19 @@ def configure_output() -> None:
             pass
 
 
+# C0 (but tab and newline), DEL and C1: what starts a terminal escape sequence or overwrites a line
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+
+
+_UNESCAPED = re.compile(r"[\x7f-\x9f]")
+
+
+def printable(text: str) -> str:
+    """``text`` with control characters spelled out. Use it on anything that came from a project, a download or a
+    configuration file before printing it."""
+    return _CONTROL.sub(lambda m: "\\x%02x" % ord(m.group()), text.replace("\r\n", "\n"))
+
+
 def add_global_options(parser: argparse.ArgumentParser) -> None:
     """Options accepted by every command (kept after the sub-command so they can be used anywhere)."""
     group = parser.add_argument_group("global options")
@@ -68,11 +82,12 @@ def print_json(data: Any) -> None:
         text.encode(getattr(sys.stdout, "encoding", None) or "utf-8")
     except (LookupError, UnicodeError):
         text = json.dumps(data, indent=2, sort_keys=True, ensure_ascii=True)  # \uXXXX escapes lose nothing
+    text = _UNESCAPED.sub(lambda m: "\\u%04x" % ord(m.group()), text)  # json leaves DEL and C1 as they are
     sys.stdout.write(text + "\n")
 
 
 def eprint(*parts: Any) -> None:
-    print(*parts, file=sys.stderr)
+    print(*(printable(str(part)) for part in parts), file=sys.stderr)
 
 
 def fail(message: str, code: int = EXIT_FAILURE) -> int:

@@ -36,7 +36,7 @@ if __package__ in (None, ""):
 
 from dslib import EXIT_OK, EXIT_USAGE
 from dslib import catalog, compact, knowledge
-from dslib.cli import add_global_options, fail, print_json, run_with_layout
+from dslib.cli import add_global_options, fail, print_json, printable, run_with_layout
 from dslib.paths import Layout
 from dslib.textutil import content_tokens, fold, has_non_ascii_word, normalize_framework, tokenize, truncate
 
@@ -572,9 +572,9 @@ def cmd_search(layout: Layout, args: argparse.Namespace) -> int:
         return EXIT_OK
     detail = compact.resolve_detail(args.detail, layout)
     if detail == "full":
-        sys.stdout.write(render_results(results, notes, "full", layout.root, layout.home))
+        sys.stdout.write(printable(render_results(results, notes, "full", layout.root, layout.home)))
     else:
-        sys.stdout.write(render_results(results, notes, detail, layout.root, layout.home))
+        sys.stdout.write(printable(render_results(results, notes, detail, layout.root, layout.home)))
     return EXIT_OK
 
 
