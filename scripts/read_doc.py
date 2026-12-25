@@ -69,7 +69,7 @@ MAX_FILE_BYTES = 8 * 1024 * 1024
 _SECRET_NAME_RE = re.compile(
     r"^(\.env(\..*)?|\.netrc|\.npmrc|\.pypirc|\.git-credentials|id_(rsa|dsa|ecdsa|ed25519)|"
     r"credentials(\.(json|ya?ml|ini|env|toml))?|.*\.(pem|key|p12|pfx))$", re.IGNORECASE)
-_HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+_HEADING_RE = re.compile(r"^(#{1,6})[ \t]+(\S.*)$")  # closing "#"s are stripped in Document: no backtracking
 _FENCE_RE = re.compile(r"^\s*(```|~~~)")
 _BULLET_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(.*)$")
 _SKILL_DIR_RE = re.compile(r"\$\{CLAUDE_SKILL_DIR\}((?:/[^\s`'\"()<>|;&,]*)?)")
@@ -129,7 +129,8 @@ class Document(object):
                 continue
             m = None if in_fence else _HEADING_RE.match(line)
             if m:
-                self.sections.append(Section(len(m.group(1)), m.group(2), i))
+                title = m.group(2).rstrip()
+                self.sections.append(Section(len(m.group(1)), title.rstrip("#").rstrip() or title, i))
         for idx, sec in enumerate(self.sections):
             sec.end = len(self.body)
             for nxt in self.sections[idx + 1:]:

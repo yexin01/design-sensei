@@ -1,5 +1,6 @@
 import json
 import os
+import time
 import unittest
 from unittest import mock
 
@@ -172,6 +173,28 @@ class PatternIndexDocsTests(helpers.TempDirTest):
         self.assertEqual(helpers.call_main(build_index.main, ["build", "--check"] + base)[0], 1)
         self.assertEqual(helpers.call_main(build_index.main, ["build", "--docs-only"] + base)[0], 0)
         self.assertEqual(helpers.call_main(build_index.main, ["build", "--check"] + base)[0], 0)
+
+
+class HeadingTests(unittest.TestCase):
+    """Headings come from downloaded files: matching one must not backtrack over long runs of spaces."""
+
+    LINE = "# a" + " " * 2500 + "x"
+
+    def test_a_long_run_of_spaces_does_not_stall_indexing_or_read(self):
+        import read_doc as rd
+        start = time.perf_counter()
+        self.assertEqual(ix.truncate(ix.heading(self.LINE + "\n\ntext"), 120), "a x")
+        self.assertEqual(len(rd.Document(self.LINE + "\ntext\n").sections), 1)
+        self.assertLess(time.perf_counter() - start, 5)
+
+    def test_headings_are_read_as_before(self):
+        import read_doc as rd
+        for text, title in (("# Title", "Title"), ("## Title ##  ", "Title"), ("#\tTitle #", "Title"), ("intro\n### Deep one\n", "Deep one"),
+                            ("#### too deep", ""), ("#no space", ""), ("#\n\nnot a heading text", "")):
+            with self.subTest(text):
+                self.assertEqual(ix.heading(text), title)
+        sections = rd.Document("# One\n## Two ##\n###### Six  \n#nope\n").sections
+        self.assertEqual([(s.level, s.title) for s in sections], [(1, "One"), (2, "Two"), (6, "Six")])
 
 
 if __name__ == "__main__":
