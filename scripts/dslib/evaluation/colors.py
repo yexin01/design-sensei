@@ -22,7 +22,7 @@ from __future__ import annotations
 import itertools
 import posixpath
 import re
-from typing import AbstractSet, Dict, List, NamedTuple, Optional, Sequence, Tuple
+from typing import AbstractSet, Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from .. import color as colour
 from .. import cssscan
@@ -732,26 +732,36 @@ def _paint(ctx: Context, node: Node, source: SourceFile, sheets: _ProjectStyles)
                   written.opaque or style.opaque, tag)
 
 
+def _painter(ctx: Context, source: SourceFile, sheets: _ProjectStyles) -> Callable[[Node], _Paint]:
+    """``_paint`` for one file, computed once per element."""
+    painted: Dict[int, _Paint] = {}
+
+    def paint(element: Node) -> _Paint:
+        found = painted.get(id(element))
+        if found is None:
+            found = painted[id(element)] = _paint(ctx, element, source, sheets)
+        return found
+
+    return paint
+
+
+def _component_cover(ctx: Context, source: SourceFile, paint: Callable[[Node], _Paint], variables: Dict[str, str]) -> Callable[[Node], bool]:
+    def fill(element: Node) -> Optional[str]:
+        kind, value, _ = background_of(paint(element).decls, variables)
+        return "solid" if kind == "color" and value.a >= 1 else kind
+
+    return covered_elements(source.scan.nodes, lambda n: stretched_behind(paint(n).decls, ctx.tokens(n)),
+                            lambda n: n.lname in REPLACED or paint(n).tag is None or fill(n) is not None, lambda n: fill(n) == "solid")
+
+
 def _component_pass(ctx: Context, report: _Reporter) -> None:
     variables = root_variables(ctx.entries)
     sheets = _ProjectStyles(ctx.entries)
     for source in ctx.scripted():
         if source.is_document:
             continue
-        painted = {}  # type: Dict[int, _Paint]
-
-        def paint(element: Node) -> _Paint:
-            found = painted.get(id(element))
-            if found is None:
-                found = painted[id(element)] = _paint(ctx, element, source, sheets)
-            return found
-
-        def fill(element: Node) -> Optional[str]:
-            kind, value, _ = background_of(paint(element).decls, variables)
-            return "solid" if kind == "color" and value.a >= 1 else kind
-
-        covered = covered_elements(source.scan.nodes, lambda n: stretched_behind(paint(n).decls, ctx.tokens(n)),
-                                   lambda n: n.lname in REPLACED or paint(n).tag is None or fill(n) is not None, lambda n: fill(n) == "solid")
+        paint = _painter(ctx, source, sheets)
+        covered = _component_cover(ctx, source, paint, variables)
         for node in source.scan.nodes:
             if not (node.texts or node.exprs) or _exempt(node, source.dialect):
                 continue
