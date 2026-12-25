@@ -71,6 +71,14 @@ class IndexTests(helpers.TempDirTest):
         self.assertEqual((pkg["name"], pkg["version"], pkg["license"], pkg["dependencies"]), ("alpha-ui", "1.2.3", "MIT", ["gsap"]))
         self.assertIn("interfaces glow", self.entry["readme"]["summary"])
 
+    def test_odd_upstream_package_files_do_not_stop_the_index(self):
+        root = self.layout.sources_dir / "alpha"
+        for i, text in enumerate(("[1, 2]", '"x"', "null", "{broken", "[" * 100000 + "]" * 100000)):
+            (root / ("p%d" % i)).mkdir()
+            (root / ("p%d" % i) / "package.json").write_text(text, encoding="utf-8")
+        entry = ix.build_index(self.layout)["sources"]["alpha"]
+        self.assertEqual([p["name"] for p in entry["packages"]], ["alpha-ui"])
+
     def test_deterministic_output(self):
         a = json.dumps(ix.build_index(self.layout), sort_keys=True)
         b = json.dumps(ix.build_index(self.layout), sort_keys=True)

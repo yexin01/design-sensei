@@ -353,6 +353,14 @@ class FallbackTests(RecommendBase):
         self.assertEqual(d["patterns"][0]["dependencies_outside_policy"], [])
         self.assertIsNone(d["fallback"])
 
+    def test_odd_package_json_never_breaks_recommend(self):
+        for text in ("[1]", '"x"', "null", '{"dependencies": "x"}', "{broken", "[" * 100000 + "]" * 100000):
+            with self.subTest(text=text[:20]):
+                (self.project / "package.json").write_text(text, encoding="utf-8")
+                self.assertEqual(rc.read_project_dependencies(self.project), [])
+        (self.project / "package.json").write_text(json.dumps({"dependencies": {"Lenis": "1"}}), encoding="utf-8-sig")
+        self.assertEqual(rc.read_project_dependencies(self.project), ["lenis"])
+
     def test_dependency_policy_values(self):
         P = rc.DependencyPolicy
         self.assertEqual(P("any", []).outside(["a", "b"]), [])

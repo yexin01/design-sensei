@@ -241,8 +241,8 @@ def framework_fit(pattern_frameworks: Sequence[str], wanted: Sequence[str]) -> T
 def read_project_dependencies(project: Path) -> List[str]:
     """Package names from the project's package.json (empty when absent or unreadable)."""
     try:
-        data = json.loads((project / "package.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        data = json.loads((project / "package.json").read_text(encoding="utf-8-sig"))  # editors may write a BOM
+    except (OSError, ValueError, RecursionError):
         return []
     names = []  # type: List[str]
     if isinstance(data, dict):
