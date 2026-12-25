@@ -3,6 +3,7 @@
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -268,6 +269,45 @@ class FixtureTests(unittest.TestCase):
                 code, out, err = read(self.layout, target, "--full")
                 self.assertEqual(code, 2, out + err)
                 self.assertNotIn("TOP SECRET", out + err)
+
+    def test_a_symlinked_library_cannot_widen_what_is_readable(self):
+        """`read` runs without a permission prompt, and --home may come from an untrusted project."""
+        outside = Path(self._tmp.name) / "private"
+        (outside / "src").mkdir(parents=True)
+        (outside / "src" / "a.js").write_text("TOP SECRET\n", encoding="utf-8")
+        (outside / "note.txt").write_text("TOP SECRET\n", encoding="utf-8")
+        whole = Path(self._tmp.name) / "evil sources"  # sources/ itself is a link
+        whole.mkdir()
+        self.link(whole / "sources", outside.parent)
+        one = Path(self._tmp.name) / "evil checkout"  # a checkout is a link
+        (one / "sources").mkdir(parents=True)
+        self.link(one / "sources" / "alpha", outside)
+        cases = [(whole, str(outside / "note.txt")), (whole, "sources/private/note.txt"),
+                 (one, str(outside / "note.txt")), (one, "alpha:src/a.js"), (one, "sources/alpha/note.txt")]
+        for home, target in cases:
+            with self.subTest(home=home.name, target=target):
+                code, out, err = call_main(rd.main, [target, "--full", "--root", str(self.layout.root), "--home", str(home)])
+                self.assertEqual(code, 2, out + err)
+                self.assertNotIn("TOP SECRET", out + err)
+
+    def test_only_catalog_checkouts_are_readable_in_the_library(self):
+        stray = self.layout.sources_dir / "not-in-catalog" / "notes.txt"
+        stray.parent.mkdir(parents=True)
+        stray.write_text("TOP SECRET\n", encoding="utf-8")
+        code, out, err = read(self.layout, str(stray), "--full")
+        self.assertEqual(code, 2, out + err)
+        self.assertNotIn("TOP SECRET", out + err)
+        self.assertEqual(read(self.layout, "sources/alpha/src/a.js")[0], 0)
+
+    def test_a_symlinked_skill_folder_cannot_widen_what_is_readable(self):
+        outside = Path(self._tmp.name) / "private.txt"
+        outside.write_text("TOP SECRET\n", encoding="utf-8")
+        skill = self.layout.root / "skills" / "design-sensei"
+        shutil.rmtree(str(skill))
+        self.link(skill, Path(self._tmp.name))
+        code, out, err = read(self.layout, str(outside), "--full")
+        self.assertEqual(code, 2, out + err)
+        self.assertNotIn("TOP SECRET", out + err)
 
     def test_git_internals_and_secret_files_are_refused_inside_the_roots(self):
         planted = [self.layout.root / ".git" / "config", self.layout.root / ".env", self.layout.root / "knowledge" / "server.pem",
