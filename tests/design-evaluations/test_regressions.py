@@ -173,6 +173,35 @@ class UnknownBackgrounds(Base):
                 messages, _ = self.contrast_of(self.page('<p class="x">Hi</p>', css), "fine%d" % number)
                 self.assertEqual(messages, [])
 
+    def test_text_over_an_image_or_scrim_stretched_behind_it_is_not_judged(self):
+        hero = ".hero { position: relative } .media { position: absolute; inset: 0 } h1 { position: relative; color: #fff }"
+        cases = {
+            "image": self.page('<section class="hero"><img class="media" src="a.jpg" alt=""><h1>Hi</h1></section>', hero),
+            "scrim around a wrapper": self.page('<section class="hero"><div class="media"></div><div><h1>Hi</h1></div></section>', hero + " .media { background: #000 }"),
+            "pseudo-element": self.page('<section class="hero"><h1>Hi</h1></section>', hero + '.hero::before { content: ""; position: absolute; inset: 0; background: url(a.jpg) }'),
+            "utilities": self.jsx('<div className="bg-white"><section className="relative"><img className="absolute inset-0 h-full w-full" alt="" />'
+                                  '<h1 className="relative text-white">Hi</h1></section></div>'),
+            "next image": self.jsx('<div className="bg-white"><Image fill src={src} alt="" /><p className="text-white">Hi</p></div>'),
+        }
+        for number, (name, files) in enumerate(sorted(cases.items())):
+            with self.subTest(name):
+                messages, unverified = self.contrast_of(files, "over%d" % number)
+                self.assertEqual(messages, [])
+                self.assertEqual(unverified, 1)
+        faint = ".grain { position: fixed; inset: 0; background: url(noise.png); opacity: .04 } p { color: #ccc }"
+        controls = {
+            "a fixed header is not behind the page": self.jsx('<div className="bg-white"><header className="fixed top-0 left-0 right-0 bg-black" />'
+                                                              '<p className="text-slate-300">Hi</p></div>'),
+            "a link overlay paints nothing": self.jsx('<div className="relative bg-white"><a className="absolute inset-0" href="/x" /><p className="text-slate-300">Hi</p></div>'),
+            "grain": self.page('<div class="grain"></div><p>Hi</p>', faint),
+            "a card with its own fill": self.page('<section class="hero"><img class="media" src="a.jpg" alt=""><div class="card"><p>Hi</p></div></section>',
+                                                  hero + ".card { background: #fff } p { color: #ccc }"),
+        }
+        for number, (name, files) in enumerate(sorted(controls.items())):
+            with self.subTest(name):
+                messages, _ = self.contrast_of(files, "beside%d" % number)
+                self.assertEqual(len(messages), 1, messages)
+
     def test_a_colour_only_a_browser_can_compute_is_counted_in_a_lone_stylesheet_too(self):
         _, unverified = self.contrast_of({"a.css": "p { color: color-mix(in srgb, #fff 90%, #000); background: #fff }\n"
                                                    "q { color: rgb(from #fff r g b) } s { color: inherit }"}, "mix")
