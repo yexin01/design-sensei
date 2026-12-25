@@ -82,7 +82,7 @@ patterns:
     accessibility:
       motion: moderate
       reduced_motion_alternative: true
-      notes: "Layout movement is skipped under MotionConfig reducedMotion user; without that setting it always animates."
+      notes: "Layout movement is skipped under MotionConfig reducedMotion user; without that setting it always animates. The preference is read when an element mounts, so a change made while the page is open reaches newly mounted elements only."
     source_paths:
       - motion:packages/motion-dom/src/projection/node/create-projection-node.ts
       - motion:packages/motion-dom/src/layout/LayoutAnimationBuilder.ts
@@ -625,7 +625,7 @@ patterns:
   - id: auto-animate-list-transition
     title: One line add, remove and move animation with AutoAnimate
     category: animation
-    summary: "Attach AutoAnimate to a parent so direct children animate on add, remove and reorder with a default 250 ms ease, and nothing runs when the user prefers reduced motion."
+    summary: "Attach AutoAnimate to a parent so direct children animate on add, remove and reorder with a default 250 ms ease. It stays off if the user prefers reduced motion at the moment it is attached."
     provenance: upstream
     tags: [list-animation, flip, zero-config, add-remove, reorder]
     source_ids: [auto-animate]
@@ -642,7 +642,7 @@ patterns:
     accessibility:
       motion: subtle
       reduced_motion_alternative: true
-      notes: "Disabled under prefers-reduced-motion unless disrespectUserMotionPreference or a custom plugin function is passed; keep the default."
+      notes: "Not enabled when prefers-reduced-motion matches at attach time, unless disrespectUserMotionPreference or a custom plugin function is passed; keep the default. There is no change listener, so re-attach to pick up a later change."
     source_paths:
       - auto-animate:src/index.ts
       - auto-animate:src/react/index.ts

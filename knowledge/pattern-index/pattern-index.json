@@ -871,7 +871,7 @@
     "auto-animate:src/index.ts",
     "auto-animate:src/react/index.ts"
    ],
-   "summary": "Attach AutoAnimate to a parent so direct children animate on add, remove and reorder with a default 250 ms ease, and nothing runs when the user prefers reduced motion.",
+   "summary": "Attach AutoAnimate to a parent so direct children animate on add, remove and reorder with a default 250 ms ease. It stays off if the user prefers reduced motion at the moment it is attached.",
    "tags": [
     "list-animation",
     "flip",

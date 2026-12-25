@@ -44,8 +44,8 @@ The other 21:
 
 | Sources | Situation | Handling |
 | --- | --- | --- |
-| `react-bits` | MIT plus the Commons Clause: use it in your application or site; do not sell, sublicense or redistribute the components themselves (alone, bundled or ported). The same covers its tools and sounds, and exports made with the tools may not be sold on their own | `license_review_required`; use it as upstream intends and do not republish |
-| `gsap` | GSAP's own "Standard 'no charge' license" on gsap.com, not a file in the repository (read 2026-10-09; the site could not be re-read on 2026-12-24) | `license_review_required`; use the npm package |
+| `react-bits` | MIT plus the Commons Clause. Building it into your own application or site is allowed, commercial use included. Passing the components on to others as components is not, paid or free, alone, in a bundle or rewritten for another framework. The same limit covers its tools and sounds, and files exported from the tools may be used in your work but not sold or handed out by themselves | `license_review_required`; use it as upstream intends and do not republish |
+| `gsap` | GSAP's own "Standard 'no charge' license" on gsap.com, not a file in the repository (read 2026-10-09; the site could not be re-read on 2026-12-24). The pinned README says the whole toolset is free, commercial use included, while the summary recorded from the licence page set a condition about charging end users. Read the licence before relying on either | `license_review_required`; use the npm package |
 | `design-tokens` | W3C licences assigned by link; neither text was read | `license_review_required`; link to designtokens.org |
 | `anthropic-frontend-design` | the skill folder has its own Apache-2.0 file; the repository has no root licence and other folders differ | `license_review_required` until a person confirms the scope |
 | `shadergradient`, `ogl` | MIT or Unlicense declared in the README or `package.json`, but no licence file at the pin | `license_review_required`; do not copy source until the maintainers add one |

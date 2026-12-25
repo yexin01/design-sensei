@@ -37,7 +37,7 @@
     {
       "id": 3,
       "name": "shader-hero-with-fallbacks",
-      "prompt": "Take examples/glass-hero/index.html and put a slow, subtle animated shader gradient behind the glass panel instead of the CSS blobs. I want it to feel like moving ink in water. It has to run fine on a mid-range Android phone and the page must still look good if WebGL is unavailable.",
+      "prompt": "Take examples/glass-hero/index.html and put a slow, subtle animated shader gradient behind the glass panel instead of the static chart backdrop. I want it to feel like moving ink in water. It has to run fine on a mid-range Android phone and the page must still look good if WebGL is unavailable.",
       "expected_output": "A WebGL fragment-shader background wired into the existing page, with a static fallback, reduced-motion handling and cleanup, built within the existing CSS token system.",
       "files": [
         "examples/glass-hero/index.html",
