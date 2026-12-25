@@ -80,7 +80,7 @@ Skip what the project already fixes. Template and worked examples: [references/a
 2. **Diverge.** Sketch 2-3 genuinely different directions, 3 lines each (page structure, type voice, colour strategy), plus an
    ASCII wireframe if layout is open. Pick one and say why. The first idea is usually the category average, so this step is not
    optional. With no supplied material, take it from the subject: its words, places, objects and data.
-3. **Colour strategy before colours**: restrained (tinted neutrals + one accent), committed (one colour owns whole regions), full
+3. **Colour strategy before colours**: restrained (tinted neutrals + one action accent), committed (one colour owns whole regions), full
    palette (3-4 named roles) or drenched (the surface is the colour). Choose light or dark from who uses it, where, in what light.
 4. **Write the brief** with a reason per line: audience, type, colour tokens, layout, spacing, surfaces, motion, don'ts, sources.
 
