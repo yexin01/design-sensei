@@ -28,7 +28,7 @@ if __package__ in (None, ""):
 
 from dslib import EXIT_FAILURE, EXIT_OK, EXIT_USAGE
 from dslib import catalog, gitops, yamlite
-from dslib.cli import add_global_options, eprint, fail, format_table, print_json, run_with_layout, short
+from dslib.cli import add_global_options, eprint, fail, format_table, print_json, printable, run_with_layout, short
 from dslib.jsonschema_lite import validate
 from dslib.paths import Layout
 from dslib.textutil import sha256_file
@@ -44,6 +44,9 @@ COPYRIGHT_RE = re.compile(r"^\s*(?:(?:copyright\b\s*(?:\(c\)|©)?|\(c\)|©)\s*\d
 SKIP_DIRS = {".git", "node_modules", "dist", "build", ".next", ".turbo", "vendor", "__pycache__", ".venv"}
 MAX_NESTED_DEPTH = 4
 MAX_FILES_SCANNED = 20000
+MAX_COPYRIGHT_LINES = 12  # per source; the root files' lines come first
+# what a package.json in one of these folders describes is a sample, not part of what the source offers
+SAMPLE_DIRS = frozenset(["example", "examples", "demo", "demos", "template", "templates", "test", "tests", "fixtures"])
 
 # (spdx, required phrases, forbidden phrases). First match wins, so order matters.
 SIGNATURES = [
@@ -101,7 +104,7 @@ def copyright_lines(text: str, limit: int = 4) -> List[str]:
     out = []  # type: List[str]
     for line in text.splitlines():
         if COPYRIGHT_RE.match(line):
-            cleaned = re.sub(r"\s+", " ", line.strip().strip("*#/ "))
+            cleaned = printable(re.sub(r"\s+", " ", line.strip().strip("*#/ ")))
             if cleaned not in out:
                 out.append(cleaned)
         if len(out) >= limit:
@@ -113,8 +116,9 @@ def is_license_file(name: str) -> bool:
     return bool(LICENSE_FILE_RE.match(name)) and not name.lower().endswith(CODE_SUFFIXES)
 
 
-def find_license_files(root: Path, nested: bool = False) -> List[Path]:
-    """License/notice files at the top of ``root`` (or, with ``nested``, anywhere below, depth-limited)."""
+def find_license_files(root: Path, nested: bool = False, notices: bool = False) -> List[Path]:
+    """License/notice files at the top of ``root``, or with ``nested`` the license files (``notices``: and the NOTICE
+    files) anywhere below it, depth-limited."""
     found = []  # type: List[Path]
     if not root.is_dir():
         return found
@@ -130,11 +134,25 @@ def find_license_files(root: Path, nested: bool = False) -> List[Path]:
         for name in sorted(filenames):
             scanned += 1
             full = Path(dirpath) / name
-            if rel_depth > 0 and is_license_file(name) and full.is_file() and not full.is_symlink():
+            if rel_depth > 0 and (is_license_file(name) or (notices and NOTICE_FILE_RE.match(name))) and full.is_file() and not full.is_symlink():
                 found.append(full)
         if scanned > MAX_FILES_SCANNED:
             break
     return found
+
+
+def package_copyrights(root: Path) -> List[str]:
+    """Copyright lines below the top that a package carries itself: in a NOTICE file, or in the license file beside a
+    package.json (a licence elsewhere is usually an example's or a vendored copy's)."""
+    lines = []  # type: List[str]
+    own = [p for p in find_license_files(root, nested=True, notices=True)
+           if (NOTICE_FILE_RE.match(p.name) or (p.parent / "package.json").is_file()) and not SAMPLE_DIRS & set(p.relative_to(root).parts[:-1])]
+    for path in own[:40]:
+        try:
+            lines.extend(copyright_lines(path.read_text(encoding="utf-8", errors="replace")))
+        except OSError:
+            continue
+    return lines
 
 
 def manifest_licenses(root: Path) -> List[str]:
@@ -191,17 +209,15 @@ def scan_source(layout: Layout, src: Dict[str, Any]) -> Optional[Dict[str, Any]]
     for path in files:
         rel = path.relative_to(root).as_posix()
         license_files.append({"path": rel, "sha256": sha256_file(str(path))})
-        if NOTICE_FILE_RE.match(path.name):
-            continue
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
+        copyrights.extend(copyright_lines(text))
+        if NOTICE_FILE_RE.match(path.name):
+            continue  # a notice says who, not under which licence
         spdx, hints = detect_spdx(text)
         detected.append(spdx)
-        for line in copyright_lines(text):
-            if line not in copyrights:
-                copyrights.append(line)
         for hint in hints:
             if hint not in restrictions:
                 restrictions.append(hint)
@@ -219,7 +235,7 @@ def scan_source(layout: Layout, src: Dict[str, Any]) -> Optional[Dict[str, Any]]
         "license_files": license_files,
         "spdx_detected": detected[0] if detected else "NONE",
         "all_detected": detected,
-        "copyright": copyrights,
+        "copyright": list(dict.fromkeys(copyrights + package_copyrights(root)))[:MAX_COPYRIGHT_LINES],
         "restrictions": restrictions,
         "package_manifest_licenses": manifest_licenses(root),
         "nested_license_files": nested,
@@ -370,7 +386,11 @@ def merge_review(existing: Optional[Dict[str, Any]], scan: Dict[str, Any], src: 
     review["license_files"] = scan["license_files"]
     review["spdx_detected"] = scan["spdx_detected"]
     review["detection"] = "heuristic" if scan["license_files"] else "not_applicable"
-    review["copyright"] = scan["copyright"]
+    changed = existing is None or {f["path"]: f["sha256"] for f in existing.get("license_files", [])} != {f["path"]: f["sha256"] for f in scan["license_files"]}
+    # a line a person added (from a file header, say) holds for as long as what was looked at is still there
+    same_checkout = not changed and existing is not None and existing.get("reviewed_commit") == scan["commit"]
+    added = [line for line in (existing or {}).get("copyright") or [] if line not in scan["copyright"]] if same_checkout else []
+    review["copyright"] = scan["copyright"] + added
     review["package_manifest_licenses"] = scan["package_manifest_licenses"]
     review["reviewed_commit"] = scan["commit"]
     restrictions = list(review.get("restrictions") or [])
@@ -380,7 +400,6 @@ def merge_review(existing: Optional[Dict[str, Any]], scan: Dict[str, Any], src: 
     review["restrictions"] = restrictions
     needs_human = scan["spdx_detected"] in ("LicenseRef-Custom", "NONE") or scan["spdx_detected"].startswith("LicenseRef-") or bool(scan["restrictions"])
     previous = (existing or {}).get("review_status")
-    changed = existing is None or {f["path"]: f["sha256"] for f in existing.get("license_files", [])} != {f["path"]: f["sha256"] for f in scan["license_files"]}
     if previous == "human_reviewed" and not changed:
         review["review_status"] = "human_reviewed"
     else:
@@ -403,7 +422,11 @@ def write_ledger(layout: Layout, scans: Dict[str, Optional[Dict[str, Any]]], sou
     for sid, scan in scans.items():
         if scan is None:
             continue
+        before = (reviews.get(sid) or {}).get("copyright") or []
         reviews[sid] = merge_review(reviews.get(sid), scan, index[sid])  # type: ignore[arg-type]
+        dropped = [line for line in before if line not in reviews[sid]["copyright"]]
+        if dropped:
+            eprint("%s: copyright line(s) no longer recorded: %s (add them again if they still apply)" % (sid, "; ".join(dropped)))
         touched.append(sid)
     order = [s["id"] for s in sources]
     data["reviews"] = [reviews[i] for i in order if i in reviews]

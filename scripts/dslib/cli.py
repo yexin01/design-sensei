@@ -170,8 +170,8 @@ def run_with_layout(args: argparse.Namespace, fn) -> int:
 
 
 def format_table(rows: Sequence[Sequence[str]], headers: Sequence[str] = ()) -> str:
-    """Left-aligned fixed-width table (no colors, safe for logs)."""
-    table = [list(map(str, r)) for r in rows]
+    """Left-aligned fixed-width table (no colors, safe for logs): cells often quote files and remotes nobody vetted."""
+    table = [[printable(str(cell)).replace("\n", "\\n") for cell in r] for r in rows]
     if headers:
         table.insert(0, list(headers))
     if not table:

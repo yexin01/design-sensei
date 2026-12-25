@@ -39,6 +39,17 @@ def read(layout, *argv):
     return call_main(rd.main, list(argv) + ["--root", str(layout.root), "--home", str(layout.home)])
 
 
+class LineEndingTests(helpers.TempDirTest):
+    def test_a_file_with_windows_line_endings_ends_cleanly(self):
+        layout = fixture(self.tmp)
+        (layout.sources_dir / "alpha" / "src" / "a.js").write_bytes(b"one\r\ntwo\r\n")
+        code, out, err = read(layout, "source:alpha:src/a.js")
+        self.assertEqual(code, 0, err)
+        self.assertIn("two", out)
+        self.assertNotIn("\\x0d", out)
+        self.assertNotIn("\r", out)
+
+
 class RealNotesTests(unittest.TestCase):
     def test_card_is_deterministic_and_small_for_every_style_note(self):
         notes = [p for p in sorted((helpers.ROOT / "knowledge" / "design-styles").glob("*.md")) if p.name != "README.md"]
