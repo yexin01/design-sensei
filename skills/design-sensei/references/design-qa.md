@@ -2,7 +2,8 @@
 
 The evaluation protocol for finishing a Design Sensei task: a ten-category rubric, how to collect evidence for each, how to verify in a real browser, and the report to hand back.
 
-Load this at step 5 of the workflow, and earlier when planning how you will prove the result. The aim is evidence, not praise.
+Load it before a release, for a review or audit, or when asked for a score; an ordinary build closes with the block in
+[SKILL.md](../SKILL.md) step 5. The browser procedure is useful at any time. The aim is evidence, not praise.
 
 ## Ground rules
 
@@ -89,7 +90,7 @@ Codes are `design-sensei eval` rule ids; "partial" means the linter covers a thi
 
 ### 10. Technical correctness
 
-- Check: build, types, lint and tests pass; no console errors or hydration warnings; no failed network requests; no duplicate component or animation system; no leaked listeners or GPU resources; no placeholder content.
+- Check: build, types, lint and tests pass; no console errors or hydration warnings; no failed network requests; no duplicate component or animation system; no leaked listeners or GPU resources; no lorem or unlabelled filler (labelled slots are listed as open items).
 - Evidence: command exit codes and tail of output; console and network logs from the browser; route-change teardown check.
 - Pass: all green and logs clean. Concern: warnings left with an explanation. Fail: broken build, console errors, 404 assets, leftover `debugger`, lorem ipsum.
 - Automated: TECH-001..006 (`debugger`, lorem ipsum, `href="#"`, unreadable `package.json`, color scheme, incomplete scan).
@@ -133,10 +134,9 @@ Tools used: <build/test commands>, design-sensei eval, <browser tool or "no brow
 | Technical correctness | | build ok; console clean | |
 
 eval: N errors, N warnings (codes: ...). Fixed: ... Remaining: ...
-New dependencies: <name and reason> or none.
-Not verified: <list with reason>.
-Limitations and next steps: <list>.
 ```
+
+Follow the table with the five-line block from [SKILL.md](../SKILL.md) step 5 (dependencies, not verified, waivers, open items).
 
 ## Checklist before reporting
 

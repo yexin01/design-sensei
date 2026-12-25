@@ -22,9 +22,7 @@ Dial and config gates:
 | Setting | Effect on shader work |
 | --- | --- |
 | `webgl_enabled: false` | No WebGL. Use CSS or video. `design-sensei eval` raises PERF-005 as an error if WebGL is found. |
-| `motion_intensity` 1-3 | No shader motion; at most a still frame. |
-| `motion_intensity` 4-6 | One slow ambient shader background, low contrast. |
-| `motion_intensity` 7-10 | One hero shader plus at most one supporting effect; still within `max_webgl_canvases`. |
+| `motion_intensity` | [Intensity budgets](motion-design.md): a still frame at 1-4, one slow ambient shader at 5-6, one hero shader plus one supporting effect from 7. |
 | `max_webgl_canvases` (default 1) | Hard ceiling on simultaneous canvases. |
 | `reduced_motion: static_first` | Render the still frame first; start the loop only under `no-preference`. |
 | `allowed_dependencies` | `none`/`existing`: write the shader yourself (about 120 lines, see recipe below). |

@@ -7,7 +7,7 @@ Choose how to present a product or a set of images: real interface, image carous
 - Use when a product, work sample or set of images is the proof on the page: product pages, launches, portfolios, feature tours.
 - Prefer the simplest form that shows the product honestly: a real screenshot or photo beats a clever carousel. Use 3D only when shape, finish or scale is part of the decision (hardware, furniture, footwear, vehicles). Do not build a fake dashboard from `div` rectangles or invent logos and testimonials.
 - Software with a visible interface: [[style-product-led-saas]] (real interface as the hero, proof, restrained polish).
-- Dials: `motion_intensity` <= 3: static images, tabs or a scroll-snap row, no autoplay. 4-6: one featured motion element, muted loops that pause offscreen. 7+: 3D or pinned walkthrough allowed with fallbacks. `webgl_enabled: false`: DOM/CSS options only. `visual_density` high: grids and tabs over full-screen carousels.
+- Dials: `motion_intensity` <= 3: static images, tabs or a scroll-snap row, no autoplay. 4-6: one featured motion element, muted loops that pause offscreen; a short pinned walkthrough from 5. 7+: a 3D scene with camera moves ([budgets](../references/motion-design.md)), with fallbacks. `webgl_enabled: false`: DOM/CSS options only. `visual_density` high: grids and tabs over full-screen carousels.
 
 ## Pick the approach
 

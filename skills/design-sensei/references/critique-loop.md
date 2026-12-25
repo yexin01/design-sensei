@@ -1,7 +1,7 @@
 # Critique loop
 
 How to judge your own interface: tiered gates, a capture-critique-revise loop with an end, a fresh-context verdict, a worst-case
-data stress test, and a closing report that says what was and was not checked.
+data stress test, and what the closing report may claim.
 
 ## When to load this
 
@@ -13,10 +13,11 @@ nothing. The scored ten-category rubric and browser procedure live in [design QA
 | Tier | Rule | Examples |
 | --- | --- | --- |
 | **Floor** | unwaivable; a failure blocks "done" | keyboard reachable and visible focus; 4.5:1 text, 3:1 control edges and focus; accessible names; reduced-motion path; zoom not blocked; no invented metrics, quotes or logos; links, forms and handlers still work; LCP element not lazy or hidden; media space reserved; GPU effects have a static layer; empty, loading, error, long-text and 320 px states hold; licence class respected |
-| **Reflex** | a default; fix it or waive it with a one-line reason | [anti-slop](anti-slop.md) tells; more than one accent role; mixed radius rules; a second animation or component system; a new dependency; motion without a purpose |
+| **Reflex** | a default; fix it or waive it with a one-line reason | [anti-slop](anti-slop.md) tells; more than one action accent; mixed radius rules; a second component, token or animation system; a new dependency; motion without a purpose |
 | **Finish** | advisory; report, do not block | optical alignment; tabular numerals; balanced headings; themed selection, caret and scrollbars; consistent quotes and ellipses |
 
-A waiver states the gate and the reason tied to this brief ("two accents: the second marks overdue rows only"). A reason that
+A waiver states the gate and the reason tied to this brief ("two radius values: status chips are round so they do not read as
+buttons"). A reason that
 would fit any project is not a reason. Floor items cannot be waived; if the user insists on one, say what breaks and for whom.
 
 ## Capture
@@ -40,7 +41,7 @@ Look at the screenshots **before** rereading your code, so intent does not fill 
 
 1. **Five seconds:** what is this, what should I do? Blur the image: are focal element and primary action still first?
 2. **Brief:** is each decision visible? Name the ones that drifted.
-3. **Sameness:** would this screenshot pass for a competitor's page?
+3. **Sameness:** would this screenshot pass for a competitor's page? Name one choice a stranger could not predict.
 4. **Structure:** grouping by space, alignment edges, rhythm, line length, orphaned items, empty halves.
 5. **States and widths:** clipping, overflow, awkward 768, overlapping sticky bars.
 6. **Details:** the Finish tier.
@@ -54,6 +55,8 @@ Stop when all of these hold, or after **three rounds**:
 
 - no Floor failure;
 - every Reflex finding is fixed or waived with a reason;
+- you can name one choice a stranger could not predict from the category (if not, change structure, type or imagery: tidying
+  will not help);
 - the last round produced only Finish items.
 
 After three rounds, stop and report what remains. A further round that resolves nothing is churn: the problem is usually the
@@ -65,8 +68,8 @@ The author cannot see their own assumptions. Give a reviewer (the `design-review
 session) only the brief, the screenshots, the file list and the measured numbers. Leave out your reasoning, what you tried and what
 you are proud of. Ask for:
 
-1. A first line with one verdict: **ship** (nothing blocking), **fix** (listed findings, direction holds) or **rebuild** (the first
-   screen or the direction fails). Ask for a recapture instead if a screenshot is missing or wrong.
+1. A first line with one verdict: **ship** (nothing blocking), **fix** (listed findings, direction holds), **rebuild** (the first
+   screen or the direction fails) or **recapture** (a screenshot is missing or wrong).
 2. At most **8 findings**, ranked, one line each: gate or defect, location, change.
 3. No edits.
 
@@ -95,15 +98,7 @@ rest, `tabular-nums`, and reserved space. Details: [states](../patterns/states-e
 
 ## Closing report
 
-```text
-Changed: <what, where; new dependencies or "none"; sources with reuse class>
-Verified: <check: result, e.g. "tab order 375/1280: all controls reachable">
-Not verified: <check: why, e.g. "screen reader: none available">
-Waived: <reflex gate: reason, or "none">
-Open: <known limits and questions>
-```
-
-Only list as verified what you ran or saw. A clean `design-sensei eval` verifies source patterns, not appearance, contrast or
+Use the five-line block in [SKILL.md](../SKILL.md), step 5. Only list as verified what you ran or saw. A clean `design-sensei eval` verifies source patterns, not appearance, contrast or
 behaviour. Avoid "beautiful", "polished" or "premium": name the checkable change instead.
 
 ## Checklist before saying done

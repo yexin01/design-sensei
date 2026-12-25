@@ -107,14 +107,19 @@ once. Do not wrap every section in the same fade-up: it flattens hierarchy and r
 
 ## Intensity budgets
 
-| `motion_intensity` | Allows |
-| --- | --- |
-| 1-3 | colour and opacity feedback; no travel, no scroll effects |
-| 4-6 | enter/exit transitions, one orchestrated moment, at most one scroll-linked effect |
-| 7-8 | hero timeline, shared-element transitions, up to two pinned sequences on desktop |
-| 9-10 | motion-led narrative; every scene has a static equivalent |
+The one table for motion, pinning and WebGL ceilings; other files point here. Exact durations, stagger and counts per level:
+[motion principles](../../../knowledge/animations/motion-principles-for-ui.md).
 
-Phones and coarse pointers use about two levels less. A performance budget overrides the dial.
+| `motion_intensity` | Interface and scroll motion | Pinned sequences (desktop) | Shader and 3D motion |
+| --- | --- | --- | --- |
+| 1-3 | colour and opacity feedback; no travel, no scroll effects | none | none: a still frame, or a model the user turns |
+| 4 | enter/exit, one orchestrated moment, one passive progress indicator | none | a still frame; no ambient loop |
+| 5-6 | the same, plus light scrubbed accents | one, 3-4 beats | one slow ambient shader, or slow idle 3D rotation |
+| 7-8 | hero timeline, shared-element transitions | two or three | one hero shader or scene with camera moves, plus at most one supporting effect |
+| 9-10 | motion-led narrative; every scene has a static equivalent | four to six | as 7-8 |
+
+Phones and coarse pointers use two levels less. `webgl_enabled`, `max_webgl_canvases` and the performance budget override the
+dial.
 
 ## Scroll-led motion
 

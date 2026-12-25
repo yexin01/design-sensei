@@ -28,7 +28,7 @@ Config gates:
 | `max_webgl_canvases` (default 1) | Ceiling. One `Canvas` is one WebGL context; browsers cap live contexts. |
 | `initial_js_kb` (default 200, gzipped) | three.js plus R3F must be lazy-loaded; they will not fit in the initial bundle. |
 | `allowed_dependencies` | `none`/`existing`: no new `three` or `@react-three/fiber`; use a poster or CSS. `minimal`: add `three` and `@react-three/fiber` only; justify drei separately. |
-| `motion_intensity` 1-4 | Static pose, user-driven rotation only. 5-6: slow idle rotation while visible. 7+: camera moves of 600-1200 ms (heuristic from the style note). |
+| `motion_intensity` | [Intensity budgets](motion-design.md): user-driven rotation only at 1-4, slow idle rotation at 5-6, camera moves of 600-1200 ms from 7 (heuristic from the style note). |
 | `reduced_motion` | R3F has no reduced-motion handling; you gate it. Fixed pose, manual controls, no auto-rotation or camera drift. |
 | `preferred_frameworks` | Match the project's framework; v9 pairs with React 19, v8 with React 18. |
 

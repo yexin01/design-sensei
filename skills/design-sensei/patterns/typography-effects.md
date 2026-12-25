@@ -33,7 +33,7 @@ In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 | Letters follow the pointer | [[fancy-cursor-proximity-text]] | copy_with_attribution | See [cursor interactions](cursor-interactions.md). Large display text on desktop only. |
 | Counters and stats | stats-counter in [[vengeance-ui-kinetic-text-effects]] or CountUp in [[react-bits-lightweight-text-effects]] | mixed | Show the final value under reduced motion; use tabular numerals. |
 
-Dials: `motion_intensity` 1-3 allows underline or colour changes only; 4-6 one reveal per section; 7+ allows a hero kinetic moment plus one hover effect. `design_variance` high favours display type at 8-20vw and axis motion; low favours plain fade-up of whole lines.
+Dials: `motion_intensity` 1-3 allows underline or colour changes only; 4-6 one heading reveal per page, not one per section; 7+ allows a hero kinetic moment plus one hover effect. `design_variance` high favours display type at 8-20vw and axis motion; low favours plain fade-up of whole lines.
 
 ## Search commands
 

@@ -41,7 +41,7 @@ design-sensei search "spring" --category animation,button --max-gpu none
 
 1. Inventory states per control: rest, hover, focus-visible, active, disabled, loading, success, error. Write them as CSS first.
 2. Use native elements: `button` for actions, `a` for navigation, `input type="checkbox" role="switch"` or a real `button` with `aria-pressed` for toggles. Name icon-only controls.
-3. Timing tokens (working standards): hover or focus colour 80-150 ms; press scale about 0.97 in 100-160 ms; tooltip enter 120-200 ms; dropdown or popover 150-250 ms; keep UI motion under 300 ms. Ease-out for anything entering, never ease-in; never scale from 0; popovers grow from their trigger. Exits shorter than enters. Animate `transform` and `opacity` only.
+3. Timing tokens (working standards): hover or focus colour 80-150 ms; press scale about 0.97 in 100-160 ms; tooltip or popover enter 120-200 ms; dropdown, select or accordion 150-250 ms; keep UI motion under 300 ms. Ease-out for anything entering, never ease-in; never scale from 0; popovers grow from their trigger. Exits shorter than enters. Animate `transform` and `opacity` only.
 4. Keep animation interruptible: reverse from the current state. CSS transitions retarget by default while keyframes restart; `@starting-style` gives enter transitions for elements added to the page (check Baseline); in GSAP use `overwrite: "auto"`.
 5. Guard hover with `@media (hover: hover)`; pressed feedback must also work on touch. A press slid off the control and released elsewhere does not activate it.
 6. Loading state: keep the button focusable, keep its width, set `aria-busy`, announce the result through a live region mounted before the update.

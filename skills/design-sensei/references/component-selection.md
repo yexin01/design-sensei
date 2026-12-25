@@ -83,8 +83,8 @@ Never infer popularity or quality from memory. State what you verified and what 
 | Setting | Effect |
 | --- | --- |
 | `motion_intensity` 1-3 | CSS only |
-| `motion_intensity` 4-7 | the project's one animation system |
-| `motion_intensity` 8-10 | timelines, scroll choreography, WebGL allowed, each with a static path |
+| `motion_intensity` 4-6 | the project's one animation system |
+| `motion_intensity` 7-10 | timelines, scroll choreography and WebGL scenes within the [intensity budgets](motion-design.md), each with a static path |
 | `visual_density` high | prefer solid tables, forms and command menus over effect libraries |
 | `allowed_dependencies: none` | native and hand-written; copy-ins count as code you maintain |
 | `reduced_motion: static_first` | prefer components that honour it; otherwise wrap and default off |
