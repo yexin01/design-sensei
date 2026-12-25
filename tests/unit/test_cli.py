@@ -81,6 +81,15 @@ class FlowTests(helpers.TempDirTest):
             self.skipTest("pattern catalog is still empty")
         self.assertTrue(all("reuse" in r for r in data["results"]))
 
+    def test_sources_list_counts_the_patterns_citing_each_source(self):
+        code, out, err = run_cli(["sources", "list", "--json"])
+        self.assertEqual(code, 0, err)
+        counts = {s["id"]: s["pattern_count"] for s in json.loads(out)}
+        self.assertGreater(max(counts.values()), 1)
+        for sid in (max(counts, key=counts.get), min(counts, key=counts.get)):
+            shown = json.loads(run_cli(["sources", "show", sid, "--json"])[1])
+            self.assertEqual(counts[sid], len(shown["pattern_ids"]), sid)
+
     def test_config_init_and_show(self):
         project = self.tmp / "my project"
         project.mkdir()

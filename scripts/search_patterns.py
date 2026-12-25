@@ -403,7 +403,13 @@ def _format_full(rank: int, r: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def query_text(query: Any) -> str:
+    """The query as one string: the command line gives a list of words, other callers may set a string."""
+    return query if isinstance(query, str) else " ".join(query or [])
+
+
 def run_search(layout: Layout, args: argparse.Namespace) -> Tuple[List[Dict[str, Any]], List[str]]:
+    args.query = query_text(args.query)
     sources = catalog.by_id(catalog.load_sources(layout))
     notes = []  # type: List[str]
     entries = []  # type: List[Entry]
@@ -558,6 +564,7 @@ def facets(layout: Layout) -> Dict[str, Any]:
 
 
 def cmd_search(layout: Layout, args: argparse.Namespace) -> int:
+    args.query = query_text(args.query)
     if args.limit < 1:
         return fail("--limit must be at least 1", EXIT_USAGE)
     if args.facets:
@@ -589,7 +596,7 @@ def csv(value: str) -> List[str]:
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("query", nargs="?", default="", help="words to search for (natural language is fine)")
+    parser.add_argument("query", nargs="*", default=[], help="words to search for (natural language is fine; quotes are optional)")
     parser.add_argument("--scope", choices=["patterns", "docs", "files", "all"], default="patterns", help="what to search (default: patterns)")
     parser.add_argument("--category", type=csv, default=[], metavar="LIST", help="comma-separated pattern categories")
     parser.add_argument("--tag", action="append", default=[], metavar="TAG", help="require this tag (repeatable)")

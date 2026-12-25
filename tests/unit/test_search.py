@@ -184,6 +184,13 @@ class SearchTests(helpers.TempDirTest):
     def test_accented_words_match_their_plain_form(self):
         self.assertIn("liquid-glass-button", self.ids(["gl\u00e1ss b\u00fctton"]))
 
+    def test_words_need_no_quotes(self):
+        self.assertEqual(self.ids(["liquid", "glass", "button"]), self.ids(["liquid glass button"]))
+        self.assertEqual(self.ids(["glass", "button", "--limit", "1"]), self.ids(["glass button", "--limit", "1"]))
+        code, out, err = helpers.run_cli(["search", "pin", "scroll", "--json"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["query"], "pin scroll")
+
     def test_content_search_stays_inside_the_library(self):
         """`search` runs without a permission prompt, and --home may come from an untrusted project."""
         outside = self.tmp / "private"
