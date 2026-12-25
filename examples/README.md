@@ -19,7 +19,8 @@ What was checked (2026-12-25):
 | Chromium 159 at 320, 375, 768, 1280 and 1920 px, reduced motion off and on | screenshots inspected at 320, 375 and 1280; no horizontal overflow; no console messages or failed requests |
 | `browser-audit.js` at the same widths | no low-contrast text, small tap targets, missing focus styles, heading or naming issues; nothing still moving after 1.6 s |
 | Text on the glass | computed for the darkest colour the chart could put behind it: main text 8.5:1, secondary 5.6:1 (WCAG AA needs 4.5:1) |
-| Keyboard | Tab reaches the skip link, three navigation links and both actions, each with a visible outline |
+| Keyboard | Tab reaches the skip link, three navigation links, both actions and the glass panel, each with a visible outline |
+| Default font size doubled to 32 px, 320 to 1920 px wide | no horizontal page scroll; up to 414 px the tide table scrolls inside the glass panel |
 | Fallbacks | `prefers-reduced-transparency`, `prefers-contrast: more` and `forced-colors` emulated: the panel turns solid; the `@supports not (backdrop-filter ...)` rule is present but cannot be emulated |
 
 Not checked: other browsers, real devices, screen readers, performance measurement beyond the absence of image files and scripts.
