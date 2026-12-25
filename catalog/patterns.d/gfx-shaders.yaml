@@ -294,6 +294,7 @@ patterns:
     use_cases: ["hand a designed gradient to developers as a URL", "reuse a customizer look without retyping props"]
     fit:
       surfaces: [background, review]
+      on_request: true
     performance:
       gpu_intensity: medium
       fallback_required: true

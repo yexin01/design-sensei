@@ -325,6 +325,7 @@ patterns:
     use_cases: [design a component accessibility test plan, review a custom component, record known accessibility debt]
     fit:
       surfaces: [review]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -355,6 +356,7 @@ patterns:
     use_cases: [onboard a coding agent to a design system, reduce hallucinated props, enforce conventions in CI]
     fit:
       surfaces: [review]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false

@@ -192,6 +192,7 @@ patterns:
     use_cases: [cinematic hero, product glow, stylised scene]
     fit:
       surfaces: [3d]
+      on_request: true
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -222,6 +223,7 @@ patterns:
     use_cases: [highlight a product, neon sign, data point emphasis]
     fit:
       surfaces: [3d]
+      on_request: true
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -251,6 +253,7 @@ patterns:
     use_cases: [sharp edges with post effects, mobile scenes]
     fit:
       surfaces: [3d]
+      on_request: true
     performance:
       gpu_intensity: medium
       fallback_required: true
