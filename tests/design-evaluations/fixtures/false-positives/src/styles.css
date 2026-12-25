@@ -1,0 +1,24 @@
+/* transition: all is what we do NOT do; outline: none neither */
+:root { --ink: #1c1b22; --paper: #ffffff; --muted: #55545e; --accent: #0b5e4a; }
+body { margin: 0; color: var(--ink); background: var(--paper); font-family: "Source Sans 3", sans-serif; }
+.site-header { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--muted); }
+.tab { transition: border-top-color 0.2s, color 0.2s; border-top: 2px solid transparent; }
+.tab:hover { border-top-color: var(--accent); }
+.fade { animation: fade-in 1.2s ease both; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.drift { animation: drift 20s linear infinite; }
+@keyframes drift { to { transform: translateX(2rem); } }
+@media (prefers-reduced-motion: reduce) { .drift { animation: none; } }
+html { scroll-behavior: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .lift { transition: transform 0.6s ease; animation: drift 8s linear infinite; }
+}
+.stage { min-height: 100vh; min-height: 100dvh; max-width: 70rem; }
+.muted { color: var(--muted); }
+.field:focus { outline: none; box-shadow: 0 0 0 3px var(--accent); }
+a:focus:not(:focus-visible) { outline: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; font-size: 0; }
+.chip::before { content: "div onclick { outline: none } 100vh"; }
+@media print { .footnote { font-size: 9px; } }
+.dot { width: 8px; height: 8px; border-radius: 50%; }

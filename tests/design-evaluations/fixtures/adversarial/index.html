@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>x</title>
+<style>
+html { scroll-behavior: smooth; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+body { background: #fff; }
+p { color: #bbb; }
+small { font-size: 9px; }
+button:hover { outline:0px; }
+a { outline:0px; }
+</style>
+</head>
+<body>
+<div class="bg-gradient-to-r from-indigo-500 to-purple-600">hi</div>
+<p>light text</p><small>tiny</small>
+<input type="text">
+<button></button>
+<div @click="go()">vue click</div>
+<a href="/x">link</a>
+<script>if (matchMedia('(min-width:600px)').matches) {}</script>
+</body>
+</html>

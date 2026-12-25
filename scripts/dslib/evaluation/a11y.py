@@ -1,0 +1,371 @@
+"""Accessibility checks on markup and styles (contrast lives in colors.py)."""
+
+from __future__ import annotations
+
+import re
+from typing import List, Optional, Tuple
+
+from .. import cssscan
+from ..htmlscan import Node
+from .common import (has_accessible_name, has_naming_attribute, icon_imports, inline_decls, is_dom, parse_selector, specificity, covers, split_variants,
+                     literal_strings)
+from .context import Context, StyleEntry
+from .project import SourceFile
+
+# --- focus outlines ------------------------------------------------------------
+
+_NO_OUTLINE = re.compile(r"^(?:none|0(?:px|rem|em)?)(?:\s+(?:none|solid|transparent|currentcolor))*$", re.IGNORECASE)
+_FOCUS = ("focus", "focus-visible", "focus-within")
+_FOCUS_UTILITY = re.compile(r"^(?:ring(?:-|$)|outline(?:$|-(?!none|hidden))|border(?:-|$)|bg-|shadow(?:-|$)|underline$|decoration-|opacity-|scale-|brightness-)")
+
+
+def removes_outline(decl: cssscan.Decl) -> bool:
+    value = decl.value.strip().lower()
+    if decl.prop == "outline":
+        return bool(_NO_OUTLINE.match(value))
+    if decl.prop == "outline-style":
+        return value == "none"
+    return decl.prop == "outline-width" and value in ("0", "0px")
+
+
+def _indicators(entry: StyleEntry) -> List[cssscan.Decl]:
+    """Declarations that could be a visible focus indicator."""
+    out = []
+    for d in entry.rule.decls:
+        value = d.value.strip().lower()
+        if value in ("none", "0", "transparent", "inherit", "initial", "unset"):
+            continue
+        if d.prop == "outline":
+            if not removes_outline(d) and "transparent" not in value:
+                out.append(d)
+        elif d.prop in ("box-shadow", "text-decoration", "text-decoration-line", "background", "background-color") or d.prop.startswith("border") and "radius" not in d.prop:
+            out.append(d)
+    return out
+
+
+def _expand_is(selector: str) -> List[str]:
+    m = re.search(r":(?:is|where)\(([^()]*)\)", selector)
+    if not m:
+        return [selector]
+    return [s for part in cssscan.split_list(m.group(1)) for s in _expand_is(selector[:m.start()] + part + selector[m.end():])][:24]
+
+
+def _focus_replaces(candidate: str, removal: str) -> bool:
+    """Does the focus selector ``candidate`` target every element that ``removal`` strips?"""
+    pieces = re.split(r"(\s*[>+~]\s*|\s+)(?![^()]*\))", candidate.strip())
+    for i in range(0, len(pieces), 2):
+        if re.search(r":focus(?:-visible|-within)?(?![-\w])", pieces[i]):
+            head = "".join(pieces[:i + 1])
+            stripped = re.sub(r":focus(?:-visible|-within)?(?![-\w])", "", head)
+            stripped = re.sub(r":where\(\s*\)|:is\(\s*\)", "", stripped).strip()
+            if not stripped or stripped.endswith((">", "+", "~")):
+                stripped += "*"
+            target = re.sub(r":focus(?:-visible|-within)?(?![-\w])", "", removal).strip() or "*"
+            if any(covers(s, target, ignore_pseudos=("root",)) for s in _expand_is(stripped)):
+                return True
+            if ":focus-within" in pieces[i]:
+                last = parse_selector(target).compounds[-1]
+                field = last.tag in ("input", "textarea", "select") or any(re.search(r"input|search|field|control", c) for c in last.classes)
+                if field:
+                    return True
+    return False
+
+
+Replacement = Tuple[StyleEntry, List[cssscan.Decl], bool, List[str]]
+
+
+def _focus_rules(ctx: Context) -> List[Replacement]:
+    """Rules that could restore a focus indicator: (entry, indicators, uses a focus utility, focus selectors)."""
+    out = []  # type: List[Replacement]
+    for entry in ctx.entries:
+        if entry.keyframes() or entry.media() and entry.motion_query():
+            continue
+        selectors = [s for s in entry.rule.selectors if ":focus" in s and ":not(:focus" not in s]
+        if not selectors:
+            continue
+        indicators = _indicators(entry)
+        applied = any("focus" in " ".join(v) and _FOCUS_UTILITY.match(u) for value, _ in entry.rule.applies for v, u in map(split_variants, value.split()))
+        if indicators or applied:
+            out.append((entry, indicators, applied, selectors))
+    return out
+
+
+def _replaced(candidates: List[Replacement], entry: StyleEntry, selector: str) -> bool:
+    if any(p.split("(")[0] in _FOCUS for p in parse_selector(selector).compounds[-1].pseudos) and any(d.prop != "outline" for d in _indicators(entry)):
+        return True
+    removal_weight = specificity(parse_selector(selector))
+    for other, indicators, applied, selectors in candidates:
+        if other.sheet is not entry.sheet and other.sheet.scoped and other.source is not entry.source:
+            continue
+        for candidate in selectors:
+            for variant in _expand_is(candidate) if ":is(" in candidate or ":where(" in candidate else [candidate]:
+                if not _focus_replaces(variant, selector):
+                    continue
+                if applied or any(d.prop != "outline" for d in indicators) or any(d.important for d in indicators):
+                    return True
+                weight = specificity(parse_selector(candidate))
+                later = other.sheet is not entry.sheet or other.rule.order > entry.rule.order
+                if weight > removal_weight or (weight == removal_weight and later):
+                    return True
+    return False
+
+
+def _has_focus_utility(tokens: List[str]) -> bool:
+    for token in tokens:
+        variants, utility = split_variants(token)
+        if any("focus" in v for v in variants) and _FOCUS_UTILITY.match(utility):
+            return True
+    return False
+
+
+def _removes_by_utility(tokens: List[str]) -> Optional[str]:
+    for token in tokens:
+        variants, utility = split_variants(token)
+        if utility in ("outline-none", "outline-hidden", "outline-0") and all(v in _FOCUS for v in variants):
+            return token
+    return None
+
+
+def _outlines(ctx: Context) -> None:
+    candidates = _focus_rules(ctx)
+    for entry in ctx.entries:
+        if entry.keyframes():
+            continue
+        applies = [t for value, _ in entry.rule.applies for t in value.split()]
+        removal = next((d for d in entry.rule.decls if removes_outline(d)), None)
+        line, label = (removal.line, "outline removed") if removal else (0, "")
+        if not removal and _removes_by_utility(applies) and not _has_focus_utility(applies):
+            line, label = entry.rule.applies[0][1], "outline removed with @apply outline-none"
+        if not line:
+            continue
+        for selector in entry.rule.selectors:
+            if ":not(:focus-visible)" in selector.replace(" ", "") or re.search(r"""tabindex=["']?-1""", selector):
+                continue
+            if not _replaced(candidates, entry, selector):
+                ctx.add("A11Y-002", entry.source.rel, line, "%s on %s with no visible focus style for it" % (label, selector))
+                break
+    forced = any(d.prop == "outline" and d.important and not removes_outline(d) for e in ctx.entries for d in e.rule.decls if ":focus" in " ".join(e.rule.selectors))
+    for source, node in ctx.nodes():
+        tokens = ctx.tokens(node)
+        token = _removes_by_utility(tokens)
+        if token and not _has_focus_utility(tokens) and not node.spread and node.static("tabindex", "tabIndex") != "-1":
+            ctx.add("A11Y-002", source.rel, node.line, "%s on <%s> with no focus: or focus-visible: replacement" % (token, node.name))
+        for d in inline_decls(node):
+            if removes_outline(d) and not forced and node.static("tabindex", "tabIndex") != "-1" and not _has_focus_utility(tokens):
+                ctx.add("A11Y-002", source.rel, d.line, "inline style removes the outline of <%s>; it cannot be restored from a stylesheet" % node.name)
+    for source in ctx.scripted():
+        _variant_definitions(ctx, source)
+
+
+def _variant_definitions(ctx: Context, source: SourceFile) -> None:
+    """Class lists built with cva()/tv() outside any element."""
+    for first, block in source.scan.code_blocks:
+        for m in re.finditer(r"\b(?:cva|tv)\s*\(", block):
+            level, end = 0, m.end() - 1
+            while end < len(block):
+                level += {"(": 1, ")": -1}.get(block[end], 0)
+                if level == 0:
+                    break
+                end += 1
+            line = first + block.count("\n", 0, m.start())
+            last = first + block.count("\n", 0, end)
+            tokens = [t for _, n, value in source.scan.strings if line <= n <= last for t in value.split()]
+            token = _removes_by_utility(tokens)
+            if token and not _has_focus_utility(tokens):
+                ctx.add("A11Y-002", source.rel, line, "%s in a class variant definition with no focus-visible replacement" % token)
+
+
+# --- elements ---------------------------------------------------------------
+
+_IMAGE_COMPONENT_IMPORT = re.compile(r"""import\s+(?:(\w+)|\{[^}]*\bImage\b[^}]*\})[^;'"]*?from\s*["'](?:next/image|next/legacy/image|gatsby-plugin-image|astro:assets|@unpic/\w+)["']""")
+_INTERACTIVE = {"a", "button", "input", "select", "textarea", "summary", "option", "label", "details", "audio", "video", "area", "dialog", "menu"}
+_KEY_HANDLER = re.compile(r"^(?:onkey(?:down|up|press)(?:capture)?|@key(?:down|up|press)\b.*|v-on:key(?:down|up|press)\b.*|on:key(?:down|up|press)\b.*)$", re.IGNORECASE)
+_CLICK = re.compile(r"^(?:onclick(?:capture)?|@click(?:\..*)?|v-on:click(?:\..*)?|on:click(?:\|.*)?|x-on:click(?:\..*)?)$", re.IGNORECASE)
+_STOP_ONLY = re.compile(r"^\s*(?:\(?\s*(\w+)\s*\)?\s*=>\s*\{?\s*\1\.(?:stopPropagation|preventDefault)\(\)\s*;?\s*\}?|\$event\.stopPropagation\(\))?\s*$")
+
+
+def _hidden(node: Node) -> bool:
+    return any((n.static("aria-hidden") or "") == "true" for n in [node] + list(node.ancestors()))
+
+
+def _images(ctx: Context) -> None:
+    for source in ctx.scripted():
+        components = set()
+        for m in _IMAGE_COMPONENT_IMPORT.finditer(source.text):
+            components.add(m.group(1) or "Image")
+        for node in source.scan.nodes:
+            dom = is_dom(node, source.dialect)
+            image = (dom and node.lname == "img") or node.name in components
+            if dom and node.lname == "input":
+                image = (node.static("type") or "").lower() == "image"
+            if dom and node.lname == "area":
+                image = node.has("href")
+            if not image or node.in_svg or node.has("alt") or node.spread or _hidden(node) or (node.static("role") or "") in ("presentation", "none"):
+                continue
+            ctx.add("A11Y-001", source.rel, node.line, "<%s> without an alt attribute" % node.name)
+
+
+def _clicks(ctx: Context) -> None:
+    for source, node in ctx.nodes():
+        if not is_dom(node, source.dialect) or node.lname in _INTERACTIVE:
+            continue
+        handlers = [a for a in node.attrs if _CLICK.match(a.name)]
+        if not handlers or node.spread or node.has("contenteditable") or _hidden(node) or (node.static("role") or "") in ("presentation", "none"):
+            continue
+        if all(_STOP_ONLY.match(a.value or "") for a in handlers):
+            continue
+        if any((d.lname == "a" and d.has("href")) or d.lname in ("button", "input", "select", "textarea") for d in node.descendants()):
+            continue
+        missing = []
+        if not node.has("role"):
+            missing.append("role")
+        if not node.has("tabindex", "tabIndex"):
+            missing.append("tabindex")
+        if not any(_KEY_HANDLER.match(a.name) for a in node.attrs):
+            missing.append("a key handler")
+        if missing:
+            ctx.add("A11Y-004", source.rel, node.line, "click handler on <%s> without %s" % (node.name, ", ".join(missing)))
+
+
+def _label_targets(ctx: Context):
+    static, dynamic = set(), set()
+    for source, node in ctx.nodes():
+        if node.lname == "label" or node.name.endswith("Label"):
+            attr = node.attr("for", "htmlFor")
+            if attr is not None:
+                value = node.static("for", "htmlFor")
+                if value is None:
+                    dynamic.add(source.rel)
+                else:
+                    static.add(value)
+    return static, dynamic
+
+
+def _names(ctx: Context) -> None:
+    static_for, dynamic_for = _label_targets(ctx)
+    for source in ctx.scripted():
+        icons = icon_imports(source)
+        for node in source.scan.nodes:
+            if not is_dom(node, source.dialect) or node.has("hidden") or _hidden(node):
+                continue
+            low = node.lname
+            role = (node.static("role") or "").lower()
+            kind = node.static("type")
+            kind = None if kind is None and node.has("type") else (kind or "text").lower()
+            if low in ("select", "textarea") or (low == "input" and kind not in (None, "hidden", "submit", "button", "reset", "image")):
+                if has_naming_attribute(node) or node.spread:
+                    continue
+                if any(a.lname == "label" or re.search(r"(?:Label|Field|FormItem|FormControl)$", a.name) for a in node.ancestors()):
+                    continue
+                ident = node.attr("id")
+                if ident is not None:
+                    value = node.static("id")
+                    if (value is None and source.rel in dynamic_for) or (value is not None and value in static_for):
+                        continue
+                    if value is None and source.dialect != "html":
+                        continue  # generated ids are usually labelled by the caller
+                ctx.add("A11Y-011", source.rel, node.line, "<%s%s> has no label or accessible name" % (node.name, "" if low != "input" else " type=%s" % kind))
+            elif low == "button" or (role == "button" and low not in ("input", "a")):
+                if not has_accessible_name(node, icons):
+                    ctx.add("A11Y-012", source.rel, node.line, "<%s> button has no accessible name" % node.name)
+            elif low == "input" and kind == "button":
+                if not (node.static("value") or has_naming_attribute(node) or node.spread or (node.has("value") and node.static("value") is None)):
+                    ctx.add("A11Y-012", source.rel, node.line, "<input type=button> has no value or accessible name")
+            elif low == "a" and (node.has("href") or any(_CLICK.match(a.name) for a in node.attrs)):
+                if not has_accessible_name(node, icons) and not (role == "presentation"):
+                    ctx.add("A11Y-013", source.rel, node.line, "link <a> has no accessible name")
+            elif low == "iframe":
+                invisible = node.static("width") == "0" or node.static("height") == "0" or re.search(r"display\s*:\s*none", node.static("style") or "")
+                if not has_naming_attribute(node) and not node.spread and not invisible:
+                    ctx.add("A11Y-014", source.rel, node.line)
+            tab = node.static("tabindex", "tabIndex")
+            if tab is None:
+                attr = node.attr("tabindex", "tabIndex")
+                tab = attr.value if attr is not None and attr.kind == "expr" else None
+            if tab and re.match(r"^\s*[1-9]\d*\s*$", tab):
+                ctx.add("A11Y-015", source.rel, node.line, "tabindex=%s" % tab.strip())
+
+
+def _media(ctx: Context) -> None:
+    def on(node: Node, name: str) -> bool:
+        attr = node.attr(name)
+        return attr is not None and (attr.value or "").strip() not in ("false", "{false}")
+
+    for source, node in ctx.nodes():
+        if node.lname not in ("video", "audio") or not is_dom(node, source.dialect) or node.spread or not on(node, "autoplay"):
+            continue
+        if node.lname == "audio":
+            ctx.add("A11Y-007", source.rel, node.line, "autoplaying audio")
+        elif not on(node, "muted"):
+            ctx.add("A11Y-007", source.rel, node.line, "autoplay video that is not muted")
+        elif on(node, "loop") and not on(node, "controls"):
+            ctx.add("A11Y-017", source.rel, node.line)
+
+
+# --- documents --------------------------------------------------------------
+
+_TEMPLATED = re.compile(r"\{\{|\{%|<%|<\?php|%sveltekit\.|<slot\b")
+
+
+def _headings(source: SourceFile) -> List:
+    out = []
+    for node in source.scan.nodes:
+        level = 0
+        if re.match(r"^h[1-6]$", node.lname) and is_dom(node, source.dialect):
+            level = int(node.lname[1])
+        elif (node.static("role") or "") == "heading" and (node.static("aria-level") or "").isdigit():
+            level = int(node.static("aria-level"))  # type: ignore[arg-type]
+        if level and not _hidden(node) and not any(a.lname == "template" for a in node.ancestors()):
+            out.append((level, node))
+    return out
+
+
+def _is_shell(source: SourceFile) -> bool:
+    """A page whose content arrives from a script or a template engine."""
+    if _TEMPLATED.search(source.text):
+        return True
+    body = next(source.scan.find("body"), None)
+    if body is None:
+        return False
+    return len(body.text().split()) < 3 and len(list(body.descendants())) < 6
+
+
+def _documents(ctx: Context) -> None:
+    for source in ctx.scripted():
+        rel = source.rel
+        headings = _headings(source)
+        h1 = [node for level, node in headings if level == 1]
+        for node in source.scan.nodes:
+            if node.name == "html" and not node.has("lang") and not node.spread:
+                ctx.add("A11Y-003", rel, node.line)
+            elif node.lname == "meta" and (node.static("name") or "").lower() == "viewport":
+                if re.search(r"user-scalable\s*=\s*(?:no|0)\b|maximum-scale\s*=\s*1(?:\.0+)?(?![\d.])", node.static("content") or "", re.IGNORECASE):
+                    ctx.add("A11Y-005", rel, node.line)
+        m = re.search(r"\bexport\s+(?:const\s+viewport\b|async\s+function\s+generateViewport\b)", source.scan.code)
+        if m:
+            zoom = re.search(r"\buserScalable\s*:\s*false\b|\bmaximumScale\s*:\s*1(?![\d.])", source.scan.code[m.end():])
+            if zoom:
+                ctx.add("A11Y-005", rel, source.scan.code.count("\n", 0, m.end() + zoom.start()) + 1)
+        is_doc = source.is_document
+        if is_doc:
+            if not any(n.lname == "title" and not n.in_svg and (n.text() or n.exprs) for n in source.scan.nodes) and not _TEMPLATED.search(source.text):
+                ctx.add("A11Y-006", rel, 1)
+            if len(h1) > 1:
+                ctx.add("A11Y-008", rel, h1[1].line, "%d <h1> elements in one document" % len(h1))
+            elif not h1 and not _is_shell(source):
+                ctx.add("A11Y-009", rel, 1)
+        if is_doc or (h1 and source.dialect != "html"):
+            previous = 0
+            for level, node in headings:
+                if previous and level > previous + 1:
+                    ctx.add("A11Y-010", rel, node.line, "h%d follows h%d" % (level, previous))
+                previous = level
+
+
+def check(ctx: Context) -> None:
+    _images(ctx)
+    _clicks(ctx)
+    _names(ctx)
+    _media(ctx)
+    _documents(ctx)
+    _outlines(ctx)
