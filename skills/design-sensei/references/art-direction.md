@@ -97,7 +97,7 @@ Hero, three cards, call to action is one skeleton among many. Pick by what the v
 | --- | --- | --- |
 | Restrained | tinted neutrals plus one action accent | operate, read, most product UI |
 | Committed | one colour owns whole regions (often 30-60%) | persuade, brand-led sites |
-| Full palette | 3 or 4 named roles used consistently | categories, data-rich brand pages |
+| Full palette | 3 or 4 named roles used consistently, one of them the action accent | categories, data-rich brand pages |
 | Drenched | the surface is the colour; text and controls sit on it | campaign, experience, a single hero |
 
 Decide light or dark from one sentence about the use scene: "A ward nurse reads this at 3am beside sleeping patients" forces dark
