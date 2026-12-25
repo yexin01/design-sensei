@@ -184,5 +184,13 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr)
 
 
+class TableTests(unittest.TestCase):
+    def test_a_cell_cannot_send_terminal_escapes_or_break_the_row(self):
+        from dslib.cli import format_table
+        text = format_table([["alpha", "https://example.invalid/\x1b]0;pwned\x07\nnext"]], ["ID", "REMOTE"])
+        self.assertNotIn("\x1b", text)
+        self.assertEqual(len(text.splitlines()), 3)
+
+
 if __name__ == "__main__":
     unittest.main()

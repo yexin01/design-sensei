@@ -826,7 +826,7 @@ def cmd_read(layout: Layout, args: argparse.Namespace) -> int:
         out = read_target(layout, args)
     except ReadError as exc:
         return fail(exc.message, exc.code)
-    sys.stdout.write(printable(out.rstrip("\n")) + "\n")
+    sys.stdout.write(printable(out.rstrip("\r\n")) + "\n")
     return EXIT_OK
 
 
