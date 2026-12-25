@@ -2,9 +2,9 @@
 title: "Art-direction brief from the three dials"
 kind: recipe
 summary: "Original recipe that turns Design Sensei's three 1-10 dials (design_variance, motion_intensity, visual_density) into concrete typography, colour, layout, spacing, surface and motion decisions, with one decision table per band and tested token code."
-source_ids: [taste-skill]
+source_ids: [taste-skill-classics, taste-skill]
 pattern_ids: [taste-skill-three-dials]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Art-direction brief from the three dials
@@ -13,7 +13,8 @@ updated: "2026-10-09"
 
 Replace vague adjectives ("clean", "bold", "premium") with a written brief of numbers and rules that can be implemented and
 checked. The method is original; the three 1-10 dials, the bands 1-3, 4-7 and 8-10, and a few thresholds are inspired by
-`taste-skill:skills/taste-skill/SKILL.md` (sections 1, 4 and 7). Background: `knowledge/design-intelligence/taste-skill.md`.
+`taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md` (sections 1, 4 and 7). The current taste-skill 2.6 no longer
+uses dials. Background: `knowledge/design-intelligence/taste-skill.md`.
 
 ## When to use, when not to
 
@@ -198,15 +199,15 @@ its band, change the dial or the decision, not just the CSS.
 - [ ] Console and network: no errors, no failed assets, no scroll listeners.
 - [ ] Performance: only transform and opacity animate; LCP at most 2.5 s and CLS at most 0.1 (Design Sensei's default budget); heavy effects lazy-loaded.
 - [ ] Contrast: 4.5:1 for body text and 3:1 for large text and UI components on real backgrounds, including text over images.
-- [ ] Generic-look review: one accent, one radius rule, one theme per page, no placeholder names or numbers; use the rule list in the taste-skill note as defaults to override with a reason.
+- [ ] Generic-look review: one accent, one radius rule, one theme per page, no placeholder names or numbers; run `knowledge/design-intelligence/anti-slop-field-guide-2026.md` and record any override with a reason.
 
 ## Upstream references
 
-Dial definitions and thresholds: `taste-skill:skills/taste-skill/SKILL.md` (sections 1, 1.A, 4.3, 4.4, 6.B, 7); the first-generation
-wording: `taste-skill:skills/taste-skill-v1/SKILL.md`; an alternative four-dial table: `taste-skill:skills/stitch-skill/DESIGN.md`;
-the v1 to v2 rationale: `taste-skill:CHANGELOG.md`.
+Dial definitions and thresholds: `taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md` (sections 1, 1.A, 4.3, 4.4,
+6.B, 7); the first-generation wording: `taste-skill-classics:skills/taste-skill-v1/SKILL.md`; an alternative four-dial table:
+`taste-skill-classics:skills/stitch-skill/DESIGN.md`; the v1 to v2 rationale: `taste-skill:CHANGELOG.md`.
 
 ## Licence notes
 
-Taste Skill is MIT (`taste-skill:LICENSE`). No upstream text is reproduced; the tables and numbers are original recommendations,
+Taste Skill and its classics are MIT (`taste-skill:LICENSE`, `taste-skill-classics:LICENSE`). No upstream text is reproduced; the tables and numbers are original recommendations,
 and the dial names and band boundaries are credited above. Design Sensei's own keys are the snake_case names used here.

@@ -2,7 +2,7 @@
 title: "High-fashion and luxury"
 kind: design-style
 summary: "Exclusivity through restraint, slowness and image quality: art-directed full-bleed photography, high-contrast serifs or light grotesques, widely tracked small caps, muted metallic accents and unhurried motion. Warns against the black-and-gold cliche and contrast traps."
-source_ids: [lenis, taste-skill]
+source_ids: [lenis, taste-skill-classics]
 pattern_ids: [style-high-fashion-luxury]
 updated: "2026-10-09"
 ---
@@ -68,9 +68,9 @@ Luxury and high-fashion sites signal exclusivity by getting out of the way. The 
 
 ## How to build it
 - Pattern: `style-high-fashion-luxury`. Order of work: photography selection and crops, type tokens, layout, then motion tokens (600-1200 ms).
-- The Editorial Luxury archetype in `taste-skill:skills/soft-skill/SKILL.md` (warm creams, variable serifs, faint grain) and its guardrails are useful: put grain on a fixed, non-interactive layer, and apply backdrop blur only to fixed or sticky elements.
+- The Editorial Luxury archetype in `taste-skill-classics:skills/soft-skill/SKILL.md` (warm creams, variable serifs, faint grain) and its guardrails are useful: put grain on a fixed, non-interactive layer, and apply backdrop blur only to fixed or sticky elements.
 - Smooth scroll: `lenis:README.md` documents `respectReducedMotion` (default on, smoothing off and anchor jumps instant when the user prefers reduced motion) and the `prefersReducedMotion` getter; the implementation is in `lenis:packages/core/src/lenis.ts`.
 - Content-level reduced-motion handling for scroll-linked effects is your job; Lenis only governs scroll smoothing.
 
 ## Sources
-Original guidance written for this project. lenis and taste-skill are MIT-licensed and cited as reference only.
+Original guidance written for this project. lenis and taste-skill-classics are MIT-licensed and cited as reference only.
