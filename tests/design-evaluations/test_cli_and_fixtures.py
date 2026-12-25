@@ -182,20 +182,13 @@ class CliTests(TempDirTest):
     def test_json_schema(self):
         code, data = self.report(self.project(a__html="<img src=x.png>"))
         self.assertEqual(code, 1)
-        self.assertEqual(data["schema_version"], 2)
-        for key in ("target", "scanned_files", "skipped", "suppressed", "summary", "scores", "findings", "not_statically_checkable"):
+        self.assertEqual(data["schema_version"], 3)
+        for key in ("target", "scanned_files", "skipped", "suppressed", "summary", "findings", "not_statically_checkable"):
             self.assertIn(key, data)
         finding = data["findings"][0]
         for key in ("rule", "severity", "category", "file", "line", "message", "hint", "code", "level", "path"):
             self.assertIn(key, finding)
         self.assertEqual(sorted(data["summary"]), sorted(de.CATEGORIES))
-
-    def test_scores_follow_the_documented_formula(self):
-        data = self.report(self.project(a__css=".a { transition: all 0.2s; }\n.b { transition: all 0.2s; }\n"))[1]
-        self.assertEqual(data["scores"]["motion"], 100 - 2 * 6)
-        self.assertEqual(data["scores"]["accessibility"], 100)
-        many = self.report(self.project(a__css="".join(".a%d { transition: all 0.2s; }\n" % i for i in range(50))))[1]
-        self.assertEqual(many["scores"]["motion"], 100 - report.SCORE_WEIGHTS["warning"][1])
 
     def test_text_output_groups_by_category_and_caps_repeats(self):
         root = self.project(a__css="".join(".a%d { transition: all 0.2s; }\n" % i for i in range(20)))

@@ -1,4 +1,4 @@
-"""Summaries, scores and output formats."""
+"""Summaries and output formats."""
 
 from __future__ import annotations
 
@@ -11,8 +11,6 @@ from .project import Project
 from .rules import ADVISORY, CATEGORIES, ERROR, INFO, RULES, SEVERITIES, WARNING, Finding
 from .technical import skipped_summary
 
-# score = 100 - sum over rules of min(cap, weight * number of findings of that rule), never below 0
-SCORE_WEIGHTS = {ERROR: (15, 45), WARNING: (6, 24), INFO: (2, 6), ADVISORY: (4, 8)}
 MAX_PER_RULE_AND_FILE = 8  # text output only; JSON, SARIF and annotations list everything
 _LABEL = {ERROR: "ERROR", WARNING: "WARNING", INFO: "INFO", ADVISORY: "ADVICE"}
 FOOTER = ("Static heuristics only: they cannot judge rendered layout, taste, or text over images and gradients. "
@@ -26,18 +24,6 @@ def summarize(findings: Sequence[Finding]) -> Dict[str, Dict[str, int]]:
     return out
 
 
-def scores(findings: Sequence[Finding]) -> Dict[str, int]:
-    """Heuristic 0-100 per category from the number and severity of findings. It cannot judge taste."""
-    per_rule = {}  # type: Dict[tuple, int]
-    for f in findings:
-        per_rule[(f.category, f.code, f.level)] = per_rule.get((f.category, f.code, f.level), 0) + 1
-    out = {c: 100 for c in CATEGORIES}
-    for (category, _, level), count in per_rule.items():
-        weight, cap = SCORE_WEIGHTS[level]
-        out[category] -= min(cap, weight * count)
-    return {c: max(0, v) for c, v in out.items()}
-
-
 def not_statically_checkable(config: Dict[str, Any]) -> List[str]:
     """Configured limits that source text cannot prove either way."""
     budget = config.get("performance_budget") or {}
@@ -48,10 +34,10 @@ def not_statically_checkable(config: Dict[str, Any]) -> List[str]:
 
 
 def as_json(target: str, project: Project, findings: Sequence[Finding], config: Dict[str, Any]) -> Dict[str, Any]:
-    return {"schema_version": 2, "target": target, "scanned_files": len(project.files), "skipped": project.skipped,
+    return {"schema_version": 3, "target": target, "scanned_files": len(project.files), "skipped": project.skipped,
             "skipped_files": project.skipped_files, "suppressed": project.suppressed,
             "unverified": {"contrast": project.unverified_contrast},
-            "summary": summarize(findings), "scores": scores(findings), "not_statically_checkable": not_statically_checkable(config),
+            "summary": summarize(findings), "not_statically_checkable": not_statically_checkable(config),
             "findings": [f.as_dict() for f in findings]}
 
 
@@ -86,8 +72,7 @@ def as_text(target: str, project: Project, findings: Sequence[Finding], config: 
             lines.append("          fix: %s" % f.hint)
     if hidden:
         lines.append("\n%d info finding(s) hidden; --verbose shows them" % hidden)
-    lines.append("\nscores 0-100 (heuristic; cannot judge taste): " + ", ".join("%s %d" % (c, v) for c, v in scores(findings).items()))
-    lines.append("summary (errors/warnings/info/advisory): " + "; ".join(
+    lines.append("\nsummary (errors/warnings/info/advisory): " + "; ".join(
         "%s %d/%d/%d/%d" % (c, v[ERROR], v[WARNING], v[INFO], v[ADVISORY]) for c, v in summary.items()))
     if project.unverified_contrast:
         lines.append("contrast not verified for %d text element(s): a colour or background cannot be resolved from source; "
