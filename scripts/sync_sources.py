@@ -543,7 +543,7 @@ def cmd_sync(layout: Layout, args: argparse.Namespace) -> int:
     if args.all and args.ids:
         return fail("give source ids or --all, not both", EXIT_USAGE)
     if not args.all and not args.ids:
-        return fail("name the sources to sync, or pass --all to download every one (about 300 MB)\n"
+        return fail("name the sources to sync, or pass --all to download every one (about 0.9 GB)\n"
                     "  design-sensei sources list              ids and what is present\n"
                     "  design-sensei sources sync lenis gsap\n"
                     "  design-sensei sources sync --all", EXIT_USAGE)
@@ -696,7 +696,7 @@ def add_subcommands(subparsers: "argparse._SubParsersAction") -> None:
                     "Existing checkouts with local changes are never modified.",
     )
     p.add_argument("ids", nargs="*", metavar="ID", help="source ids to sync (or use --all)")
-    p.add_argument("--all", action="store_true", help="sync every source (about 300 MB)")
+    p.add_argument("--all", action="store_true", help="sync every source (about 0.9 GB)")
     p.add_argument("--update", action="store_true", help="move to the tip of the upstream default branch instead of the pin")
     p.add_argument("--write-pins", action="store_true", help="write the resolved commit and today's date back to catalog/sources.yaml")
     p.add_argument("--offline", action="store_true", help="never use the network; only report what is present")
