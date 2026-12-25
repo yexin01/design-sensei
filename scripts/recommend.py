@@ -65,7 +65,7 @@ from dslib import EXIT_OK, EXIT_USAGE
 from dslib import catalog, compact, config as ds_config, knowledge
 from dslib.cli import add_global_options, csv_list, fail, print_json, run_with_layout
 from dslib.paths import Layout
-from dslib.textutil import STOPWORDS, Intent, extract_intent, has_non_ascii_word, tokenize, truncate, unique
+from dslib.textutil import STOPWORDS, Intent, extract_intent, has_non_ascii_word, normalize_framework, tokenize, truncate, unique
 
 STYLE_CATEGORY = "design-style"
 # Design styles are chosen separately; `workflow` patterns (checklists, reference sites, tooling) may be shown when
@@ -173,10 +173,10 @@ RESTRAINT_NOTE = "calm/accessibility brief: intense motion, high-GPU and cursor 
 
 # Frameworks that do not tie a pattern to one UI framework.
 AGNOSTIC_FRAMEWORKS = frozenset(["css", "javascript", "typescript", "html", "svg", "webgl", "webgpu", "glsl", "three", "gsap", "lenis", "matter-js", "vite",
-                                 "tailwind", "tailwindcss", "animejs", "dotlottie", "nodejs", "python"])
+                                 "tailwind", "animejs", "dotlottie", "nodejs", "python"])
+STYLING_ONLY = frozenset(["tailwind"])  # says how a project is styled, not which UI framework it uses
 REACT_FAMILY = frozenset(["react", "nextjs", "r3f", "framer-motion", "motion", "stylex", "base-ui", "shadcn"])
 VUE_FAMILY = frozenset(["vue", "nuxt", "tresjs"])
-FRAMEWORK_ALIASES = {"next": "nextjs", "next.js": "nextjs", "reactjs": "react", "vuejs": "vue", "nuxtjs": "nuxt"}
 
 DEPENDENCY_KEYWORDS = ("none", "existing", "minimal", "any")
 MINIMAL_NEW_DEPENDENCIES = 1  # `minimal` tolerates one package the project does not already have
@@ -212,11 +212,6 @@ class Options(object):
         self.project = project
 
 
-def normalize_framework(name: str) -> str:
-    key = name.strip().lower()
-    return FRAMEWORK_ALIASES.get(key, key)
-
-
 def framework_family(name: str) -> frozenset:
     name = normalize_framework(name)
     if name in REACT_FAMILY:
@@ -229,7 +224,7 @@ def framework_family(name: str) -> frozenset:
 def framework_fit(pattern_frameworks: Sequence[str], wanted: Sequence[str]) -> Tuple[bool, bool]:
     """(compatible, named). Patterns tied to no UI framework are compatible; ``named`` means the pattern lists one of the wanted frameworks."""
     specific = set(pattern_frameworks) - AGNOSTIC_FRAMEWORKS
-    if not specific:
+    if not specific or not set(wanted) - STYLING_ONLY:
         return True, False
     family = set()  # type: set
     for w in wanted:
@@ -841,13 +836,15 @@ def _drop_outdescribed_effects(pool: Sequence[Dict[str, Any]], surface_words: se
 
 
 def _drop_weak(pool: Sequence[Dict[str, Any]], asked: set) -> List[Dict[str, Any]]:
-    """``pool`` (best first) without the weak matches; a pattern serving a surface the brief names always stays."""
-    kept, covered = [], set()  # type: List[Dict[str, Any]], set
+    """``pool`` (best first) without the weak matches; the best pattern for each surface the brief names always stays."""
+    kept, covered, served = [], set(), set()  # type: List[Dict[str, Any]], set, set
     for r in pool:
         floor = NOISE_FLOOR if r["words"] - covered else REPEAT_FLOOR
-        if r["score"] >= floor * pool[0]["score"] or set(pattern_surfaces(r)) & asked:
+        surfaces = set(pattern_surfaces(r))
+        if r["score"] >= floor * pool[0]["score"] or surfaces & asked - served:
             kept.append(r)
             covered |= r["words"]
+            served |= surfaces
     return kept
 
 
@@ -1201,6 +1198,10 @@ def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dic
     if settings["frameworks"] and not shown:
         remedy = "rerun without --framework" if framework_from == "option" else "pass --framework react"
         notes.append("no implementation pattern matched framework %s; %s and adapt a React or vanilla pattern" % (", ".join(settings["frameworks"]), remedy))
+    other = set(settings["frameworks"]) - AGNOSTIC_FRAMEWORKS - REACT_FAMILY
+    if other and shown and not any(framework_fit(p["frameworks"], settings["frameworks"])[1] for p in shown):
+        remedy = "rerun without --framework" if framework_from == "option" else "pass --framework react"
+        notes.append("nothing listed is made for %s, only framework-free patterns; to see React ones to adapt, %s" % (", ".join(sorted(other)), remedy))
     if not styles["primary"] and not shown:
         notes.append("no matches: %s, or see `design-sensei search --facets` for the vocabulary" % NO_MATCH_HINT)
     fallback = fallback_for(shown[0] if shown else None, pool, policy)

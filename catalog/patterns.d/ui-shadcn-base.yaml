@@ -11,7 +11,7 @@ patterns:
     provenance: upstream
     tags: [shadcn, mcp, registry, cli, agent-workflow]
     source_ids: [shadcn-ui]
-    frameworks: [react, shadcn, tailwindcss]
+    frameworks: [react, shadcn, tailwind]
     dependencies: [shadcn]
     implementation_status: recipe_available
     use_cases: [adding a component safely, exploring registries, comparing local files with upstream]
@@ -42,7 +42,7 @@ patterns:
     provenance: upstream
     tags: [command-palette, cmdk, keyboard, search, quick-actions]
     source_ids: [shadcn-ui, cmdk]
-    frameworks: [react, shadcn, tailwindcss]
+    frameworks: [react, shadcn, tailwind]
     dependencies: [cmdk]
     implementation_status: recipe_available
     use_cases: [app wide actions, documentation search, jumping between records]
@@ -71,7 +71,7 @@ patterns:
     provenance: upstream
     tags: [sidebar, app-shell, navigation, responsive, dashboard]
     source_ids: [shadcn-ui]
-    frameworks: [react, shadcn, tailwindcss]
+    frameworks: [react, shadcn, tailwind]
     dependencies: [shadcn]
     implementation_status: reference_only
     use_cases: [admin apps, documentation shells, internal tools]
@@ -98,7 +98,7 @@ patterns:
     provenance: upstream
     tags: [charts, recharts, dashboard, theming, dataviz]
     source_ids: [shadcn-ui]
-    frameworks: [react, shadcn, tailwindcss]
+    frameworks: [react, shadcn, tailwind]
     dependencies: [recharts]
     implementation_status: reference_only
     use_cases: [dashboards, usage reports, admin analytics]
@@ -324,7 +324,7 @@ patterns:
     provenance: upstream
     tags: [design-tokens, theming, tailwind-v4, css-variables, dark-mode]
     source_ids: [tailwindcss, shadcn-ui]
-    frameworks: [css, tailwindcss]
+    frameworks: [css, tailwind]
     dependencies: [tailwindcss]
     implementation_status: recipe_available
     use_cases: [setting up a design system, dark mode, replacing hard coded colours]
@@ -354,7 +354,7 @@ patterns:
     provenance: mixed
     tags: [oklch, colour-system, palette, light-dark, contrast]
     source_ids: [tailwindcss]
-    frameworks: [css, tailwindcss]
+    frameworks: [css, tailwind]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [brand palettes, accessible dark themes, perceptually even gradients]
