@@ -250,7 +250,7 @@ def sync_one(layout: Layout, src: Dict[str, Any], opts: SyncOptions) -> SyncResu
             return SyncResult(sid, FAILED, "git is not installed or not on PATH", kind="missing_git")
         changes = not (opts.dry_run or opts.offline)
         lock = layout.state_dir / "locks" / ("%s.lock" % re.sub(r"[^\w.-]", "_", sid))
-        with filelock.locked(lock, gitops.stop_if_cancelled) if changes else contextlib.suppress():  # one run per source at a time
+        with filelock.locked(lock, gitops.stop_if_cancelled) if changes else contextlib.nullcontext():  # one run per source at a time
             if dest.exists() or dest.is_symlink():
                 return _sync_existing(layout, src, dest, opts)
             return _acquire_fresh(layout, src, dest, opts)

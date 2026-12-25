@@ -107,7 +107,7 @@ class Replacements(object):
 def _focus_rules(ctx: Context) -> Replacements:
     """Rules with a focus selector that draw something."""
     out = []  # type: List[Candidate]
-    seen = {}  # type: Dict[tuple, int]  # identical rules add nothing: keep the latest of each
+    seen: Dict[tuple, int] = {}  # identical rules add nothing: keep the latest of each
     for entry in ctx.entries:
         if entry.keyframes() or entry.media() and entry.motion_query():
             continue

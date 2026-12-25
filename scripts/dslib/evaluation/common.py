@@ -362,7 +362,7 @@ class SelectorIndex(object):
     def __init__(self, items: Sequence[Tuple[str, object]]):
         """``items``: (selector, item) pairs."""
         last = [(parse_selector(selector).compounds[-1], item) for selector, item in items]
-        rarity = {}  # type: Dict[str, int]
+        rarity: Dict[str, int] = {}
         for compound, _ in last:
             for name in compound.classes:
                 rarity[name] = rarity.get(name, 0) + 1

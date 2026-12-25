@@ -86,7 +86,7 @@ class _Motion(object):
         self.intensity = intensity if isinstance(intensity, int) else 5
         self.level = "error" if self.static_first else "warning"
         self.overrides = [e for e in ctx.entries if e.motion_query() == "reduce"]
-        self._indexes = {}  # type: Dict[str, SelectorIndex]
+        self._indexes: Dict[str, SelectorIndex] = {}
         self.universal = {kind: self._universal_reset(kind) for kind in ("animation", "transition", "scroll")}
 
     # -- CSS coverage ------------------------------------------------------------

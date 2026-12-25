@@ -43,10 +43,10 @@ def covered_elements(nodes: Sequence[Node], stretched: Callable[[Node], bool], p
     ``nodes`` in document order. ``stretched``/``paints``/``opaque`` describe one element by itself:
     positioned over its box, filled or drawn, and filled with a colour that hides what is behind.
     """
-    painted = {}  # type: Dict[int, bool]
+    painted: Dict[int, bool] = {}
     for node in reversed(nodes):  # children come after their parent
         painted[id(node)] = paints(node) or any(painted.get(id(child), False) for child in node.children)
-    covering = {}  # type: Dict[int, List[Node]]
+    covering: Dict[int, List[Node]] = {}
     for node in nodes:
         if node.parent is not None and painted[id(node)] and (stretched(node) or (node.name.endswith("Image") and node.has("fill"))):  # next/image
             covering.setdefault(id(node.parent), []).append(node)
