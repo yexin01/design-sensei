@@ -34,10 +34,11 @@ Codes are `design-sensei eval` rule ids; "partial" means the linter covers a thi
 ### 2. Visual differentiation
 
 - Check against the tells and the two guess tests in [anti-slop](anti-slop.md), both generations. See also [[taste-skill-anti-generic-ui-checklist]] and [[taste-skill-redesign-audit-protocol]].
-- Evidence: list each tell found or ruled out, with a screenshot reference; note the one major decision that was deliberately changed from the default.
+- Evidence: list each tell found or ruled out, with a screenshot reference; on a new persuade or experience page, note the one major decision deliberately changed from the default.
 - Pass: no unexplained tells (heuristic). Concern: tells present with a stated reason, or direction rests on one trick. Fail: reads as the default template.
 - Automated: partial. SLOP-001..015 flag common AI-default patterns (advisory heuristics, never failures); ART-001.
-- State differentiation relative to the brief or the previous version, never in absolute terms.
+- State differentiation relative to the brief or the previous version, never in absolute terms. Operate and read screens, and work
+  inside an existing system, are meant to be predictable: judge them on consistency with the system.
 
 ### 3. Typography and hierarchy
 
@@ -136,7 +137,7 @@ Tools used: <build/test commands>, design-sensei eval, <browser tool or "no brow
 eval: N errors, N warnings (codes: ...). Fixed: ... Remaining: ...
 ```
 
-Follow the table with the five-line block from [SKILL.md](../SKILL.md) step 5 (dependencies, not verified, waivers, open items).
+Follow the table with the report block from [SKILL.md](../SKILL.md) step 5 (dependencies, not verified, waivers, open items).
 
 ## Checklist before reporting
 
