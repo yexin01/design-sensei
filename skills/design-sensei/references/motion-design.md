@@ -37,13 +37,18 @@ Rungs 1 and 2: Baseline status, fallbacks and recipes are in [modern CSS](modern
 [[anime-svg-line-draw]], [[anime-scroll-observer]]. Use what the project already ships, one JS animation system per project.
 
 ```css
+:root { --ease-out: cubic-bezier(0.22, 1, 0.36, 1); }
 [popover] {
+  transform-origin: top left;                   /* the corner that touches the trigger: match the placement */
   opacity: 0; transform: translateY(4px) scale(0.97);
   transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out),
               display 160ms allow-discrete, overlay 160ms allow-discrete;
 }
 [popover]:popover-open { opacity: 1; transform: none; }
 @starting-style { [popover]:popover-open { opacity: 0; transform: translateY(4px) scale(0.97); } }
+@media (prefers-reduced-motion: reduce) {       /* keep the fade, drop the travel; must stay last */
+  [popover], [popover]:popover-open { transform: none; }
+}
 ```
 
 ```css
@@ -80,7 +85,7 @@ Content stays visible wherever the feature is missing.
 
 ```css
 :root {
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);   /* the curve used above */
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
