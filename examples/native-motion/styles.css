@@ -529,7 +529,8 @@ pre {
 .track {
   display: block;
   height: 1.25rem;
-  overflow: hidden;
+  /* clip, not hidden: hidden makes the track the scroll container that view() follows */
+  overflow: clip;
   border-radius: var(--radius-control);
   background: color-mix(in oklab, var(--on-field) 18%, transparent);
 }
