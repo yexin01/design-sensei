@@ -1,163 +1,185 @@
 # Art direction
 
-Turn a vague brief into a written, checkable set of design decisions before any code exists.
+Turn a vague brief into written, checkable design decisions before any code exists: inventory the material, set the surface mode,
+explore more than one direction, choose, and record why.
 
 ## When to load this
 
-Load it at step 2 of the workflow, after inspecting the project and before searching for patterns. Skip the brief when a `DESIGN.md`, brand guide or
-existing token system already fixes these decisions: that file outranks everything here. Then only fill the gaps it leaves open.
-Never ask the user to fill in a questionnaire; infer the brief from the request and the codebase, state it, and let them correct it.
+Load it at step 2, after inspecting the project and before searching for patterns. A `DESIGN.md`, brand guide or token system
+already in the project outranks this file: keep what it decides and fill only the gaps. Never send the user a questionnaire; infer
+the brief from the request and the codebase, state it, and let them correct it.
+
+## Material inventory first
+
+Design follows from what you have to show. List every piece of content the page needs and mark it:
+
+| Mark | Meaning | What you may do |
+| --- | --- | --- |
+| **real** | supplied or in the codebase: copy, data, schedule, prices, screenshots, logo | use it as is; it can lead the composition |
+| **pictures** | imagery exists but the facts in it are unverified or the quality is uneven | use as texture or evidence with care; never read claims out of a photo |
+| **absent** | nobody has it: testimonials, user counts, customer logos, photography | leave a labelled slot, design around it, or ask |
+
+Never invent metrics, quotes, people, logos or awards. A fabricated "4,000 teams" reads as fact once shipped and it is the owner
+who answers for it. Demo data in an app mock is fine when it is visibly demo data. The inventory also rules directions out:
+phone snapshots of uneven quality rule out a full-bleed photography direction; a detailed, real schedule makes it a strong hero.
+
+## Surface mode sets the ambition
+
+| Mode | The person is | Ambition | Density and motion |
+| --- | --- | --- | --- |
+| **persuade** | deciding whether to act (landing, launch, pricing) | one memorable idea, strong type or imagery | low density; one orchestrated moment |
+| **operate** | doing a repeated task (dashboard, admin, editor) | scanning speed, stable positions, familiar controls | high density; motion only to show state change |
+| **read** | finding and understanding (docs, article, report) | measure, rhythm, wayfinding | medium; almost no motion |
+| **experience** | exploring for its own sake (portfolio, campaign) | the form can be the message | any; motion may lead, with a full static path |
+
+A page can hold two modes (a marketing site with docs). Decide per surface. Bringing persuade habits to an operate screen (hero
+banners, animated entrances, giant numbers) is the most common way to make software worse.
+
+## Diverge, then decide
+
+1. Write **2 or 3 directions** that differ in at least two of: structure (what the first screen is), type voice, colour strategy,
+   imagery source, density. Changing only the hue is one direction, not three.
+2. Three lines each, plus an ASCII wireframe when layout is open:
+
+```text
+A  Booking board          B  Glaze sample wall        C  Documentary
+[ name        Book ]      [ full-field colour     ]   [ full-bleed hands photo ]
+[ SAT 3   10:00  4 ]      [ tile tile tile tile   ]   [ one line of type       ]
+[ SAT 10  10:00  0 ]      [ tile = one workshop   ]   [ dates below the fold   ]
+[ SAT 17  10:00  9 ]      [ price on the tile     ]   [                        ]
+```
+
+3. Choose one against the inventory, the mode and the audience, and write the reason. Note what you rejected.
+4. **The sameness test.** Give yourself the same category with a different name and place. If you would produce this plan again, it
+   came from the category, not the brief. Change the part that is generic and say what changed. Then the **swap test**: put a
+   competitor's name on your headline and layout; if nothing feels wrong, it is not specific yet.
+
+Why this is mandatory: the first direction that comes to mind is the average of everything seen for that category. Writing a second
+and third forces the choice to be a choice.
+
+## Colour strategy before colours
+
+| Strategy | Shape | Fits |
+| --- | --- | --- |
+| Restrained | tinted neutrals plus one accent with one job | operate, read, most product UI |
+| Committed | one colour owns whole regions (often 30-60%) | persuade, brand-led sites |
+| Full palette | 3 or 4 named roles used consistently | categories, data-rich brand pages |
+| Drenched | the surface is the colour; text and controls sit on it | campaign, experience, a single hero |
+
+Decide light or dark from one sentence about the use scene: "A ward nurse reads this at 3am beside sleeping patients" forces dark
+and low glare. "A buyer compares plans at a desk in daylight" forces nothing; choose by brand. Never pick from the category
+("developer tool, so dark"). Values and ramps: [colour](color-systems.md).
 
 ## The brief template
 
-Keep it in your task notes (not in the repo) and show the filled version in your summary. Every line needs a one-line reason.
+Keep it in task notes and show the filled version in your summary. One line per row with a reason.
 
 ```text
-Design read:   <page kind> for <audience>, <visual language>, <base system or aesthetic>
-Audience/emotion: who uses it, what they should feel in the first five seconds, what they must be able to do
-Dials:         design_variance N, motion_intensity N, visual_density N   (reason for each)
-Style:         primary <style-id>; supporting <style-id or none>; avoid <conflicting styles>
-Typography:    display <family>, text <family>, mono <family or none>; scale ratio; body size/leading; measure; weights
-Colour:        bg / surface / text / muted / border / accent / state tokens, light and dark, rule for the accent
-Layout:        grid, container width, hero composition, section layouts, mobile order
+Design read:   <page kind> for <audience>, mode <persuade|operate|read|experience>
+Audience/emotion: who, what they should feel in five seconds, what they must be able to do
+Inventory:     real / pictures / absent
+Directions:    A, B, C in one line each; chosen: X because ...; rejected: ...
+Dials:         design_variance N, motion_intensity N, visual_density N
+Style:         primary <style-id>, supporting <style-id or none>
+Typography:    families, roles, scale ratio, body size and leading, measure
+Colour:        strategy, scheme (and the scene sentence), bg / surface / text / muted / accent / state tokens
+Layout:        grid, container, first screen, section layouts, narrow-screen order
 Spacing:       base unit, scale, section padding
-Surfaces:      radius rule, border or shadow (one edge language), glass/grain/texture if any, image treatment
-Motion:        easing, duration scale, which moments move and why, reduced-motion state
-Interaction:   hover/focus/pressed/disabled, forms, navigation behaviour, touch alternatives
-Don'ts:        3 to 6 specific things to avoid (from the tells list below)
-Sources:       one catalog pattern id per borrowed idea, written as double-bracket links, with its reuse class
+Surfaces:      radius rule, edge language (border or shadow), image treatment
+Motion:        which moments move and why, easing, durations, reduced-motion state
+Interaction:   hover, focus, pressed, disabled, forms, touch alternatives
+Don'ts:        3 to 6 specific things, from the anti-slop list and this brief
+Sources:       catalog pattern id for each borrowed idea, with its reuse class
 ```
 
-Fill it in this order. Each section constrains the next: emotion picks the style, the style narrows type and colour, type and colour
-constrain layout, and motion comes last.
+Fill it in order: each row constrains the next. Adjectives such as "clean" or "premium" are not entries; convert them into
+something a reviewer can check.
 
-## Worked mini example
+## Worked examples
 
-Request: "a landing page for a small ceramics studio that sells weekend workshops". Nothing else is specified.
+Each is one answer to one brief. Reuse the method, never the values: copying a palette from here is the failure this file exists
+to prevent.
 
-```text
-Design read:   conversion page for hobbyists booking a Saturday class; editorial with a warm, tactile finish; plain CSS
-Audience/emotion: adults 30-60, often on phones; unhurried, handmade, trustworthy; must find dates and price in two scrolls
-Dials:         variance 6 (distinctive but bookable), motion 3 (calm; images carry it), density 3 (one idea per screen)
-Style:         primary [[style-editorial]]; supporting [[style-grain-and-texture]] at 4% on the hero only; avoid glass and neon
-Typography:    display Newsreader (optical-size axis), text Public Sans; ratio 1.25; body 18/1.6; measure 62ch; weights 400/600
-Colour:        paper #FAF8F4, ink #1B1A17, muted #5F5B53, accent #C2410C used for the primary action and links only
-Layout:        12 columns, 7/5 asymmetric hero (headline left, photo right), 3 section layouts across 7 sections, one column under 768 px
-Spacing:       4 px base, section padding clamp(4rem, 8vw, 8rem)
-Surfaces:      radius 4 px, 1 px hairlines, no shadows; all photos graded to one warm profile, fixed aspect-ratio boxes
-Motion:        one easing (cubic-bezier(0.16, 1, 0.3, 1)), 150/300/600 ms; photos fade and rise 12 px once; reduced motion shows final state
-Interaction:   link underline offset grows on hover; 2 px accent focus ring, 2 px offset; booking form with visible labels
-Don'ts:        no gradient blobs, no three-icon-card row, no placeholder testimonials, no serif on buttons or form labels
-Sources:       fancy vertical-cut reveal is optional for the headline; [[fancy-vertical-cut-reveal]] (copy_with_attribution)
-```
+**1. Ceramics studio, weekend workshops, phones mostly.** Inventory: real schedule, price, address; pictures: uneven phone photos;
+absent: testimonials, pro photography. Directions: A booking board (timetable is the hero), B glaze sample wall (drenched, each
+workshop a tile), C documentary full-bleed. Chosen **A**: the dates are the most useful real material; C needs photos that do not
+exist. Committed strategy: a glaze-green field (`oklch(0.42 0.105 150)`, `#135C2C`; off-white on it 7.55:1) sampled from one pot,
+near-white reading area (`#FBFCFA`), a raspberry action colour (`#942D66`, 7.22:1 on it) so booking never blends into the field. One sturdy
+grotesque with tabular numerals; no script, no paper texture.
 
-Why this works as a brief: every line is a decision someone can check in the result (does the accent appear anywhere else? are there 3
-section layouts? does the page work with motion off?). Adjectives like "warm" were converted into a paper colour, a serif and a grain level.
+**2. On-call incident dashboard.** Operate; variance 3, density 8, motion 2. One direction is mostly fixed by the task, so
+diverge on information architecture: list-first, timeline-first or service-map-first. Chosen: list-first, severity as shape plus
+colour, cool tinted neutrals, a single deep-teal accent for actions, system UI font, no entrance motion at all. Sameness test
+passes because the row layout follows this team's escalation steps.
+
+**3. Touring electronic festival.** Experience and persuade; variance 9. Drenched cobalt (`#1D44B9`, off-white 7.58:1) with a
+yellow action (`#F5E05D`, 6.09:1 on the field); the lineup set as huge condensed type is the whole composition; no photography.
+Rejected: the dark neon club look, because every rave site has it.
+
+**4. Night-shift reading app for nurses.** Read; dark forced by the scene. Deep plum ground (`#1D1120`, not black) with soft
+off-white text (15.25:1) and a pale blue link colour (`#7EC8F2`, 9.91:1). Large body type, generous leading, no motion, warm
+tint avoided because it muddies severity colours.
+
+The four share a process and nothing else: different grounds, type, layout and density.
 
 ## How the dials map to decisions
 
-Defaults are 6 / 5 / 5. A user's wording moves a dial ("make it calmer" lowers `motion_intensity`); do not ask them to edit config.
-The full per-band decision tables with starting values live in
-[the dials recipe](../../../knowledge/implementation-recipes/art-direction-brief-from-dials.md); the dial definitions are
-[[taste-skill-three-dials]]. Summary:
+Defaults are 6 / 5 / 5. User wording moves a dial ("calmer" lowers `motion_intensity`); do not ask them to edit config. Full
+tables: [the dials recipe](../../../knowledge/implementation-recipes/art-direction-brief-from-dials.md); definitions:
+[[taste-skill-three-dials]].
 
 | Decision | Low (1-3) | Mid (4-7) | High (8-10) |
 | --- | --- | --- | --- |
-| Hero | centred or 50/50 | asymmetric split (about 7/5), offset heading | off-grid composition, overlaps, large voids |
-| Type | one family, ratio 1.2 | display + text, ratio 1.333, one expressive moment | expressive display at 7-8x body, tight tracking, at most 2 families |
-| Colour | neutrals + one accent | tinted neutrals + accent + one supporting tone | bold limited palette, still one accent role |
-| Section layouts | 2-3, repetition accepted | 3-4 per 8 sections | 4+ per 8, none repeated back to back |
-| Surfaces | flat, one radius | two levels, radius scale of 2-3 steps | layered materials with solid fallbacks, one radius rule |
-| Motion | hover/focus only | reveals 300-600 ms, at most one scroll moment | scroll scenes and shared elements, each with a purpose |
-| Density | one idea per screen, section padding 80-160 px | 2-3 columns, padding 64-96 px | 4+ per row, padding 24-48 px, dividers instead of cards |
+| Composition | proven split or stacked | asymmetric spans, offset headings | off-grid, overlaps, large voids |
+| Type | one family, ratio 1.2 | display + text, ratio 1.25-1.333 | expressive display, at most 2 families |
+| Colour | restrained | restrained or committed | committed, full palette or drenched |
+| Motion | hover and focus only | a few reveals, at most one scroll moment | scroll scenes with a purpose each |
+| Density | one idea per screen | 2-3 columns | 4+ per row, dividers instead of cards |
 
-Conflicts: high variance with high density, keep data regions at variance 5 or lower. High motion with high density, animate only state
-changes. A page claiming `motion_intensity` 5 or more must visibly contain at least three motion moments, otherwise lower the dial.
-`reduced_motion: static_first` means design the static layout first and treat motion as the enhancement. `webgl_enabled: false` or a low
-`performance_budget` removes shader and 3D options from the style shortlist before you choose.
+High variance with high density: keep data regions plain. High motion with high density: animate only state changes. `webgl_enabled:
+false` removes shader and 3D options before you choose.
 
 ## Picking a style
 
-1. Search, using the mood words and the product type, not framework names:
-   `design-sensei search "calm editorial warm" --category design-style --scope patterns --limit 5`
-2. Read the style note of the top two or three results. Each lists fit, poor fit, typography, colour, layout, motion, accessibility cautions and
-   typical AI mistakes. Reject any style whose "poor fit" matches the product (for example glassmorphism for a text-heavy docs site).
-3. Pick one primary style and at most one supporting influence from its "supporting influences that work" line. Never pair the
-   opposites its note warns against.
-4. Record the style as a double-bracket pattern link such as the ones in the table below. The style patterns are original guidance; their reuse class describes the cited upstream files, not
-   the note. Check the class in search output before copying any code from those files (see [source usage](source-usage.md)).
-
-| Brief signal | Start from | Typical supporting influence |
-| --- | --- | --- |
-| Publication, essay, case study, cultural institution | [[style-editorial]] ([note](../../../knowledge/design-styles/editorial.md)) | [[style-grain-and-texture]], [[style-minimalism]] |
-| Technical docs, research, studio, many parallel items | [[style-swiss-international-typographic]] ([note](../../../knowledge/design-styles/swiss-international-typographic.md)) | [[style-minimalism]] |
-| Focused tool, portfolio, one message | [[style-minimalism]] ([note](../../../knowledge/design-styles/minimalism.md)) | [[style-editorial]] |
-| Software product with a real interface | [[style-product-led-saas]] ([note](../../../knowledge/design-styles/product-led-saas.md)) | [[style-bento-layouts]] |
-| Developer tool, observability, API docs | [[style-dark-technical-developer-tools]] ([note](../../../knowledge/design-styles/dark-technical-developer-tools.md)) | [[style-bento-layouts]] |
-| Feature overview of several equal ideas | [[style-bento-layouts]] ([note](../../../knowledge/design-styles/bento-layouts.md)) | [[style-product-led-saas]] |
-| Atmospheric hero over rich colour | [[style-aurora-gradient-mesh]] ([note](../../../knowledge/design-styles/aurora-gradient-mesh.md)) | [[style-grain-and-texture]] |
-| Overlays above imagery or gradients | [[style-glassmorphism]] ([note](../../../knowledge/design-styles/glassmorphism.md)) | [[style-aurora-gradient-mesh]] |
-| Type-led brand moment or campaign | [[style-kinetic-typography]] ([note](../../../knowledge/design-styles/kinetic-typography.md)) | [[style-editorial]] |
-| Scroll-driven narrative | [[style-motion-led-storytelling]] | [[style-editorial]] |
-| Luxury, fashion, restraint | [[style-high-fashion-luxury]] | [[style-editorial]] |
-
-The full list of 40 styles with group, summary and pairings is [the style index](../../../knowledge/design-styles/README.md). Use it when
-nothing in the table fits. If the brief names a design system (Material, shadcn, a company system), that is the style; one system per project.
+Search by mood and product words, not framework names: `design-sensei search "<mood words>" --category design-style --limit 5`.
+Read the top notes (fit, poor fit, typical mistakes), reject any whose poor fit matches, then pick one primary and at most one
+supporting influence. A style note is vocabulary for a direction you already have, not a substitute for having one. The 40 styles
+are indexed in [the style index](../../../knowledge/design-styles/README.md). If the brief names a design system (Material, shadcn,
+a company system), that is the style: one system per project.
 
 ## Brief to implementation
 
-- Write the tokens (colour, type, spacing, radius, timing) before components. If the project has no token file, offer a `DESIGN.md`
-  ([[design-md-spec]], [format note](../../../knowledge/design-intelligence/design-md-format.md)); do not create one unasked.
-- Re-read the brief after each layer (tokens, type, layout, surfaces, motion). If a decision stopped fitting its dial band, change the dial or the
-  decision deliberately, not just the CSS.
-- Then continue with [design principles](design-principles.md), [typography](typography.md), [colour](color-systems.md) and
-  [layout](layout-composition.md) for the concrete values, and [motion design](motion-design.md) for step 7.
+Write tokens before components. If the project has no token file, offer a `DESIGN.md` ([[design-md-spec]],
+[format note](../../../knowledge/design-intelligence/design-md-format.md)); do not create one unasked. Re-read the brief after
+tokens, type, layout and surfaces; if a decision stopped fitting, change it deliberately, not just the CSS.
 
 ## Generic-AI-tells checklist
 
-Treat each as a default to override with a reason, not a ban. Source of the idea: [[taste-skill-anti-generic-ui-checklist]]
-([note](../../../knowledge/design-intelligence/taste-skill.md)); the numbers below are Design Sensei's, not upstream rules.
-
-- [ ] One typeface for everything, usually Inter at default sizes, with no display/text contrast
-- [ ] Indigo-to-violet-to-pink gradient, or three blurred blobs behind a centred headline
-- [ ] Centred hero, then exactly three identical icon cards, then a testimonial strip
-- [ ] Glass, glow or shadow on every container, so nothing stands out
-- [ ] More than one accent colour, or the accent used for decoration as well as action
-- [ ] Hierarchy made from size alone; secondary text in a pale grey that fails 4.5:1
-- [ ] Invented content: round numbers ("10x"), stock names, logos of companies that do not exist, `div` rectangles posing as a dashboard screenshot
-- [ ] Section eyebrows, numbered labels and scroll cues added as ornament with no structural job
-- [ ] Every heading wrapped in the same fade-up reveal; infinite loops that never pause
-- [ ] Several radius values with no rule; the same section layout repeated back to back
-- [ ] Effects chosen because they impress (WebGL, parallax) rather than because the message needs them
-
-If you recognise your direction as the default, change one major decision (type pairing, layout archetype or colour logic) on purpose, then re-check
-that the change serves the audience.
+The tiered list and the test behind it are in [anti-slop](anti-slop.md). Short form: could someone guess this look from the
+category alone, or from "the category, but not the usual cliche"? Then it is not decided yet.
 
 ## Checklist before saying done
 
-- [ ] Brief written with a reason per line and shown in the result summary
-- [ ] Dials stated and honoured (motion claimed means motion shown; low density means real whitespace)
-- [ ] One primary style, at most one supporting influence, every borrowed idea linked to a pattern id and reuse class
-- [ ] Tokens exist for colour, type, spacing, radius and timing; components read them
-- [ ] No more than one accent role; one radius rule; one edge language (border or shadow, not both at full strength)
-- [ ] Brief survives the squint test: blur the screenshot, the hierarchy and the primary action are still obvious
-- [ ] Reduced-motion and no-WebGL states exist for every effect the brief includes
+- [ ] Inventory written; nothing invented
+- [ ] Surface mode named; ambition and density match it
+- [ ] Two or three directions, one chosen with a reason, sameness and swap tests done
+- [ ] Colour strategy and scheme decided before hex values; tokens exist and components read them
+- [ ] One accent role, one radius rule, one edge language
+- [ ] Squint test: blurred screenshot still shows hierarchy and primary action
+- [ ] Reduced-motion and no-WebGL states for every effect in the brief
 
 ## Common mistakes
 
-- Picking a style from a screenshot or a trend and ignoring its "poor fit" line.
-- Describing the brief in adjectives ("clean, modern, premium") that nobody can verify.
-- Combining three or more styles, or two that conflict (minimalism with maximalism, glass with brutalism).
-- Writing the brief and then never reading it again while coding.
-- Letting the dial defaults drive the design when the product is a dashboard (variance 3, density 8 fits better) or a campaign microsite (variance 8-9).
-- Treating the tells list as law and swapping one cliche for another; the aim is a reason for each decision.
+- Three "directions" that differ only in accent hue.
+- Picking a style from a screenshot or trend and ignoring its poor-fit line.
+- Swapping one cliche for another and calling it a decision.
+- Writing the brief and never reading it again while coding.
+- Persuade-mode flourishes on an operate screen; default dials on a dashboard (variance 3, density 8 usually fits better).
+- Inventing testimonials to fill a section the inventory marked absent.
 
 ## Related
 
-Patterns: [[taste-skill-three-dials]], [[taste-skill-redesign-audit-protocol]] (redesigns), [[taste-skill-image-to-code-workflow]] (optional, needs an
-image generator), [[design-md-spec]], [[astryx-theme-presets]] (worked examples of complete theme personalities).
-Notes: [dials recipe](../../../knowledge/implementation-recipes/art-direction-brief-from-dials.md),
-[taste-skill note](../../../knowledge/design-intelligence/taste-skill.md), [write a DESIGN.md](../../../knowledge/implementation-recipes/write-a-design-md.md),
-[Astryx themes and tokens](../../../knowledge/components/astryx-themes-and-tokens.md).
-References: [design-principles.md](design-principles.md), [typography.md](typography.md), [color-systems.md](color-systems.md),
-[layout-composition.md](layout-composition.md), [motion-design.md](motion-design.md), [design-qa.md](design-qa.md).
+Patterns: [[taste-skill-three-dials]], [[taste-skill-redesign-audit-protocol]], [[taste-skill-image-to-code-workflow]] (optional,
+needs an image generator), [[design-md-spec]], [[astryx-theme-presets]].
+References: [anti-slop](anti-slop.md), [critique-loop](critique-loop.md), [redesign](redesign.md), [typography](typography.md),
+[colour](color-systems.md), [layout](layout-composition.md), [motion](motion-design.md).
