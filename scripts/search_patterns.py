@@ -240,13 +240,16 @@ def passes_filters(p: Mapping[str, Any], args: argparse.Namespace) -> bool:
     return True
 
 
-def decorate(layout: Layout, sources: Mapping[str, Mapping[str, Any]], p: Dict[str, Any]) -> Dict[str, Any]:
-    """Add absolute paths and local availability to a result payload."""
+def decorate(layout: Layout, sources: Mapping[str, Mapping[str, Any]], p: Dict[str, Any], check_files: bool = True) -> Dict[str, Any]:
+    """Add absolute paths and local availability to a result payload.
+
+    Looking for every cited file costs far more than the rest, so a caller that only ranks passes ``check_files=False``.
+    """
     out = dict(p)
     if p["type"] == "pattern":
         files = []
         missing = set()  # type: set
-        for ref in p.get("source_paths") or []:
+        for ref in (p.get("source_paths") or []) if check_files else []:
             sid, rel = catalog.split_source_path(ref)
             src = sources.get(sid)
             full = layout.source_path(src) / rel if src else None

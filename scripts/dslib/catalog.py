@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import pickle
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Tuple
@@ -29,13 +30,26 @@ class CatalogError(RuntimeError):
     pass
 
 
+# Parsing is most of the cost of a command and one process often needs a file several times (recommend reads the
+# catalog twice, `tokens` eight times). Keyed by the file's exact bytes, so an edited file is always parsed again.
+# Held in memory only; the pickle makes each caller's copy private and never touches disk.
+_PARSED = {}  # type: Dict[str, Tuple[bytes, bytes]]
+
+
 def load_yaml(path: Path) -> Any:
     try:
-        return yamlite.load(path)
+        with open(str(path), "rb") as handle:
+            raw = handle.read()
+        cached = _PARSED.get(str(path))
+        if cached is not None and cached[0] == raw:
+            return pickle.loads(cached[1])
+        data = yamlite.load(path)
     except FileNotFoundError:
         raise CatalogError("missing file: %s" % path) from None
     except yamlite.YamlError as exc:
         raise CatalogError(str(exc)) from exc
+    _PARSED[str(path)] = (raw, pickle.dumps(data, pickle.HIGHEST_PROTOCOL))
+    return data
 
 
 def load_json(path: Path) -> Any:

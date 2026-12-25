@@ -372,7 +372,7 @@ def _run_search(layout: Layout, entries: Sequence[search_patterns.Entry], source
     results = []  # type: List[Dict[str, Any]]
     for entry in entries:
         if search_patterns.passes_filters(entry.payload, ns):
-            item = search_patterns.decorate(layout, sources, entry.payload)
+            item = search_patterns.decorate(layout, sources, entry.payload, check_files=False)  # only shown patterns need that
             item["score"] = 0.0
             results.append(item)
     return results
@@ -705,8 +705,9 @@ def source_state(entry: Mapping[str, Any], sources: Mapping[str, Mapping[str, An
 def _pattern_view(layout: Layout, p: Mapping[str, Any], sources: Mapping[str, Mapping[str, Any]], policy: DependencyPolicy) -> Dict[str, Any]:
     perf, acc = p.get("performance") or {}, p.get("accessibility") or {}
     deps = list(p.get("dependencies") or [])
+    present = search_patterns.decorate(layout, sources, dict(p))["files"]
     files = []
-    for f in (p.get("files") or [])[:3]:
+    for f in present[:3]:
         entry = {"ref": f["ref"], "path": f["path"], "present": f["present"]}
         entry["state"] = source_state(entry, sources, layout)
         files.append(entry)
@@ -722,7 +723,7 @@ def _pattern_view(layout: Layout, p: Mapping[str, Any], sources: Mapping[str, Ma
         "dependencies_outside_policy": policy.outside(deps), "frameworks": list(p.get("frameworks") or []),
         "implementation_status": p.get("implementation_status"), "knowledge_doc": p.get("knowledge_doc"),
         "knowledge_doc_path": p.get("knowledge_doc_path"), "recipe": p.get("recipe"), "recipe_path": p.get("recipe_path"),
-        "source_paths": files, "source_paths_total": len(p.get("files") or []), "warnings": warnings, "why": list(p.get("why") or []),
+        "source_paths": files, "source_paths_total": len(present), "warnings": warnings, "why": list(p.get("why") or []),
     }
 
 
