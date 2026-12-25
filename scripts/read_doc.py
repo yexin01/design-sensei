@@ -16,7 +16,8 @@ Targets (no path typing needed)
   fancy:src/fancy/components/...        a file of a downloaded source (licence header)
   knowledge/animations/lenis.md         a path under the toolkit or the library
 Ambiguous names list their candidates and exit 2; paths outside the toolkit and the
-library (or containing '..') are refused with exit 2.
+library (or containing '..'), git internals and secret-looking files (.env, *.pem,
+credentials ...) are refused with exit 2.
 
 Modes (markdown documents; default is --card)
   --card               compact quick card (title, summary, key bullets, first code block)
@@ -59,6 +60,11 @@ from dslib.paths import Layout
 
 CARD_BUDGET = 450  # estimated tokens the card tries to stay under
 DEFAULT_CODE_LINES = 80
+MAX_FILE_BYTES = 8 * 1024 * 1024
+# Never design material, and `read` runs without a permission prompt.
+_SECRET_NAME_RE = re.compile(
+    r"^(\.env(\..*)?|\.netrc|\.npmrc|\.pypirc|\.git-credentials|id_(rsa|dsa|ecdsa|ed25519)|"
+    r"credentials(\.(json|ya?ml|ini|env|toml))?|.*\.(pem|key|p12|pfx))$", re.IGNORECASE)
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 _FENCE_RE = re.compile(r"^\s*(```|~~~)")
 _BULLET_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(.*)$")
@@ -517,6 +523,9 @@ def resolve_source_file(layout: Layout, sid: str, rel: str) -> Resolved:
     reason = catalog.unsafe_relative_path(rel)
     if reason:
         raise ReadError("refused: source path %s" % reason, EXIT_USAGE)
+    local = str(srcs[sid].get("local_path") or sid)
+    if catalog.unsafe_relative_path(local):
+        raise ReadError("refused: local_path of %s %s" % (sid, catalog.unsafe_relative_path(local)), EXIT_USAGE)
     base = layout.source_path(srcs[sid])
     target = base / rel
     if not target.exists():
@@ -530,12 +539,15 @@ def resolve_source_file(layout: Layout, sid: str, rel: str) -> Resolved:
 def resolve_path(layout: Layout, raw: str) -> Resolved:
     if "\0" in raw or ".." in re.split(r"[\\/]", raw):
         raise ReadError("refused: path must not contain '..'", EXIT_USAGE)
-    candidate = Path(raw).expanduser()
-    if not candidate.is_absolute():
-        candidate = layout.root / candidate
-        if not candidate.exists() and (layout.home / raw).exists():
-            candidate = layout.home / raw
-    resolved = candidate.resolve()
+    try:
+        candidate = Path(raw).expanduser()
+        if not candidate.is_absolute():
+            candidate = layout.root / candidate
+            if not candidate.exists() and (layout.home / raw).exists():
+                candidate = layout.home / raw
+        resolved = candidate.resolve()
+    except (OSError, RuntimeError) as exc:  # over-long names, symlink loops, unknown ~user
+        raise ReadError("cannot resolve %s: %s" % (clip(raw, 80), getattr(exc, "strerror", None) or exc))
     if not _within(resolved, _roots(layout)):
         raise ReadError("refused: %s is outside the toolkit and the source library" % raw, EXIT_USAGE)
     if not resolved.is_file():
@@ -643,9 +655,24 @@ def _parse_lines(spec: str, total: int) -> Tuple[int, int]:
     return a, min(b, total)
 
 
+def check_readable(layout: Layout, res: Resolved) -> None:
+    """Last gate for every way of naming a file."""
+    real = res.path.resolve()
+    if res.source_id is None and not _within(real, _roots(layout)):  # for example a note that is a symlink
+        raise ReadError("refused: %s resolves outside the toolkit and the source library" % res.label, EXIT_USAGE)
+    if any(part.lower() == ".git" for part in real.parts) or _SECRET_NAME_RE.match(real.name):
+        raise ReadError("refused: %s is a git internal or looks like a secret" % res.label, EXIT_USAGE)
+    if not real.is_file():
+        raise ReadError("%s is not a file; name a file inside it" % res.label)
+    size = real.stat().st_size
+    if size > MAX_FILE_BYTES:
+        raise ReadError("%s is too large to read here (%d MB, limit %d MB)" % (res.label, size >> 20, MAX_FILE_BYTES >> 20))
+
+
 def read_target(layout: Layout, args: argparse.Namespace) -> str:
     res = resolve_target(layout, args.target, want_recipe=args.recipe)
     try:
+        check_readable(layout, res)
         raw = res.path.read_bytes()
         text = raw.decode("utf-8")
     except UnicodeDecodeError:

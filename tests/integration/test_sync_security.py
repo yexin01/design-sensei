@@ -265,25 +265,28 @@ class DriftReportTests(SyncBase):
         self.layout = helpers.make_toolkit(self.tmp, sources=[src])
         self.assertEqual(self.status("--fail-on-drift")[0], 0)
 
-    def test_summary_file_gets_a_markdown_table(self):
+    def test_markdown_report_has_a_table(self):
         self.make()
-        summary = self.tmp / "summary.md"
-        summary.write_text("before\n")
-        code, _, err = self.status("--summary", str(summary))
+        code, text, err = self.status("--markdown")
         self.assertEqual(code, 0, err)
-        text = summary.read_text()
-        self.assertTrue(text.startswith("before\n"))  # appended, as $GITHUB_STEP_SUMMARY expects
+        self.assertTrue(text.startswith("## Upstream drift\n"), text)
         self.assertIn("1 of 1 ", text)
         self.assertIn("| alpha | `%s` | `%s` |" % (self.c1[:7], self.c2[:7]), text)
 
     def test_unreachable_upstream_is_reported_not_counted_as_current(self):
         src = make_source("alpha", url=(self.tmp / "gone").as_uri(), pinned_commit="a" * 40)
         self.layout = helpers.make_toolkit(self.tmp, sources=[src])
-        summary = self.tmp / "summary.md"
-        code, _, _ = self.status("--summary", str(summary), "--fail-on-drift")
+        code, text, _ = self.status("--markdown", "--fail-on-drift")
         self.assertEqual(code, 4)
-        self.assertIn("Unreachable: alpha", summary.read_text())
-        self.assertNotIn("at its pinned commit", summary.read_text())
+        self.assertIn("Unreachable: alpha", text)
+        self.assertNotIn("at their pinned commit", text)
+
+    def test_status_is_read_only(self):
+        # the skill pre-approves "sources status *", so it must not offer a way to write files
+        self.make()
+        code, _, err = self.status("--summary", str(self.tmp / "x.md"))
+        self.assertEqual(code, 2, err)
+        self.assertFalse((self.tmp / "x.md").exists())
 
     def test_a_vanished_branch_is_drift_and_an_unpinned_source_is_not(self):
         src = make_source("alpha", url=self.up.url, pinned_commit=self.c2, default_branch="renamed")

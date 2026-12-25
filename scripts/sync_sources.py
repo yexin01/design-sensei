@@ -574,19 +574,14 @@ def cmd_status(layout: Layout, args: argparse.Namespace) -> int:
         selected = select_sources(sources, args.ids, False)
     except KeyError as exc:
         return fail(str(exc.args[0]), EXIT_USAGE)
-    wants_upstream = args.check_upstream or args.fail_on_drift or bool(args.summary)
+    wants_upstream = args.check_upstream or args.fail_on_drift or args.markdown
     check = wants_upstream and not _offline_requested(layout, args)
     with ThreadPoolExecutor(max_workers=4) as pool:
         infos = list(pool.map(lambda s: source_status(layout, s, check_upstream=check), selected))
-    if args.summary:
-        text = drift_summary(infos) if check else "## Upstream drift\n\nNot checked (offline).\n"
-        if args.summary == "-":
-            sys.stdout.write(text)
-        else:
-            with open(args.summary, "a", encoding="utf-8") as handle:
-                handle.write(text)
     if args.json:
         print_json(infos)
+    elif args.markdown:
+        sys.stdout.write(drift_summary(infos) if check else "## Upstream drift\n\nNot checked (offline).\n")
     else:
         rows = []
         for i in infos:
@@ -695,10 +690,11 @@ def add_subcommands(subparsers: "argparse._SubParsersAction") -> None:
     p.add_argument("ids", nargs="*", metavar="ID")
     p.add_argument("--check-upstream", action="store_true", help="also ask the remote whether the default branch moved past the pin")
     p.add_argument("--fail-on-drift", action="store_true", help="with the upstream check: exit 1 if a source moved, 3/4 if some/all are unreachable")
-    p.add_argument("--summary", metavar="FILE", help="append a Markdown drift report to FILE ('-' prints it); implies --check-upstream")
+    fmt = p.add_mutually_exclusive_group()
+    fmt.add_argument("--json", action="store_true", help="machine-readable output")
+    fmt.add_argument("--markdown", action="store_true", help="print a Markdown drift report; implies --check-upstream")
     p.add_argument("--offline", action="store_true")
     p.add_argument("--online", action="store_true", help=argparse.SUPPRESS)
-    p.add_argument("--json", action="store_true", help="machine-readable output")
     add_global_options(p)
     p.set_defaults(func=lambda a: run_with_layout(a, cmd_status))
 
