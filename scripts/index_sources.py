@@ -25,7 +25,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from dslib import EXIT_OK, EXIT_USAGE
-from dslib import catalog, gitops
+from dslib import catalog, filelock, gitops
 from dslib.cli import add_global_options, fail, print_json, run_with_layout
 from dslib.paths import Layout
 from dslib.textutil import truncate
@@ -87,7 +87,7 @@ KEYWORD_TAGS = [
     (re.compile(r"\bcanvas\b", re.IGNORECASE), "canvas"),
 ]
 EXPORT_RE = re.compile(r"export\s+(?:default\s+)?(?:async\s+)?(?:function\*?|const|class|let)\s+([A-Za-z_$][\w$]*)")
-HEADING_RE = re.compile(r"^#{1,3}\s+(.+?)\s*#*\s*$", re.MULTILINE)
+HEADING_RE = re.compile(r"^#{1,3}[ \t]+(\S.*)$", re.MULTILINE)  # trailing "#"s are stripped afterwards: see heading()
 EXAMPLE_DIR_RE = re.compile(r"(^|/)(examples?|demos?|playground|stories|storybook|sandbox)(/|$)", re.IGNORECASE)
 TEST_RE = re.compile(r"(\.(test|spec)\.[a-z]+$)|(^|/)(__tests__|tests?|e2e|__mocks__)(/|$)", re.IGNORECASE)
 
@@ -125,6 +125,16 @@ def classify(rel: str, ext: str, name: str) -> Optional[str]:
     return None
 
 
+def heading(text: str) -> str:
+    """The first level 1-3 heading of a markdown text, or "". The closing "#"s are cut outside the pattern,
+    which would otherwise backtrack over every run of spaces in a downloaded file."""
+    m = HEADING_RE.search(text)
+    if not m:
+        return ""
+    title = m.group(1).rstrip()
+    return title.rstrip("#").rstrip() or title
+
+
 def first_paragraph(text: str) -> str:
     for block in re.split(r"\n\s*\n", text):
         stripped = block.strip()
@@ -160,9 +170,9 @@ def analyse_file(path: Path, rel: str, kind: str) -> Dict[str, Any]:
             if len(names) > 1:
                 entry["exports"] = names[:6]
     elif kind in ("docs", "readme", "skill", "design-md"):
-        m = HEADING_RE.search(head)
-        if m:
-            entry["title"] = truncate(m.group(1), 120)
+        title = heading(head)
+        if title:
+            entry["title"] = truncate(title, 120)
         if kind == "skill":
             fm = re.search(r"^---\n(.*?)\n---", head, re.DOTALL)
             if fm:
@@ -249,8 +259,7 @@ def index_source(layout: Layout, src: Dict[str, Any]) -> Optional[Dict[str, Any]
                     text = full.read_text(encoding="utf-8", errors="replace")[:20000]
                 except OSError:
                     text = ""
-                m = HEADING_RE.search(text)
-                readme = {"path": rel, "title": m.group(1).strip() if m else "", "summary": first_paragraph(text)}
+                readme = {"path": rel, "title": heading(text), "summary": first_paragraph(text)}
     files.sort(key=lambda e: e["path"])
     packages.sort(key=lambda p: p["path"])
     return {
@@ -307,10 +316,7 @@ def unknown_ids(layout: Layout, ids: Sequence[str]) -> List[str]:
 
 
 def write_index(layout: Layout, index: Dict[str, Any]) -> Path:
-    layout.state_dir.mkdir(parents=True, exist_ok=True)
-    tmp = layout.source_index_path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(index, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(str(tmp), str(layout.source_index_path))
+    filelock.replace_text(layout.source_index_path, json.dumps(index, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
     return layout.source_index_path
 
 

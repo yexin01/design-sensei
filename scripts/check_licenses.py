@@ -39,7 +39,8 @@ CODE_SUFFIXES = (".js", ".cjs", ".mjs", ".ts", ".tsx", ".jsx", ".py", ".sh", ".g
 # npm's "SEE LICENSE IN <file>" (and the shorter "SEE <file>")
 MANIFEST_POINTER_RE = re.compile(r"^see\s+(?:licen[cs]e\s+in\s+)?(\S+)$", re.IGNORECASE)
 NOTICE_FILE_RE = re.compile(r"^notice([-_.][\w.-]*)?$", re.IGNORECASE)
-COPYRIGHT_RE = re.compile(r"^\s*(?:copyright\b\s*(?:\(c\)|©)?|\(c\)|©)\s*\d{4}", re.IGNORECASE)
+# A year, or (without one) "Copyright (c) Name": not a template's "<year>", "[yyyy]" or "{{author}}".
+COPYRIGHT_RE = re.compile(r"^\s*(?:(?:copyright\b\s*(?:\(c\)|©)?|\(c\)|©)\s*\d{4}|copyright\s*(?:\(c\)|©)\s*(?![\[<{\s])\S)", re.IGNORECASE)
 SKIP_DIRS = {".git", "node_modules", "dist", "build", ".next", ".turbo", "vendor", "__pycache__", ".venv"}
 MAX_NESTED_DEPTH = 4
 MAX_FILES_SCANNED = 20000

@@ -14,7 +14,7 @@ from typing import Iterator, List, NamedTuple, Optional, Tuple
 _SIGNIFICANT = re.compile(r"""[{}();"']|/\*|//|\#\{""")
 _STRING = {'"': re.compile(r'"(?:\\.|[^"\\\n])*"?', re.DOTALL), "'": re.compile(r"'(?:\\.|[^'\\\n])*'?", re.DOTALL)}
 _AT = re.compile(r"^@([-\w]+)\s*(.*)$", re.DOTALL)
-_IMPORTANT = re.compile(r"\s*!\s*important\s*$", re.IGNORECASE)
+_IMPORTANT = re.compile(r"!\s*important$", re.IGNORECASE)  # on a stripped value
 MAX_SELECTORS = 48
 
 

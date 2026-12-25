@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 from typing import Any, Dict, List, Sequence
+from urllib.parse import quote
 
 from .project import Project
 from .rules import ADVISORY, CATEGORIES, ERROR, INFO, RULES, SEVERITIES, WARNING, Finding
@@ -47,7 +48,9 @@ def not_statically_checkable(config: Dict[str, Any]) -> List[str]:
 
 
 def as_json(target: str, project: Project, findings: Sequence[Finding], config: Dict[str, Any]) -> Dict[str, Any]:
-    return {"schema_version": 2, "target": target, "scanned_files": len(project.files), "skipped": project.skipped, "suppressed": project.suppressed,
+    return {"schema_version": 2, "target": target, "scanned_files": len(project.files), "skipped": project.skipped,
+            "skipped_files": project.skipped_files, "suppressed": project.suppressed,
+            "unverified": {"contrast": project.unverified_contrast},
             "summary": summarize(findings), "scores": scores(findings), "not_statically_checkable": not_statically_checkable(config),
             "findings": [f.as_dict() for f in findings]}
 
@@ -84,6 +87,9 @@ def as_text(target: str, project: Project, findings: Sequence[Finding], config: 
     lines.append("\nscores 0-100 (heuristic; cannot judge taste): " + ", ".join("%s %d" % (c, v) for c, v in scores(findings).items()))
     lines.append("summary (errors/warnings/info/advisory): " + "; ".join(
         "%s %d/%d/%d/%d" % (c, v[ERROR], v[WARNING], v[INFO], v[ADVISORY]) for c, v in summary.items()))
+    if project.unverified_contrast:
+        lines.append("contrast not verified for %d text element(s): a colour or background cannot be resolved from source; "
+                     "check them in a browser" % project.unverified_contrast)
     unchecked = not_statically_checkable(config)
     if unchecked:
         lines.append("not statically checkable (measure in a browser): " + ", ".join(unchecked))
@@ -125,7 +131,7 @@ def as_sarif(project: Project, findings: Sequence[Finding], version: str) -> Dic
                 {"id": rid, "shortDescription": {"text": RULES[rid].description}, "help": {"text": RULES[rid].hint},
                  "properties": {"category": RULES[rid].category}} for rid in used]}},
             "results": [{"ruleId": f.code, "ruleIndex": used.index(f.code), "level": levels[f.level], "message": {"text": f.message},
-                         "locations": [{"physicalLocation": {"artifactLocation": {"uri": _relative(project, f.path)}, "region": {"startLine": f.line}}}]}
+                         "locations": [{"physicalLocation": {"artifactLocation": {"uri": quote(_relative(project, f.path))}, "region": {"startLine": f.line}}}]}
                         for f in findings],
         }],
     }

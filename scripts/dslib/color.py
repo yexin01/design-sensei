@@ -2,13 +2,14 @@
 
 Supported syntax: hex (3/4/6/8 digits), named colours, ``transparent``, ``rgb()``/``rgba()``,
 ``hsl()``/``hsla()``, ``hwb()``, ``oklab()``, ``oklch()``, ``color(srgb ...)`` and
-``light-dark()`` (the light value). Anything that depends on context (``var()``,
+``light-dark()`` (both values). Anything that depends on context (``var()``,
 ``currentColor``, ``color-mix()``, relative colour syntax) is *unresolvable* here and
 returns ``None``; callers must not guess.
 
 Contrast follows WCAG 2.x (relative luminance of sRGB). OKLab/OKLCH conversions use
-Bjorn Ottosson's reference matrices; out-of-gamut OKLCH colours are mapped into sRGB
-by reducing chroma, keeping lightness and hue.
+Bjorn Ottosson's reference matrices. An OKLab/OKLCH colour outside sRGB has two renderings:
+Chromium clips each channel, CSS Color 4 asks for chroma reduction (keeping lightness and
+hue). Both are kept, and a contrast ratio is always the worse of the two.
 """
 
 from __future__ import annotations
@@ -19,12 +20,19 @@ from typing import List, NamedTuple, Optional, Tuple
 
 
 class Color(NamedTuple):
-    """An sRGB colour with gamma-encoded channels in 0..1 and alpha in 0..1."""
+    """An sRGB colour with gamma-encoded channels in 0..1 and alpha in 0..1.
+
+    For a colour outside sRGB, ``r, g, b`` are gamut mapped (chroma reduced) and ``clipped``
+    holds the channels clipped one by one; it is None when both are the same 8-bit colour.
+    For a ``light-dark()`` value the fields are the light colour and ``dark`` the other one.
+    """
 
     r: float
     g: float
     b: float
     a: float = 1.0
+    clipped: Optional[Tuple[float, float, float]] = None
+    dark: Optional["Color"] = None
 
 
 _NAMED = """
@@ -127,7 +135,10 @@ def parse_color(text: str) -> Optional[Color]:
     name, body = m.group(1).lower(), m.group(2).strip()
     if name == "light-dark":
         parts = _split_top(body)
-        return parse_color(parts[0]) if len(parts) == 2 else None
+        light, dark = (parse_color(parts[0]), parse_color(parts[1])) if len(parts) == 2 else (None, None)
+        if light is None or dark is None:
+            return None
+        return light if light == dark else light._replace(dark=dark)
     if "(" in body or body.lower().startswith("from "):
         return None  # var(), calc() and relative colours depend on context
     alpha = 1.0
@@ -246,7 +257,21 @@ def _in_gamut(linear: Tuple[float, float, float]) -> bool:
 
 
 def _encode(linear: Tuple[float, float, float], alpha: float) -> Color:
+    """Each channel clipped to 0..1 on its own, then gamma encoded."""
     return Color(*[_clamp01(delinearize(_clamp01(c))) for c in linear], a=alpha)
+
+
+def _bytes(channels: Tuple[float, ...]) -> Tuple[int, ...]:
+    return tuple(int(round(_clamp01(c) * 255)) for c in channels)
+
+
+def _with_clipped(mapped: Tuple[float, ...], clipped: Tuple[float, ...], alpha: float) -> Color:
+    """A colour that remembers its clipped rendering only when the two differ on an 8-bit screen."""
+    r, g, b = mapped
+    if _bytes(mapped) == _bytes(clipped):
+        return Color(r, g, b, alpha)
+    cr, cg, cb = clipped
+    return Color(r, g, b, alpha, (cr, cg, cb))
 
 
 def oklab_to_color(lightness: float, a: float, b: float, alpha: float = 1.0) -> Color:
@@ -260,7 +285,8 @@ def oklab_to_color(lightness: float, a: float, b: float, alpha: float = 1.0) -> 
             low = mid
         else:
             high = mid
-    return _encode(_oklab_to_linear(lightness, a * low, b * low), alpha)
+    mapped = _encode(_oklab_to_linear(lightness, a * low, b * low), alpha)
+    return _with_clipped(mapped[:3], _encode(linear, alpha)[:3], alpha)
 
 
 def oklch_to_color(lightness: float, chroma: float, hue: float, alpha: float = 1.0) -> Color:
@@ -271,31 +297,63 @@ def oklch_to_color(lightness: float, chroma: float, hue: float, alpha: float = 1
 # --- contrast ----------------------------------------------------------------
 
 def quantize(color: Color) -> Color:
-    """Round to 8 bits per channel, the precision of a hex colour."""
+    """Round to 8 bits per channel, the precision of a hex colour (which has one rendering only)."""
     return Color(*[round(c * 255) / 255.0 for c in color[:3]], a=color.a)
 
 
+def out_of_srgb(color: Color) -> bool:
+    return color.clipped is not None
+
+
+def renderings(color: Color) -> Tuple[Color, Color]:
+    """The (gamut mapped, channel clipped) 8-bit colours; the same one twice inside sRGB."""
+    mapped = quantize(color)
+    if color.clipped is None:
+        return mapped, mapped
+    r, g, b = color.clipped
+    return mapped, quantize(Color(r, g, b, color.a))
+
+
 def to_hex(color: Color) -> str:
-    text = "#%02x%02x%02x" % tuple(int(round(_clamp01(c) * 255)) for c in color[:3])
+    text = "#%02x%02x%02x" % _bytes(color[:3])
     if color.a < 1:
         text += "%02x" % int(round(color.a * 255))
     return text
 
 
 def composite(top: Color, bottom: Color) -> Color:
-    """``top`` painted over an opaque ``bottom``."""
+    """``top`` painted over an opaque ``bottom``; scheme by scheme when either has a dark value."""
+    if top.dark is not None or bottom.dark is not None:
+        light = composite(top._replace(dark=None), bottom._replace(dark=None))
+        return light._replace(dark=composite(top.dark or top, bottom.dark or bottom))
     a = top.a
-    return Color(*[top[i] * a + bottom[i] * (1 - a) for i in range(3)], a=1.0)
+
+    def over(one: Tuple[float, ...], two: Tuple[float, ...]) -> Tuple[float, ...]:
+        return tuple(one[i] * a + two[i] * (1 - a) for i in range(3))
+
+    mapped = over(top[:3], bottom[:3])
+    if top.clipped is None and bottom.clipped is None:
+        r, g, b = mapped
+        return Color(r, g, b)
+    return _with_clipped(mapped, over(top.clipped or top[:3], bottom.clipped or bottom[:3]), 1.0)
 
 
 def relative_luminance(color: Color) -> float:
     return 0.2126 * linearize(color.r) + 0.7152 * linearize(color.g) + 0.0722 * linearize(color.b)
 
 
+def rendering_ratios(one: Color, two: Color) -> Tuple[float, float]:
+    """WCAG ratios of the (gamut mapped, channel clipped) pixels of two opaque colours."""
+    out = []
+    for a, b in zip(renderings(one), renderings(two)):
+        x, y = relative_luminance(a), relative_luminance(b)
+        out.append((max(x, y) + 0.05) / (min(x, y) + 0.05))
+    return out[0], out[1]
+
+
 def contrast_ratio(one: Color, two: Color) -> float:
-    """WCAG contrast ratio of two opaque colours, from 1 to 21."""
-    a, b = relative_luminance(one), relative_luminance(two)
-    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+    """WCAG contrast ratio of two opaque colours, from 1 to 21; the worse rendering outside sRGB."""
+    return min(rendering_ratios(one, two))
 
 
 def display_ratio(ratio: float) -> float:

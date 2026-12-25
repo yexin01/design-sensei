@@ -70,9 +70,34 @@ _NOT_FOUND_MARKERS = ("repository not found", "not found", "does not appear to b
 _AUTH_MARKERS = ("authentication failed", "terminal prompts disabled", "permission denied", "could not read username")
 
 
-# Set while parallel work is being interrupted: worker threads must not start further git commands
-# (Ctrl-C kills the running ones, after which a fallback fetch would otherwise start a new download).
+# Set once work is interrupted: no further git command may start (after Ctrl-C has killed the running
+# ones, a fallback fetch would otherwise start a new download).
 CANCELLED = threading.Event()
+_RUNNING = set()  # type: set  # git processes under way, so that cancel() can stop the ones no signal reached
+_RUNNING_LOCK = threading.RLock()
+# git ended by SIGINT or SIGTERM (negative on POSIX, 128+n through a shell wrapper, STATUS_CONTROL_C_EXIT on Windows)
+_INTERRUPTED_CODES = frozenset([-2, -15, 130, 143, 0xC000013A])
+
+
+def stop_if_cancelled() -> None:
+    """For a worker that is waiting: raise the "interrupted" error once Ctrl-C has happened."""
+    if CANCELLED.is_set():
+        raise _interrupted()
+
+
+def cancel() -> None:
+    """Start no further git command and stop the running ones."""
+    CANCELLED.set()
+    with _RUNNING_LOCK:
+        for proc in _RUNNING:
+            try:
+                proc.terminate()
+            except OSError:  # already gone
+                pass
+
+
+def _interrupted() -> "GitError":
+    return GitError("interrupted", 130, "", "interrupted")
 
 
 class GitError(RuntimeError):
@@ -92,7 +117,7 @@ def git_version() -> Optional[str]:
     if not exe:
         return None
     try:
-        out = subprocess.run([exe, "--version"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=30)
+        out = subprocess.run([exe, "--version"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace", timeout=30)
     except (OSError, subprocess.SubprocessError):
         return None
     return out.stdout.strip() or None
@@ -150,9 +175,9 @@ def _env(cwd: Optional[str], allow_local: bool) -> Dict[str, str]:
 
 def run_git(args: Sequence[str], cwd: Optional[str] = None, timeout: Optional[int] = None, check: bool = True,
             allow_local: bool = False) -> "subprocess.CompletedProcess[str]":
-    """Run ``git`` with safe defaults. Raises GitError on failure when ``check`` is true."""
+    """Run ``git`` with safe defaults. Raises GitError on failure when ``check`` is true, and always when interrupted."""
     if CANCELLED.is_set():
-        raise GitError("interrupted", 130, "", "interrupted")
+        raise _interrupted()
     exe = git_executable()
     if not exe:
         raise GitError("git is not installed or not on PATH", 127, "", "missing_git")
@@ -160,21 +185,39 @@ def run_git(args: Sequence[str], cwd: Optional[str] = None, timeout: Optional[in
     for setting in _SAFE_CONFIG + (("core.longpaths=true",) if os.name == "nt" else ()):
         cmd += ["-c", setting]
     cmd += list(args)
+    env = _env(cwd, allow_local)
     try:
-        proc = subprocess.run(
-            cmd,
-            cwd=cwd,
-            env=_env(cwd, allow_local),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            encoding="utf-8",  # what git writes, whatever the platform's locale
-            errors="replace",
-            timeout=timeout or DEFAULT_TIMEOUT,
-        )
+        with _RUNNING_LOCK:  # either cancel() sees this process or this sees CANCELLED
+            if CANCELLED.is_set():
+                raise _interrupted()
+            child = subprocess.Popen(
+                cmd,
+                cwd=cwd,
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                encoding="utf-8",  # what git writes, whatever the platform's locale
+                errors="replace",
+            )
+            _RUNNING.add(child)
+        try:
+            with child:
+                try:
+                    out, err = child.communicate(timeout=timeout or DEFAULT_TIMEOUT)
+                except BaseException:
+                    child.kill()
+                    raise
+        finally:
+            with _RUNNING_LOCK:
+                _RUNNING.discard(child)
     except subprocess.TimeoutExpired as exc:
         raise GitError("git %s timed out after %ss" % (args[0], exc.timeout), 124, "", "timeout") from exc
     except OSError as exc:
         raise GitError("could not run git: %s" % exc, 127, "", "missing_git") from exc
+    proc = subprocess.CompletedProcess(cmd, child.returncode, out, err)
+    if proc.returncode in _INTERRUPTED_CODES or (proc.returncode != 0 and CANCELLED.is_set()):
+        cancel()
+        raise _interrupted()
     if check and proc.returncode != 0:
         stderr = (proc.stderr or "").strip()
         raise GitError("git %s failed: %s" % (args[0], stderr.splitlines()[-1] if stderr else "exit %d" % proc.returncode), proc.returncode, stderr, classify_error(stderr))

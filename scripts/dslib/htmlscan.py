@@ -25,6 +25,7 @@ CLOSES_P = {"address", "article", "aside", "blockquote", "div", "dl", "fieldset"
             "header", "hr", "main", "nav", "ol", "p", "pre", "section", "table", "ul"}
 MAX_DEPTH = 120
 MAX_FAILURES = 64  # failed JSX attempts per file before "<" is only ever read as an operator
+LONG_LINE = 2000  # a literal that fails to close within this many characters counts against MAX_FAILURES too
 MAX_HTML_DEPTH = 200  # deeper (usually unclosed) markup is flattened
 
 _NAME = re.compile(r"[A-Za-z_$][\w$.:-]*")
@@ -150,6 +151,7 @@ class _Js(object):
         self.jsx = jsx
         self.spans = []  # type: List[Tuple[int, int]]  # offsets that are real code
         self.failed = set()  # type: set
+        self.unclosed = {"/": 0, '"': 0, "'": 0}  # literals of each kind that scanned a long line and failed
         self.base = base  # offset of self.text inside the file, for unique string offsets
 
     def comment(self, start: int) -> int:
@@ -195,14 +197,14 @@ class _Js(object):
                     i = self.comment(i)
                     continue
                 if self.expression_position(last):
-                    rm = _REGEX_LITERAL.match(text, i)
+                    rm = self.literal(_REGEX_LITERAL, "/", i)
                     if rm:
                         i, last = rm.end(), ")"
                         continue
                 self.spans.append((i, i + 1))
                 last, i = "/", i + 1
             elif ch in "\"'":
-                sm = _JS_STRING[ch].match(text, i)
+                sm = self.literal(_JS_STRING[ch], ch, i)
                 if sm:
                     self.string(i, sm.group(0)[1:-1])
                     self.spans.append((i, i + 1))
@@ -232,6 +234,18 @@ class _Js(object):
                 self.spans.append((i, i + 1))
                 last, i = "<", i + 1
         return None if until_brace else n
+
+    def literal(self, pattern: "re.Pattern", kind: str, pos: int) -> Optional["re.Match"]:
+        """``pattern`` at ``pos``. Failing costs the rest of the line, so a file that keeps failing on long lines
+        (hostile or broken) stops being read for that kind of literal."""
+        if self.unclosed[kind] >= MAX_FAILURES:
+            return None
+        found = pattern.match(self.text, pos)
+        if found is None:
+            end = self.text.find("\n", pos, pos + LONG_LINE)
+            if end < 0 and len(self.text) - pos >= LONG_LINE:
+                self.unclosed[kind] += 1
+        return found
 
     def string(self, offset: int, value: str) -> None:
         line = self.lines.at(offset)

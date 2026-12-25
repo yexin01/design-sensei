@@ -22,6 +22,10 @@ How ranking works (``--explain`` prints the signals for each result)
   * Between comparably relevant patterns the platform beats a package, light beats GPU heavy, free-to-copy beats
     restricted terms, and the shown patterns do not all come from one category or library.
   * ``fit.on_request`` patterns (niche techniques, tooling) appear only when the brief has a word that describes them.
+  * A brief about other things is not answered by one word of it: beside two or more words the vocabulary does not know,
+    a single word out of a title or compound tag ("reading" of "reading progress") is not evidence unless it is one of the
+    pattern's tags or comes with a named surface. "hero", which fits almost any page, earns nothing by itself when most
+    of the brief is outside the vocabulary.
   * A style needs positive evidence: it is named in the brief, its ``fit`` domains, moods
     or audiences match, or a brief word is in its title or tags. Summaries are not matched.
   * ``fit.avoid_for`` removes a style unless the brief names it (then a note warns).
@@ -63,7 +67,7 @@ if __package__ in (None, ""):
 import search_patterns
 from dslib import EXIT_OK, EXIT_USAGE
 from dslib import catalog, compact, config as ds_config, knowledge
-from dslib.cli import add_global_options, csv_list, fail, print_json, run_with_layout
+from dslib.cli import add_global_options, csv_list, fail, print_json, printable, run_with_layout
 from dslib.paths import Layout
 from dslib.textutil import STOPWORDS, Intent, extract_intent, has_non_ascii_word, normalize_framework, tokenize, truncate, unique
 
@@ -95,6 +99,11 @@ GENERIC_TOKENS = frozenset("design style look feel brand studio site website pag
 # The same for implementation patterns only: how a brief is phrased, not what has to be built.
 PATTERN_GENERIC_TOKENS = GENERIC_TOKENS | frozenset(
     "animated animation motion effect interactive before after once keep existing make less more one get look looks ship shared between rotate show people".split())
+
+# Surfaces that nearly every page has: on their own they say little about which pattern to use.
+GENERIC_SURFACES = frozenset(["hero"])
+MAX_UNKNOWN_WORDS = 3  # beyond this, and outnumbering the understood words, a brief is mostly about something unknown
+ASIDE_WORDS = 2  # this many other unknown words make a single matched word an aside rather than the request
 
 # What "no WebGL" means for an implementation pattern (`search --no-webgl` is stricter: it also drops every gpu low pattern).
 WEBGL_FRAMEWORKS = frozenset(["webgl", "glsl", "three", "r3f", "tresjs"])
@@ -170,6 +179,8 @@ DENSE_SURFACES = frozenset(["dashboard", "chart", "layout", "cards"])
 AIRY_SURFACES = frozenset(["hero", "3d", "story", "background", "typography"])
 NO_MATCH_HINT = 'add the audience and mood (for example "calm, trustworthy, for patients")'
 RESTRAINT_NOTE = "calm/accessibility brief: intense motion, high-GPU and cursor effects are left out"
+GENERIC_NOTE = ("most of this brief is outside the catalog vocabulary, so patterns that fit only a generic word such as \"hero\" are left out; "
+                "name what to build, or use `design-sensei search`")
 
 # Frameworks that do not tie a pattern to one UI framework.
 AGNOSTIC_FRAMEWORKS = frozenset(["css", "javascript", "typescript", "html", "svg", "webgl", "webgpu", "glsl", "three", "gsap", "lenis", "matter-js", "vite",
@@ -236,6 +247,8 @@ def framework_fit(pattern_frameworks: Sequence[str], wanted: Sequence[str]) -> T
 def read_project_dependencies(project: Path) -> List[str]:
     """Package names from the project's package.json (empty when absent or unreadable)."""
     try:
+        if not (project / "package.json").is_file():  # reading a named pipe would wait forever
+            return []
         data = json.loads((project / "package.json").read_text(encoding="utf-8-sig"))  # editors may write a BOM
     except (OSError, ValueError, RecursionError):
         return []
@@ -498,15 +511,41 @@ def _score_intent(cand: Candidate, intent: Intent) -> None:
                     cand.domain_points += got
 
 
-def headline_words(p: Mapping[str, Any], brief_tokens: Sequence[str]) -> set:
-    """Words of the id, title and tags. Part of a compound tag counts only when the brief has all its parts ("soft-3d" is not "3d")."""
-    words = set(tokenize(p["id"])) | set(tokenize(p["title"]))
+def tag_words(p: Mapping[str, Any], brief_tokens: Sequence[str]) -> set:
+    """Words of the tags. Part of a compound tag counts only when the brief has all its parts ("soft-3d" is not "3d")."""
+    words = set()  # type: set
     have = set(brief_tokens)
     for tag in p.get("tags", []):
-        parts = tokenize(tag)
+        parts = [t for t in tokenize(tag) if t not in STOPWORDS]  # "reveal-on-scroll" is "reveal" and "scroll"
         if len(parts) == 1 or set(parts) <= have:
             words.update(parts)
-    return words - {"style"}
+    return words
+
+
+def headline_words(p: Mapping[str, Any], brief_tokens: Sequence[str]) -> set:
+    """Words of the id, title and tags (see ``tag_words``)."""
+    return (set(tokenize(p["id"])) | set(tokenize(p["title"])) | tag_words(p, brief_tokens)) - {"style"}
+
+
+MOTION_WORDS = frozenset(["animation", "animate", "animated", "motion"])
+
+
+def ruled_out_by(p: Mapping[str, Any], intent: Intent) -> Optional[str]:
+    """The negated name this entry answers to ("no glassmorphism", "without liquid glass", "no animation"), or None."""
+    for phrase in intent.negated_phrases:
+        if len(phrase) == 1 and phrase[0] in GENERIC_TOKENS:
+            continue
+        words = headline_words(p, phrase) | set(tokenize(p.get("category", "")))
+        if set(phrase) <= words or (set(phrase) <= MOTION_WORDS and words & MOTION_WORDS):
+            return " ".join(phrase)
+    return None
+
+
+def split_words(intent: Intent, framework_words: set) -> Tuple[List[str], List[str]]:
+    """(words of the brief the vocabulary knows, words it does not), leaving out the ones that only phrase a request."""
+    content = [t for t in unique(intent.tokens) if t not in PATTERN_GENERIC_TOKENS]
+    known = intent.matched("domains", "moods", "audiences", "surfaces", "constraints") | framework_words
+    return [t for t in content if t in known], [t for t in content if t not in known]
 
 
 def _style_words(style: Mapping[str, Any], brief_tokens: Sequence[str]) -> Tuple[set, set]:
@@ -544,6 +583,9 @@ def _block_reason(cand: Candidate, intent: Intent, settings: Mapping[str, Any]) 
     style, fit = cand.style, cand.style.get("fit") or {}
     acc = style.get("accessibility") or {}
     motion = acc.get("motion", "none")
+    named_out = ruled_out_by(style, intent)
+    if named_out:
+        return "the brief rules out %s" % named_out
     if (settings["no_webgl"] or settings["max_gpu"] in ("none", "low", "medium") or "no-webgl" in intent.constraints) and is_3d_bound_style(style):
         return "needs WebGL/3D"
     if "low-power" in intent.constraints and _gpu(style) == "high" and not cand.named:
@@ -876,7 +918,8 @@ def _select(pool: List[Dict[str, Any]], wanted: Sequence[str], limit: int, unnam
 
 
 def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entry], sources: Mapping[str, Mapping[str, Any]], intent: Intent,
-                  settings: Mapping[str, Any], styles: Mapping[str, Any], limit: int, held_back: Optional[List[str]] = None) -> List[Dict[str, Any]]:
+                  settings: Mapping[str, Any], styles: Mapping[str, Any], limit: int, held_back: Optional[List[str]] = None,
+                  held_generic: Optional[List[str]] = None) -> List[Dict[str, Any]]:
     """Implementation patterns for the brief, best first (enough to fill ``limit``, plus candidates for the fallback).
 
     A pattern needs a reason: a surface the brief names, a word in its id/title/tags, or a surface typical for the brief's
@@ -884,7 +927,8 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
     Constraints and configured dials remove or demote; patterns listed in the chosen styles' ``related`` and
     ``preferred_frameworks`` get a small boost; fewer packages, lighter GPU load and freer licences decide close calls.
     When fewer than ``limit`` qualify, style-related patterns fill the remaining slots (``match: style``).
-    ``held_back`` (when given) receives the ids that only the configured dials removed.
+    ``held_back`` (when given) receives the ids that only the configured dials removed; ``held_generic`` the ids that
+    matched nothing but a generic surface in a brief that is mostly outside the vocabulary.
     """
     wanted, preferred = settings["frameworks"], settings["preferred_frameworks"]
     primary, supporting = styles.get("primary"), styles.get("supporting")
@@ -895,7 +939,7 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
         boost.setdefault(rid, factor)
 
     def usable(r: Mapping[str, Any]) -> bool:
-        if r["category"] in NON_IMPLEMENTATION_CATEGORIES:
+        if r["category"] in NON_IMPLEMENTATION_CATEGORIES or ruled_out_by(r, intent):
             return False
         if (settings["no_webgl"] or "no-webgl" in intent.constraints) and uses_webgl(r):
             return False
@@ -907,7 +951,7 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
     idf = search_patterns.build_idf(list(entries.values()))
     framework_words = {t for name in intent.frameworks for t in tokenize(name)} | {"vuej", "nuxtj", "nextj", "reactj", "sveltekit"}
     tokens = [t for t in unique(intent.tokens)
-              if t not in PATTERN_GENERIC_TOKENS and t not in intent.matched("constraints") and t not in framework_words]
+              if t not in PATTERN_GENERIC_TOKENS and t not in intent.matched("constraints") and t not in framework_words and t not in intent.idioms]
     expansions = {t: [x for syn in search_patterns.SYNONYMS.get(t, []) for x in tokenize(syn) if x not in tokens] for t in tokens}
     domain_surfaces = intent.domain_surfaces()
     surface_words = {}  # type: Dict[str, List[str]]
@@ -917,6 +961,8 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
                 surface_words.setdefault(token, []).append(surface)
     context_words = intent.matched("domains", "moods", "audiences")
     ordered, modifiers = intent.surface_order()
+    known_words, unknown_words = split_words(intent, framework_words)
+    understood = len(unknown_words) <= max(MAX_UNKNOWN_WORDS, len(known_words))
 
     def evaluate(r: Mapping[str, Any]) -> Tuple[float, str, List[str]]:
         """(score, match, reasons); score 0 means the brief gives no reason to show the pattern."""
@@ -934,6 +980,17 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
         strong = [t for t in words if t in title_words and t not in context_words and all(s in surfaces for s in surface_words.get(t, ()))
                   and not (t == "smooth" and not {"scroll", "scrolling"} & set(intent.tokens))]  # "smooth" alone is praise, not a feature
         accessibility_check = "accessible" in intent.constraints and "accessibility" in r.get("tags", [])
+        # "hero" the word is the hero surface again, not a second reason
+        strong = [t for t in strong if not GENERIC_SURFACES & set(surface_words.get(t, ()))]
+        # in a brief about more than one thing, one word of a title with no surface named or typical is a collision
+        # ("parent portal" and a :has() parent selector); the pattern's subject is in its tags, category or library
+        if len(strong) == 1 and not named and not typical and len(known_words) + len(unknown_words) > 1:
+            subject = tag_words(r, intent.tokens) | set(tokenize(r["category"])) | {t for s in r.get("source_ids") or [] for t in tokenize(s)}
+            if strong[0] not in subject:
+                strong = []
+        aside = len(strong) == 1 and not set(named) - GENERIC_SURFACES - set(modifiers) and len(set(unknown_words) - set(strong)) >= ASIDE_WORDS
+        if aside and strong[0] not in tag_words(r, intent.tokens):
+            strong = []  # one word of a title or compound tag ("reading" of "reading progress") is not what the pattern is
         # words that describe this pattern in particular, not just the surface ("form", "3d") or a constraint ("accessibility")
         specific = [t for t in strong if t not in surface_words and t not in intent.matched("constraints")]
         if (r.get("fit") or {}).get("on_request") and not specific:
@@ -954,6 +1011,10 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
         plain = _gpu(r) == "none" and (r.get("accessibility") or {}).get("motion", "none") in ("none", "subtle")
         asked_for_checks = guide and typical == ["review"]
         light = len(r.get("dependencies") or []) <= DEFAULT_MAX_DEPENDENCIES and r.get("reuse") in FREE_REUSE
+        if not strong and named and set(named) <= GENERIC_SURFACES and not understood:
+            named = []  # "hero" alone does not answer a brief that is mostly about something else
+            if held_generic is not None:
+                held_generic.append(r["id"])
         if not (strong or named or asked_for_checks) and not (plain and light and r["category"] in STRUCTURAL_CATEGORIES and r["category"] != "workflow"):
             typical = []  # unasked-for defaults are the plain, structural patterns only
         if not (strong or named or typical):
@@ -1016,11 +1077,13 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
         words = {t for t in tokens if t in headline_words(r, tokens)}
         pool.append(dict(r, match=match, score=round(score * factor * cost, 3), why=why + adjustments + cost_why, words=words,
                          library=library_of(r, sources)))
+    if "accessible" not in intent.words and pool and all(r["category"] == "workflow" and r["match"] == "domain" for r in pool):
+        pool = []  # checklists an audience or domain brought in are not an answer to "what should I build"
     pool = _drop_outdescribed_effects(pool, set(surface_words))
     pool.sort(key=lambda r: _pattern_key(r, order))
     pool = _drop_weak(pool, set(intent.surfaces) - set(modifiers))
     pool = _select(pool, [s for s in ordered if s not in modifiers], limit, domain_surfaces)
-    if len(pool) < limit and related:
+    if len(pool) < limit and related and understood:
         have = {r["id"] for r in pool}
         by_id = {r["id"]: r for r in universe}
         for rid, _ in related:
@@ -1178,21 +1241,24 @@ def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dic
     opts = opts or Options()
     settings = resolve_settings(layout, opts)
     query = clean_query(brief)
-    intent = extract_intent(brief)
-    framework_from = "option" if settings["frameworks"] else "default"
-    if not settings["frameworks"] and intent.frameworks:
-        settings["frameworks"], framework_from = [normalize_framework(f) for f in intent.frameworks], "brief"
     sources = catalog.by_id(catalog.load_sources(layout))
     policy = DependencyPolicy(settings["allowed_dependencies"], settings["project_dependencies"])
     entries = search_patterns.pattern_entries(layout, sources)
+    intent = extract_intent(brief, [name for e in entries if e.payload["category"] == STYLE_CATEGORY for name in _style_names(e.payload)])
+    framework_from = "option" if settings["frameworks"] else "default"
+    if not settings["frameworks"] and intent.frameworks:
+        settings["frameworks"], framework_from = [normalize_framework(f) for f in intent.frameworks], "brief"
     universe = _run_search(layout, entries, sources, settings)
     styles = pick_styles(universe, intent, settings)
     held_back = []  # type: List[str]
-    pool = rank_patterns(layout, entries, sources, intent, settings, styles, opts.limit, held_back)
+    held_generic = []  # type: List[str]
+    pool = rank_patterns(layout, entries, sources, intent, settings, styles, opts.limit, held_back, held_generic)
     shown = [_pattern_view(layout, p, sources, policy) for p in pool[: opts.limit]]
     notes = list(settings["notes"]) + styles.pop("warnings") + _dial_notes(universe, intent, settings, styles, held_back)
     if intent.restrained:
         notes.append(RESTRAINT_NOTE)
+    if held_generic:
+        notes.append(GENERIC_NOTE)
     if has_non_ascii_word(brief):
         notes.append("the catalog is written in English; only the English words of the brief were read")
     if settings["frameworks"] and not shown:
@@ -1486,7 +1552,7 @@ def cmd_recommend(layout: Layout, args: argparse.Namespace) -> int:
         print_json(rec)
     else:
         detail = compact.resolve_detail(args.detail, layout, opts.project)
-        sys.stdout.write(render_text(rec, detail, layout.root, layout.home, args.explain))
+        sys.stdout.write(printable(render_text(rec, detail, layout.root, layout.home, args.explain)))
     return EXIT_OK
 
 

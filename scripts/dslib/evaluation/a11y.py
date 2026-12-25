@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import bisect
+import itertools
 import re
-from typing import List, Optional, Tuple
+from typing import Dict, Iterator, List, NamedTuple, Optional, Tuple
 
 from .. import cssscan
 from ..htmlscan import Node
-from .common import (has_accessible_name, has_naming_attribute, icon_imports, inline_decls, is_dom, parse_selector, specificity, covers, split_variants)
+from .common import (MAX_CANDIDATES, SelectorIndex, covers, expand_is, has_accessible_name, has_naming_attribute, icon_imports, inline_decls, is_dom, parse_selector, specificity,
+                     split_variants)
 from .context import Context, StyleEntry
 from .project import SourceFile
 
@@ -42,40 +45,69 @@ def _indicators(entry: StyleEntry) -> List[cssscan.Decl]:
     return out
 
 
-def _expand_is(selector: str) -> List[str]:
-    m = re.search(r":(?:is|where)\(([^()]*)\)", selector)
-    if not m:
-        return [selector]
-    return [s for part in cssscan.split_list(m.group(1)) for s in _expand_is(selector[:m.start()] + part + selector[m.end():])][:24]
+_FOCUS_PSEUDO = re.compile(r":focus(?:-visible|-within)?(?![-\w])")
+_HAS_FOCUS = re.compile(r":has\(([^()]*:focus(?:-visible|-within)?(?![-\w])[^()]*)\)")
 
 
-def _focus_replaces(candidate: str, removal: str) -> bool:
-    """Does the focus selector ``candidate`` target every element that ``removal`` strips?"""
+def _focus_heads(candidate: str) -> List[Tuple[List[str], bool]]:
+    """For each focus pseudo-class in ``candidate``: the elements that would carry it, and whether it is :focus-within."""
+    wrapper = _HAS_FOCUS.search(candidate)
+    if wrapper:  # .field:has(input:focus) draws on the wrapper when .field input has the focus
+        candidate = candidate[:wrapper.start()] + " " + wrapper.group(1).strip()
     pieces = re.split(r"(\s*[>+~]\s*|\s+)(?![^()]*\))", candidate.strip())
+    heads = []  # type: List[Tuple[List[str], bool]]
     for i in range(0, len(pieces), 2):
-        if re.search(r":focus(?:-visible|-within)?(?![-\w])", pieces[i]):
-            head = "".join(pieces[:i + 1])
-            stripped = re.sub(r":focus(?:-visible|-within)?(?![-\w])", "", head)
+        if _FOCUS_PSEUDO.search(pieces[i]):
+            stripped = _FOCUS_PSEUDO.sub("", "".join(pieces[:i + 1]))
             stripped = re.sub(r":where\(\s*\)|:is\(\s*\)", "", stripped).strip()
             if not stripped or stripped.endswith((">", "+", "~")):
                 stripped += "*"
-            target = re.sub(r":focus(?:-visible|-within)?(?![-\w])", "", removal).strip() or "*"
-            if any(covers(s, target, ignore_pseudos=("root",)) for s in _expand_is(stripped)):
-                return True
-            if ":focus-within" in pieces[i]:
-                last = parse_selector(target).compounds[-1]
-                field = last.tag in ("input", "textarea", "select") or any(re.search(r"input|search|field|control", c) for c in last.classes)
-                if field:
-                    return True
+            heads.append((expand_is(stripped), ":focus-within" in pieces[i]))
+    return heads
+
+
+def _focus_replaces(heads: List[Tuple[List[str], bool]], removal: str) -> bool:
+    """Does the focus selector described by ``heads`` target every element that ``removal`` strips?"""
+    target = _FOCUS_PSEUDO.sub("", removal).strip() or "*"
+    for selectors, within in heads:
+        if any(covers(s, target, ignore_pseudos=("root",)) for s in selectors):
+            return True
+        if within and _is_field(target):
+            return True
     return False
 
 
-Replacement = Tuple[StyleEntry, List[cssscan.Decl], bool, List[str]]
+def _is_field(target: str) -> bool:
+    last = parse_selector(target).compounds[-1]
+    return last.tag in ("input", "textarea", "select") or any(re.search(r"input|search|field|control", c) for c in last.classes)
 
 
-def _focus_rules(ctx: Context) -> List[Replacement]:
-    """Rules that could restore a focus indicator: (entry, indicators, uses a focus utility, focus selectors)."""
-    out = []  # type: List[Replacement]
+class Candidate(NamedTuple):
+    entry: StyleEntry
+    indicators: List[cssscan.Decl]
+    applied: bool  # through an @apply focus utility
+    selector: str
+    heads: List[Tuple[List[str], bool]]
+
+
+class Replacements(object):
+    """The rules that could restore a focus indicator, findable by the element they target."""
+
+    def __init__(self, candidates: List[Candidate]):
+        self.index = SelectorIndex([(s, c) for c in candidates for selectors, _ in c.heads for s in selectors])
+        self.within = [c for c in candidates if any(within for _, within in c.heads)]  # these reach fields anywhere
+
+    def candidates(self, removal: str) -> Iterator[Candidate]:
+        target = _FOCUS_PSEUDO.sub("", removal).strip() or "*"
+        yield from self.index.candidates(target)
+        if _is_field(target):
+            yield from self.within
+
+
+def _focus_rules(ctx: Context) -> Replacements:
+    """Rules with a focus selector that draw something."""
+    out = []  # type: List[Candidate]
+    seen: Dict[tuple, int] = {}  # identical rules add nothing: keep the latest of each
     for entry in ctx.entries:
         if entry.keyframes() or entry.media() and entry.motion_query():
             continue
@@ -84,28 +116,38 @@ def _focus_rules(ctx: Context) -> List[Replacement]:
             continue
         indicators = _indicators(entry)
         applied = any("focus" in " ".join(v) and _FOCUS_UTILITY.match(u) for value, _ in entry.rule.applies for v, u in map(split_variants, value.split()))
-        if indicators or applied:
-            out.append((entry, indicators, applied, selectors))
-    return out
+        if not (indicators or applied):
+            continue
+        strength = (applied, any(d.prop != "outline" for d in indicators), any(d.important for d in indicators))
+        for selector in selectors:
+            for variant in expand_is(selector) if ":is(" in selector or ":where(" in selector else [selector]:
+                found = Candidate(entry, indicators, applied, selector, _focus_heads(variant))
+                key = (id(entry.sheet), selector, variant, strength)
+                if key in seen:
+                    out[seen[key]] = found
+                else:
+                    seen[key] = len(out)
+                    out.append(found)
+    return Replacements(out)
 
 
-def _replaced(candidates: List[Replacement], entry: StyleEntry, selector: str) -> bool:
+def _replaced(replacements: Replacements, entry: StyleEntry, selector: str) -> bool:
     if any(p.split("(")[0] in _FOCUS for p in parse_selector(selector).compounds[-1].pseudos) and any(d.prop != "outline" for d in _indicators(entry)):
         return True
     removal_weight = specificity(parse_selector(selector))
-    for other, indicators, applied, selectors in candidates:
+    for read, (other, indicators, applied, candidate, heads) in enumerate(replacements.candidates(selector)):
+        if read >= MAX_CANDIDATES:
+            return True
         if other.sheet is not entry.sheet and other.sheet.scoped and other.source is not entry.source:
             continue
-        for candidate in selectors:
-            for variant in _expand_is(candidate) if ":is(" in candidate or ":where(" in candidate else [candidate]:
-                if not _focus_replaces(variant, selector):
-                    continue
-                if applied or any(d.prop != "outline" for d in indicators) or any(d.important for d in indicators):
-                    return True
-                weight = specificity(parse_selector(candidate))
-                later = other.sheet is not entry.sheet or other.rule.order > entry.rule.order
-                if weight > removal_weight or (weight == removal_weight and later):
-                    return True
+        if not _focus_replaces(heads, selector):
+            continue
+        if applied or any(d.prop != "outline" for d in indicators) or any(d.important for d in indicators):
+            return True
+        weight = specificity(parse_selector(candidate))
+        later = other.sheet is not entry.sheet or other.rule.order > entry.rule.order
+        if weight > removal_weight or (weight == removal_weight and later):
+            return True
     return False
 
 
@@ -158,17 +200,23 @@ def _outlines(ctx: Context) -> None:
 
 def _variant_definitions(ctx: Context, source: SourceFile) -> None:
     """Class lists built with cva()/tv() outside any element."""
+    by_line = None  # type: Optional[List[Tuple[int, str]]]
     for first, block in source.scan.code_blocks:
-        for m in re.finditer(r"\b(?:cva|tv)\s*\(", block):
-            level, end = 0, m.end() - 1
-            while end < len(block):
-                level += {"(": 1, ")": -1}.get(block[end], 0)
-                if level == 0:
-                    break
-                end += 1
-            line = first + block.count("\n", 0, m.start())
-            last = first + block.count("\n", 0, end)
-            tokens = [t for _, n, value in source.scan.strings if line <= n <= last for t in value.split()]
+        calls = list(itertools.islice(re.finditer(r"\b(?:cva|tv)\s*\(", block), MAX_CANDIDATES))
+        if not calls:
+            continue
+        if by_line is None:
+            by_line = sorted((n, value) for _, n, value in source.scan.strings)
+        opened, closes, lines = [], {}, cssscan.Lines(block, first)  # type: List[int], Dict[int, int], cssscan.Lines
+        for paren in re.finditer(r"[()]", block):
+            if paren.group(0) == "(":
+                opened.append(paren.start())
+            elif opened:
+                closes[opened.pop()] = paren.start()
+        for m in calls:
+            line = lines.at(m.start())
+            last = lines.at(closes.get(m.end() - 1, len(block)))
+            tokens = [t for n, value in by_line[bisect.bisect_left(by_line, (line, "")):bisect.bisect_left(by_line, (last + 1, ""))] for t in value.split()]
             token = _removes_by_utility(tokens)
             if token and not _has_focus_utility(tokens):
                 ctx.add("A11Y-002", source.rel, line, "%s in a class variant definition with no focus-visible replacement" % token)
@@ -176,7 +224,7 @@ def _variant_definitions(ctx: Context, source: SourceFile) -> None:
 
 # --- elements ---------------------------------------------------------------
 
-_IMAGE_COMPONENT_IMPORT = re.compile(r"""import\s+(?:(\w+)|\{[^}]*\bImage\b[^}]*\})[^;'"]*?from\s*["'](?:next/image|next/legacy/image|gatsby-plugin-image|astro:assets|@unpic/\w+)["']""")
+_IMAGE_COMPONENT_IMPORT = re.compile(r"""import\s+(?:(\w+)|\{([^{}]*)\})[^;'"]{0,500}?from\s*["'](?:next/image|next/legacy/image|gatsby-plugin-image|astro:assets|@unpic/\w+)["']""")
 _INTERACTIVE = {"a", "button", "input", "select", "textarea", "summary", "option", "label", "details", "audio", "video", "area", "dialog", "menu"}
 _KEY_HANDLER = re.compile(r"^(?:onkey(?:down|up|press)(?:capture)?|@key(?:down|up|press)\b.*|v-on:key(?:down|up|press)\b.*|on:key(?:down|up|press)\b.*)$", re.IGNORECASE)
 _CLICK = re.compile(r"^(?:onclick(?:capture)?|@click(?:\..*)?|v-on:click(?:\..*)?|on:click(?:\|.*)?|x-on:click(?:\..*)?)$", re.IGNORECASE)
@@ -191,7 +239,8 @@ def _images(ctx: Context) -> None:
     for source in ctx.scripted():
         components = set()
         for m in _IMAGE_COMPONENT_IMPORT.finditer(source.text):
-            components.add(m.group(1) or "Image")
+            if m.group(1) or re.search(r"\bImage\b", m.group(2)):
+                components.add(m.group(1) or "Image")
         for node in source.scan.nodes:
             dom = is_dom(node, source.dialect)
             image = (dom and node.lname == "img") or node.name in components
@@ -227,6 +276,7 @@ def _clicks(ctx: Context) -> None:
 
 
 def _label_targets(ctx: Context):
+    """({(page or None, id)} named by a label, files with a computed target). A whole page labels only its own fields."""
     static, dynamic = set(), set()
     for source, node in ctx.nodes():
         if node.lname == "label" or node.name.endswith("Label"):
@@ -236,7 +286,7 @@ def _label_targets(ctx: Context):
                 if value is None:
                     dynamic.add(source.rel)
                 else:
-                    static.add(value)
+                    static.add((source.rel if source.is_document else None, value))
     return static, dynamic
 
 
@@ -259,7 +309,9 @@ def _names(ctx: Context) -> None:
                 ident = node.attr("id")
                 if ident is not None:
                     value = node.static("id")
-                    if (value is None and source.rel in dynamic_for) or (value is not None and value in static_for):
+                    labelled = value is not None and ((None, value) in static_for or (source.rel, value) in static_for
+                                                      or not source.is_document and any(v == value for _, v in static_for))
+                    if (value is None and source.rel in dynamic_for) or labelled:
                         continue
                     if value is None and source.dialect != "html":
                         continue  # generated ids are usually labelled by the caller

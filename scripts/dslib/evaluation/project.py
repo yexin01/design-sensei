@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+import stat
 from pathlib import Path
 from typing import Dict, List, NamedTuple, Optional
 
@@ -17,6 +18,9 @@ STYLE_EXTS = {".css", ".scss", ".less"}
 EXTS = set(DIALECTS) | STYLE_EXTS
 MAX_FILES = 600
 MAX_BYTES = 600_000
+# The per-file complexity budget: far above what people write, low enough that every check finishes in seconds
+MAX_ELEMENTS = 20_000  # opening tags in a markup or script file
+MAX_BLOCKS = 20_000  # "{" in a stylesheet, or in the <style> elements of a page
 _MINIFIED = re.compile(r"\.min\.(?:js|css|mjs|cjs)$", re.IGNORECASE)
 
 
@@ -91,15 +95,39 @@ class SourceFile(object):
             yield self._sheet(text, line, True, not tag.startswith(("createGlobalStyle", "injectGlobal")), "styled")
 
 
+def too_complex(path: Path, text: str) -> bool:
+    ext = path.suffix.lower()
+    dialect = DIALECTS.get(ext)
+    if dialect is not None and text.count("<") - text.count("</") > MAX_ELEMENTS:
+        return True
+    if ext in STYLE_EXTS:
+        return text.count("{") > MAX_BLOCKS
+    return dialect in ("html", "vue", "svelte", "astro") and _style_braces(text) > MAX_BLOCKS
+
+
+def _style_braces(text: str) -> int:
+    """"{" inside <style> elements (not in scripts or inline data, which are read differently)."""
+    low, total, at = text.lower(), 0, 0
+    while True:
+        start = low.find("<style", at)
+        if start < 0:
+            return total
+        at = low.find("</style", start)
+        at = len(low) if at < 0 else at
+        total += low.count("{", start, at)
+
+
 class Project(object):
-    def __init__(self, root: Path, sources: List[SourceFile], skipped: Dict[str, int], total: int):
+    def __init__(self, root: Path, sources: List[SourceFile], skipped: Dict[str, int], total: int, skipped_files: List[Dict[str, str]]):
         self.root = root
         self.sources = sources
         self.files = [s.path for s in sources]
         self.texts = {s.path: s.text for s in sources}
-        self.skipped = skipped  # over_file_limit, too_large, unreadable
+        self.skipped = skipped  # over_file_limit, too_large, too_complex, unreadable
+        self.skipped_files = skipped_files  # {"path", "reason"} for each file read but not (or never) evaluated
         self.total = total  # supported files found, scanned or not
         self.suppressed = 0
+        self.unverified_contrast = 0  # text elements whose colours could not be resolved
 
     @property
     def base(self) -> Path:
@@ -116,6 +144,17 @@ def is_supported(path: Path) -> bool:
     return path.suffix.lower() in EXTS
 
 
+def _decode(raw: bytes) -> Optional[str]:
+    """The text of a source file: UTF-8, or UTF-16 when a byte order mark says so; None when it is not text."""
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        text = raw.decode("utf-16", errors="replace")
+    elif b"\0" in raw[:4096]:
+        return None
+    else:
+        text = raw.decode("utf-8", errors="replace")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
 def load_project(target: Path) -> Project:
     """Read up to MAX_FILES supported files below ``target`` (or ``target`` itself). Unsupported files are ignored."""
     paths = []  # type: List[Path]
@@ -128,17 +167,27 @@ def load_project(target: Path) -> Project:
                 p = Path(dirpath) / name
                 if is_supported(p) and not _MINIFIED.search(name) and not p.is_symlink():
                     paths.append(p)
-    skipped = {"over_file_limit": max(0, len(paths) - MAX_FILES), "too_large": 0, "unreadable": 0}
+    skipped = {"over_file_limit": max(0, len(paths) - MAX_FILES), "too_large": 0, "too_complex": 0, "unreadable": 0}
     base = target if target.is_dir() else target.parent
     sources = []  # type: List[SourceFile]
+    skipped_files = []  # type: List[Dict[str, str]]
     for p in paths[:MAX_FILES]:
+        rel = p.relative_to(base).as_posix()
+        reason, text = "", ""
         try:
-            if p.stat().st_size > MAX_BYTES:
-                skipped["too_large"] += 1
-                continue
-            text = p.read_text(encoding="utf-8", errors="replace")
+            info = p.stat()
+            if not stat.S_ISREG(info.st_mode):  # reading a named pipe would wait forever
+                reason = "unreadable"
+            elif info.st_size > MAX_BYTES:
+                reason = "too_large"
+            else:
+                text = _decode(p.read_bytes())
+                reason = "unreadable" if text is None else "too_complex" if too_complex(p, text) else ""
         except OSError:
-            skipped["unreadable"] += 1
+            reason = "unreadable"
+        if reason:
+            skipped[reason] += 1
+            skipped_files.append({"path": rel, "reason": reason})
             continue
-        sources.append(SourceFile(p, p.relative_to(base).as_posix(), text.lstrip("\ufeff")))
-    return Project(target, sources, skipped, len(paths))
+        sources.append(SourceFile(p, rel, (text or "").lstrip("\ufeff")))
+    return Project(target, sources, skipped, len(paths), skipped_files)

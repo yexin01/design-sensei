@@ -7,6 +7,11 @@ normal text, large text (at least 24px, or 18.66px bold) and UI components, and,
 target is missed, the nearest foreground lightness in OKLCH (same hue and chroma) that
 reaches it. A translucent foreground is composited over the background first.
 
+``light-dark()`` colours are judged in both colour schemes and the worse one is reported.
+
+A colour outside sRGB is flagged "out of sRGB". Browsers may clip it (Chromium does) or
+gamut map it, so both renderings are measured and the lower ratio is the verdict.
+
 Exit codes: 0 the target ratio is met, 1 it is not, 2 a colour could not be read.
 """
 
@@ -26,9 +31,16 @@ from dslib.cli import add_global_options, fail, print_json
 LEVELS = (("aa_normal", 4.5), ("aa_large", 3.0), ("aaa_normal", 7.0), ("aaa_large", 4.5), ("ui_components", 3.0))
 
 
-def _describe(raw: str, value: "color.Color") -> Dict[str, Any]:
-    lightness, chroma, hue = color.color_to_oklch(value)
-    return {"input": raw, "hex": color.to_hex(value), "oklch": "oklch(%.4f %.4f %.2f)" % (lightness, chroma, hue)}
+def _describe(raw: str, value: "color.Color", worse: int = 0) -> Dict[str, Any]:
+    """``worse`` picks the rendering (0 gamut mapped, 1 clipped) that an out-of-sRGB colour is reported as."""
+    outside = color.out_of_srgb(value)
+    shown = color.renderings(value)[worse] if outside else value
+    lightness, chroma, hue = color.color_to_oklch(shown)
+    out = {"input": raw, "hex": color.to_hex(shown), "oklch": "oklch(%.4f %.4f %.2f)" % (lightness, chroma, hue), "out_of_srgb": outside}
+    if outside:
+        mapped, clipped = color.renderings(value)
+        out["renderings"] = {"clipped": color.to_hex(clipped), "gamut_mapped": color.to_hex(mapped)}
+    return out
 
 
 def analyse(foreground: str, background: str, target: float = 4.5) -> Dict[str, Any]:
@@ -39,24 +51,46 @@ def analyse(foreground: str, background: str, target: float = 4.5) -> Dict[str, 
             raise ValueError("cannot read colour %r (var(), currentColor and color-mix() cannot be resolved here)" % raw)
     assert fg is not None and bg is not None
     notes: List[str] = []
+    schemes = None  # type: Optional[Dict[str, float]]
+    if fg.dark is not None or bg.dark is not None:
+        pairs = {"light": (fg._replace(dark=None), bg._replace(dark=None)), "dark": (fg.dark or fg, bg.dark or bg)}
+        canvas = {"light": color.Color(1.0, 1.0, 1.0), "dark": color.Color(0.0, 0.0, 0.0)}
+        ratios_by_scheme = {}
+        for name, (one, two) in pairs.items():
+            two = color.composite(two, canvas[name]) if two.a < 1 else two
+            ratios_by_scheme[name] = color.contrast_ratio(color.composite(one, two) if one.a < 1 else one, two)
+        schemes = {name: color.display_ratio(value) for name, value in ratios_by_scheme.items()}
+        fg, bg = pairs[min(ratios_by_scheme, key=ratios_by_scheme.__getitem__)]
+        notes.append("light-dark(): light scheme %.2f:1, dark scheme %.2f:1; the verdict uses the lower ratio" % (schemes["light"], schemes["dark"]))
     if bg.a < 1:
         bg = color.composite(bg, color.Color(1.0, 1.0, 1.0))
         notes.append("background is translucent: composited over white")
     shown_fg = fg
-    if fg.a < 1:
+    translucent = fg.a < 1
+    if translucent:
         fg = color.composite(fg, bg)
-        notes.append("foreground is translucent: composited over the background as %s" % color.to_hex(fg))
-    ratio = color.contrast_ratio(fg, bg)
+    mapped_ratio, clipped_ratio = color.rendering_ratios(fg, bg)
+    ratio = min(mapped_ratio, clipped_ratio)
+    worse = 1 if clipped_ratio < mapped_ratio else 0
+    if translucent:
+        notes.append("foreground is translucent: composited over the background as %s" % color.to_hex(color.renderings(fg)[worse]))
+    ratios = None  # type: Optional[Dict[str, float]]
+    if color.out_of_srgb(fg) or color.out_of_srgb(bg):
+        ratios = {"clipped": color.display_ratio(clipped_ratio), "gamut_mapped": color.display_ratio(mapped_ratio)}
+        notes.append("out of sRGB: clipped channels (Chromium) give %.2f:1, gamut mapping gives %.2f:1; the verdict uses the lower ratio"
+                     % (ratios["clipped"], ratios["gamut_mapped"]))
     suggestion = None  # type: Optional[Dict[str, Any]]
     if ratio < target:
         better = color.suggest_foreground(fg, bg, target)
         if better is None:
-            notes.append("no foreground lightness reaches %g:1 on this background; change the background" % target)
+            hint = ", or give it an in-sRGB value" if color.out_of_srgb(bg) else ""
+            notes.append("no foreground lightness reaches %g:1 on this background; change the background%s" % (target, hint))
         else:
             suggestion = _describe("", better)
             del suggestion["input"]
             suggestion["ratio"] = color.display_ratio(color.contrast_ratio(better, bg))
-    return {"foreground": _describe(foreground, shown_fg), "background": _describe(background, bg), "ratio": color.display_ratio(ratio),
+    return {"schemes": schemes, "foreground": _describe(foreground, shown_fg, worse), "background": _describe(background, bg, worse),
+            "ratio": color.display_ratio(ratio), "ratios": ratios, "out_of_srgb": ratios is not None,
             "target": target, "meets_target": ratio >= target, "passes": {name: ratio >= need for name, need in LEVELS},
             "suggestion": suggestion, "notes": notes}
 
@@ -67,8 +101,11 @@ def render(report: Dict[str, Any]) -> str:
     def word(key: str) -> str:
         return "pass" if passes[key] else "fail"
 
+    def named(side: str) -> str:
+        return report[side]["hex"] + (" (out of sRGB)" if report[side]["out_of_srgb"] else "")
+
     lines = [
-        "foreground %s on background %s" % (report["foreground"]["hex"], report["background"]["hex"]),
+        "foreground %s on background %s" % (named("foreground"), named("background")),
         "contrast ratio %.2f:1" % report["ratio"],
         "  normal text                 AA %s (4.5)   AAA %s (7)" % (word("aa_normal"), word("aaa_normal")),
         "  large text                  AA %s (3)     AAA %s (4.5)" % (word("aa_large"), word("aaa_large")),

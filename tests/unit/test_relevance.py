@@ -197,6 +197,27 @@ class IntentTests(unittest.TestCase):
         self.assertTrue({"no-webgl", "no-motion"} <= set(intent.constraints))
         self.assertNotIn("playful", intent.tokens)
 
+    def test_contractions_and_verbs_between_the_negator_and_the_thing(self):
+        for brief, word in (("saas landing, don't use glassmorphism", "glassmorphism"), ("we don\u2019t want animation", "animation"),
+                            ("it doesnt need any 3d", "3d"), ("we do not want to add parallax", "parallax"), ("a site that isn't playful", "playful"),
+                            ("never include gradients", "gradient"), ("you shouldn't be using a cursor effect", "cursor")):
+            with self.subTest(brief=brief):
+                intent = textutil.extract_intent(brief)
+                self.assertIn(word, intent.negated)
+                self.assertNotIn(word, intent.tokens)
+        self.assertIn("no-motion", textutil.extract_intent("we don't want animation on our law firm site").constraints)
+        self.assertEqual(textutil.frameworks_in("don't use react"), ["javascript"])
+        self.assertIn("software", textutil.extract_intent("no-code saas").domains)
+        self.assertIn("code", textutil.extract_intent("no-code saas").tokens)
+
+    def test_a_negated_phrase_is_negated_whole(self):
+        for brief, words in (("portfolio without liquid glass", ("liquid", "glass")), ("no scroll jacking", ("scroll", "jacking")),
+                             ("don't want dark mode", ("dark", "mode"))):
+            with self.subTest(brief=brief):
+                intent = textutil.extract_intent(brief)
+                self.assertIn(words, intent.negated_phrases)
+                self.assertFalse(set(words) & set(intent.tokens))
+
     def test_stopwords_only_means_nothing(self):
         intent = textutil.extract_intent("the a of")
         self.assertEqual((intent.tokens, intent.domains, intent.moods, intent.surfaces), ([], [], [], []))
@@ -240,6 +261,34 @@ class BehaviourTests(RealCatalog):
             self.assertFalse(rc.uses_webgl(self.patterns[pid]), pid)
         self.assertNotEqual(self.primary("music festival, not playful"), "memphis")
 
+    def test_a_style_or_technique_ruled_out_by_name_is_not_recommended(self):
+        for brief, ruled_out in (("saas landing, don't use glassmorphism", {"glassmorphism"}), ("portfolio without liquid glass", {"liquid", "glass"}),
+                                 ("product landing page, no gradients please", {"gradient"}), ("we don't want animation on our law firm site", {"animation"})):
+            with self.subTest(brief=brief):
+                rec = self.recommend(brief)
+                for style in (rec["style"]["primary"], rec["style"]["supporting"]):
+                    if style:
+                        self.assertFalse(ruled_out <= set(textutil.tokenize(style["slug"] + " " + " ".join(self.patterns[style["id"]]["tags"]))), style["slug"])
+                self.assertTrue(rec["patterns"])
+                for pid in self.ids(rec):
+                    pattern = self.patterns[pid]
+                    words = set(textutil.tokenize(" ".join([pid, pattern["title"], pattern["category"]] + pattern["tags"])))
+                    self.assertFalse(ruled_out <= words, pid)
+
+    def test_keyword_collisions_are_not_recommendations(self):
+        self.assertNotIn("has-parent-state", self.ids(self.recommend("kindergarten parent portal")))  # parents, not parent elements
+        food = self.ids(self.recommend("restaurant menu page for phones"))  # a list of dishes, not a navigation menu
+        self.assertFalse([i for i in food if self.patterns[i]["category"] == "navigation"], food)
+        game = self.ids(self.recommend("video game studio teaser site with WebGL"))
+        self.assertNotIn("logo-video-export", game)  # nothing is being exported, and "video" is the game's
+        self.assertIn("3d", textutil.extract_intent("teaser with WebGL").surfaces)
+        dating = self.recommend("dating app for seniors")
+        self.assertFalse([i for i in self.ids(dating) if self.patterns[i]["category"] == "workflow"], self.ids(dating))
+        # the words still count where they mean what the pattern means, and a brief of one word is a request for it
+        self.assertIn("has-parent-state", self.ids(self.recommend("parent")))
+        self.assertIn("popover-menu-starting-style", self.ids(self.recommend("dropdown menu for a restaurant site")))
+        self.assertEqual(textutil.extract_intent("restaurant site with a mobile navigation menu").surfaces[0], "navigation")
+
     def test_cursor_effects_appear_only_when_asked_for(self):
         self.assertTrue(any(self.patterns[i]["category"] == "cursor" for i in self.ids(self.recommend("cursor trail for a playful portfolio"))))
         for brief in ("playful portfolio", "bold agency site", "fun festival"):
@@ -260,6 +309,34 @@ class BehaviourTests(RealCatalog):
         self.assertLessEqual(sum(self.patterns[rec["style"]["primary"]["id"]]["fit"]["variance"]) / 2, 5)
         # the penalty is not applied once a mood is asked for
         self.assertNotIn("no mood stated", " ".join(self.recommend("loud university website")["style"]["primary"]["why"]))
+
+    def test_one_word_out_of_a_title_is_not_a_reason_to_show_a_pattern(self):
+        # "weekly readings" is not a reading progress bar, and a list of services is not a list animation
+        for brief in ("bookshop weekly readings", "plumber website with opening hours and a list of services", "a page listing our team members"):
+            self.assertEqual(self.ids(self.recommend(brief)), [], brief)
+        # the same word beside what it describes, or a word that is one of the pattern's own keywords, still counts
+        self.assertEqual(self.ids(self.recommend("reading progress bar for long blog articles"))[0], "css-scroll-progress-bar")
+        self.assertIn("accordion-interpolate-size", self.ids(self.recommend("accordion")))
+        self.assertIn("sonner-toast-feedback", self.ids(self.recommend("toast")))
+        # "animate" asks for motion, so it is not one stray word among unknown ones
+        self.assertIn("motion-presence-exit", self.ids(self.recommend("animate list items when they are added or removed")))
+
+    def test_hero_alone_does_not_answer_a_brief_about_things_the_catalog_does_not_know(self):
+        brief = ("a landing page for a neighbourhood bookshop in Lisbon: weekly readings, a hero with the next event, "
+                 "a list of new arrivals, visit info")
+        rec = self.recommend(brief)
+        for pattern in rec["patterns"]:
+            self.assertEqual(pattern["match"], "domain", pattern)  # only plain defaults for the domain, nothing on the word "hero"
+            self.assertFalse([w for w in pattern["why"] if w.startswith(("words:", "surface:"))], pattern)
+        self.assertTrue(any("generic word" in n for n in rec["notes"]), rec["notes"])
+        short = self.recommend("plumbing company in Leeds with opening hours, testimonials and a hero")
+        self.assertFalse([p for p in short["patterns"] if "surface:hero" in p["why"]], self.ids(short))
+
+    def test_a_focused_hero_brief_still_gets_hero_patterns(self):
+        for brief in ("hero for a climate tech startup", "a hero for a reusable water bottle brand", "a bookshop landing page with a hero"):
+            rec = self.recommend(brief)
+            self.assertGreaterEqual(len(rec["patterns"]), 2, brief)
+            self.assertIn("hero", rc.pattern_surfaces(self.patterns[self.ids(rec)[0]]), brief)
 
     def test_one_shared_word_is_too_weak_for_a_decorative_effect(self):
         for brief in ("university admissions portal", "portal for tenants"):

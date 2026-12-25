@@ -4,11 +4,14 @@
 Whole files are expensive: a style note is ~1.8k tokens, a skill reference ~3.4k, a
 recipe ~2.6k. This command prints a card, a table of contents, chosen sections or a
 line range instead. Files are never modified and no text is invented: every output
-line is copied (or truncated with an ellipsis) from the source.
+line is copied (or truncated with an ellipsis) from the source or the catalog. The one
+rewrite: in the toolkit's own documents ${CLAUDE_SKILL_DIR} is printed as the real
+skill folder (shell-quoted when needed), so the commands shown can be run as they are.
 
 Targets (no path typing needed)
   glassmorphism | style-glassmorphism   a design-style note (slug or pattern id)
-  <pattern-id>                          its knowledge_doc (add --recipe for its recipe)
+  <pattern-id>                          its knowledge note; without one its recipe; without either its
+                                        catalog entry (add --recipe to ask for the recipe itself)
   ref:typography                        skills/design-sensei/references/typography.md
   playbook:hero-sections                skills/design-sensei/patterns/hero-sections.md
   recipe:lenis-smooth-scroll-setup      knowledge/implementation-recipes/<slug>.md
@@ -46,6 +49,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shlex
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
@@ -55,8 +59,8 @@ if __package__ in (None, ""):
 
 from dslib import EXIT_FAILURE, EXIT_OK, EXIT_USAGE
 from dslib import catalog, knowledge
-from dslib.cli import add_global_options, fail, run_with_layout
-from dslib.paths import Layout
+from dslib.cli import add_global_options, fail, printable, run_with_layout
+from dslib.paths import SOURCES_DIRNAME, Layout
 
 CARD_BUDGET = 450  # estimated tokens the card tries to stay under
 DEFAULT_CODE_LINES = 80
@@ -65,9 +69,10 @@ MAX_FILE_BYTES = 8 * 1024 * 1024
 _SECRET_NAME_RE = re.compile(
     r"^(\.env(\..*)?|\.netrc|\.npmrc|\.pypirc|\.git-credentials|id_(rsa|dsa|ecdsa|ed25519)|"
     r"credentials(\.(json|ya?ml|ini|env|toml))?|.*\.(pem|key|p12|pfx))$", re.IGNORECASE)
-_HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+_HEADING_RE = re.compile(r"^(#{1,6})[ \t]+(\S.*)$")  # closing "#"s are stripped in Document: no backtracking
 _FENCE_RE = re.compile(r"^\s*(```|~~~)")
 _BULLET_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(.*)$")
+_SKILL_DIR_RE = re.compile(r"\$\{CLAUDE_SKILL_DIR\}((?:/[^\s`'\"()<>|;&,]*)?)")
 
 
 class ReadError(Exception):
@@ -124,7 +129,8 @@ class Document(object):
                 continue
             m = None if in_fence else _HEADING_RE.match(line)
             if m:
-                self.sections.append(Section(len(m.group(1)), m.group(2), i))
+                title = m.group(2).rstrip()
+                self.sections.append(Section(len(m.group(1)), title.rstrip("#").rstrip() or title, i))
         for idx, sec in enumerate(self.sections):
             sec.end = len(self.body)
             for nxt in self.sections[idx + 1:]:
@@ -422,19 +428,58 @@ def render_card(doc: Document, label: str, full_tokens: int, is_style: bool) -> 
 # ---------------------------------------------------------------------------
 
 class Resolved(object):
-    def __init__(self, path: Path, label: str, source_id: Optional[str] = None):
+    def __init__(self, path: Path, label: str, source_id: Optional[str] = None, text: Optional[str] = None):
         self.path = path
         self.label = label  # path shown to the user
         self.source_id = source_id
+        self.text = text  # set for a document made from the catalog; nothing is read from ``path`` then
+        self.notes = []  # type: List[str]
+
+
+def expand_skill_dir(text: str, skill_dir: Path) -> str:
+    """Claude Code fills in ${CLAUDE_SKILL_DIR} in SKILL.md only; do the same for what `read` prints."""
+    base = skill_dir.resolve().as_posix()
+
+    def replace(match: "re.Match[str]") -> str:
+        suffix = match.group(1).rstrip(".:")
+        return shlex.quote(base + suffix) + match.group(1)[len(suffix):]
+
+    return _SKILL_DIR_RE.sub(replace, text)
+
+
+def library_dir(layout: Layout) -> Optional[Path]:
+    """The real ``sources/`` folder of the library. None when it is a link: --home can name a folder that came with
+    an untrusted project, and a link there could point anywhere."""
+    path = layout.home.resolve() / SOURCES_DIRNAME
+    return None if path.is_symlink() else path
+
+
+def checkout_dir(layout: Layout, source: Mapping[str, Any]) -> Optional[Path]:
+    """Where a source's download really is, or None unless that is inside the library's ``sources/`` folder."""
+    library = library_dir(layout)
+    if library is None or catalog.unsafe_relative_path(str(source.get("local_path") or source["id"])):
+        return None
+    try:
+        real = layout.source_path(source).resolve()
+    except (OSError, RuntimeError):
+        return None
+    return real if real != library and _within(real, [library]) else None
 
 
 def _roots(layout: Layout) -> List[Path]:
-    roots = [layout.root.resolve()]
-    for extra in (layout.sources_dir, layout.skill_dir):
-        try:
-            roots.append(extra.resolve())
-        except OSError:
-            pass
+    """What `read` may print from: the toolkit, its skill folder and the downloaded catalog sources."""
+    root = layout.root.resolve()
+    roots = [root]
+    try:
+        skill = layout.skill_dir.resolve()
+    except (OSError, RuntimeError):
+        skill = root
+    if _within(skill, [root]) or (layout.is_bundle() and skill == root.parent):
+        roots.append(skill)
+    for source in _sources(layout).values():
+        checkout = checkout_dir(layout, source)
+        if checkout is not None:
+            roots.append(checkout)
     return roots
 
 
@@ -527,6 +572,9 @@ def resolve_source_file(layout: Layout, sid: str, rel: str) -> Resolved:
     if catalog.unsafe_relative_path(local):
         raise ReadError("refused: local_path of %s %s" % (sid, catalog.unsafe_relative_path(local)), EXIT_USAGE)
     base = layout.source_path(srcs[sid])
+    if base.exists() and checkout_dir(layout, srcs[sid]) is None:
+        raise ReadError("refused: %s is not inside the library's sources folder (a symbolic link?); "
+                        "point --home or DESIGN_SENSEI_HOME at the real library" % sid, EXIT_USAGE)
     target = base / rel
     if not target.exists():
         hint = "" if base.is_dir() else " (source not downloaded: design-sensei sources sync %s)" % sid
@@ -568,6 +616,48 @@ def source_for_path(layout: Layout, path: Path) -> Optional[str]:
     return None
 
 
+def resolve_pattern(layout: Layout, pattern: Mapping[str, Any], want_recipe: bool) -> Resolved:
+    """A pattern id: its knowledge note, else its recipe, else the catalog entry itself."""
+    pid = str(pattern["id"])
+    if want_recipe:
+        if not pattern.get("recipe"):
+            raise ReadError("pattern %s has no recipe" % pid)
+        return resolve_path(layout, str(pattern["recipe"]))
+    if pattern.get("knowledge_doc"):
+        return resolve_path(layout, str(pattern["knowledge_doc"]))
+    if pattern.get("recipe"):
+        res = resolve_path(layout, str(pattern["recipe"]))
+        res.notes.append("%s has no knowledge note: this is its recipe" % pid)
+        return res
+    return catalog_entry(pattern)
+
+
+def catalog_entry(pattern: Mapping[str, Any]) -> Resolved:
+    """A pattern with neither note nor recipe, written out from its catalog entry."""
+    perf = pattern.get("performance") or {}
+    acc = pattern.get("accessibility") or {}
+
+    def joined(key: str) -> str:
+        return ", ".join(str(v) for v in pattern.get(key) or []) or "none"
+
+    pid = str(pattern["id"])
+    sids = [str(v) for v in pattern.get("source_ids") or []]
+    lines = [
+        "# %s" % pattern.get("title", pid), "", str(pattern.get("summary") or ""), "", "## Catalog entry", "",
+        "- category: %s | status: %s" % (pattern.get("category"), pattern.get("implementation_status")),
+        "- frameworks: %s | dependencies: %s" % (joined("frameworks"), joined("dependencies")),
+        "- use cases: %s" % joined("use_cases"),
+        ("- performance: gpu %s. %s" % (perf.get("gpu_intensity", "unknown"), perf.get("notes") or "")).rstrip(),
+        ("- accessibility: motion %s, %s reduced-motion alternative. %s" % (
+            acc.get("motion", "none"), "has a" if acc.get("reduced_motion_alternative") else "no", acc.get("notes") or "")).rstrip(),
+        "", "## Source files", "",
+    ]
+    lines.extend("- %s" % ref for ref in pattern.get("source_paths") or ["none listed"])
+    sync = " (design-sensei sources sync %s)" % " ".join(sids) if sids else ""
+    lines.extend(["", "There is no knowledge note or recipe for this pattern; the source files above are the reference%s." % sync])
+    return Resolved(Path(pid + ".md"), "catalog entry %s" % pid, sids[0] if sids else None, "\n".join(lines) + "\n")
+
+
 def resolve_target(layout: Layout, target: str, want_recipe: bool = False) -> Resolved:
     target = target.strip()
     if not target:
@@ -592,11 +682,7 @@ def resolve_target(layout: Layout, target: str, want_recipe: bool = False) -> Re
         return resolve_path(layout, target)
     pats = _patterns(layout)
     if target in pats:
-        p = pats[target]
-        key = "recipe" if want_recipe else "knowledge_doc"
-        if not p.get(key):
-            raise ReadError("pattern %s has no %s%s" % (target, key.replace("_", " "), "" if want_recipe or not p.get("recipe") else " (try --recipe)"))
-        return resolve_path(layout, str(p[key]))
+        return resolve_pattern(layout, pats[target], want_recipe)
     # bare name: look across every kind; several distinct files -> ambiguity
     found = {}  # type: Dict[Path, str]
     slug = target[6:] if target.startswith("style-") else target
@@ -673,17 +759,21 @@ def check_readable(layout: Layout, res: Resolved) -> None:
 
 def read_target(layout: Layout, args: argparse.Namespace) -> str:
     res = resolve_target(layout, args.target, want_recipe=args.recipe)
-    try:
-        check_readable(layout, res)
-        raw = res.path.read_bytes()
-        text = raw.decode("utf-8")
-    except UnicodeDecodeError as exc:
-        raise ReadError("%s is not a UTF-8 text file" % res.label) from exc
-    except OSError as exc:
-        raise ReadError("cannot read %s: %s" % (res.label, exc)) from exc
-    source_id = res.source_id or source_for_path(layout, res.path)
+    if res.text is not None:
+        text, source_id = res.text, res.source_id
+    else:
+        try:
+            check_readable(layout, res)
+            text = res.path.read_bytes().decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise ReadError("%s is not a UTF-8 text file" % res.label) from exc
+        except OSError as exc:
+            raise ReadError("cannot read %s: %s" % (res.label, exc)) from exc
+        source_id = res.source_id or source_for_path(layout, res.path)
     lic = licence_header(layout, source_id)
     is_md = res.path.suffix.lower() == ".md"
+    if is_md and res.text is None and source_id is None:  # the toolkit's own documents, never upstream files
+        text = expand_skill_dir(text, layout.skill_dir)
     all_lines = text.split("\n")
     if all_lines and all_lines[-1] == "":
         all_lines.pop()
@@ -722,17 +812,14 @@ def read_target(layout: Layout, args: argparse.Namespace) -> str:
 
     doc = Document(text)
     label = res.label
-    if lic:
-        head_extra = [lic]
-    else:
-        head_extra = []
+    head_extra = ([lic] if lic else []) + ["note: %s" % n for n in res.notes]
     if args.lines:
         a, b = _parse_lines(args.lines, len(all_lines))
         if a > len(all_lines):
             raise ReadError("%s has only %d lines" % (res.label, len(all_lines)))
         excerpt = ["[%s, lines %d-%d of %d]" % (label, a, b, len(all_lines))] + head_extra + [""] + all_lines[a - 1:b]
         return "\n".join(excerpt)
-    if args.full:
+    if args.full or (res.text is not None and not modes):  # a catalog entry is short: show all of it
         return "\n".join([header_line(label, doc, total_tokens)] + head_extra + [""] + all_lines)
     if args.toc:
         return "\n".join([header_line(label, doc, total_tokens)] + head_extra + [render_toc(doc)])
@@ -761,7 +848,7 @@ def cmd_read(layout: Layout, args: argparse.Namespace) -> int:
         out = read_target(layout, args)
     except ReadError as exc:
         return fail(exc.message, exc.code)
-    sys.stdout.write(out.rstrip("\n") + "\n")
+    sys.stdout.write(printable(out.rstrip("\n")) + "\n")
     return EXIT_OK
 
 

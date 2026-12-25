@@ -1,11 +1,14 @@
 """Regression tests for defects found by an audit of the static evaluator (B9-B13, B16)."""
 
 import json
+import os
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
 from tests import helpers
-from tests.helpers import make_source
+from tests.helpers import ROOT, make_source
 import design_eval as de
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -76,6 +79,197 @@ class B9FalseNegatives(Base):
         self.assertEqual({f.path for f in self.findings(site) if f.code == "MOT-001"}, {"b.jsx"})
 
 
+class SmallMisses(Base):
+    """Cheap ways a finding was missed or invented."""
+
+    def test_prose_that_mentions_the_preference_is_not_handling_it(self):
+        script = 'gsap.to(".a", { x: 100 })\n'
+        self.assertIn("MOT-001", self.codes(self.site({"a.js": 'const msg = "we ignore prefers-reduced-motion here"\n' + script}, "prose")))
+        self.assertNotIn("MOT-001", self.codes(self.site({"a.js": 'const calm = window.matchMedia("(prefers-reduced-motion: reduce)")\n' + script}, "query")))
+
+    def test_a_label_in_one_page_does_not_name_a_field_in_another(self):
+        head = "<!doctype html><html lang=en><head><title>t</title></head><body>"
+        root = self.site({"a.html": head + '<label for="email">E</label><input id="email"></body></html>', "b.html": head + '<input id="email"></body></html>'})
+        self.assertEqual([f.path for f in self.findings(root) if f.code == "A11Y-011"], ["b.html"])
+        split = self.site({"Label.jsx": 'export default () => <label htmlFor="email">E</label>\n', "Field.jsx": 'export default () => <input id="email" />\n'}, "split")
+        self.assertNotIn("A11Y-011", self.codes(split))  # components are assembled into one page
+
+    def test_a_focus_ring_drawn_by_a_wrapper_with_has_is_a_replacement(self):
+        for number, css in enumerate((".field input { outline: none } .field:has(input:focus-visible) { outline: 2px solid blue }",
+                                      "label > input { outline: none } label:has(> input:focus) { box-shadow: 0 0 0 2px blue }")):
+            with self.subTest(css):
+                self.assertNotIn("A11Y-002", self.codes(self.site({"a.css": css}, "has%d" % number)))
+        other = self.site({"a.css": ".field input { outline: none } .menu:has(a:focus-visible) { outline: 2px solid blue }"}, "other")
+        self.assertIn("A11Y-002", self.codes(other))
+
+    def test_a_utf16_file_is_read_and_one_that_is_not_text_is_reported(self):
+        root = self.site({"keep.css": "a { color: red }\n"}, "enc")
+        (root / "a.html").write_bytes("<!doctype html><html lang=en><head><title>t</title></head><body><img src=a></body></html>".encode("utf-16"))
+        (root / "b.css").write_bytes("a { outline: none }".encode("utf-16-le"))  # no byte order mark: not readable as text
+        project = de.load_project(root)
+        self.assertEqual(project.skipped_files, [{"path": "b.css", "reason": "unreadable"}])
+        self.assertIn("A11Y-001", {f.code for f in de.evaluate(project, dict(BASE_CONFIG), self.sources)})
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "needs named pipes")
+    def test_a_named_pipe_is_skipped_instead_of_waited_on(self):
+        root = self.site({"keep.css": "a { color: red }\n"}, "pipe")
+        os.mkfifo(str(root / "hang.css"))
+        done = subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "design_sensei.py"), "eval", str(root), "--json"],
+                              capture_output=True, text=True, timeout=60, cwd=str(ROOT))
+        self.assertEqual(json.loads(done.stdout)["skipped_files"], [{"path": "hang.css", "reason": "unreadable"}], done.stderr)
+
+
+class UnknownBackgrounds(Base):
+    """A background or colour that cannot be resolved means "not verified", never a guess from further out."""
+
+    @staticmethod
+    def jsx(body):
+        return {"a.tsx": "export default ({ on, color, style }) => (\n%s\n)\n" % body}
+
+    @staticmethod
+    def page(body, css=""):
+        return {"index.html": "<!doctype html><html lang=en><head><title>t</title><style>%s</style></head><body>%s</body></html>" % (css, body)}
+
+    def contrast_of(self, files, name):
+        root = self.site(files, name=name)
+        project = de.load_project(root)
+        messages = [f.message for f in de.evaluate(project, dict(BASE_CONFIG), self.sources) if f.code == "A11Y-016"]
+        return messages, project.unverified_contrast
+
+    CASES = {
+        "theme colour": jsx.__func__('<div className="bg-white"><button className="bg-primary text-white">Buy</button></div>'),
+        "family outside the palette": jsx.__func__('<div className="bg-white"><button className="bg-red-600 text-white">Buy</button></div>'),
+        "light fill inside dark": jsx.__func__('<div className="bg-slate-900"><span className="bg-emerald-300 text-slate-900">New</span></div>'),
+        "tailwind v4 theme": dict(jsx.__func__('<div className="bg-white"><a className="bg-brand text-white">Go</a></div>'),
+                                  **{"app.css": '@import "tailwindcss";\n@theme { --color-brand: #1d4ed8; }\n'}),
+        "css class on an ancestor": dict(jsx.__func__('<div className="bg-white"><section className="hero"><h1 className="text-white">Hi</h1></section></div>'),
+                                         **{"a.css": ".hero { background: #111111; }"}),
+        "type selector on an ancestor": dict(jsx.__func__('<div className="bg-white"><section><p className="text-white">Hi</p></section></div>'),
+                                             **{"a.css": "section { background: #111111; }"}),
+        "svelte dynamic style": {"a.svelte": '<script>let c = "#111";</script><div class="bg-white"><div style="background: {c}"><p class="text-white">Hi</p></div></div>'},
+        "dynamic style object": jsx.__func__('<div className="bg-white"><div style={{ background: color }}><p className="text-white">Hi</p></div></div>'),
+        "opaque style": jsx.__func__('<div className="bg-white"><div style={style}><p className="text-white">Hi</p></div></div>'),
+        "conditional branches": jsx.__func__('<div className="bg-white"><p className={cn(on ? "bg-slate-900 text-white" : "text-slate-900")}>Hi</p></div>'),
+        "ternary string": jsx.__func__('<p className={on ? "bg-slate-900 text-white" : "bg-white text-slate-900"}>Hi</p>'),
+        "svelte class directive": {"a.svelte": '<div class="bg-white"><p class="text-slate-900" class:bg-slate-900={on} class:text-white={on}>Hi</p></div>'},
+        "vue class object": {"a.vue": '<template><div class="bg-white"><p class="text-white" :class="{ \'bg-black\': on }">Hi</p></div></template>'},
+        "component with its own fill": jsx.__func__('<div className="bg-white"><Button className="text-white">Buy</Button></div>'),
+        "inside a component": jsx.__func__('<div className="bg-white"><DarkCard><p className="text-white">Hi</p></DarkCard></div>'),
+        "unknown text colour": page.__func__('<div class="bg-white"><p class="text-red-600">Sale</p></div>', "body { background: #0f172a; color: #ffffff; }"),
+        "unknown fill in a document": page.__func__('<div class="bg-primary"><p class="text-white">Hi</p></div>'),
+        "unlayered beats layered": page.__func__('<div class="card"><p>Hi</p></div>', "@layer components { .card p { color: #cccccc; } } p { color: #111111; }"),
+        "where selector": page.__func__('<div class="card"><p>Hi</p></div>', "body { background: #111; color: #eee } .card { background: #fff } .card :where(p) { color: #111 }"),
+        "structural selector": page.__func__('<ul><li>One</li></ul>', "ul { background: #111 } li { color: #222 } li:first-child { color: #fff }"),
+        "has selector": page.__func__('<div class="card"><p>Hi</p></div>', ".card { color: #111 } .card:has(p) { background: #111; color: #fff }"),
+    }
+
+    def test_nothing_is_reported_from_a_guessed_background(self):
+        for number, (name, files) in enumerate(sorted(self.CASES.items())):
+            with self.subTest(name):
+                messages, _ = self.contrast_of(files, "case%d" % number)
+                self.assertEqual(messages, [])
+
+    def test_the_skipped_elements_are_counted_and_reported(self):
+        files = self.CASES["theme colour"]
+        self.assertEqual(self.contrast_of(files, "count")[1], 1)
+        root = self.tmp / "count"
+        code, out, _ = self.cli(str(root), "--json")
+        self.assertEqual(json.loads(out)["unverified"], {"contrast": 1})
+        code, out, _ = self.cli(str(root))
+        self.assertIn("contrast not verified for 1 text element(s)", out)
+
+    def test_resolvable_failures_are_still_reported(self):
+        cases = {
+            "utilities": self.jsx('<div className="bg-white"><p className="text-slate-300">Hi</p></div>'),
+            "joined literals": self.jsx('<p className={cn("bg-white", "text-slate-300")}>Hi</p>'),
+            "literal with a passed class": self.jsx('<p className={cn("bg-white text-slate-300", on)}>Hi</p>'),
+            "template literal": self.jsx('<p className={`bg-white text-slate-300 ${on}`}>Hi</p>'),
+            "conditional layout only": self.jsx('<p className={cn("bg-white text-slate-300", on && "font-bold")}>Hi</p>'),
+            "through plain wrappers": self.jsx('<section className="bg-white"><><motion.div><Link href="/"><p className="text-slate-300">Hi</p></Link></motion.div></></section>'),
+            "literal inline style": self.jsx('<div style={{ background: "#fff" }}><p style={{ color: "#ccc" }}>Hi</p></div>'),
+            "document": self.page('<div class="bg-white"><p class="text-slate-300">Hi</p></div>'),
+            "vue template": {"a.vue": '<template><div class="bg-white"><p class="text-slate-300">Hi</p></div></template>'},
+            "a css class named like a utility": self.page('<p class="text-muted">Hi</p>', ".text-muted { color: #cccccc }"),
+            "where selector": self.page('<div class="card"><p>Hi</p></div>', ".card :where(p) { color: #ccc }"),
+            "layered alone": self.page('<div class="card"><p>Hi</p></div>', "@layer components { .card p { color: #ccc } }"),
+            "later layer wins": self.page('<p class="a">Hi</p>', "@layer one, two; @layer two { p { color: #ccc } } @layer one { .a { color: #111 } }"),
+        }
+        for number, (name, files) in enumerate(sorted(cases.items())):
+            with self.subTest(name):
+                messages, _ = self.contrast_of(files, "control%d" % number)
+                self.assertEqual(len(messages), 1, messages)
+
+
+    def test_the_dark_value_of_light_dark_is_checked_where_the_page_allows_dark(self):
+        scheme = ":root { color-scheme: light dark } "
+        rule = "p { color: light-dark(#000000, #222222); background: light-dark(#ffffff, #000000) }"
+        messages, _ = self.contrast_of(self.page("<p>Hi</p>", scheme + rule), "both")
+        self.assertEqual(len(messages), 1, messages)
+        self.assertIn("in the dark scheme", messages[0])
+        messages, _ = self.contrast_of({"a.css": scheme + rule}, "rules")
+        self.assertEqual(len(messages), 1, messages)
+        for number, css in enumerate((rule,  # no color-scheme: light-dark() always takes the light value
+                                      scheme + "p { color: light-dark(#222222, #eeeeee) }",  # on the browser's dark canvas
+                                      scheme + "p { color: #222222 } .x { background: rgba(0,0,0,.05) }",  # no light-dark() at all
+                                      ":root { color-scheme: dark } p { color: light-dark(#111111, #eeeeee); background: #000000 }")):
+            with self.subTest(css):
+                messages, _ = self.contrast_of(self.page('<p class="x">Hi</p>', css), "fine%d" % number)
+                self.assertEqual(messages, [])
+
+    def test_text_over_an_image_or_scrim_stretched_behind_it_is_not_judged(self):
+        hero = ".hero { position: relative } .media { position: absolute; inset: 0 } h1 { position: relative; color: #fff }"
+        cases = {
+            "image": self.page('<section class="hero"><img class="media" src="a.jpg" alt=""><h1>Hi</h1></section>', hero),
+            "scrim around a wrapper": self.page('<section class="hero"><div class="media"></div><div><h1>Hi</h1></div></section>', hero + " .media { background: #000 }"),
+            "pseudo-element": self.page('<section class="hero"><h1>Hi</h1></section>', hero + '.hero::before { content: ""; position: absolute; inset: 0; background: url(a.jpg) }'),
+            "utilities": self.jsx('<div className="bg-white"><section className="relative"><img className="absolute inset-0 h-full w-full" alt="" />'
+                                  '<h1 className="relative text-white">Hi</h1></section></div>'),
+            "next image": self.jsx('<div className="bg-white"><Image fill src={src} alt="" /><p className="text-white">Hi</p></div>'),
+        }
+        for number, (name, files) in enumerate(sorted(cases.items())):
+            with self.subTest(name):
+                messages, unverified = self.contrast_of(files, "over%d" % number)
+                self.assertEqual(messages, [])
+                self.assertEqual(unverified, 1)
+        faint = ".grain { position: fixed; inset: 0; background: url(noise.png); opacity: .04 } p { color: #ccc }"
+        controls = {
+            "a fixed header is not behind the page": self.jsx('<div className="bg-white"><header className="fixed top-0 left-0 right-0 bg-black" />'
+                                                              '<p className="text-slate-300">Hi</p></div>'),
+            "a link overlay paints nothing": self.jsx('<div className="relative bg-white"><a className="absolute inset-0" href="/x" /><p className="text-slate-300">Hi</p></div>'),
+            "grain": self.page('<div class="grain"></div><p>Hi</p>', faint),
+            "a card with its own fill": self.page('<section class="hero"><img class="media" src="a.jpg" alt=""><div class="card"><p>Hi</p></div></section>',
+                                                  hero + ".card { background: #fff } p { color: #ccc }"),
+        }
+        for number, (name, files) in enumerate(sorted(controls.items())):
+            with self.subTest(name):
+                messages, _ = self.contrast_of(files, "beside%d" % number)
+                self.assertEqual(len(messages), 1, messages)
+
+    def test_a_colour_only_a_browser_can_compute_is_counted_in_a_lone_stylesheet_too(self):
+        _, unverified = self.contrast_of({"a.css": "p { color: color-mix(in srgb, #fff 90%, #000); background: #fff }\n"
+                                                   "q { color: rgb(from #fff r g b) } s { color: inherit }"}, "mix")
+        self.assertEqual(unverified, 2)
+
+
+class OutOfGamutContrast(Base):
+    """oklch(0.52 0.2 195) on white is 5.27:1 gamut mapped but 4.34:1 as Chromium paints it: it must be reported."""
+
+    RULE = ".x { color: oklch(0.52 0.2 195); background: #ffffff; }"
+
+    def a11y(self, files, name):
+        return [f.message for f in self.findings(self.site(files, name=name)) if f.code == "A11Y-016"]
+
+    def test_document_rule_and_component_passes_use_the_worse_rendering(self):
+        document = self.a11y({"index.html": "<!doctype html><html lang=en><style>%s</style><body><p class=x>Text</p></body></html>" % self.RULE}, "doc")
+        rule = self.a11y({"s.css": self.RULE}, "rule")
+        component = self.a11y({"A.jsx": "export default () => <p style={{color: 'oklch(0.52 0.2 195)', backgroundColor: '#ffffff'}}>Text</p>"}, "jsx")
+        for found in (document, rule, component):
+            self.assertEqual(len(found), 1, (document, rule, component))
+            self.assertIn("4.34:1", found[0])
+            self.assertIn("#00878c on #ffffff", found[0])
+            self.assertIn("out of sRGB", found[0])
+
+
 class B10FalsePositives(Base):
     def test_valid_jsx_and_comments_are_clean(self):
         site = self.site({"A.jsx": "export default function A() {\n  return (<div>\n    <img onLoad={() => x} alt=\"ok\" src=\"a.png\" width=\"1\" height=\"1\" />\n"
@@ -98,6 +292,24 @@ class B11Provenance(Base):
     def test_explicit_credit_is_still_reported(self):
         site = self.site({"a.js": "// adapted from alpha\nexport const x = 1;\n"})
         self.assertIn("PROV-001", self.codes(site))
+
+    CREDIT = "// adapted from alpha\nexport const x = 1;\n"
+    OWN = "MIT License\n\nCopyright (c) 2026 Somebody Else\n\nPermission is hereby granted, free of charge...\n"
+
+    def test_the_projects_own_licence_file_is_not_attribution(self):
+        for number, name in enumerate(("LICENSE", "LICENSE.md", "licenses.txt", "LICENSES/MIT.txt")):
+            with self.subTest(name):
+                site = self.site({"a.js": self.CREDIT, name: self.OWN}, name="own%d" % number)
+                self.assertIn("PROV-001", self.codes(site))
+
+    def test_a_notice_file_or_a_licence_that_names_the_source_counts(self):
+        cases = [{"THIRD_PARTY_NOTICES.md": "x"}, {"ATTRIBUTION.md": "x"}, {"NOTICE": "x"}, {"third-party-licenses.txt": "x"},
+                 {"LICENSE": self.OWN + "\nPortions copyright the Alpha authors (MIT).\n"}, {"LICENSES/alpha.txt": self.OWN},
+                 {"LICENSES/MIT.txt": "used for: alpha\n" + self.OWN}]
+        for number, files in enumerate(cases):
+            with self.subTest(files=sorted(files)):
+                site = self.site(dict(files, **{"a.js": self.CREDIT}), name="named%d" % number)
+                self.assertNotIn("PROV-001", self.codes(site))
 
     def test_dependency_and_import_evidence(self):
         site = self.site({"a.js": "import gsap from 'gsap';\ngsap.to('.x', {x: 1});\n"})

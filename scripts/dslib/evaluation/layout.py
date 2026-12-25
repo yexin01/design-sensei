@@ -17,7 +17,7 @@ _GENERIC_FAMILIES = {"inherit", "initial", "unset", "revert", "sans-serif", "ser
                      "-apple-system", "blinkmacsystemfont", "cursive", "fantasy", "math", "emoji", "segoe ui emoji", "segoe ui symbol", "apple color emoji", "noto color emoji"}
 _REFLEX = {"inter", "inter var", "intervariable", "roboto", "arial", "helvetica", "helvetica neue", "segoe ui", "space grotesk", "fraunces", "instrument serif",
            "geist", "geist sans"}
-_NEXT_FONT = re.compile(r"""import\s*\{([^}]*)\}\s*from\s*["']next/font/google["']""")
+_NEXT_FONT = re.compile(r"""import\s*\{([^{}]*)\}\s*from\s*["']next/font/google["']""")
 
 
 # --- responsive ---------------------------------------------------------------
@@ -189,11 +189,13 @@ def font_families(ctx: Context) -> dict:
         if value and low not in _GENERIC_FAMILIES and "var(" not in low and not re.search(r"icon|awesome|emoji|^\$|^@", low):
             out.setdefault(value, (entry.source.rel, d.line))
     for source in ctx.scripted():
+        lines = None  # type: Optional[cssscan.Lines]
         for m in _NEXT_FONT.finditer(source.text):
+            lines = lines or cssscan.Lines(source.text)
             for name in m.group(1).split(","):
                 name = name.split(" as ")[0].strip()
                 if name:
-                    out.setdefault(name.replace("_", " "), (source.rel, source.text.count("\n", 0, m.start()) + 1))
+                    out.setdefault(name.replace("_", " "), (source.rel, lines.at(m.start())))
     return out
 
 
