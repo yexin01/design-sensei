@@ -34,7 +34,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - 12 design-style notes (40 in total).
 - `evals/`: 54 trigger queries and 9 behavioural evals; what was measured, and when, is recorded there.
 - An example built on native platform features (`examples/native-motion/`).
-- `make check`, `make lint` (ruff and mypy), `pyproject.toml`, `bin/design-sensei.cmd`, a non-blocking Windows CI job and `claude plugin validate` in CI.
+- `make check`, `make lint` (ruff and mypy), `pyproject.toml`, `bin/design-sensei.cmd`, a Windows CI job and `claude plugin validate` in CI.
 
 ### Changed
 
@@ -73,7 +73,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Only `https` and `ssh` transports are used for downloads; hooks, submodules and LFS filters stay off.
 - `read --home` could print any file through a symlinked `sources/` directory, a long heading line could stall indexing, and a project config linking outside the project was echoed. All three are closed.
 - `sources status` and `list`, which are pre-approved, could run commands named in a downloaded checkout's git settings when pointed at a hostile library with `--home` (present since 0.1.0). Settings are no longer run, and checkouts that sync did not configure are left alone.
-- On Windows a `git.exe`, `py.bat` or `python.cmd` in the current folder could be picked up. `git` now comes only from absolute `PATH` entries and the `.cmd` launcher skips the current folder (not run on Windows).
+- On Windows a `git.exe`, `py.bat` or `python.cmd` in the current folder could be picked up. `git` now comes only from absolute `PATH` entries and the `.cmd` launcher skips the current folder.
 
 ## [0.1.0] - 2026-10-09
 

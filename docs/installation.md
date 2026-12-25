@@ -16,9 +16,9 @@ Design Sensei has two parts that you install separately on purpose:
 
 What has actually been tested:
 
-* **0.2.0:** Linux, Python 3.13 and 3.11 (test suite), git 2.43, Claude Code 2.1.358 (`claude plugin validate . --strict`).
+* **0.2.0:** Linux, Python 3.9 to 3.13 (test suite), git 2.43, Claude Code 2.1.358 (`claude plugin validate . --strict`). CI also passes it on Ubuntu, macOS and Windows.
 * **0.1.0:** macOS on Apple silicon with Python 3.9.6 and 3.13, and in CI on Ubuntu and macOS with Python 3.9 to 3.13. `marketplace add` and `install` were run in an isolated configuration directory with Claude Code 2.1.295.
-* **Windows** is untested. `bin/design-sensei.cmd` is a launcher for it that has never been run.
+* **Windows:** CI runs the test suite (Python 3.9 and 3.13) and `bin\design-sensei.cmd` there; tests that need symlinks, signals or file permissions are skipped. The skill calls `scripts/design-sensei` by its `python3` shebang, and using the plugin in Claude Code on Windows has not been tried.
 
 ## Option A - plugin install (recommended)
 
