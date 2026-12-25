@@ -327,7 +327,9 @@ def _is_shell(source: SourceFile) -> bool:
     body = next(source.scan.find("body"), None)
     if body is None:
         return False
-    return len(body.text().split()) < 3 and len(list(body.descendants())) < 6
+    words = len(body.text().split())
+    scripted = next(source.scan.find("script"), None) is not None
+    return words < 3 and len(list(body.descendants())) < 6 and (scripted or not words)
 
 
 def _documents(ctx: Context) -> None:

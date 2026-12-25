@@ -1,0 +1,183 @@
+"""`design-sensei eval` options and output formats, and the whole-page fixtures."""
+
+import json
+import re
+import shutil
+import unittest
+from pathlib import Path
+
+from tests.helpers import ROOT, TempDirTest, call_main, run_cli
+
+import design_eval as de
+from dslib.evaluation import report
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+
+
+class FixtureTests(unittest.TestCase):
+    def codes(self, path, levels=None):
+        project = de.load_project(path)
+        config = {"reduced_motion": "respect", "webgl_enabled": True, "allowed_dependencies": "minimal", "motion_intensity": 5,
+                  "performance_budget": {"max_webgl_canvases": 1}}
+        return [f for f in de.evaluate(project, config, {}) if levels is None or f.level in levels]
+
+    def assert_clean(self, path):
+        self.assertEqual([(f.code, f.path, f.line, f.message) for f in self.codes(path)], [])
+
+    def test_false_positive_corpus_is_completely_clean(self):
+        # JSX arrows and generics, SVG <image>, commented-out code, a partial, prose naming
+        # libraries, Tailwind, Vue, Svelte, guarded motion
+        self.assert_clean(FIXTURES / "false-positives")
+
+    def test_well_designed_page_has_no_findings_including_style_tells(self):
+        self.assert_clean(FIXTURES / "well-designed")
+
+    def test_generic_page_collects_style_tells_but_cannot_fail_a_run(self):
+        findings = self.codes(FIXTURES / "slop-page")
+        tells = {f.code for f in findings if f.code.startswith("SLOP")}
+        self.assertEqual(tells, {"SLOP-001", "SLOP-002", "SLOP-003", "SLOP-004", "SLOP-005", "SLOP-006", "SLOP-007", "SLOP-008",
+                                 "SLOP-009", "SLOP-010", "SLOP-011", "SLOP-012", "SLOP-013"})
+        self.assertTrue(all(f.level == "advisory" and f.message.startswith("heuristic:") for f in findings if f.code.startswith("SLOP")))
+        self.assertEqual([f for f in findings if f.level in ("error", "warning")], [])
+
+    def test_adversarial_page(self):
+        codes = {f.code for f in self.codes(FIXTURES / "adversarial")}
+        for code in ("A11Y-002", "A11Y-004", "A11Y-009", "A11Y-011", "A11Y-012", "A11Y-016", "MOT-001", "MOT-007", "TYPO-004", "SLOP-001"):
+            self.assertIn(code, codes)
+
+    def test_glass_hero_example_has_no_errors_or_warnings(self):
+        self.assertEqual([f.as_dict() for f in self.codes(ROOT / "examples" / "glass-hero", ("error", "warning"))], [])
+
+
+class CliTests(TempDirTest):
+    def project(self, **files):
+        root = self.tmp / "site"
+        shutil.rmtree(root, ignore_errors=True)
+        root.mkdir(parents=True)
+        for name, text in files.items():
+            (root / name.replace("__", ".")).write_text(text, encoding="utf-8")
+        return root
+
+    def run_eval(self, *argv):
+        return call_main(de.main, [str(a) for a in argv] + ["--home", str(self.tmp / "home")])
+
+    def report(self, root, *argv):
+        code, out, err = self.run_eval(root, "--json", *argv)
+        return code, json.loads(out)
+
+    WARN_ONLY = ".a { transition: all 0.2s; }\n"
+
+    def test_fail_on_and_strict(self):
+        root = self.project(a__css=self.WARN_ONLY)
+        self.assertEqual(self.run_eval(root)[0], 0)
+        self.assertEqual(self.run_eval(root, "--strict")[0], 1)
+        self.assertEqual(self.run_eval(root, "--fail-on", "warning")[0], 1)
+        self.assertEqual(self.run_eval(root, "--fail-on", "error")[0], 0)
+        broken = self.project(a__html="<img src=x.png>")
+        self.assertEqual(self.run_eval(broken)[0], 1)
+        self.assertEqual(self.run_eval(broken, "--fail-on", "never")[0], 0)
+
+    def test_advisory_findings_never_fail(self):
+        root = self.project(a__css=".hero { background: linear-gradient(90deg, #6366f1, #a855f7); }")
+        code, data = self.report(root, "--strict")
+        self.assertEqual((code, [f["rule"] for f in data["findings"]]), (0, ["SLOP-001"]))
+        self.assertTrue(data["findings"][0]["heuristic"])
+
+    def test_select_and_ignore_accept_ids_and_prefixes(self):
+        root = self.project(a__css=".a { transition: all 0.2s; }\n.b { transition: width 0.2s; }\nsmall { font-size: 9px; }\n")
+        rules = lambda *argv: sorted({f["rule"] for f in self.report(root, *argv)[1]["findings"]})
+        self.assertEqual(rules("--select", "MOT"), ["MOT-004", "MOT-005"])
+        self.assertEqual(rules("--select", "mot-005,TYPO-004"), ["MOT-005", "TYPO-004"])
+        self.assertEqual(rules("--select", "MOT", "--ignore", "MOT-004"), ["MOT-005"])
+        self.assertEqual(rules("--ignore", "MOT,ART"), ["TYPO-004"])
+        code, _, err = self.run_eval(root, "--select", "NOPE-1")
+        self.assertEqual(code, 2)
+        self.assertIn("unknown rule id", err)
+        self.assertEqual(self.run_eval(root, "--ignore", "MOT-999")[0], 2)
+
+    def test_suppression_comment_covers_its_line_and_the_next_only(self):
+        root = self.project(a__css="""/* design-sensei-ignore MOT-005 */
+.a { transition: all 0.2s; }
+.b { transition: all 0.2s; } /* design-sensei-ignore MOT-005 */
+
+.c { transition: all 0.2s; }
+/* design-sensei-ignore MOT-004 */
+.d { transition: all 0.2s; }
+""", b__html="<!-- design-sensei-ignore A11Y-001, PERF-001 -->\n<img src=x.png>\n")
+        data = self.report(root, "--ignore", "ART")[1]
+        self.assertEqual([(f["rule"], f["line"]) for f in data["findings"]], [("MOT-005", 5), ("MOT-005", 7)])
+        self.assertEqual(data["suppressed"], 4)
+
+    def test_json_schema(self):
+        code, data = self.report(self.project(a__html="<img src=x.png>"))
+        self.assertEqual(code, 1)
+        self.assertEqual(data["schema_version"], 2)
+        for key in ("target", "scanned_files", "skipped", "suppressed", "summary", "scores", "findings", "not_statically_checkable"):
+            self.assertIn(key, data)
+        finding = data["findings"][0]
+        for key in ("rule", "severity", "category", "file", "line", "message", "hint", "code", "level", "path"):
+            self.assertIn(key, finding)
+        self.assertEqual(sorted(data["summary"]), sorted(de.CATEGORIES))
+
+    def test_scores_follow_the_documented_formula(self):
+        data = self.report(self.project(a__css=".a { transition: all 0.2s; }\n.b { transition: all 0.2s; }\n"))[1]
+        self.assertEqual(data["scores"]["motion"], 100 - 2 * 6)
+        self.assertEqual(data["scores"]["accessibility"], 100)
+        many = self.report(self.project(a__css="".join(".a%d { transition: all 0.2s; }\n" % i for i in range(50))))[1]
+        self.assertEqual(many["scores"]["motion"], 100 - report.SCORE_WEIGHTS["warning"][1])
+
+    def test_text_output_groups_by_category_and_caps_repeats(self):
+        root = self.project(a__css="".join(".a%d { transition: all 0.2s; }\n" % i for i in range(20)))
+        out = self.run_eval(root)[1]
+        self.assertIn("== motion ==", out)
+        self.assertEqual(len(re.findall(r"WARNING a\.css", out)), report.MAX_PER_RULE_AND_FILE)
+        self.assertIn("12 more MOT-005", out)
+        self.assertEqual(len(re.findall(r"WARNING a\.css", self.run_eval(root, "--verbose")[1])), 20)
+
+    def test_sarif(self):
+        root = self.project(a__html="<img src=x.png>")
+        code, out, _ = self.run_eval(root, "--format", "sarif")
+        data = json.loads(out)
+        self.assertEqual((code, data["version"]), (1, "2.1.0"))
+        run = data["runs"][0]
+        ids = [r["id"] for r in run["tool"]["driver"]["rules"]]
+        for result in run["results"]:
+            self.assertEqual(ids[result["ruleIndex"]], result["ruleId"])
+            self.assertGreaterEqual(result["locations"][0]["physicalLocation"]["region"]["startLine"], 1)
+        self.assertIn("A11Y-001", ids)
+
+    def test_github_annotations_escape_their_fields(self):
+        root = self.project(a__html="<img src=x.png>")
+        code, out, _ = self.run_eval(root, "--format", "github")
+        self.assertEqual(code, 1)
+        line = next(l for l in out.splitlines() if "A11Y-001" in l)
+        self.assertTrue(line.startswith("::error file="), line)
+        self.assertIn(",line=1,title=A11Y-001::", line)
+        self.assertEqual(report._escape("a%b\nc"), "a%25b%0Ac")
+        self.assertEqual(report._escape("C:,x", True), "C%3A%2Cx")
+
+    def test_rules_listing_is_complete_and_needs_no_path(self):
+        code, out, _ = self.run_eval("--rules")
+        self.assertEqual(code, 0)
+        for rule in de.RULES:
+            self.assertIn(rule, out)
+        listed = json.loads(self.run_eval("--rules", "--json")[1])["rules"]
+        self.assertEqual(sorted(r["id"] for r in listed), sorted(de.RULES))
+        self.assertEqual(self.run_eval()[0], 2)
+
+    def test_through_the_design_sensei_command(self):
+        root = self.project(a__css=self.WARN_ONLY)
+        code, out, err = run_cli(["eval", str(root), "--home", str(self.tmp / "home"), "--fail-on", "warning"])
+        self.assertEqual(code, 1, err)
+        self.assertIn("MOT-005", out)
+
+    def test_unsupported_and_empty_targets_are_usage_errors(self):
+        root = self.project(notes__txt="hello")
+        self.assertEqual(self.run_eval(root)[0], 2)
+        code, _, err = self.run_eval(root / "notes.txt")
+        self.assertEqual(code, 2)
+        self.assertIn("unsupported", err)
+
+
+if __name__ == "__main__":
+    unittest.main()
