@@ -273,7 +273,7 @@ def _document_pass(ctx: Context, document: SourceFile, by_source: dict, report: 
             break
         matched.sort(key=lambda item: (item[0], item[1]))
         decls = []  # type: List[Tuple[int, int, cssscan.Decl, SourceFile]]
-        for rank, (weight, order, _, entry, _above) in enumerate(matched):
+        for rank, (_weight, _order, _, entry, _above) in enumerate(matched):
             used_entries.add(id(entry.rule))
             decls.extend((2 if d.important else 0, rank, d, entry.source) for d in entry.rule.decls)
         top = len(matched)

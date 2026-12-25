@@ -259,7 +259,10 @@ def _reviewed(review: Optional[Dict[str, Any]], scan: Dict[str, Any]) -> bool:
 def _points_at(value: str, paths: Sequence[str]) -> bool:
     """A manifest "license" that only names one of the license files that were read."""
     m = MANIFEST_POINTER_RE.match(value.strip())
-    return bool(m) and any(p == m.group(1) or p.endswith("/" + m.group(1)) for p in paths)
+    if not m:
+        return False
+    named = m.group(1)
+    return any(p == named or p.endswith("/" + named) for p in paths)
 
 
 def check_source(layout: Layout, src: Dict[str, Any], review: Optional[Dict[str, Any]], scan: Optional[Dict[str, Any]]) -> List[Finding]:

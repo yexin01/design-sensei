@@ -52,8 +52,8 @@ class Context(object):
         self.project = project
         self.config = config
         self.catalog = catalog_sources
-        self.findings = []  # type: List[Finding]
-        self._seen = set()  # type: Set[Tuple[str, str, int, str]]
+        self.findings: List[Finding] = []
+        self._seen: Set[Tuple[str, str, int, str]] = set()
         self.entries = [StyleEntry(s, sheet, rule) for s in project.sources for sheet in s.sheets for rule in sheet.rules]
         self.keyframes = {}  # type: Dict[str, List[StyleEntry]]
         for entry in self.entries:

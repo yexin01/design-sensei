@@ -157,8 +157,8 @@ class FixtureTests(helpers.TempDirTest):
 
     def test_summaries_are_clipped(self):
         code, out, _ = helpers.call_main(sp.main, ["files", "--detail", "normal", "--limit", "1"] + self.base)
-        summary_line = [l for l in out.splitlines() if l.startswith("   First sentence")][0]
-        self.assertLessEqual(len(summary_line.strip()), compact.SUMMARY_LIMIT + 1)
+        summary_line = [row for row in out.splitlines() if row.startswith("   First sentence")][0]
+        self.assertLessEqual(len(summary_line.strip()), compact.RESULT_SUMMARY_LIMIT + 1)
         self.assertTrue(summary_line.endswith(("short.", "…")))
 
 

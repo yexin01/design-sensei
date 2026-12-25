@@ -28,12 +28,12 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from dslib import EXIT_FAILURE, EXIT_OK, EXIT_USAGE
+from dslib import EXIT_OK, EXIT_USAGE
 from dslib import catalog, compact, knowledge
 from dslib.cli import add_global_options, fail, print_json, run_with_layout
 from dslib.paths import Layout
@@ -394,7 +394,6 @@ def run_search(layout: Layout, args: argparse.Namespace) -> Tuple[List[Dict[str,
     sources = catalog.by_id(catalog.load_sources(layout))
     notes = []  # type: List[str]
     entries = []  # type: List[Entry]
-    weights = {}  # type: Dict[str, Mapping[str, float]]
     scopes = ["patterns", "docs", "files"] if args.scope == "all" else [args.scope]
     if "patterns" in scopes:
         entries.extend(pattern_entries(layout, sources))

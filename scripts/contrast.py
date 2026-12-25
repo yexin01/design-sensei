@@ -38,7 +38,7 @@ def analyse(foreground: str, background: str, target: float = 4.5) -> Dict[str, 
         if value is None:
             raise ValueError("cannot read colour %r (var(), currentColor and color-mix() cannot be resolved here)" % raw)
     assert fg is not None and bg is not None
-    notes = []  # type: List[str]
+    notes: List[str] = []
     if bg.a < 1:
         bg = color.composite(bg, color.Color(1.0, 1.0, 1.0))
         notes.append("background is translucent: composited over white")

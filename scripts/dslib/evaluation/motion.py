@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import posixpath
 import re
-from typing import Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
 from .. import cssscan
 from .common import class_tokens, covers, inline_decls, last_value, parse_selector, seconds, specificity, split_variants
@@ -400,7 +400,7 @@ def _javascript(ctx: Context, motion: _Motion) -> None:
 
 def _cleanup(ctx: Context, source: SourceFile) -> None:
     for first, block in source.scan.code_blocks:
-        def line_of(pattern: str) -> int:
+        def line_of(pattern: str, first: int = first, block: str = block) -> int:
             m = re.search(pattern, block)
             return first + block.count("\n", 0, m.start()) if m else 0
 
