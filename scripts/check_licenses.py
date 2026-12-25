@@ -420,6 +420,10 @@ def cmd_scan(layout: Layout, args: argparse.Namespace) -> int:
     selected = [s for s in sources if not args.ids or s["id"] in args.ids]
     scans = {s["id"]: scan_source(layout, s) for s in selected}
     if args.write:
+        for src in selected:  # the ledger records what is at the pin, never an older download
+            if scans[src["id"]] and catalog.stale_checkout(layout.source_path(src), src):
+                eprint("%s: not recorded, the checkout is not at the pinned commit (run: design-sensei sources sync %s)" % (src["id"], src["id"]))
+                scans[src["id"]] = None
         try:
             touched = write_ledger(layout, scans, sources)
         except catalog.CatalogError as exc:

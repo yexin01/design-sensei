@@ -48,7 +48,8 @@ from dslib.paths import Layout, project_scope, user_home
 def cmd_setup(layout: Layout, args: argparse.Namespace) -> int:
     print("toolkit: %s" % layout.root)
     print("library: %s  (%s)" % (layout.home, layout.home_reason))
-    report = validate_catalog.run_validation(layout, strict=False, check_docs=True)
+    # Structure only: after an upgrade the downloads are older than the catalog until the sync below has run.
+    report = validate_catalog.run_validation(layout, strict=False, check_docs=True, check_files=False)
     if report.errors:
         for line in report.errors[:10]:
             eprint("ERROR " + line)
@@ -82,6 +83,15 @@ def cmd_setup(layout: Layout, args: argparse.Namespace) -> int:
     else:
         print("sources: light setup, nothing downloaded. Sources are fetched on demand:")
         print("         design-sensei sources sync <id>      (design-sensei sources list)")
+    if any(s["acquisition_method"] != "reference_only" and layout.source_path(s).is_dir() for s in all_sources):
+        cited = validate_catalog.run_validation(layout, strict=False, check_docs=True)  # now the cited files can be checked
+        for sid, message in cited.stale.items():
+            eprint("note: %s: %s" % (sid, message))
+        if cited.errors:
+            for line in cited.errors[:10]:
+                eprint("ERROR " + line)
+            eprint("the catalog cites files that are not in the downloaded sources (%d error(s)); run: design-sensei catalog validate" % len(cited.errors))
+            code = code or EXIT_FAILURE
     import index_sources
     index = index_sources.build_index(layout)
     index_sources.write_index(layout, index)

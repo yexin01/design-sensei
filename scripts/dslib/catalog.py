@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
-from . import yamlite
+from . import gitops, yamlite
 from .paths import Layout
 
 # Ordered from least to most restrictive; used to derive a pattern's status from its sources.
@@ -119,6 +119,15 @@ def derive_redistribution(source_ids: List[str], sources: Mapping[str, Mapping[s
         if status in REDISTRIBUTION_ORDER:
             worst = max(worst, REDISTRIBUTION_ORDER.index(status))
     return REDISTRIBUTION_ORDER[worst]
+
+
+def stale_checkout(root: Path, src: Mapping[str, Any]) -> Optional[Tuple[str, str]]:
+    """(checked-out commit, pinned commit) when a downloaded source is not at its pin (old download), else None."""
+    pin = src.get("pinned_commit")
+    if not pin or src.get("acquisition_method") == "reference_only" or not gitops.is_repo(str(root)):
+        return None
+    head = gitops.checked_out_commit(str(root))
+    return (head, str(pin)) if head and head != str(pin) else None
 
 
 def reuse_for(redistribution_status: str) -> Tuple[str, str]:
