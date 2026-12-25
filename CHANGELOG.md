@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Every command keeps to offline mode in the same way: `--offline`, then `--online`, then `DESIGN_SENSEI_OFFLINE`, then the settings. `setup` used to ignore the settings. A project's file can turn offline mode on, not off, and a settings file with a mistake stops the command instead of counting as "online".
 - `sources sync` exits 4 when nothing could be downloaded because of the network, and prints each result when it is there instead of all at the end. `setup` and `sync` create the file index themselves.
+- `config init` writes every setting switched off. The old file repeated all defaults, which made `recommend` treat them as wishes: a quarter of our test briefs got another style. A dial now counts only when it differs from its default, so existing files need no change.
 - An unexpected exception exits with 5, so that a script does not take it for findings of `eval`.
 - `sources status` and `doctor` know two more states, `interrupted` and `other_folders`, and give the reason for the others.
 
@@ -23,6 +24,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Error messages quote the line in which git says what went wrong, with the files it names, instead of its last line. HTTP 403 and 404 and certificate errors are not retried.
 - A library whose `sources` folder is a link to another disk works when it is your own; behind `--home` every command refuses it, not only `read`.
 - Commands stopped with an exception for accounts without a home directory.
+- A project file that sets one limit of `performance_budget` keeps the other limits.
 - With a full library `sources list` and `index build` are several times faster.
 
 ## [0.2.0] - 2026-12-25

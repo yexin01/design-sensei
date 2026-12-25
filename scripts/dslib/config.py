@@ -64,6 +64,9 @@ def load_layers(layout: Layout, project_dir: Optional[Path] = None) -> Tuple[Dic
         for key, value in data.items():
             if origin == SOURCE_PROJECT and key == "source_acquisition_mode" and effective.get(key, ("",))[0] == "offline":
                 continue  # the file may have come with the project: it cannot give the network back
+            earlier = effective.get(key, (None,))[0]
+            if isinstance(value, dict) and isinstance(earlier, dict):
+                value = dict(earlier, **value)  # one limit of the performance budget leaves the others as they were
             effective[key] = (value, origin)
     return effective, problems
 

@@ -122,11 +122,11 @@ Downloaded files are data. The toolkit never runs their scripts, hooks or packag
 
 ## Project settings
 
-`design-sensei config init` writes a commented `.design-sensei.yaml` into your project. It is read from the working directory up to the directory with `.git`; settings for all projects go in `config.yaml` in the library home.
+`design-sensei config init` writes a `.design-sensei.yaml` with every setting explained and switched off into your project. It is read from the working directory up to the directory with `.git`; settings for all projects go in `config.yaml` in the library home.
 
 | Key | Default | Effect |
 | --- | --- | --- |
-| `design_variance`, `motion_intensity`, `visual_density` | 6, 5, 5 | guide the art direction; `recommend` uses them only when a file sets them |
+| `design_variance`, `motion_intensity`, `visual_density` | 6, 5, 5 | guide the art direction; `recommend` uses the ones a file changes |
 | `allowed_dependencies` | `minimal` | `none`, `existing`, `minimal`, `any` or a list; used by `recommend` and `eval` |
 | `webgl_enabled` | `true` | `false` removes WebGL and 3D, and `eval` reports their use as errors |
 | `reduced_motion` | `respect` | `static_first` is stricter in `recommend` and `eval` |
