@@ -27,6 +27,8 @@ only need smooth jumps to anchors, CSS `scroll-behavior: smooth` is enough.
 - React 17 or newer only for the `lenis/react` entry; it is an optional peer dependency. The build adds a `"use client"`
   banner to that entry (`lenis:vite.config.ts`), so Next.js App Router layouts can render it.
 - Do not set `scroll-behavior: smooth` on `html` while Lenis is active.
+- Status: the code below was run in headless Chromium 159 with `lenis` 1.3.32 and React 19.3 on 2026-12-25 (wheel,
+  keyboard and synthetic touch input, live reduced-motion changes). Not run in Safari, Firefox, Next.js or on a device.
 
 ## Steps
 
@@ -44,20 +46,45 @@ iframe pointer events while smooth-scrolling, and supports `autoToggle`. Remove 
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-
-export function startSmoothScroll(options = {}) {
+// `setup(lenis)` runs for every new instance and may return a cleanup (snap, scroll listeners).
+export function startSmoothScroll(options = {}, setup) {
+  // Read inside the function, so importing this module during server rendering is safe.
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const html = document.documentElement
   let lenis = null
+  let cleanup = null
+  let locked = false
+  let styled = false
 
+  // With and without Lenis the scroll lock differs, so re-apply it after every switch.
+  const holdLock = () => {
+    if (styled) {
+      html.style.removeProperty('overflow')
+      styled = false
+    }
+    if (!locked) return
+    if (lenis) lenis.stop()
+    else {
+      html.style.overflow = 'hidden'
+      styled = true
+    }
+  }
   const create = () => {
     if (lenis) return
     lenis = new Lenis({ autoRaf: true, anchors: true, ...options })
+    cleanup = setup?.(lenis) ?? null
   }
   const remove = () => {
+    cleanup?.()
+    cleanup = null
     lenis?.destroy()
     lenis = null
   }
-  const apply = () => (reduceMotion.matches ? remove() : create())
+  const apply = () => {
+    if (reduceMotion.matches) remove()
+    else create()
+    holdLock()
+  }
 
   apply()
   reduceMotion.addEventListener('change', apply)
@@ -66,9 +93,20 @@ export function startSmoothScroll(options = {}) {
     get lenis() {
       return lenis
     },
+    lockScroll() {
+      locked = true
+      holdLock()
+    },
+    unlockScroll() {
+      locked = false
+      lenis?.start()
+      holdLock()
+    },
     destroy() {
       reduceMotion.removeEventListener('change', apply)
       remove()
+      locked = false
+      holdLock()
     },
   }
 }
@@ -85,8 +123,11 @@ it disables smoothing and makes `scrollTo` instant by itself (`lenis:README.md`,
 const scroller = startSmoothScroll()
 
 export function scrollToSelector(selector, offset = 0) {
-  if (scroller.lenis) scroller.lenis.scrollTo(selector, { offset })
-  else document.querySelector(selector)?.scrollIntoView({ block: 'start' })
+  if (scroller.lenis) return scroller.lenis.scrollTo(selector, { offset })
+  const target = document.querySelector(selector)
+  if (!target) return
+  target.scrollIntoView({ block: 'start' })
+  window.scrollBy(0, offset)
 }
 ```
 
@@ -96,21 +137,20 @@ With `anchors: true`, same-page `href="#pricing"` links scroll smoothly. Put `sc
 
 ### 4. Modals and nested scrollers
 
-```js
-let locked = false
+The controller from step 2 holds the lock, so it survives a live reduced-motion change while the dialog is open.
+Calling `lockScroll` twice needs only one `unlockScroll`.
 
-export function lockScroll() {
-  if (locked) return
-  locked = true
-  if (scroller.lenis) scroller.lenis.stop()
-  else document.documentElement.style.overflow = 'hidden'
+```js
+const dialog = document.querySelector('.dialog')
+
+export function openDialog() {
+  dialog.hidden = false
+  scroller.lockScroll()
 }
 
-export function unlockScroll() {
-  if (!locked) return
-  locked = false
-  if (scroller.lenis) scroller.lenis.start()
-  else document.documentElement.style.removeProperty('overflow')
+export function closeDialog() {
+  dialog.hidden = true
+  scroller.unlockScroll()
 }
 ```
 
@@ -125,10 +165,11 @@ export function unlockScroll() {
 
 `stop()` adds `lenis-stopped`, which the stylesheet turns into `overflow: clip`, and Lenis cancels wheel and touch
 defaults. That would also block the dialog's own scrolling, so the scrollable panel carries `data-lenis-prevent`; the
-nested-scroll check runs before the stopped check. Give the panel `max-height` with `overflow: auto`. Other nested
-scrollers use the same attribute, or `allowNestedScroll: true` for automatic detection at a per-event DOM cost. This step
-covers scroll only: focus trapping and Escape handling belong to `<dialog>` or your modal library. If the reduced-motion
-preference can flip while a modal is open, re-apply the lock in `apply`.
+nested-scroll check runs before the stopped check. Give the panel `max-height` with `overflow: auto`, for example
+`.dialog__panel { max-height: 80vh; overflow: auto; overscroll-behavior: contain }` (set `overscroll-behavior` yourself:
+the stylesheet's rule applies only while Lenis exists). Other nested scrollers use the same attribute, or
+`allowNestedScroll: true` for automatic detection at a per-event DOM cost. This step covers scroll only: focus trapping
+and Escape handling belong to `<dialog>` or your modal library.
 
 ### 5. React or Next.js
 
@@ -191,11 +232,29 @@ import { useLenis } from 'lenis/react'
 
 export function ScrollProgress() {
   const bar = useRef<HTMLDivElement>(null)
-  // Stable identity: useLenis re-registers whenever the callback changes.
-  const onScroll = useCallback((lenis: Lenis) => {
-    bar.current?.style.setProperty('--progress', String(lenis.progress))
+  const set = useCallback((value: number) => {
+    bar.current?.style.setProperty('--progress', String(value))
   }, [])
-  useLenis(onScroll)
+  // Stable identity: useLenis re-registers whenever the callback changes.
+  const onScroll = useCallback((lenis: Lenis) => set(lenis.progress), [set])
+  const lenis = useLenis(onScroll)
+
+  // No Lenis (reduced motion): read the native scroll position, or the bar would freeze.
+  useEffect(() => {
+    if (lenis) return undefined
+    const read = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      set(max > 0 ? window.scrollY / max : 0)
+    }
+    read()
+    window.addEventListener('scroll', read, { passive: true })
+    window.addEventListener('resize', read)
+    return () => {
+      window.removeEventListener('scroll', read)
+      window.removeEventListener('resize', read)
+    }
+  }, [lenis, set])
+
   return <div ref={bar} className="progress" aria-hidden="true" />
 }
 
@@ -205,7 +264,10 @@ export function useScrollLock(locked: boolean) {
     if (!locked) return undefined
     if (lenis) {
       lenis.stop()
-      return () => lenis.start()
+      return () => {
+        // If the instance was just destroyed (preference changed), start() would put `lenis` back on <html>.
+        if (lenis.rootElement.classList.contains('lenis')) lenis.start()
+      }
     }
     const html = document.documentElement
     const previous = html.style.overflow
@@ -226,10 +288,8 @@ change, because the wrapper compares options through JSON (`lenis:packages/react
 ```js
 import Snap from 'lenis/snap'
 
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-
 export function addSectionSnap(lenis, sections) {
-  if (!lenis || reduceMotion.matches) return () => {}
+  if (!lenis || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {}
   const snap = new Snap(lenis, {
     type: 'proximity',
     distanceThreshold: '30%',
@@ -239,6 +299,13 @@ export function addSectionSnap(lenis, sections) {
   snap.addElements([...sections], { align: ['start'] })
   return () => snap.destroy()
 }
+```
+
+Pass it as the `setup` argument so that a new instance, created when motion is allowed again, gets snapping back:
+
+```js
+const sections = document.querySelectorAll('[data-snap]')
+const scroller = startSmoothScroll({}, (lenis) => addSectionSnap(lenis, sections))
 ```
 
 Use `align: ['start', 'end']` for sections taller than the viewport so their content can be read. Snap reacts to Lenis
@@ -253,17 +320,25 @@ listeners, observers, the rAF loop and all `lenis*` classes from the root.
 
 ## Verification checklist
 
-- [ ] Console is clean and a production build has no `window is not defined` error.
-- [ ] `html` carries the `lenis` class after load and `lenis-smooth` while wheel-scrolling.
-- [ ] Wheel scrolling is eased; Space, PageDown, Home, End and Tab to an off-screen link still scroll the page.
-- [ ] Hash links scroll smoothly and clear a fixed header (`scroll-margin-top`).
-- [ ] Rendering-panel emulation of `prefers-reduced-motion: reduce`: no smoothing, no stuck state; toggling it live works.
-- [ ] Modal open: the page behind does not move and the panel scrolls; close: page scrolls again.
-- [ ] A nested scroller scrolls on wheel without moving the page.
-- [ ] Touch devices keep native momentum scrolling (`syncTouch` stays off unless you measured a need).
-- [ ] Navigating or unmounting leaves no duplicate instance: `lenis` classes do not stack on `html`.
-- [ ] Performance panel while scrolling: no long tasks from `scroll` listeners.
-- [ ] Safari check: README documents a 60 fps cap and, on pre-M1 Macs, lag on `position: fixed` elements.
+Lines marked (run) behaved as written in the Chromium run above; repeat them in your app.
+
+- [ ] Console is clean (run). Importing the modules and server-rendering `SmoothScroll` without `window` works (run);
+      a Next.js production build was not run.
+- [ ] `html` carries the `lenis` class after load and `lenis-smooth` while wheel-scrolling (run).
+- [ ] Wheel scrolling is eased; Space, PageDown, Home, End and Tab to an off-screen link still scroll the page (run).
+- [ ] Hash links scroll smoothly, update the URL and clear a fixed header through `scroll-margin-top` (run).
+- [ ] Emulate `prefers-reduced-motion: reduce` and back while the page is open: no smoothing, then smoothing again,
+      including section snap (run).
+- [ ] Modal open: the page behind does not move and the panel scrolls, also if the preference changes while it is open;
+      close: page scrolls again (run, wheel and keyboard).
+- [ ] A nested scroller with `data-lenis-prevent` scrolls on wheel without moving the page (run).
+- [ ] Touch keeps native scrolling (`syncTouch` off): with synthetic touch events no `touchmove` was cancelled (run).
+      Momentum on a real phone: not verified.
+- [ ] With snap enabled, a swipe or wheel that ends near a section start settles on it (run, desktop wheel and one
+      synthetic swipe). Snap predicts from the last input delta, so test with your input devices.
+- [ ] Unmounting leaves no `lenis` class on `html` and no second instance (run).
+- [ ] Performance panel while scrolling: no long tasks from `scroll` listeners (not verified).
+- [ ] Safari: the README documents a 60 fps cap and, on pre-M1 Macs, lag on `position: fixed` elements (not verified).
 
 ## Upstream references
 

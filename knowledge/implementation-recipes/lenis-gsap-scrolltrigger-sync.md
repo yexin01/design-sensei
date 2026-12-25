@@ -27,6 +27,8 @@ IntersectionObserver (`knowledge/animations/motion-principles-for-ui.md`).
 - GSAP has a custom licence. This recipe installs it from npm and never copies its code. Read
   `knowledge/animations/gsap.md` (Licence and handling) and https://gsap.com/standard-license first.
 - Client-side code only: both libraries touch `window`.
+- Status: the code below was run in headless Chromium 159 with `lenis` 1.3.32, `gsap` 3.15.1 and React 19.3 (Strict
+  Mode) on 2026-12-25, with one extra pinned timeline for the pin lines. Not run in Safari, Firefox or on a device.
 
 ## The approach, and why
 
@@ -102,8 +104,8 @@ gsap.ticker.add(tick)
 // teardown: gsap.ticker.remove(tick); lenis.destroy()
 ```
 
-Reduced motion: Lenis keeps `respectReducedMotion: true` by default, so under `prefers-reduced-motion: reduce` it stops
-smoothing and the sync stays valid. If you prefer no Lenis at all under `reduce`, skip constructing it and let
+Reduced motion: Lenis keeps `respectReducedMotion: true` by default, so under `prefers-reduced-motion: reduce` wheel
+input settles within a few frames instead of easing, and the sync stays valid. If you prefer no Lenis at all under `reduce`, skip constructing it and let
 ScrollTrigger read native scroll; then none of the glue above is needed.
 
 ### 3. Build scroll animation inside `gsap.matchMedia`
@@ -129,6 +131,12 @@ mm.add('(prefers-reduced-motion: no-preference)', () => {
 })
 
 document.fonts.ready.then(() => engine.refresh())
+
+// on route change or unmount
+export function teardown() {
+  mm.revert() // kills the triggers built above; destroy() alone does not
+  engine.destroy()
+}
 ```
 
 Under `reduce` the callback never runs, so the content stays in its authored position. GSAP does not read the preference
@@ -159,23 +167,37 @@ Mount `ScrollEngine` once in the root layout and import `lenis/dist/lenis.css` t
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { gsap } from '@/lib/gsap'
+import { gsap, ScrollTrigger } from '@/lib/gsap'
 
 export function Reveal({ children }: { children: React.ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    const element = root.current!
     const ctx = gsap.context(() => {
       const mm = gsap.matchMedia()
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.from('[data-reveal]', {
-          autoAlpha: 0,
+        // opacity, not autoAlpha: links inside must stay reachable with Tab
+        const tween = gsap.from('[data-reveal]', {
+          opacity: 0,
           y: 24,
           duration: 0.7,
           ease: 'power3.out',
           stagger: 0.08,
-          scrollTrigger: { trigger: root.current, start: 'top 80%', once: true },
+          scrollTrigger: {
+            trigger: element,
+            // 'top 80%', capped so that a block at the end of the page still fires
+            start: () =>
+              Math.min(
+                element.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.8,
+                ScrollTrigger.maxScroll(window) - 1,
+              ),
+            once: true,
+          },
         })
+        const show = () => tween.progress(1)
+        element.addEventListener('focusin', show)
+        return () => element.removeEventListener('focusin', show)
       })
     }, root)
     return () => ctx.revert()
@@ -185,7 +207,8 @@ export function Reveal({ children }: { children: React.ReactNode }) {
 }
 ```
 
-`ctx.revert()` also reverts the nested `matchMedia` and the ScrollTriggers created inside, and survives React Strict Mode's
+A plain `top 80%` start is never reached by a block near the end of a page, and `autoAlpha` would take its links out of
+the Tab order, hence the start function and `opacity`. `ctx.revert()` also reverts the nested `matchMedia` and the ScrollTriggers created inside, and survives React Strict Mode's
 double effect run. For Vue and Nuxt see the GSAP examples in `lenis:packages/vue/README.md` and
 `lenis:playground/nuxt/app.vue`; the principle is identical.
 
@@ -211,13 +234,20 @@ lenis.on('scroll', ({ animatedScroll }) => {
 
 ## Verification checklist
 
-- [ ] Exactly one driver: `lenis.options.autoRaf` is `true` with no manual `raf`, or `false` with only the ticker calling it.
-- [ ] With `markers: true` on one trigger, markers stay fixed to the page while flicking and while scrollbar-dragging.
-- [ ] A pinned section does not jitter at slow, medium and fast wheel speeds.
-- [ ] Reload in the middle of the page; resize the window; rotate a device: positions recover.
-- [ ] Rendering-panel emulation of `prefers-reduced-motion: reduce`: no scroll-linked motion, content visible.
-- [ ] After a route change or unmount, `ScrollTrigger.getAll().length` is 0 and `destroy()` ran.
-- [ ] Drift check stays quiet; Performance panel shows no long tasks from scroll callbacks.
+Lines marked (run) behaved as written in the Chromium run above; repeat them in your app.
+
+- [ ] Exactly one driver: `lenis.options.autoRaf` is `true` with no manual `raf`, or `false` with only the ticker calling
+      it (run, both variants).
+- [ ] With `markers: true` on one trigger, markers stay fixed to the page while flicking and while scrollbar-dragging
+      (not verified).
+- [ ] A pinned section does not move inside its range at slow, medium and fast wheel speeds (run: its top stayed at 0).
+- [ ] Reload in the middle of the page and resize the window: the pinned position recovers (run). Device rotation: not
+      verified.
+- [ ] Emulate `prefers-reduced-motion: reduce` while the page is open: scroll-linked motion reverts and content is
+      visible; switching back restores it (run).
+- [ ] After a route change or unmount with `ctx.revert()` or `mm.revert()`, `ScrollTrigger.getAll().length` is 0 (run).
+- [ ] Drift check stays quiet after wheel, keys and anchor jumps (run). Performance panel shows no long tasks from
+      scroll callbacks (not verified).
 - [ ] Remove `markers` before shipping.
 
 ## Upstream references
