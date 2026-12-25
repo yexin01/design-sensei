@@ -4,7 +4,7 @@ kind: recipe
 summary: "Make DOM labels fall and pile up under Matter.js while the DOM stays the visual layer: static layout without JavaScript or under reduced motion, physics only while visible, cached sizes, and full teardown of engine, runner, frames and observers. Original code inspired by Fancy's Gravity component."
 source_ids: [fancy]
 pattern_ids: [fancy-matter-gravity]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Matter.js gravity pile for DOM chips

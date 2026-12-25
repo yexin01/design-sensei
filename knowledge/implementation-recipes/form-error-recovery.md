@@ -4,7 +4,7 @@ kind: recipe
 summary: "Original HTML and JavaScript recipe for accessible form validation: validate on blur and submit, keep what was typed, focus the first invalid field, show what happened and how to fix it, and ignore repeat submits only while pending."
 source_ids: [web-interface-guidelines, open-design]
 pattern_ids: [form-error-recovery]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Form error recovery

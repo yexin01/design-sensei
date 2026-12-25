@@ -4,7 +4,7 @@ kind: recipe
 summary: "Build a pinned, scroll-scrubbed section whose beats cross-fade on one timeline, with gsap.matchMedia branches for wide screens, compact screens and reduced motion, plus clean teardown."
 source_ids: [gsap, lenis]
 pattern_ids: [gsap-scrolltrigger-pin-scrub, gsap-match-media-reduced-motion]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: GSAP pinned section sequence

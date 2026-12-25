@@ -4,7 +4,7 @@ kind: recipe
 summary: "Build a pile of sticky cards that scale down as later cards stack over them, driven by scroll progress with Motion's useScroll and useTransform, with a no-scaling reduced-motion variant. Original code inspired by Fancy's Stacking Cards component."
 source_ids: [fancy]
 pattern_ids: [fancy-stacking-cards]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Stacking cards on scroll

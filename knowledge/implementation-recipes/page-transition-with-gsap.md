@@ -4,7 +4,7 @@ kind: recipe
 summary: "Original curtain transition for a fetch-and-swap router: GSAP cover and reveal timelines, per-page gsap.context cleanup, Lenis stop and reset, focus and title announcement, and an instant swap under reduced motion."
 source_ids: [gsap, lenis]
 pattern_ids: [page-transition-gsap]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: Page transition with GSAP

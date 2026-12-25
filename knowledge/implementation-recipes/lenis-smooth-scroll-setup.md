@@ -4,7 +4,7 @@ kind: recipe
 summary: "Install Lenis, load its CSS, start it in vanilla JavaScript or React with reduced-motion handling and cleanup, lock scroll for modals, keep nested scrollers working, and optionally add section snap."
 source_ids: [lenis]
 pattern_ids: [smooth-scroll-lenis, lenis-react-provider, lenis-scroll-snap, lenis-nested-scroll-and-modals]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: Lenis smooth scroll setup

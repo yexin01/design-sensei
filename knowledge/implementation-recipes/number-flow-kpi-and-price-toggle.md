@@ -4,7 +4,7 @@ kind: recipe
 summary: "Prices and KPI values that roll on change with NumberFlow and NumberFlowGroup, a native radio toggle, one polite announcement and the built-in reduced-motion behaviour."
 source_ids: [number-flow]
 pattern_ids: [number-flow-kpi-transition, number-flow-grouped-price-toggle, number-flow-continuous-counter]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: animated KPI and billing toggle

@@ -4,7 +4,7 @@ kind: recipe
 summary: "Step by step: install Astryx 0.7 core and a theme, load its layered CSS, mount Theme, read its tokens from your own CSS and TypeScript, and extend a shipped theme into a brand theme, without replacing your component system."
 source_ids: [astryx]
 pattern_ids: [astryx-design-system-react, astryx-theme-token-system, astryx-theme-presets, astryx-typography-scale]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Adopt Astryx theme tokens in an existing React app

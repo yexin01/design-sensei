@@ -4,7 +4,7 @@ kind: recipe
 summary: "Workflow for rebuilding the object in one reference image as a code-only Three.js model with the img2threejs skill, then mounting the generated factory in a React Three Fiber page with disposal, environment, framing and a static fallback."
 source_ids: [img2threejs, react-three-fiber]
 pattern_ids: [image-to-3d-img2threejs-pipeline]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Image to 3D with img2threejs and React Three Fiber

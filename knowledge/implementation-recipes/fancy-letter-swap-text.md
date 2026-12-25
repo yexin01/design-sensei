@@ -4,7 +4,7 @@ kind: recipe
 summary: "Build a short label whose letters roll up into a duplicate on hover or keyboard focus, staggered, with one screen-reader label, cleanup of listeners and animations, and a no-movement reduced-motion variant. Original code inspired by the Fancy letter-swap components."
 source_ids: [fancy]
 pattern_ids: [fancy-letter-swap-text]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Letter swap text (hover roll)

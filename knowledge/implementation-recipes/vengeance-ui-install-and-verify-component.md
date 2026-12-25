@@ -4,7 +4,7 @@ kind: recipe
 summary: "Add one Vengeance UI component to a Next.js and Tailwind v4 project through the shadcn registry, then check npm imports, local modules, global CSS, dark mode, media and reduced motion before shipping. Includes a dependency check script and a table of gaps found in the upstream registry."
 source_ids: [vengeance-ui]
 pattern_ids: [vengeance-ui-registry-copy-paste-install, vengeance-ui-theme-token-layer]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Install and verify a Vengeance UI component

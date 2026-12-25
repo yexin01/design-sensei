@@ -4,7 +4,7 @@ kind: recipe
 summary: "Put looping, scroll-driven or WebGL Vengeance UI components behind a small hook and wrapper that honours prefers-reduced-motion, skips heavy scenes on low-power devices or without WebGL, and renders a static fallback. Original code, per-family examples and a verification list."
 source_ids: [vengeance-ui]
 pattern_ids: [vengeance-ui-animated-cta-buttons, vengeance-ui-liquid-metal-button, vengeance-ui-kinetic-text-effects, vengeance-ui-bento-grids, vengeance-ui-3d-image-carousels, vengeance-ui-three-js-scenes, vengeance-ui-cursor-image-trails, vengeance-ui-aurora-hero-backgrounds]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Motion-safe wrapper for Vengeance UI components

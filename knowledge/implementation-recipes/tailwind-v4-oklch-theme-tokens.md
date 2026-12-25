@@ -4,7 +4,7 @@ kind: recipe
 summary: "A brand ramp and semantic tokens in OKLCH using @theme and @theme inline, with light-dark() for both schemes, a class override and contrast checks."
 source_ids: [tailwindcss]
 pattern_ids: [tailwind-v4-theme-tokens, oklch-token-ramp]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: OKLCH theme tokens in Tailwind v4

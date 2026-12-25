@@ -4,7 +4,7 @@ kind: recipe
 summary: "A reorderable list using Motion Reorder with a drag handle, built-in keyboard grab and move, move up and down buttons, spoken position changes and reduced motion."
 source_ids: [motion]
 pattern_ids: [motion-drag-reorder]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: accessible drag to reorder

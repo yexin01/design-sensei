@@ -4,7 +4,7 @@ kind: recipe
 summary: "Set up Astryx's agent tooling (CLI init, bootstrap commands), add a short project rules block built from its documented conventions, and enforce the mechanical ones with a small checker script that you run in CI."
 source_ids: [astryx]
 pattern_ids: [astryx-agent-ready-workflow, astryx-design-system-react, astryx-button-family]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Keep coding agents on-system with Astryx conventions

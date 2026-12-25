@@ -4,7 +4,7 @@ kind: recipe
 summary: "Add the Magic UI border beam through the shadcn registry to one highlighted card, keep a visible border when motion is reduced and mount the beam only near the viewport."
 source_ids: [magicui]
 pattern_ids: [magicui-border-beam]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: border beam with a static fallback

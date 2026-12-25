@@ -4,7 +4,7 @@ kind: recipe
 summary: "A Ctrl or Cmd K palette built from the shadcn command components and cmdk, with a visible trigger, keyword search, empty state and reduced motion."
 source_ids: [shadcn-ui, cmdk]
 pattern_ids: [shadcn-command-palette]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: command palette

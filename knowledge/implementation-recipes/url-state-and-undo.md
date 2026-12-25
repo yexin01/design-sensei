@@ -4,7 +4,7 @@ kind: recipe
 summary: "Original vanilla TypeScript for keeping filters, sort and tabs in the URL with back-button support, and for delaying a destructive action so the user can undo it, with accessibility notes."
 source_ids: [web-interface-guidelines, ibelick-skills]
 pattern_ids: [url-as-state, destructive-action-undo]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # URL as state and undo

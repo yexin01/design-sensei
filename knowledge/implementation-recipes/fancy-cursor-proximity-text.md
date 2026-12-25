@@ -4,7 +4,7 @@ kind: recipe
 summary: "Make each letter of a heading react to pointer distance with one measuring pass, event-driven animation frames instead of an always-on loop, CSS variables for the look, a touch and reduced-motion fallback, and full cleanup. Original code inspired by Fancy's proximity text components."
 source_ids: [fancy]
 pattern_ids: [fancy-cursor-proximity-text]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Cursor proximity text

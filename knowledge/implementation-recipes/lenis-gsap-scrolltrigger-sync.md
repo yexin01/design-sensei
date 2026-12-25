@@ -4,7 +4,7 @@ kind: recipe
 summary: "Keep ScrollTrigger updated on every Lenis scroll event with exactly one frame-loop driver, register plugins safely, refresh after layout changes, handle reduced motion and teardown, in vanilla JavaScript and React."
 source_ids: [lenis, gsap]
 pattern_ids: [lenis-gsap-scrolltrigger-sync]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: Lenis and GSAP ScrollTrigger sync

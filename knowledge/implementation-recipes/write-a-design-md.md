@@ -4,7 +4,7 @@ kind: recipe
 summary: "Step-by-step recipe to create a DESIGN.md for a project from the verified spec: inspect the project, write tokens including motion, write the ten sections including voice, validate by hand or with the optional CLI, and wire the file into agent workflows."
 source_ids: [design-md]
 pattern_ids: [design-md-spec, design-md-lint-and-export, design-md-motion-and-voice]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Write and validate a DESIGN.md

@@ -4,7 +4,7 @@ kind: recipe
 summary: "Mount a React Three Fiber Canvas in a React or Next.js page only when it is near the viewport and WebGL works, idle it when off-screen or under reduced motion, and show a static poster when WebGL is missing or the context fails."
 source_ids: [react-three-fiber]
 pattern_ids: [r3f-canvas-setup, r3f-lazy-canvas-webgl-fallback, r3f-on-demand-rendering]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # R3F canvas in a page with lazy loading and fallback

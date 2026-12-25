@@ -4,7 +4,7 @@ kind: recipe
 summary: "Morph a card into a modal using a native dialog and the View Transitions API, so focus containment, Escape and the accessible name come from the platform, with a no-motion path."
 source_ids: [motion-primitives]
 pattern_ids: [primitives-morphing-dialog]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: card to dialog morph

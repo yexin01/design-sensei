@@ -4,7 +4,7 @@ kind: recipe
 summary: "Reveal card grids with batched ScrollTrigger staggers, split headlines into masked lines with SplitText, and compose a hero intro timeline with labels and positions, each with a reduced-motion branch and clean teardown."
 source_ids: [gsap]
 pattern_ids: [gsap-stagger-reveal, gsap-split-text-reveal, gsap-timeline-choreography]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: GSAP text reveal and stagger

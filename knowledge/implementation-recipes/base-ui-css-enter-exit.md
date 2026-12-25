@@ -4,7 +4,7 @@ kind: recipe
 summary: "Animate a Base UI dialog with data-starting-style and data-ending-style only, with no animation library, keeping focus management and offering a reduced-motion version."
 source_ids: [base-ui]
 pattern_ids: [base-css-enter-exit]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: CSS enter and exit on a Base UI dialog

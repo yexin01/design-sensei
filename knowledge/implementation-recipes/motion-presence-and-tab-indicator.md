@@ -4,7 +4,7 @@ kind: recipe
 summary: "Accessible React tabs whose highlight slides with layoutId and whose panel cross-fades with AnimatePresence, with keyboard support and a reduced-motion setting at the root."
 source_ids: [motion]
 pattern_ids: [motion-presence-exit, motion-shared-layout-indicator, motion-reduced-motion-policy]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: tabs with a sliding indicator and exit transitions

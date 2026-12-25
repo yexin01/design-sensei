@@ -4,7 +4,7 @@ kind: recipe
 summary: "A rotating, draggable product viewer in React Three Fiber built from documented primitives: GLTF loading with useLoader, a fitted turntable, studio lighting from a three.js room environment, on-demand rendering with controls, and a pause control."
 source_ids: [react-three-fiber, img2threejs]
 pattern_ids: [r3f-product-showcase-scene, r3f-gltf-loading-suspense, r3f-frame-loop-animation]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # R3F product showcase scene

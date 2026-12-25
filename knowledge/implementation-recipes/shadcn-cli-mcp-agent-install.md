@@ -4,7 +4,7 @@ kind: recipe
 summary: "Read the project configuration, search and preview registry items, add them with a dry run first, review the diff and verify, using the CLI, the MCP server or the shadcn skill."
 source_ids: [shadcn-ui]
 pattern_ids: [shadcn-registry-agent-install]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: add shadcn components safely

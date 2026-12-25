@@ -4,7 +4,7 @@ kind: recipe
 summary: "Install GreenSock's skills, read the one that matches the task, then apply engine choice, reduced-motion, cleanup and licence checks before shipping GSAP code."
 source_ids: [gsap-skills, gsap]
 pattern_ids: [gsap-skills-routing]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: GSAP with the official skills

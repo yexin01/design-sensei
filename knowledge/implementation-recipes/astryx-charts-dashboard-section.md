@@ -4,7 +4,7 @@ kind: recipe
 summary: "Compose a themed metrics section: a Grid of KPI cards plus a bar-and-line Chart with axes, grid, legend and tooltip, using the canary-only charts package, with locale-aware tick formats, accessibility notes and checks."
 source_ids: [astryx]
 pattern_ids: [astryx-charts-config-model, astryx-kpi-stat-row, astryx-card-and-grid-collections]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Build a KPI and chart section with @astryxdesign/charts
