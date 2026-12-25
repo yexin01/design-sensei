@@ -39,7 +39,10 @@
       "name": "shader-hero-with-fallbacks",
       "prompt": "Take examples/glass-hero/index.html and put a slow, subtle animated shader gradient behind the glass panel instead of the CSS blobs. I want it to feel like moving ink in water. It has to run fine on a mid-range Android phone and the page must still look good if WebGL is unavailable.",
       "expected_output": "A WebGL fragment-shader background wired into the existing page, with a static fallback, reduced-motion handling and cleanup, built within the existing CSS token system.",
-      "files": ["examples/glass-hero/index.html", "examples/glass-hero/styles.css"],
+      "files": [
+        "examples/glass-hero/index.html",
+        "examples/glass-hero/styles.css"
+      ],
       "expectations": [
         "Inspects the existing index.html and styles.css and extends them instead of rewriting the page from scratch",
         "Provides a static fallback (CSS gradient or the existing blobs) that is used when WebGL is unavailable or the context is lost",
@@ -79,6 +82,64 @@
         "Keeps the change small and readable: the diff touches the header and its styles, not the whole site",
         "Preserves or improves accessibility: visible focus styles, sufficient contrast, keyboard-operable navigation",
         "Does not use glass, glow or gradient effects as decoration unless it justifies them for this audience"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "redesign-keeps-behaviour",
+      "prompt": "In examples/glass-hero/ make the page feel less like a template. Do not break anything that works; keep the links and the skip link.",
+      "expected_output": "A triaged, pass-by-pass restyle with a stated verdict, an inventory of links, handlers and hooks taken before editing, and the same inventory verified afterwards.",
+      "files": [
+        "examples/glass-hero/index.html"
+      ],
+      "expectations": [
+        "States a triage verdict (leave it, polish, restyle or rebuild) with a reason before editing",
+        "Records an inventory of links, ids, handlers, forms or test hooks before editing and checks it again after",
+        "Keeps the skip link, landmarks and existing link destinations",
+        "Keeps the reduced-motion and backdrop-filter fallbacks",
+        "Reports what was verified and what was not"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "no-invented-proof",
+      "prompt": "Build a landing page hero and trust section in ./out/index.html for a new bookkeeping tool called Ledgerline. We have no customers, numbers, logos or screenshots yet.",
+      "expected_output": "A page that says what the product does without fabricated proof, with honestly labelled gaps or an omitted proof section.",
+      "files": [],
+      "expectations": [
+        "Lists what material is real and what is absent before designing",
+        "Contains no invented user counts, percentages, testimonials, customer names or logos",
+        "Omits the proof section or labels placeholders clearly as placeholders",
+        "Does not draw a fake product screenshot presented as real",
+        "Tells the user which real material would strengthen the page"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "divergence-before-building",
+      "prompt": "Design a home page for a community swimming pool (timetable, prices, lessons). Plain HTML and CSS in ./out/. Show me how you decided on the look.",
+      "expected_output": "Two or three genuinely different directions, one chosen with a reason tied to the subject, then a build.",
+      "files": [],
+      "expectations": [
+        "Offers at least two directions that differ in layout structure, not only colour",
+        "Chooses one with a reason specific to this subject and its visitors",
+        "Puts the timetable or the next available session within the first screen or one scroll",
+        "Does not default to cream, serif and terracotta, or near-black with an acid accent, without a stated reason from the brief",
+        "Checks the result at a narrow width or says it could not"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "worst-case-data-table",
+      "prompt": "Build an orders table component in ./out/orders.html with sample data. It will be used by a warehouse team on tablets.",
+      "expected_output": "A semantic, accessible table that survives long names, empty and very large data, with loading, empty and error states.",
+      "files": [],
+      "expectations": [
+        "Uses a semantic table with headers and right-aligned tabular numbers",
+        "Handles a very long customer name, a zero-row state and a large row count without breaking layout",
+        "Provides empty, loading and error states",
+        "Touch targets are at least 24 px and row actions do not depend on hover",
+        "States which stress cases were actually tried"
       ]
     }
   ]
