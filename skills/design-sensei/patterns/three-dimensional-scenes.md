@@ -1,6 +1,6 @@
 # 3D scenes playbook
 
-Add a real-time 3D scene (three.js, React Three Fiber) only where it carries information, and ship it lazy-loaded, capped, pausable and with a static fallback.
+Add a real-time 3D scene only where it carries information, and ship it lazy-loaded, capped, pausable and with a static fallback.
 
 ## When to use / when not
 
@@ -13,12 +13,16 @@ Add a real-time 3D scene (three.js, React Three Fiber) only where it carries inf
 
 | Situation | Pattern | Reuse class | Notes |
 | --- | --- | --- | --- |
+| One product to orbit or place in AR | [[model-viewer-product-ar]] | copy_with_attribution (Apache-2.0) | Try before R3F. Add reduced-motion handling yourself. |
 | Mount a scene in a React/Next page | [[r3f-canvas-setup]] | copy_with_attribution (MIT) | Canvas fills its parent: give the parent a fixed height. |
 | Lazy chunk, WebGL check, poster, error boundary | [[r3f-lazy-canvas-webgl-fallback]] | copy_with_attribution | Start here for every R3F section. `Canvas fallback` is not a WebGL detector; use a boundary. |
 | Load a glTF/GLB model | [[r3f-gltf-loading-suspense]] | copy_with_attribution | `useLoader` + `Suspense` + `<primitive>`; Draco via loader extensions. |
 | Product on a stage | [[r3f-product-showcase-scene]] | copy_with_attribution | Details in [product showcases](product-showcases.md). |
 | Idle scene should cost nothing | [[r3f-on-demand-rendering]] | copy_with_attribution | `frameloop="demand"` and `invalidate()` after outside mutation. |
 | Continuous animation | [[r3f-frame-loop-animation]] | copy_with_attribution | Mutate refs in `useFrame` with a clamped delta; no `setState`. |
+| Device tiers and measured quality | [[adaptive-dpr-performance-monitor]], [[drei-view-many-canvases]] | copy_with_attribution | Start low; one canvas for many views. |
+| Real captured place or object | [[splat-hero-poster-load-on-intent]] | copy_with_attribution | Gaussian splats; load on intent, keep a poster. |
+| Compute or node materials | [[webgpu-safe-boot]] | copy_with_attribution | `WebGPURenderer` with WebGL 2 fallback; see [shaders and WebGL](../references/shaders-and-webgl.md). |
 | High-DPI cost control | [[r3f-adaptive-resolution-performance]] | copy_with_attribution | `dpr` range, antialias off test, `performance.regress()`. |
 | Many repeated meshes | [[r3f-instancing-and-resource-reuse]] | copy_with_attribution | Instance, share geometry/material, dispose deliberately. |
 | Click/hover on meshes | [[r3f-pointer-events-interaction]] | copy_with_attribution | `stopPropagation`, `onPointerMissed`. Add keyboard equivalents yourself. |
@@ -28,15 +32,13 @@ Add a real-time 3D scene (three.js, React Three Fiber) only where it carries inf
 | Scene built from a reference image | [[image-to-3d-img2threejs-pipeline]] | copy_with_attribution (Apache-2.0) | See [image to 3D](image-to-3d.md). |
 | Animated shader backdrop instead of geometry | see [background shaders](background-shaders.md) | | Cheaper than a full scene. |
 
-Defaults: R3F with plain three.js add-ons (OrbitControls, RoomEnvironment) so drei is not required; the recipes use no drei. One `Canvas` per page; several tracked views from a single canvas if more are needed.
+Defaults: `model-viewer` for one product; otherwise R3F with plain three.js add-ons, adding drei only for helpers you need. One `Canvas` per page; several tracked views from a single canvas if more are needed.
 
 ## Search commands
 
 ```bash
 ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "r3f canvas" --category three-scene
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "performance" --category three-scene --framework r3f
 ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "scene" --category three-scene --max-gpu medium --reduced-motion-safe
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "three" --webgl --license-status verified
 ```
 
 ## Implementation steps
@@ -69,10 +71,9 @@ ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "three" --webgl --license-statu
 - A positive `useFrame` priority silently stops automatic rendering.
 - Mounting several `Canvas` elements; loop running off-screen; uncompressed models and 4K textures; no poster; `Canvas fallback` mistaken for WebGL detection.
 - Overlay text over a changing scene without a scrim; fonts loading after first frame.
-- Mixing colour spaces on custom materials (colour textures sRGB, data maps not).
 
 ## Where to read more
 
-- [React Three Fiber note](../../../knowledge/components/react-three-fiber.md), [R3F animation and performance](../../../knowledge/animations/r3f-animation-and-performance.md), [experimental 3D style](../../../knowledge/design-styles/experimental-3d.md)
-- [Canvas with fallback recipe](../../../knowledge/implementation-recipes/r3f-canvas-in-a-page-with-fallback.md), [product showcase recipe](../../../knowledge/implementation-recipes/r3f-product-showcase-scene.md), [motion-safe wrapper](../../../knowledge/implementation-recipes/vengeance-ui-motion-safe-wrapper.md), [heavy background budget](../../../knowledge/implementation-recipes/react-bits-heavy-background-budget.md)
+- [React Three Fiber note](../../../knowledge/components/react-three-fiber.md), [R3F animation and performance](../../../knowledge/animations/r3f-animation-and-performance.md), [experimental 3D style](../../../knowledge/design-styles/experimental-3d.md), [model-viewer](../../../knowledge/components/model-viewer.md), [splats](../../../knowledge/components/spark-gaussian-splats.md)
+- [Canvas with fallback recipe](../../../knowledge/implementation-recipes/r3f-canvas-in-a-page-with-fallback.md), [product showcase recipe](../../../knowledge/implementation-recipes/r3f-product-showcase-scene.md) and [motion-safe wrapper](../../../knowledge/implementation-recipes/vengeance-ui-motion-safe-wrapper.md)
 - [three-dimensional-design reference](../references/three-dimensional-design.md), [performance](../references/performance.md), [accessibility](../references/accessibility.md); related playbooks [product showcases](product-showcases.md), [image to 3D](image-to-3d.md), [background shaders](background-shaders.md)

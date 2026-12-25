@@ -34,9 +34,9 @@ ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "img2threejs" --content   # onl
 ## Implementation steps
 
 1. Check the reference: one obvious object filling the frame, strong silhouette, neutral background; ask for front, side, back views and material close-ups when available. Confirm rights to the image.
-2. Install the base skill (from the [recipe](../../../knowledge/implementation-recipes/image-to-3d-with-img2threejs.md): Node 18+, Git, Python 3.10+; installer via `npx img2threejs`; restart the agent session). The installer fetches from GitHub at a pinned tag: network and permission needed. Never run install scripts from downloaded upstream folders without the user's approval.
+2. Install the base skill (from the [recipe](../../../knowledge/implementation-recipes/image-to-3d-with-img2threejs.md): Node 18+, Git, Python 3.10+; `npx img2threejs@latest install --ref <commit SHA>`; restart the agent session). Network and permission are needed, and without `--ref` the installer follows the latest release. Never run install scripts from downloaded upstream folders without the user's approval.
 3. Suitability: record pass, conditional or reject before planning. Conditional means list missing views or close-ups.
-4. Run with a stated quality bar and triangle budget (upstream tessellation tiers: up to 6,000 low, up to 60,000 standard, otherwise hero). The first command at every start, resume and correction is the upstream `forge/next.py` against its state file; exit code 3 or `status=stopped` is a hard stop: report and ask.
+4. Ask for the procedural route (`--profile procedural-generic`): a plain request can pick the paid textured-GLB route when a generator is configured, and that needs the user's consent. Run with a stated quality bar and triangle budget (upstream tessellation tiers: up to 6,000 low, up to 60,000 standard, otherwise hero). The first command at every start, resume and correction is the upstream `forge/next.py` against its state file; exit code 3 or `status=stopped` is a hard stop: report and ask.
 5. Let the staged pipeline run. Scripts scaffold only; the agent fills the assessment and spec until strict quality passes. Never use `--allow-nonstrict`. Each of the eight build passes needs a render, a comparison sheet, agent-vision review and exactly one recorded action. Do not chase pixel scores against a photograph; judge with agent vision. Finish with part-coverage.
 6. Review capture needs a deterministic preview: fixed named camera, controls disabled, reference viewport, framing close to the reference. Never judge from a single front view.
 7. Mount in the page per the recipe step 6: create the model in an effect; dispose geometries, textures and materials yourself (`<primitive>` is not auto-disposed); environment from the factory; frame the camera with the generated helper; `frameloop="demand"` for static views. Use `qualityPriority: 'balanced'` or smaller textures on phones. Prefer your own lights for production.
@@ -64,7 +64,7 @@ ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "img2threejs" --content   # onl
 - Using `--allow-nonstrict` for production output; hand-editing generated code without carrying it back into the spec.
 - Building the model during server render (it needs `document`); forgetting to dispose on unmount.
 - Mismatched three versions: upstream targets r169; R3F 9 needs a recent `three`. Pick one satisfying both and typecheck.
-- Confusing it with a mesh-extraction or photogrammetry tool. It is reconstruction by code.
+- Confusing it with a mesh-extraction or photogrammetry tool. The procedural route is reconstruction by code.
 
 ## Where to read more
 
