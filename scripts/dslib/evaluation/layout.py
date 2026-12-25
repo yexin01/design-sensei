@@ -48,7 +48,7 @@ def _technique(ctx: Context) -> bool:
 def _responsive(ctx: Context) -> None:
     sized = [e for e in ctx.entries if any(d.prop in ("width", "display", "grid-template-columns", "float", "position", "flex") for d in e.rule.decls)]
     substantial = len(ctx.entries) >= 5 or any(s.is_document for s in ctx.scripted())
-    if sized and substantial and not _technique(ctx):
+    if sized and substantial and not ctx.project.partial and not _technique(ctx):
         first = sized[0]
         ctx.add("RESP-002", first.source.rel, first.rule.line)
 

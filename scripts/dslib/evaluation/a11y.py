@@ -168,6 +168,8 @@ def _removes_by_utility(tokens: List[str]) -> Optional[str]:
 
 
 def _outlines(ctx: Context) -> None:
+    if ctx.project.partial_styles:  # the replacement may be in a stylesheet that was not read
+        return
     candidates = _focus_rules(ctx)
     for entry in ctx.entries:
         if entry.keyframes():
@@ -311,7 +313,7 @@ def _names(ctx: Context) -> None:
                     value = node.static("id")
                     labelled = value is not None and ((None, value) in static_for or (source.rel, value) in static_for
                                                       or not source.is_document and any(v == value for _, v in static_for))
-                    if (value is None and source.rel in dynamic_for) or labelled:
+                    if (value is None and source.rel in dynamic_for) or labelled or (ctx.project.partial and not source.is_document):
                         continue
                     if value is None and source.dialect != "html":
                         continue  # generated ids are usually labelled by the caller

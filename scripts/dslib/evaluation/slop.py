@@ -465,7 +465,7 @@ def _art_direction(ctx: Context, variables: Dict[str, str]) -> None:
         ctx.add("ART-001", hits[3][0], hits[3][1], _heuristic("default Tailwind indigo/violet hex values used %d times" % len(hits)))
 
     custom = [d for _, d in ctx.declarations() if d.prop.startswith("--")]
-    if len(ctx.entries) >= 3 and not custom and not ctx.uses_tailwind():
+    if len(ctx.entries) >= 3 and not custom and not ctx.project.partial and not ctx.uses_tailwind():
         first = ctx.entries[0]
         ctx.add("ART-002", first.source.rel, first.rule.line)
     tokens = sum(1 for d in custom if parse(d.value, variables) is not None)
@@ -495,7 +495,7 @@ def _art_direction(ctx: Context, variables: Dict[str, str]) -> None:
 
 def _color_scheme(ctx: Context, variables: Dict[str, str]) -> None:
     documents = [s for s in ctx.scripted() if s.is_document]
-    if not documents or not any(d.prop in ("background", "background-color") for _, d in ctx.declarations()):
+    if ctx.project.partial or not documents or not any(d.prop in ("background", "background-color") for _, d in ctx.declarations()):
         return
     for _, d in ctx.declarations():
         if d.prop == "color-scheme" or "light-dark(" in d.value:

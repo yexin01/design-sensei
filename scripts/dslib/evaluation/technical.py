@@ -36,6 +36,8 @@ def skipped_summary(ctx_project) -> str:
     if skipped["failed"]:
         failed = ["%s (%s)" % (item["path"], item["reason"]) for item in ctx_project.skipped_files if item["reason"] not in skipped]
         parts.append("could not be analysed: " + "; ".join(failed[:NAMED_SKIPS]) + (", and %d more" % (len(failed) - NAMED_SKIPS) if len(failed) > NAMED_SKIPS else ""))
+    if parts:
+        parts.append("rules that need every file were not run")
     return "; ".join(parts)
 
 

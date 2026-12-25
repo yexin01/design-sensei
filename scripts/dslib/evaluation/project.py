@@ -15,6 +15,7 @@ SKIP_DIRS = {".git", "node_modules", "dist", "build", ".next", ".turbo", "covera
 DIALECTS = {".html": "html", ".htm": "html", ".vue": "vue", ".svelte": "svelte", ".astro": "astro", ".jsx": "jsx", ".tsx": "jsx", ".js": "jsx",
             ".mjs": "jsx", ".cjs": "jsx", ".ts": "js"}
 STYLE_EXTS = {".css", ".scss", ".less"}
+READ_FIRST = STYLE_EXTS | {".html", ".htm"}  # what other files are judged against is never the part cut off
 EXTS = set(DIALECTS) | STYLE_EXTS
 MAX_FILES = 600
 MAX_BYTES = 600_000
@@ -125,6 +126,7 @@ class Project(object):
         self.skipped = skipped  # over_file_limit, too_large, too_complex, unreadable, failed
         self.skipped_files = skipped_files  # {"path", "reason"} for each file read but not (or never) evaluated
         self.total = total  # supported files found, scanned or not
+        self.left_out = []  # type: List[str]  # supported files that no check has seen
         self.suppressed = 0
         self.unverified_contrast = 0  # text elements whose colours could not be resolved
 
@@ -134,9 +136,21 @@ class Project(object):
         self.files = [s.path for s in self.sources]
         self.skipped["failed"] += 1
         self.skipped_files.append({"path": rel, "reason": why})
+        self.left_out.append(rel)
 
     def only(self, source: SourceFile) -> "Project":
-        return Project(self.root, [source], dict(self.skipped), 1, [])
+        one = Project(self.root, [source], dict(self.skipped), 1, [])
+        one.left_out = list(self.left_out)
+        return one
+
+    @property
+    def partial(self) -> bool:
+        """Something was left out, so nothing can be said to be missing from the project."""
+        return bool(self.left_out)
+
+    @property
+    def partial_styles(self) -> bool:
+        return any(os.path.splitext(rel)[1].lower() in STYLE_EXTS for rel in self.left_out)
 
     @property
     def base(self) -> Path:
@@ -176,6 +190,7 @@ def load_project(target: Path) -> Project:
                 p = Path(dirpath) / name
                 if is_supported(p) and not _MINIFIED.search(name) and not p.is_symlink():
                     paths.append(p)
+    paths.sort(key=lambda p: p.suffix.lower() not in READ_FIRST)
     skipped = {"over_file_limit": max(0, len(paths) - MAX_FILES), "too_large": 0, "too_complex": 0, "unreadable": 0, "failed": 0}
     base = target if target.is_dir() else target.parent
     sources = []  # type: List[SourceFile]
@@ -199,4 +214,6 @@ def load_project(target: Path) -> Project:
             skipped_files.append({"path": rel, "reason": reason})
             continue
         sources.append(SourceFile(p, rel, (text or "").lstrip("\ufeff")))
-    return Project(target, sources, skipped, len(paths), skipped_files)
+    project = Project(target, sorted(sources, key=lambda s: s.rel.split("/")), skipped, len(paths), skipped_files)
+    project.left_out = [item["path"] for item in skipped_files] + [p.relative_to(base).as_posix() for p in paths[MAX_FILES:]]
+    return project

@@ -63,6 +63,8 @@ def _sized_by_utilities(tokens: List[str]) -> bool:
 
 
 def _images(ctx: Context) -> None:
+    if ctx.project.partial_styles:  # the size may be in a stylesheet that was not read
+        return
     sizing = _image_sizing_selectors(ctx)
     for source, node in ctx.nodes():
         if node.lname != "img" or not is_dom(node, source.dialect) or node.spread or node.in_svg:

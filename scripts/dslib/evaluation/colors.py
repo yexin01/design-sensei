@@ -770,7 +770,7 @@ def _rule_pass(ctx: Context, report: _Reporter, used_entries: set, unseen: bool)
     scheme = combined(*page_scheme(ctx.entries))
     page = None  # type: Optional[colour.Color]
     backgrounds, imagery = _background_utilities(ctx)
-    imagery = imagery or unseen
+    imagery = imagery or unseen or ctx.project.partial
     for entry in ctx.entries:
         if entry.keyframes():
             continue

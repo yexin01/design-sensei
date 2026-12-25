@@ -6,10 +6,12 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests import helpers
 from tests.helpers import ROOT, make_source
 import design_eval as de
+from dslib.evaluation import project as project_module
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -480,6 +482,34 @@ class B12Inputs(Base):
         self.assertEqual(data["skipped"]["over_file_limit"], 5)
         self.assertIn("TECH-006", [f["code"] for f in data["findings"]])
         self.assertIn("600 of 605", self.cli(str(site))[1])
+
+
+class TruncatedScans(Base):
+    """A scan that is cut short must not report as missing what it did not read."""
+
+    FILES = dict({"src/C%02d.jsx" % i: 'export const C = () => <img className="logo" src="a.png" alt="" />\n' for i in range(20)},
+                 **{"z/last.css": ".logo { height: 32px }\n@media (prefers-reduced-motion: reduce) { * { animation: none !important } }",
+                    "a.jsx": "export const A = () => <b className='animate-spin'>x</b>\n", "pages/index.html": "<p>x</p>"})
+
+    def test_stylesheets_and_documents_are_read_before_the_cap_applies(self):
+        with mock.patch.object(project_module, "MAX_FILES", 5):
+            project = de.load_project(self.site(self.FILES))
+        self.assertEqual({s.rel for s in project.sources} & {"z/last.css", "pages/index.html"}, {"z/last.css", "pages/index.html"})
+        self.assertTrue(project.partial)
+        self.assertFalse(project.partial_styles)
+
+    def test_nothing_is_reported_as_missing_from_a_cut_off_project(self):
+        css = "".join(".c%d { width: 300px; }\n" % i for i in range(6))
+        site = self.site({"a.css": css, "page.html": "<!doctype html><html lang=en><head><title>t</title><meta name=viewport content=x></head></html>",
+                          "b.jsx": "export default () => <div className='md:flex' />"})
+        self.assertNotIn("RESP-002", self.codes(site))
+        with mock.patch.object(project_module, "MAX_FILES", 2):
+            self.assertEqual(self.codes(site) - {"TECH-006", "A11Y-009"}, set())
+            self.assertIn("rules that need every file were not run", self.cli(str(site))[1])
+
+    def test_a_stylesheet_that_was_not_read_leaves_coverage_unknown(self):
+        site = self.site({"a.css": ".a{animation: spin 1s infinite}", "big.css": "/*" + "x" * 700000 + "*/"})
+        self.assertEqual(self.codes(site), {"TECH-006"})
 
 
 class B13PackageJson(Base):

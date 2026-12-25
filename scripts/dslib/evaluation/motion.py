@@ -134,7 +134,7 @@ class _Motion(object):
                 if not e.sheet.scoped and any(s in _UNIVERSAL for s in e.rule.selectors) and self.neutralizes(e, kind, important_only=True)]
 
     def covered(self, entry: StyleEntry, selector: str, kind: str) -> bool:
-        if entry.motion_query():
+        if entry.motion_query() or self.ctx.project.partial_styles:
             return True
         if (self.universal[kind] and not entry.sheet.scoped) or entry.source in self.universal[kind]:
             return True
@@ -251,6 +251,7 @@ class _Motion(object):
     def classes(self, tokens: List[str], rel: str, line: int, node) -> None:
         ctx = self.ctx
         split = [split_variants(t) for t in tokens]
+        unread = ctx.project.partial_styles  # a global reset may be in a stylesheet that was not read
         reduced_off = any("motion-reduce" in v and u in ("animate-none", "hidden", "[animation:none]") for v, u in split)
         scroll_off = any("motion-reduce" in v and u == "scroll-auto" for v, u in split)
         for variants, utility in split:
@@ -259,7 +260,7 @@ class _Motion(object):
             m = re.match(r"^transition-\[([^\]]+)\]$", utility)
             if m and any(LAYOUT_PROP.match(p.strip()) for p in m.group(1).split(",")):
                 ctx.add("MOT-004", rel, line, "transition on a layout property (%s)" % m.group(1))
-            if utility == "scroll-smooth" and "motion-safe" not in variants and not scroll_off and not self.universal["scroll"]:
+            if utility == "scroll-smooth" and "motion-safe" not in variants and not (scroll_off or unread or self.universal["scroll"]):
                 ctx.add("MOT-007", rel, line, "scroll-smooth without motion-safe: or motion-reduce:scroll-auto")
             if utility.startswith("animate-") and utility not in ("animate-none", "animate-pulse", "animate-in", "animate-out"):
                 loader = utility == "animate-spin" and node is not None and (
@@ -269,7 +270,7 @@ class _Motion(object):
                     continue
                 if self.intensity <= 3:
                     ctx.add("MOT-008", rel, line, "%s while motion_intensity is %d" % (utility, self.intensity))
-                if "motion-safe" not in variants and not reduced_off and not self.universal["animation"]:
+                if "motion-safe" not in variants and not (reduced_off or unread or self.universal["animation"]):
                     ctx.add("MOT-001", rel, line, "%s has no motion-safe: or motion-reduce: variant" % utility, severity=self.level)
 
     def markup(self) -> None:
@@ -287,7 +288,7 @@ class _Motion(object):
                         elif LAYOUT_PROP.match(prop):
                             self.ctx.add("MOT-004", source.rel, d.line, "transition on a layout property (%s)" % prop)
                 elif d.prop == "animation" and any(self.keyframes_move(n) for n, t, _ in _animation_parts(d.value) if t != 0):
-                    if not self.universal["animation"] and not _handles(source):
+                    if not (self.universal["animation"] or self.ctx.project.partial_styles or _handles(source)):
                         self.ctx.add("MOT-001", source.rel, d.line, "inline animation without reduced-motion handling in this file", severity=self.level)
 
 
@@ -406,7 +407,10 @@ def _javascript(ctx: Context, motion: _Motion) -> None:
         if m and any(value == "smooth" for _, _, value in scan.strings):
             smooth = code.count("\n", 0, m.start()) + 1
         if evidence or smooth:
-            handled = handles_reduced_motion(ctx, source)
+            # with files left out, the handling may be in a module, or a provider, that was not read
+            unsure = ctx.project.partial and any(spec.startswith((".", "@/", "~/")) and _resolve_import(ctx, source, spec) is None
+                                                 or _MOTION_LIBS.match(spec) for spec, _ in scan.imports)
+            handled = unsure or handles_reduced_motion(ctx, source)
             if evidence and not handled:
                 evidence.sort()
                 labels = ", ".join(dict.fromkeys(label for _, label in evidence))
