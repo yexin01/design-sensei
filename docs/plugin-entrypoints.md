@@ -8,9 +8,9 @@ Commands live in `commands/` and the agent in `agents/` at the plugin root. Clau
 | --- | --- | --- | --- |
 | Brief | `/design-sensei:brief <goal>` | Inspects the project, lists the real and missing material, names the surface mode, sketches directions that differ, writes the art-direction brief and asks for approval. | No |
 | Style | `/design-sensei:style <mood words>` | Compares 2 or 3 design styles from `recommend` and `search`, with fit, poor fit and a recommendation. | No |
-| Audit | `/design-sensei:audit [target]` | For an existing UI: triage (nothing, polish, restyle, redesign), preservation inventory, `eval` and browser audit, then ordered passes. Applies only the passes you approve. | Only after approval |
+| Audit | `/design-sensei:audit [target]` | For an existing UI: triage (leave it, polish, restyle, rebuild), preservation inventory, `eval` and browser audit, then ordered passes. Applies only the passes you approve. | Only after approval |
 | Design system | `/design-sensei:design-system [format]` | Writes or refreshes `DESIGN.md` and design tokens (DTCG JSON or Tailwind v4 `@theme`), with contrast checked. | Only after approval |
-| Review | `/design-sensei:review [target]` | Runs the project checks, `eval`, the browser audit and contrast, then asks the reviewer agent for a ship, fix or rebuild verdict with at most 8 findings. | No |
+| Review | `/design-sensei:review [target]` | Runs the project checks, `eval`, the browser audit and contrast, then asks the reviewer agent for a ship, fix or rebuild verdict (or a request to recapture) with at most 8 findings. | No |
 | Sources | `/design-sensei:sources [id]` | Lists downloaded sources, licences, reuse classes and the patterns that cite them. Prints `sources sync` commands and asks before running any. | No |
 | Reviewer agent | `design-reviewer` (Claude picks it, or `:review` delegates) | Read-only verdict over the ten categories of `skills/design-sensei/references/design-qa.md`, with licence problems and what could not be verified. | Never |
 
