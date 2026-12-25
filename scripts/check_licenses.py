@@ -126,11 +126,12 @@ def manifest_licenses(root: Path) -> List[str]:
     for dirpath, dirnames, filenames in os.walk(str(root), followlinks=False):
         rel_depth = len(Path(dirpath).relative_to(root).parts)
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".") and rel_depth < MAX_NESTED_DEPTH)
-        if "package.json" in filenames:
+        manifest = Path(dirpath) / "package.json"
+        if "package.json" in filenames and manifest.is_file() and not manifest.is_symlink():  # never follow links out of a clone
             scanned += 1
             try:
-                data = json.loads((Path(dirpath) / "package.json").read_text(encoding="utf-8"))
-            except (OSError, ValueError):
+                data = json.loads(manifest.read_text(encoding="utf-8"))
+            except (OSError, ValueError, RecursionError):
                 data = None
             if isinstance(data, dict):
                 lic = data.get("license")

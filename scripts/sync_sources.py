@@ -9,7 +9,9 @@ Commands (also available as ``design-sensei sources <command>``):
   show    everything known about one source
 
 Safety rules enforced here:
+  * nothing is downloaded unless sources are named or --all is given
   * only https URLs are cloned (file:// only with --allow-local-urls, for tests)
+  * pins, branch names and sparse paths are validated before git sees them
   * a checkout with local modifications, an unrelated directory or a different
     remote is reported and never touched
   * downloads happen in a temporary directory and are renamed into place only on
@@ -23,7 +25,9 @@ import argparse
 import datetime
 import json
 import os
+import re
 import shutil
+import stat
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -35,7 +39,7 @@ if __package__ in (None, ""):
 
 from dslib import (EXIT_ENVIRONMENT, EXIT_FAILURE, EXIT_OK, EXIT_PARTIAL, EXIT_USAGE)
 from dslib import catalog, gitops
-from dslib.cli import (add_global_options, csv_list, eprint, fail, format_table, print_json, run_with_layout, short)
+from dslib.cli import (add_global_options, eprint, fail, format_table, print_json, run_with_layout, short)
 from dslib.config import effective_config
 from dslib.paths import Layout
 
@@ -131,12 +135,41 @@ def free_mb(path: Path) -> float:
     return shutil.disk_usage(str(probe)).free / (1024.0 * 1024.0)
 
 
-def _url_allowed(url: str, opts: SyncOptions) -> Optional[str]:
-    if url.startswith("https://"):
-        return None
-    if url.startswith("file://") and opts.allow_local_urls:
-        return None
-    return "refusing to clone %r: only https URLs are allowed (file:// needs --allow-local-urls)" % url
+def _policy_problem(src: Dict[str, Any], opts: SyncOptions) -> Optional[str]:
+    """Why this catalog entry must not be handed to git, else None."""
+    local = str(src.get("local_path") or src["id"])
+    reason = catalog.unsafe_relative_path(local) or ("must name a directory" if local.strip("./") == "" else None)
+    if reason:
+        return "local_path %r %s" % (local, reason)
+    problem = gitops.url_problem(str(src["url"]), opts.allow_local_urls)
+    if problem:
+        return "refusing to clone: %s; only https URLs are allowed (file:// needs --allow-local-urls)" % problem
+    pin = src.get("pinned_commit")
+    if pin is not None and not gitops.is_commit_id(str(pin)):
+        return "pinned_commit %r is not a full commit id" % pin
+    branch = src.get("default_branch")
+    if branch is not None and gitops.ref_problem(str(branch)):
+        return "default_branch: %s" % gitops.ref_problem(str(branch))
+    for rel in _sparse_paths(src):
+        reason = catalog.unsafe_relative_path(rel) or ("must not start with '-'" if rel.startswith("-") else None)
+        if reason:
+            return "invalid sparse path %r: %s" % (rel, reason)
+    return None
+
+
+def _rmtree(path: str) -> None:
+    """Best-effort removal, including the read-only object files git leaves on Windows."""
+    def retry(func: Callable[[str], None], target: str, _info: Any) -> None:
+        try:
+            os.chmod(target, stat.S_IWRITE)
+            func(target)
+        except OSError:
+            pass
+
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(path, onexc=retry)
+    else:
+        shutil.rmtree(path, onerror=retry)
 
 
 def _sparse_paths(src: Dict[str, Any]) -> List[str]:
@@ -150,8 +183,8 @@ def _fetch(tmp_or_dest: str, src: Dict[str, Any], ref: str, opts: SyncOptions, d
     args = ["fetch", "-q", "--depth", str(depth)]
     if sparse:
         args.append("--filter=blob:none")
-    args += ["origin", ref]
-    gitops.with_retries(lambda: gitops.run_git(args, cwd=tmp_or_dest), attempts=opts.retries, sleep=opts.sleep)
+    args += ["--", "origin", ref]
+    gitops.with_retries(lambda: gitops.run_git(args, cwd=tmp_or_dest, allow_local=opts.allow_local_urls), attempts=opts.retries, sleep=opts.sleep)
 
 
 def _fetch_commit(path: str, src: Dict[str, Any], sha: str, opts: SyncOptions) -> None:
@@ -189,11 +222,15 @@ def resolve_target(src: Dict[str, Any], opts: SyncOptions) -> str:
     return sha
 
 
-def _apply_sparse(path: str, src: Dict[str, Any]) -> None:
+def _apply_sparse(path: str, src: Dict[str, Any], opts: SyncOptions) -> None:
     paths = _sparse_paths(src)
-    if paths:
-        gitops.run_git(["sparse-checkout", "init", "--cone"], cwd=path)
-        gitops.run_git(["sparse-checkout", "set", "--cone"] + paths, cwd=path)
+    if paths:  # a partial clone fetches missing blobs here, hence the transport option
+        gitops.run_git(["sparse-checkout", "init", "--cone"], cwd=path, allow_local=opts.allow_local_urls)
+        gitops.run_git(["sparse-checkout", "set", "--cone", "--"] + paths, cwd=path, allow_local=opts.allow_local_urls)
+
+
+def _checkout(path: str, sha: str, opts: SyncOptions) -> None:
+    gitops.run_git(["checkout", "-q", "--detach", sha, "--"], cwd=path, allow_local=opts.allow_local_urls)
 
 
 # ---------------------------------------------------------------------------
@@ -206,13 +243,9 @@ def sync_one(layout: Layout, src: Dict[str, Any], opts: SyncOptions) -> SyncResu
     dest = layout.source_path(src)
     if method == "reference_only":
         return SyncResult(sid, REFERENCE_ONLY, "reference-only source: nothing is downloaded (%s)" % src["url"])
-    bad_url = _url_allowed(src["url"], opts)
-    if bad_url:
-        return SyncResult(sid, FAILED, bad_url, kind="policy")
-    for rel in _sparse_paths(src):
-        reason = catalog.unsafe_relative_path(rel)
-        if reason:
-            return SyncResult(sid, FAILED, "invalid sparse path %r: %s" % (rel, reason), kind="policy")
+    refused = _policy_problem(src, opts)
+    if refused:
+        return SyncResult(sid, FAILED, refused, kind="policy")
     try:
         if gitops.git_executable() is None and not (opts.offline and not dest.exists()):
             return SyncResult(sid, FAILED, "git is not installed or not on PATH", kind="missing_git")
@@ -238,19 +271,22 @@ def _acquire_fresh(layout: Layout, src: Dict[str, Any], dest: Path, opts: SyncOp
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.parent / (".%s.partial-%d" % (dest.name, os.getpid()))
     if tmp.exists():
-        shutil.rmtree(str(tmp))
+        _rmtree(str(tmp))
     try:
         gitops.run_git(["init", "-q", str(tmp)])
-        gitops.run_git(["remote", "add", "origin", src["url"]], cwd=str(tmp))
-        _apply_sparse(str(tmp), src)
+        # Keep upstream bytes as committed, so licence checksums match on every platform.
+        gitops.run_git(["config", "core.autocrlf", "false"], cwd=str(tmp))
+        gitops.run_git(["config", "core.eol", "lf"], cwd=str(tmp))
+        gitops.run_git(["remote", "add", "--", "origin", src["url"]], cwd=str(tmp))
+        _apply_sparse(str(tmp), src, opts)
         _fetch_commit(str(tmp), src, sha, opts)
-        gitops.run_git(["checkout", "-q", "--detach", sha], cwd=str(tmp))
+        _checkout(str(tmp), sha, opts)
         head = gitops.head_commit(str(tmp))
         if head != sha:
             raise gitops.GitError("checked out %s but expected %s" % (short(head), short(sha)), 1, "", "git_error")
         os.rename(str(tmp), str(dest))
     except BaseException:
-        shutil.rmtree(str(tmp), ignore_errors=True)
+        _rmtree(str(tmp))
         raise
     note = "sparse: %s" % ", ".join(_sparse_paths(src)) if _sparse_paths(src) else "shallow clone"
     return SyncResult(sid, ACQUIRED, "%s at %s (%s)" % (src["url"], short(sha), note), commit=sha, path=dest)
@@ -280,12 +316,12 @@ def _sync_existing(layout: Layout, src: Dict[str, Any], dest: Path, opts: SyncOp
         return SyncResult(sid, WOULD_UPDATE, "would move %s -> %s" % (short(head), short(sha)), commit=head, path=dest)
     if not sparse_ok:
         if _sparse_paths(src):
-            _apply_sparse(str(dest), src)
+            _apply_sparse(str(dest), src, opts)
         else:
-            gitops.run_git(["sparse-checkout", "disable"], cwd=str(dest), check=False)
+            gitops.run_git(["sparse-checkout", "disable"], cwd=str(dest), check=False, allow_local=opts.allow_local_urls)
     if head != sha:
         _fetch_commit(str(dest), src, sha, opts)
-        gitops.run_git(["checkout", "-q", "--detach", sha], cwd=str(dest))
+        _checkout(str(dest), sha, opts)
     new_head = gitops.head_commit(str(dest))
     if new_head != sha:
         raise gitops.GitError("checked out %s but expected %s" % (short(new_head), short(sha)), 1, "", "git_error")
@@ -301,6 +337,7 @@ def source_status(layout: Layout, src: Dict[str, Any], check_upstream: bool = Fa
     lock = read_lock(layout)["sources"].get(src["id"], {})
     info = {
         "id": src["id"], "method": src["acquisition_method"], "path": str(dest), "pinned": src.get("pinned_commit"),
+        "url": src["url"], "default_branch": src.get("default_branch"), "compare_url": None,
         "commit": None, "state": "missing", "dirty_files": 0, "upstream_commit": None, "upstream": None,
         "synced_at": lock.get("synced_at"),
     }  # type: Dict[str, Any]
@@ -335,11 +372,61 @@ def source_status(layout: Layout, src: Dict[str, Any], check_upstream: bool = Fa
         except gitops.GitError:
             upstream = None
             info["upstream"] = "unreachable"
-        if upstream:
+        reference = src.get("pinned_commit") or info["commit"]
+        if upstream is None:
+            info["upstream"] = info["upstream"] or "branch_missing"  # the remote answered without that branch
+        else:
             info["upstream_commit"] = upstream
-            reference = src.get("pinned_commit") or info["commit"]
-            info["upstream"] = "same_as_pin" if reference == upstream else "ahead_of_pin"
+            if reference is None:
+                info["upstream"] = "no_baseline"  # unpinned and not downloaded: nothing to compare with
+            else:
+                info["upstream"] = "same_as_pin" if reference == upstream else "ahead_of_pin"
+                if reference != upstream:
+                    info["compare_url"] = compare_url(str(src["url"]), reference, upstream)
     return info
+
+
+def compare_url(url: str, old: Optional[str], new: str) -> Optional[str]:
+    """Web page showing what changed between two commits (GitHub only)."""
+    match = re.match(r"^https://github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?/?\Z", url)
+    if not match or not old:
+        return None
+    return "https://github.com/%s/%s/compare/%s...%s" % (match.group(1), match.group(2), old, new)
+
+
+def drift_summary(infos: Sequence[Dict[str, Any]]) -> str:
+    """Markdown report of an upstream check (used as a CI job summary and tracking issue)."""
+    checked = [i for i in infos if i["method"] != "reference_only"]
+    moved = [i for i in checked if i["upstream"] == "ahead_of_pin"]
+    gone = [i["id"] for i in checked if i["upstream"] == "branch_missing"]
+    unknown = [i["id"] for i in checked if i["upstream"] in (None, "unreachable")]
+    lines = ["## Upstream drift", ""]
+    if moved:
+        lines += ["%d of %d downloadable sources moved past their pin." % (len(moved), len(checked)), "",
+                  "| Source | Pinned | Upstream | Changes |", "| --- | --- | --- | --- |"]
+        for i in moved:
+            link = "[compare](%s)" % i["compare_url"] if i["compare_url"] else "-"
+            lines.append("| %s | `%s` | `%s` | %s |" % (i["id"], short(i["pinned"] or i["commit"]), short(i["upstream_commit"]), link))
+    elif not unknown and not gone:
+        lines.append("All %d downloadable sources are at their pinned commit." % len(checked))
+    else:
+        lines.append("No commit drift among the %d sources that answered." % (len(checked) - len(unknown)))
+    if gone:
+        lines += ["", "Default branch no longer exists upstream: %s" % ", ".join(gone)]
+    if unknown:
+        lines += ["", "Unreachable: %s" % ", ".join(unknown)]
+    return "\n".join(lines) + "\n"
+
+
+def drift_exit_code(infos: Sequence[Dict[str, Any]]) -> int:
+    """0 nothing moved, 1 a commit or branch moved, 3 some and 4 all upstreams unreachable."""
+    checked = [i for i in infos if i["method"] != "reference_only"]
+    if any(i["upstream"] in ("ahead_of_pin", "branch_missing") for i in checked):
+        return EXIT_FAILURE
+    unknown = [i for i in checked if i["upstream"] in (None, "unreachable")]
+    if not unknown:
+        return EXIT_OK
+    return EXIT_ENVIRONMENT if len(unknown) == len(checked) else EXIT_PARTIAL
 
 
 # ---------------------------------------------------------------------------
@@ -375,7 +462,13 @@ def sync_many(layout: Layout, sources: List[Dict[str, Any]], opts: SyncOptions, 
         results = [sync_one(layout, s, opts) for s in sources]
     else:
         with ThreadPoolExecutor(max_workers=jobs) as pool:
-            results = list(pool.map(lambda s: sync_one(layout, s, opts), sources))
+            futures = [pool.submit(sync_one, layout, s, opts) for s in sources]
+            try:
+                results = [f.result() for f in futures]
+            except BaseException:  # Ctrl-C: do not start the remaining downloads
+                for future in futures:
+                    future.cancel()
+                raise
     if record and not opts.dry_run:
         by_source = catalog.by_id(sources)
         for res in results:
@@ -426,6 +519,15 @@ def cmd_list(layout: Layout, args: argparse.Namespace) -> int:
 
 
 def cmd_sync(layout: Layout, args: argparse.Namespace) -> int:
+    if args.all and args.ids:
+        return fail("give source ids or --all, not both", EXIT_USAGE)
+    if not args.all and not args.ids:
+        return fail("name the sources to sync, or pass --all to download every one (about 300 MB)\n"
+                    "  design-sensei sources list              ids and what is present\n"
+                    "  design-sensei sources sync lenis gsap\n"
+                    "  design-sensei sources sync --all", EXIT_USAGE)
+    if args.retries < 1:
+        return fail("--retries must be at least 1", EXIT_USAGE)
     all_sources = catalog.load_sources(layout)
     try:
         selected = select_sources(all_sources, args.ids, args.all)
@@ -472,8 +574,17 @@ def cmd_status(layout: Layout, args: argparse.Namespace) -> int:
         selected = select_sources(sources, args.ids, False)
     except KeyError as exc:
         return fail(str(exc.args[0]), EXIT_USAGE)
-    check = args.check_upstream and not _offline_requested(layout, args)
-    infos = [source_status(layout, s, check_upstream=check) for s in selected]
+    wants_upstream = args.check_upstream or args.fail_on_drift or bool(args.summary)
+    check = wants_upstream and not _offline_requested(layout, args)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        infos = list(pool.map(lambda s: source_status(layout, s, check_upstream=check), selected))
+    if args.summary:
+        text = drift_summary(infos) if check else "## Upstream drift\n\nNot checked (offline).\n"
+        if args.summary == "-":
+            sys.stdout.write(text)
+        else:
+            with open(args.summary, "a", encoding="utf-8") as handle:
+                handle.write(text)
     if args.json:
         print_json(infos)
     else:
@@ -491,10 +602,12 @@ def cmd_status(layout: Layout, args: argparse.Namespace) -> int:
         present = sum(1 for i in infos if i["commit"])
         clonable = sum(1 for i in infos if i["method"] != "reference_only")
         print("\n%d of %d downloadable source(s) present in %s" % (present, clonable, layout.sources_dir))
-        if check is False and args.check_upstream:
+        if not check and wants_upstream:
             print("(offline: upstream not checked)")
     bad = [i for i in infos if i["state"] in ("not_git", "remote_mismatch")]
-    return EXIT_FAILURE if bad else EXIT_OK
+    if bad:
+        return EXIT_FAILURE
+    return drift_exit_code(infos) if args.fail_on_drift else EXIT_OK
 
 
 def cmd_show(layout: Layout, args: argparse.Namespace) -> int:
@@ -563,8 +676,8 @@ def add_subcommands(subparsers: "argparse._SubParsersAction") -> None:
         description="Download (or update) sources into the local library at the commits pinned in catalog/sources.yaml. "
                     "Existing checkouts with local changes are never modified.",
     )
-    p.add_argument("ids", nargs="*", metavar="ID", help="source ids (default with --all: every source)")
-    p.add_argument("--all", action="store_true", help="sync every source")
+    p.add_argument("ids", nargs="*", metavar="ID", help="source ids to sync (or use --all)")
+    p.add_argument("--all", action="store_true", help="sync every source (about 300 MB)")
     p.add_argument("--update", action="store_true", help="move to the tip of the upstream default branch instead of the pin")
     p.add_argument("--write-pins", action="store_true", help="write the resolved commit and today's date back to catalog/sources.yaml")
     p.add_argument("--offline", action="store_true", help="never use the network; only report what is present")
@@ -581,9 +694,11 @@ def add_subcommands(subparsers: "argparse._SubParsersAction") -> None:
     p = subparsers.add_parser("status", help="show local state of sources", description="Compare local checkouts with the catalog pins.")
     p.add_argument("ids", nargs="*", metavar="ID")
     p.add_argument("--check-upstream", action="store_true", help="also ask the remote whether the default branch moved past the pin")
+    p.add_argument("--fail-on-drift", action="store_true", help="with the upstream check: exit 1 if a source moved, 3/4 if some/all are unreachable")
+    p.add_argument("--summary", metavar="FILE", help="append a Markdown drift report to FILE ('-' prints it); implies --check-upstream")
     p.add_argument("--offline", action="store_true")
     p.add_argument("--online", action="store_true", help=argparse.SUPPRESS)
-    p.add_argument("--json", action="store_true")
+    p.add_argument("--json", action="store_true", help="machine-readable output")
     add_global_options(p)
     p.set_defaults(func=lambda a: run_with_layout(a, cmd_status))
 
