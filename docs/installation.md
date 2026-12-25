@@ -44,7 +44,9 @@ What you get:
 * the command **`design-sensei`** on the Bash tool's `PATH` while the plugin is enabled (`bin/`),
 * nothing is copied into your application. You never copy this repository into a project.
 
-Update and remove: `claude plugin update design-sensei@design-sensei`, `claude plugin uninstall design-sensei@design-sensei`. Uninstalling does not delete the source library (see below).
+Update: `claude plugin marketplace update design-sensei`, then `claude plugin update design-sensei@design-sensei`, then restart Claude Code. Without the first command the second can report an old version as the latest.
+
+Remove: `claude plugin uninstall design-sensei@design-sensei`. Uninstalling does not delete the source library (see below).
 
 ## Option B - skill only (no plugin)
 
