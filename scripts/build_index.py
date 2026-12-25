@@ -172,15 +172,13 @@ def cmd_build(layout: Layout, args: argparse.Namespace) -> int:
             return EXIT_FAILURE
         print("pattern index is up to date")
         return EXIT_OK
-    status = 0
     unknown = index_sources.unknown_ids(layout, args.ids)
     if unknown:
         return fail("unknown source id(s): %s" % ", ".join(unknown), EXIT_USAGE)
     if not args.docs_only:
         index = index_sources.update_index(layout, args.ids)
-        path = index_sources.write_index(layout, index)
-        total = sum(e["file_count"] for e in index["sources"].values())
-        print("source index: %d source(s), %d file(s) -> %s" % (len(index["sources"]), total, path))
+        total = sum(len(e["files"]) for e in index["sources"].values())
+        print("source index: %d source(s), %d file(s) -> %s" % (len(index["sources"]), total, layout.source_index_path))
         if not index["sources"]:
             print("  (no sources downloaded yet; run `design-sensei setup --full` or `design-sensei sources sync <id>`)")
     if args.docs or args.docs_only:
@@ -189,7 +187,7 @@ def cmd_build(layout: Layout, args: argparse.Namespace) -> int:
         except OSError as exc:
             return fail("cannot write %s: %s (generating the pattern index is a maintainer task for a git checkout)" % (layout.knowledge_dir / "pattern-index", exc))
         print("pattern index: wrote %d file(s) in knowledge/pattern-index/" % len(written))
-    return status
+    return EXIT_OK
 
 
 def add_subcommands(subparsers: "argparse._SubParsersAction") -> None:

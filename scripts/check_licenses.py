@@ -27,7 +27,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from dslib import EXIT_FAILURE, EXIT_OK, EXIT_USAGE
-from dslib import catalog, gitops, yamlite
+from dslib import catalog, filelock, gitops, yamlite
 from dslib.cli import add_global_options, eprint, fail, format_table, print_json, printable, run_with_layout, short
 from dslib.jsonschema_lite import validate
 from dslib.paths import Layout
@@ -434,7 +434,7 @@ def write_ledger(layout: Layout, scans: Dict[str, Optional[Dict[str, Any]]], sou
     errors = validate(data, schema)
     if errors:
         raise catalog.CatalogError("refusing to write an invalid ledger:\n  " + "\n  ".join(errors))
-    layout.licenses_yaml.write_text(LEDGER_HEADER + yamlite.dumps(data), encoding="utf-8")
+    filelock.replace_text(layout.licenses_yaml, LEDGER_HEADER + yamlite.dumps(data))
     return touched
 
 

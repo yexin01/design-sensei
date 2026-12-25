@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Build a deterministic file-level index of the sources in the local library.
 
 For every downloaded source the index records real file paths with a kind
@@ -8,25 +7,20 @@ Dependency folders, build output, lock files, binaries and secrets are skipped, 
 symlinks are never followed. The same input always produces the same output file
 (no timestamps inside the index).
 
-Used by ``design-sensei index build`` and by ``design-sensei search --scope files``.
+Written by ``design-sensei index build``, ``setup`` and ``sources sync``; read by
+``design-sensei search --scope files``.
 """
 
 from __future__ import annotations
 
-import argparse
 import json
 import os
 import re
-import sys
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
-if __package__ in (None, ""):
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
-from dslib import EXIT_OK, EXIT_USAGE
 from dslib import catalog, filelock, gitops
-from dslib.cli import add_global_options, fail, print_json, run_with_layout
+from dslib.cli import eprint
 from dslib.paths import Layout
 from dslib.textutil import truncate
 
@@ -53,38 +47,36 @@ MAX_FILE_BYTES = 1_000_000
 HEAD_BYTES = 65536
 MAX_FILES_PER_SOURCE = 25000
 
-IMPORT_TAGS = [
-    (re.compile(r"""['"]three(/[^'"]*)?['"]"""), "three"),
-    (re.compile(r"""['"]@react-three/fiber['"]"""), "r3f"),
-    (re.compile(r"""['"]@react-three/drei['"]"""), "drei"),
-    (re.compile(r"""['"]@react-three/postprocessing['"]|['"]postprocessing['"]"""), "postprocessing"),
-    (re.compile(r"""['"](gsap|@gsap/react)(/[^'"]*)?['"]"""), "gsap"),
-    (re.compile(r"""['"](lenis|@studio-freight/lenis|lenis/react|lenis/snap)(/[^'"]*)?['"]"""), "lenis"),
-    (re.compile(r"""['"](framer-motion|motion|motion/react)(/[^'"]*)?['"]"""), "motion"),
-    (re.compile(r"""['"]ogl['"]"""), "ogl"),
-    (re.compile(r"""['"]react['"]"""), "react"),
-    (re.compile(r"""['"]vue['"]"""), "vue"),
-    (re.compile(r"""['"]svelte['"]"""), "svelte"),
-    (re.compile(r"""['"]next(/[^'"]*)?['"]"""), "nextjs"),
-    (re.compile(r"""['"]@stylexjs/stylex['"]"""), "stylex"),
-    (re.compile(r"""['"]tailwind-merge['"]|['"]clsx['"]"""), "tailwind"),
-]
+# quoted module name -> tag; WITH_SUBPATHS also count when a path follows ("three/addons/...")
+PACKAGE_TAGS = {
+    "three": "three", "@react-three/fiber": "r3f", "@react-three/drei": "drei", "@react-three/postprocessing": "postprocessing",
+    "postprocessing": "postprocessing", "gsap": "gsap", "@gsap/react": "gsap", "lenis": "lenis", "@studio-freight/lenis": "lenis",
+    "framer-motion": "motion", "motion": "motion", "ogl": "ogl", "react": "react", "vue": "vue", "svelte": "svelte", "next": "nextjs",
+    "@stylexjs/stylex": "stylex", "tailwind-merge": "tailwind", "clsx": "tailwind",
+}
+WITH_SUBPATHS = {"three", "gsap", "@gsap/react", "lenis", "@studio-freight/lenis", "framer-motion", "motion", "next"}
+PACKAGE_RE = re.compile(r"""['"](%s)(/[^'"]*)?['"]""" % "|".join(re.escape(name) for name in PACKAGE_TAGS))
+# tag, words of which one must be there, and (when the words alone do not settle it) the pattern: looking for a word is
+# far quicker than running a pattern over every file
 KEYWORD_TAGS = [
-    (re.compile(r"gl_FragColor|gl_FragCoord|precision\s+(highp|mediump|lowp)\s+float|#version\s+\d{3}|void\s+main\s*\("), "glsl"),
-    (re.compile(r"getContext\(\s*['\"]webgl2?['\"]|WebGLRenderer|WebGL2RenderingContext"), "webgl"),
-    (re.compile(r"backdrop-filter"), "backdrop-filter"),
-    (re.compile(r"prefers-reduced-motion|useReducedMotion|matchMedia\(\s*['\"]\(prefers-reduced-motion"), "reduced-motion"),
-    (re.compile(r"@keyframes"), "css-keyframes"),
-    (re.compile(r"ScrollTrigger"), "scrolltrigger"),
-    (re.compile(r"requestAnimationFrame"), "raf"),
-    (re.compile(r"useFrame\s*\("), "r3f-frame-loop"),
-    (re.compile(r"IntersectionObserver"), "intersection-observer"),
-    (re.compile(r"mix-blend-mode|mixBlendMode"), "blend-mode"),
-    (re.compile(r"clip-path|clipPath"), "clip-path"),
-    (re.compile(r"\bfeTurbulence\b|\bfeDisplacementMap\b"), "svg-filter"),
-    (re.compile(r"(?<![\w-])view-transition|startViewTransition"), "view-transition"),
-    (re.compile(r"\bShaderMaterial\b|\bRawShaderMaterial\b"), "shader-material"),
-    (re.compile(r"\bcanvas\b", re.IGNORECASE), "canvas"),
+    ("glsl", ("gl_FragColor", "gl_FragCoord"), None),
+    ("glsl", ("precision", "#version", "void"), re.compile(r"precision\s+(highp|mediump|lowp)\s+float|#version\s+\d{3}|void\s+main\s*\(")),
+    ("webgl", ("WebGLRenderer", "WebGL2RenderingContext"), None),
+    ("webgl", ("getContext",), re.compile(r"getContext\(\s*['\"]webgl2?['\"]")),
+    ("backdrop-filter", ("backdrop-filter",), None),
+    ("reduced-motion", ("prefers-reduced-motion", "useReducedMotion"), None),
+    ("css-keyframes", ("@keyframes",), None),
+    ("scrolltrigger", ("ScrollTrigger",), None),
+    ("raf", ("requestAnimationFrame",), None),
+    ("r3f-frame-loop", ("useFrame",), re.compile(r"useFrame\s*\(")),
+    ("intersection-observer", ("IntersectionObserver",), None),
+    ("blend-mode", ("mix-blend-mode", "mixBlendMode"), None),
+    ("clip-path", ("clip-path", "clipPath"), None),
+    ("svg-filter", ("feTurbulence", "feDisplacementMap"), re.compile(r"\b(feTurbulence|feDisplacementMap)\b")),
+    ("view-transition", ("startViewTransition",), None),
+    ("view-transition", ("view-transition",), re.compile(r"(?<![\w-])view-transition")),
+    ("shader-material", ("ShaderMaterial",), re.compile(r"\b(Raw)?ShaderMaterial\b")),
+    ("canvas", ("canvas", "Canvas", "CANVAS"), re.compile(r"\bcanvas\b", re.IGNORECASE)),
 ]
 EXPORT_RE = re.compile(r"export\s+(?:default\s+)?(?:async\s+)?(?:function\*?|const|class|let)\s+([A-Za-z_$][\w$]*)")
 HEADING_RE = re.compile(r"^#{1,3}[ \t]+(\S.*)$", re.MULTILINE)  # trailing "#"s are stripped afterwards: see heading()
@@ -146,6 +138,13 @@ def first_paragraph(text: str) -> str:
     return ""
 
 
+def technology_tags(text: str) -> "set[str]":
+    tags = {PACKAGE_TAGS[name] for name, subpath in PACKAGE_RE.findall(text) if not subpath or name in WITH_SUBPATHS}
+    tags.update(tag for tag, words, pattern in KEYWORD_TAGS
+                if any(word in text for word in words) and (pattern is None or pattern.search(text)))
+    return tags
+
+
 def analyse_file(path: Path, rel: str, kind: str) -> Dict[str, Any]:
     entry = {"path": rel, "kind": kind, "size": path.stat().st_size}  # type: Dict[str, Any]
     try:
@@ -155,9 +154,7 @@ def analyse_file(path: Path, rel: str, kind: str) -> Dict[str, Any]:
         return entry
     tags = set()
     if kind in ("component", "script", "style", "shader", "markup", "python"):
-        for pattern, tag in IMPORT_TAGS + KEYWORD_TAGS:
-            if pattern.search(head):
-                tags.add(tag)
+        tags = technology_tags(head)
         if kind == "script" and "glsl" in tags:
             entry["kind"] = "shader"
     if kind in ("component", "script"):
@@ -214,10 +211,15 @@ def package_summary(path: Path, rel: str) -> Optional[Dict[str, Any]]:
     }
 
 
+def _present(layout: Layout, src: Mapping[str, Any]) -> bool:
+    """Downloaded, and not a link that leaves the library."""
+    return src["acquisition_method"] != "reference_only" and layout.source_path(src).is_dir() and catalog.checkout_dir(layout, src) is not None
+
+
 def index_source(layout: Layout, src: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    root = layout.source_path(src)
-    if src["acquisition_method"] == "reference_only" or not root.is_dir():
+    if not _present(layout, src):
         return None
+    root = layout.source_path(src)
     files: List[Dict[str, Any]] = []
     packages: List[Dict[str, Any]] = []
     kinds = {}  # type: Dict[str, int]
@@ -225,10 +227,10 @@ def index_source(layout: Layout, src: Dict[str, Any]) -> Optional[Dict[str, Any]
     readme = None  # type: Optional[Dict[str, str]]
     truncated = False
     for dirpath, dirnames, filenames in os.walk(str(root), followlinks=False):
-        dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not os.path.islink(os.path.join(dirpath, d)))
+        dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and d.isprintable() and not os.path.islink(os.path.join(dirpath, d)))
         for name in sorted(filenames):
             full = Path(dirpath) / name
-            if full.is_symlink() or name in SKIP_FILES or SECRET_FILE_RE.search(name):
+            if full.is_symlink() or name in SKIP_FILES or SECRET_FILE_RE.search(name) or not name.isprintable():
                 continue
             rel = full.relative_to(root).as_posix()
             ext = full.suffix.lower()
@@ -263,7 +265,7 @@ def index_source(layout: Layout, src: Dict[str, Any]) -> Optional[Dict[str, Any]
     files.sort(key=lambda e: e["path"])
     packages.sort(key=lambda p: p["path"])
     return {
-        "commit": gitops.head_commit(str(root)) if gitops.is_repo(str(root)) else None,
+        "commit": gitops.head_commit(str(root)),
         "file_count": len(files),
         "kinds": dict(sorted(kinds.items())),
         "media_files": dict(sorted(media.items())),
@@ -287,27 +289,40 @@ def build_index(layout: Layout, ids: Sequence[str] = ()) -> Dict[str, Any]:
 
 
 def update_index(layout: Layout, ids: Sequence[str] = ()) -> Dict[str, Any]:
-    """The index to write: everything, or with ``ids`` those entries rebuilt and the others kept as they were."""
-    index = build_index(layout, ids)
-    previous = load_index(layout) if ids else None
-    if previous:
-        kept = {sid: entry for sid, entry in previous.get("sources", {}).items() if sid not in ids}
-        kept.update(index["sources"])
-        index["sources"] = kept
+    """Index every download, or only ``ids``, and keep the other entries. Writes the index and returns it."""
+    fresh = build_index(layout, ids)["sources"]
+    with filelock.locked(layout.state_dir / "source-index.json.lock"):  # another run may have added its own sources by now
+        previous = (load_index(layout) or {"sources": {}})["sources"]
+        entries = {}
+        for src in catalog.load_sources(layout):
+            entry = fresh.get(src["id"]) or (previous.get(src["id"]) if _present(layout, src) else None)
+            if entry is not None:
+                entries[src["id"]] = entry
+        index = {"version": INDEX_VERSION, "sources": entries}
+        write_index(layout, index)
     return index
 
 
-def outdated_sources(layout: Layout, sources: Mapping[str, Mapping[str, Any]], index: Mapping[str, Any]) -> List[str]:
-    """Indexed sources whose download is gone or has moved to another commit since it was indexed."""
+def out_of_step(layout: Layout, sources: Iterable[Mapping[str, Any]], index: Optional[Mapping[str, Any]]) -> List[str]:
+    """Downloads the index does not describe: never indexed, moved to another commit since, or gone."""
+    entries = index["sources"] if index else {}
     out = []  # type: List[str]
-    for sid, entry in sorted(index.get("sources", {}).items()):
-        src = sources.get(sid)
-        if not src:
-            continue
-        root = layout.source_path(src)
-        if not root.is_dir() or (entry.get("commit") and gitops.is_repo(str(root)) and gitops.checked_out_commit(str(root)) != entry["commit"]):
-            out.append(sid)
+    for src in sources:
+        entry = entries.get(src["id"])
+        if (entry is not None) != _present(layout, src) or (entry and entry.get("commit") != gitops.head_commit(str(layout.source_path(src)))):
+            out.append(src["id"])
     return out
+
+
+def refresh(layout: Layout) -> Dict[str, Any]:
+    """Index what is out of step and return the whole index."""
+    index = load_index(layout)
+    behind = out_of_step(layout, catalog.load_sources(layout), index)
+    if index is not None and not behind:
+        return index
+    if len(behind) > 5:
+        eprint("indexing the files of %d sources" % len(behind))
+    return update_index(layout, behind)
 
 
 def unknown_ids(layout: Layout, ids: Sequence[str]) -> List[str]:
@@ -316,50 +331,27 @@ def unknown_ids(layout: Layout, ids: Sequence[str]) -> List[str]:
 
 
 def write_index(layout: Layout, index: Dict[str, Any]) -> Path:
-    filelock.replace_text(layout.source_index_path, json.dumps(index, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
+    # ASCII only: package.json files hold escapes ("\ud800") that cannot be written as UTF-8
+    filelock.replace_text(layout.source_index_path, json.dumps(index, indent=1, sort_keys=True) + "\n")
     return layout.source_index_path
 
 
 def load_index(layout: Layout) -> Optional[Dict[str, Any]]:
+    """The index, or None when there is none that can be used (missing, damaged, of another version)."""
     try:
         with open(str(layout.source_index_path), encoding="utf-8") as handle:
             data = json.load(handle)
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return None
-    return data if isinstance(data, dict) and data.get("version") == INDEX_VERSION else None
+    if not isinstance(data, dict) or data.get("version") != INDEX_VERSION or not isinstance(data.get("sources"), dict):
+        return None
+    return data if all(_usable(entry) for entry in data["sources"].values()) else None
 
 
-def cmd_build(layout: Layout, args: argparse.Namespace) -> int:
-    unknown = unknown_ids(layout, args.ids)
-    if unknown:
-        return fail("unknown source id(s): %s" % ", ".join(unknown), EXIT_USAGE)
-    index = update_index(layout, args.ids)
-    if not index["sources"]:
-        print("no sources present in %s; nothing to index. Run: design-sensei setup --full  (or sources sync <id>)" % layout.sources_dir)
-    path = write_index(layout, index)
-    if args.json:
-        print_json({"path": str(path), "sources": {k: v["file_count"] for k, v in index["sources"].items()}})
-    else:
-        for sid, entry in index["sources"].items():
-            kinds = ", ".join("%s %d" % (k, n) for k, n in entry["kinds"].items())
-            print("%-20s %6d files  (%s)" % (sid, entry["file_count"], kinds))
-        print("\nsource index written to %s" % path)
-    return EXIT_OK
+def _usable(entry: Any) -> bool:
+    def texts(value: Any) -> bool:
+        return isinstance(value, list) and all(isinstance(item, str) for item in value)
 
-
-def add_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("ids", nargs="*", metavar="ID", help="only index these sources (default: every source present)")
-    parser.add_argument("--json", action="store_true")
-    add_global_options(parser)
-    parser.set_defaults(func=lambda a: run_with_layout(a, cmd_build))
-
-
-def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(prog="index_sources.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    add_arguments(parser)
-    args = parser.parse_args(argv)
-    return args.func(args)
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+    return isinstance(entry, dict) and isinstance(entry.get("files"), list) and all(
+        isinstance(f, dict) and isinstance(f.get("path"), str) and isinstance(f.get("kind"), str) and texts(f.get("tags", [])) and texts(f.get("exports", []))
+        for f in entry["files"])

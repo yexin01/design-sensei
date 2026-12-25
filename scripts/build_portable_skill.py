@@ -54,7 +54,7 @@ if __package__ in (None, ""):
 
 from dslib import EXIT_OK, __version__
 from dslib.cli import add_global_options, eprint, fail, run_with_layout
-from dslib.paths import BUNDLE_MARKER, Layout
+from dslib.paths import BUNDLE_MARKER, Layout, expand
 
 SKILL_NAME = "design-sensei"
 TOOLKIT_DIRNAME = "toolkit"
@@ -433,7 +433,7 @@ def _kb(n: int) -> str:
 def cmd_package_skill(layout: Layout, args: argparse.Namespace) -> int:
     if layout.is_bundle():
         return fail("this is already a portable bundle; run package-skill from a repository or plugin checkout")
-    out = Path(args.out).expanduser() if args.out else layout.root / "dist"
+    out = expand(args.out) if args.out else layout.root / "dist"
     try:
         result = build(layout.root, out, make_zip=args.zip)
     except BuildError as exc:

@@ -35,6 +35,16 @@ class LayoutTests(helpers.TempDirTest):
             resolve_layout(root=str(self.tmp), env={})
         self.assertIn("DESIGN_SENSEI_ROOT", str(ctx.exception))
 
+    def test_an_account_without_a_home_folder_is_told_what_to_set(self):
+        root = str(helpers.make_toolkit(self.tmp).root)
+        with mock.patch.object(Path, "home", side_effect=RuntimeError("no home")):
+            with self.assertRaises(LayoutError) as ctx:
+                resolve_layout(root=root, env={})
+            self.assertIn("DESIGN_SENSEI_HOME", str(ctx.exception))
+            self.assertEqual(resolve_layout(root=root, env={"DESIGN_SENSEI_HOME": str(self.tmp / "own")}).home.name, "own")
+        with self.assertRaises(LayoutError):
+            resolve_layout(root=root, home="~no-such-user-here/x", env={})
+
     def test_paths_with_spaces(self):
         layout = helpers.make_toolkit(self.tmp)
         self.assertIn(" ", str(layout.root))
@@ -110,6 +120,22 @@ class GitOpsTests(unittest.TestCase):
         self.assertEqual(gitops.classify_error("fatal: repository 'x' not found"), "not_found")
         self.assertEqual(gitops.classify_error("fatal: could not read Username for 'https://github.com': terminal prompts disabled"), "auth")
         self.assertEqual(gitops.classify_error("error: something odd"), "git_error")
+        self.assertEqual(gitops.classify_error("fatal: unable to access 'x': SSL certificate problem: unable to get local issuer certificate"), "certificate")
+        self.assertEqual(gitops.classify_error("fatal: cannot create directory at 'x': No space left on device"), "disk")
+        self.assertEqual(gitops.classify_error("fetch-pack: unexpected disconnect while reading sideband packet"), "network")
+        for status, kind in (("403", "auth"), ("404", "not_found"), ("429", "network"), ("500", "network"), ("503", "network")):
+            self.assertEqual(gitops.classify_error("fatal: unable to access 'x': The requested URL returned error: " + status), kind, status)
+
+    def test_an_error_message_is_the_line_that_says_what_went_wrong(self):
+        self.assertEqual(gitops._reason("fatal: '/x' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\n"
+                                        "Please make sure you have the correct access rights\nand the repository exists."), "'/x' does not appear to be a git repository")
+        self.assertEqual(gitops._reason("warning: w\nerror: The following untracked working tree files would be overwritten by checkout:\n\ta.js\n\tb.js\n"
+                                        "Please move or remove them before you switch branches.\nAborting"),
+                         "The following untracked working tree files would be overwritten by checkout: a.js b.js")
+        self.assertEqual((gitops._reason("something else"), gitops._reason("")), ("something else", ""))
+
+    def test_a_commit_id_has_forty_digits(self):
+        self.assertEqual([gitops.is_commit_id(c) for c in ("a" * 40, "a" * 39, "a" * 41, "a" * 64, "A" * 40, "a" * 40 + "\n")], [True] + [False] * 5)
 
     def test_retries_transient_then_succeeds(self):
         calls = []

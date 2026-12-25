@@ -175,6 +175,21 @@ def default_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
+def expand(text: str) -> Path:
+    """``text`` as a path, with a leading ``~`` or ``~user`` replaced."""
+    try:
+        return Path(text).expanduser()
+    except RuntimeError:
+        raise LayoutError("%s: no home directory is known for that user" % text) from None
+
+
+def _user_library() -> Path:
+    try:
+        return Path.home() / ".design-sensei"
+    except RuntimeError:  # neither HOME nor an account, as in some containers
+        raise LayoutError("no home directory is known for this user; set %s to a folder for the library" % ENV_HOME) from None
+
+
 def resolve_layout(
     root: Optional[str] = None,
     home: Optional[str] = None,
@@ -182,22 +197,22 @@ def resolve_layout(
 ) -> Layout:
     """Resolve toolkit root and library home. ``env`` defaults to ``os.environ``."""
     env = os.environ if env is None else env
-    root_path = Path(root or env.get(ENV_ROOT) or default_root()).expanduser().resolve()
+    root_path = expand(str(root or env.get(ENV_ROOT) or default_root())).resolve()
     if not (root_path / "catalog" / "sources.yaml").is_file():
         raise LayoutError(
             "cannot find the Design Sensei catalog under %s (expected catalog/sources.yaml). "
             "Set %s to a checkout or plugin directory of design-sensei." % (root_path, ENV_ROOT)
         )
     if home:
-        home_path, reason = Path(home).expanduser(), HOME_FLAG
+        home_path, reason = expand(home), HOME_FLAG
     elif env.get(ENV_HOME):
-        home_path, reason = Path(env[ENV_HOME]).expanduser(), "%s environment variable" % ENV_HOME
+        home_path, reason = expand(env[ENV_HOME]), "%s environment variable" % ENV_HOME
     elif (root_path / BUNDLE_MARKER).is_file():
-        home_path, reason = Path.home() / ".design-sensei", "portable skill bundle: the library stays outside the skill folder"
+        home_path, reason = _user_library(), "portable skill bundle: the library stays outside the skill folder"
     elif (root_path / ".git").exists():
         home_path, reason = root_path, "development checkout (sources/ inside the repository, git-ignored)"
     else:
-        home_path, reason = Path.home() / ".design-sensei", "default user library (~/.design-sensei)"
+        home_path, reason = _user_library(), "default user library (~/.design-sensei)"
     # os.path.exists: an inaccessible home is reported by the command using it, not raised here
     return Layout(root_path, home_path.resolve() if os.path.exists(str(home_path)) else home_path.absolute(), reason)
 

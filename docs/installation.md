@@ -146,7 +146,7 @@ Set `source_acquisition_mode` in `config.yaml` in the library home (all projects
 | --- | --- |
 | `on_demand` (default) | the skill asks to download a source when a pattern needs it (the command needs your permission) |
 | `full` | you expect everything to be present; `doctor` reports what is missing |
-| `offline` | `sources sync` never touches the network; existing sources keep working |
+| `offline` | `setup` and `sources sync` never touch the network; existing sources keep working. A project's file can turn this on but cannot turn off what you set for all projects |
 
 ## Using it in another application
 

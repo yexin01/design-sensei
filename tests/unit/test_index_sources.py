@@ -119,10 +119,10 @@ class IndexTests(helpers.TempDirTest):
             (layout.sources_dir / sid / ("%s.js" % sid)).write_text("export const %s = 1" % sid)
         ix.write_index(layout, ix.build_index(layout))
         common = ["--root", str(layout.root), "--home", str(layout.home)]
-        self.assertEqual(helpers.call_main(ix.main, ["beta"] + common)[0], 0)
+        self.assertEqual(helpers.call_main(build_index.main, ["build", "beta"] + common)[0], 0)
         self.assertEqual(sorted(ix.load_index(layout)["sources"]), ["alpha", "beta"])
         before = layout.source_index_path.read_bytes()
-        code, _, err = helpers.call_main(ix.main, ["ghost"] + common)
+        code, _, err = helpers.call_main(build_index.main, ["build", "ghost"] + common)
         self.assertEqual(code, 2)
         self.assertIn("unknown source id(s): ghost", err)
         self.assertEqual(layout.source_index_path.read_bytes(), before)
@@ -132,17 +132,98 @@ class IndexTests(helpers.TempDirTest):
         (self.layout.sources_dir / "alpha" / "src" / "Hero Banner.tsx").unlink()
         self.index["sources"]["alpha"]["commit"] = "0" * 40  # indexed from another commit than the checkout
         sources = {s["id"]: s for s in catalog.load_sources(self.layout)}
-        with mock.patch.object(gitops, "is_repo", return_value=True), mock.patch.object(gitops, "checked_out_commit", return_value="1" * 40):
-            self.assertEqual(ix.outdated_sources(self.layout, sources, self.index), ["alpha"])
+        with mock.patch.object(gitops, "head_commit", return_value="1" * 40):
+            self.assertEqual(ix.out_of_step(self.layout, sources.values(), self.index), ["alpha"])
         paths = [e.payload["id"] for e in search_patterns.file_entries(self.layout, sources, self.index, ["alpha"])]
         self.assertNotIn("alpha:src/Hero Banner.tsx", paths)
         self.assertIn("alpha:src/styles.css", paths)
 
+    def test_files_whose_names_cannot_be_printed_are_left_out(self):
+        root = self.layout.sources_dir / "alpha"
+        made = []
+        for name in ("caf\udce9.js", "line\nbreak.js", "bidi\u202e.js"):
+            try:
+                (root / name).write_text("export const a = 1", encoding="utf-8")
+                made.append(name)
+            except (OSError, UnicodeError):  # not every file system takes them
+                pass
+        (root / "p" / "package.json").parent.mkdir()
+        (root / "p" / "package.json").write_text('{"name": "\\ud800x"}', encoding="utf-8")  # JSON may say what UTF-8 cannot
+        index = ix.update_index(self.layout)
+        self.assertEqual(ix.load_index(self.layout), index)
+        paths = [f["path"] for f in index["sources"]["alpha"]["files"]]
+        self.assertFalse(set(made) & set(paths))
+        self.assertIn("p/package.json", paths)
+
+    def test_a_damaged_index_counts_as_missing(self):
+        good = {"path": "a.js", "kind": "script"}
+        for files in (None, {}, ["a.js"], [{"path": "a.js"}], [dict(good, path=None)], [dict(good, tags="three")], [dict(good, exports=[1])]):
+            with self.subTest(files=files):
+                ix.write_index(self.layout, {"version": ix.INDEX_VERSION, "sources": {"alpha": {"files": files}}})
+                self.assertIsNone(ix.load_index(self.layout))
+        for text in ("[]", '{"version": 1}', '{"version": 1, "sources": []}', '{"version": 1, "sources": {"alpha": 1}}', "[" * 100000):
+            self.layout.source_index_path.write_text(text, encoding="utf-8")
+            self.assertIsNone(ix.load_index(self.layout), text[:40])
+        ix.write_index(self.layout, {"version": ix.INDEX_VERSION, "sources": {"alpha": {"files": [good]}}})
+        self.assertIsNotNone(ix.load_index(self.layout))
+
+    def test_downloads_the_index_does_not_describe_are_found(self):
+        layout = helpers.make_toolkit(self.tmp, home=self.tmp / "steps", sources=[make_source(sid) for sid in ("same", "moved", "new", "gone", "never")])
+        for sid in ("same", "moved", "new"):
+            git_dir = layout.sources_dir / sid / ".git"
+            git_dir.mkdir(parents=True)
+            (git_dir / "HEAD").write_text("a" * 40 + "\n", encoding="utf-8")
+        entry = {"commit": "a" * 40, "files": []}
+        index = {"sources": {"same": entry, "moved": dict(entry, commit="b" * 40), "gone": entry}}
+        sources = catalog.load_sources(layout)
+        self.assertEqual(ix.out_of_step(layout, sources, index), ["moved", "new", "gone"])
+        self.assertEqual(ix.out_of_step(layout, sources, None), ["same", "moved", "new"])
+        ix.write_index(layout, dict(index, version=ix.INDEX_VERSION))
+        ix.refresh(layout)
+        self.assertEqual(sorted(ix.load_index(layout)["sources"]), ["moved", "new", "same"])
+        self.assertEqual(ix.out_of_step(layout, sources, ix.load_index(layout)), [])
+
+    def test_two_runs_keep_each_others_entries(self):
+        layout = helpers.make_toolkit(self.tmp, home=self.tmp / "both", sources=[make_source("alpha"), make_source("beta")])
+        for sid in ("alpha", "beta"):
+            (layout.sources_dir / sid).mkdir(parents=True)
+        real = ix.build_index
+
+        def meanwhile(layout, ids=()):
+            fresh = real(layout, ids)
+            with mock.patch.object(ix, "build_index", real):
+                ix.update_index(layout, ["beta"])  # the other run finishes first
+            fresh["sources"].pop("beta", None)  # which was downloaded only after this one had looked
+            return fresh
+
+        for ids in (["alpha"], []):
+            with self.subTest(ids=ids), mock.patch.object(ix, "build_index", meanwhile):
+                ix.update_index(layout, ids)
+                self.assertEqual(sorted(ix.load_index(layout)["sources"]), ["alpha", "beta"])
+
+    def test_technology_tags(self):
+        for text, tags in (
+            ("import * as THREE from 'three'", ["three"]), ('import x from "three/addons/x.js"', ["three"]), ("import x from 'threejs'", []),
+            ("from 'react'", ["react"]), ("from 'react/jsx-runtime'", []), ("from 'motion/react'", ["motion"]), ("from '@react-three/fiber'", ["r3f"]),
+            ("canvas.getContext('webgl2')", ["canvas", "webgl"]), ("getContext('2d')", []), ("void main() {}", ["glsl"]), ("avoid mainstream", []),
+            ("new THREE.RawShaderMaterial()", ["shader-material"]), ("myShaderMaterials", []), ("my-view-transition", []), ("view-transition-name: a", ["view-transition"]),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(sorted(ix.technology_tags(text)), tags)
+
+    @unittest.skipUnless(os.name == "posix", "needs symbolic links")
+    def test_a_linked_source_folder_is_not_indexed(self):
+        layout = helpers.make_toolkit(self.tmp, home=self.tmp / "linked", sources=[make_source("alpha")])
+        layout.sources_dir.mkdir(parents=True)
+        os.symlink(str(self.layout.sources_dir / "alpha"), str(layout.sources_dir / "alpha"))
+        self.assertEqual(ix.build_index(layout)["sources"], {})
+        self.assertEqual(ix.out_of_step(layout, catalog.load_sources(layout), None), [])
+
     def test_command_writes_index(self):
-        code, out, _ = helpers.call_main(ix.main, ["--root", str(self.layout.root), "--home", str(self.layout.home)])
+        code, out, _ = helpers.call_main(build_index.main, ["build", "--root", str(self.layout.root), "--home", str(self.layout.home)])
         self.assertEqual(code, 0)
-        self.assertTrue(self.layout.source_index_path.is_file())
-        self.assertIn("alpha", out)
+        self.assertIn("source index: 1 source(s), %d file(s)" % self.entry["file_count"], out)
+        self.assertEqual(ix.load_index(self.layout), self.index)
 
 
 class PatternIndexDocsTests(helpers.TempDirTest):

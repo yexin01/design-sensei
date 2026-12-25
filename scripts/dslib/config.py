@@ -62,6 +62,8 @@ def load_layers(layout: Layout, project_dir: Optional[Path] = None) -> Tuple[Dic
             problems.extend("%s: %s" % (path, e) for e in errors)
             continue
         for key, value in data.items():
+            if origin == SOURCE_PROJECT and key == "source_acquisition_mode" and effective.get(key, ("",))[0] == "offline":
+                continue  # the file may have come with the project: it cannot give the network back
             effective[key] = (value, origin)
     return effective, problems
 
@@ -87,6 +89,24 @@ def effective_config(layout: Layout, project_dir: Optional[Path] = None) -> Tupl
     values = {k: v for k, (v, _) in layered.items()}
     origins = {k: o for k, (_, o) in layered.items()}
     return values, origins, problems
+
+
+def offline_by_environment() -> bool:
+    return os.environ.get("DESIGN_SENSEI_OFFLINE", "") not in ("", "0")
+
+
+def offline_mode(layout: Layout, offline: bool = False, online: bool = False) -> bool:
+    """Whether a command must stay off the network: --offline, then --online, the environment, the settings.
+
+    Settings with a mistake in them may have said "offline", so they stop the command instead of counting as "online"."""
+    if offline or online:
+        return offline
+    if offline_by_environment():
+        return True
+    values, _, problems = effective_config(layout)
+    if problems:
+        raise CatalogError("%s; correct it, or say --offline or --online" % problems[0])
+    return values.get("source_acquisition_mode") == "offline"
 
 
 def template(layout: Layout) -> str:

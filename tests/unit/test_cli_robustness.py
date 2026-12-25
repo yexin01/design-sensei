@@ -251,7 +251,7 @@ class GuardTests(unittest.TestCase):
     def test_exit_codes_and_one_line_messages(self):
         cases = ((KeyboardInterrupt(), 130, "interrupted"), (yamlite.YamlError("boom", 3, "f.yaml"), 1, "f.yaml:3: boom"),
                  (PermissionError(13, "Permission denied", "/x/y"), 1, "Permission denied: /x/y"), (BrokenPipeError(), 0, ""),
-                 (ValueError("odd"), 1, "ValueError: odd"), (RecursionError("deep"), 1, "--debug"))
+                 (ValueError("odd"), 5, "ValueError: odd"), (RecursionError("deep"), 5, "--debug"))
         for exc, code, needle in cases:
             with self.subTest(exc=type(exc).__name__):
                 got, err = self.call(self.raising(exc))

@@ -1,11 +1,12 @@
 import os
 import unittest
+from unittest import mock
 
 from tests import helpers
 from dslib import config as ds_config
 from dslib import yamlite
 from dslib.jsonschema_lite import validate
-from dslib.catalog import load_json
+from dslib.catalog import CatalogError, load_json
 
 
 class ConfigTests(helpers.TempDirTest):
@@ -107,6 +108,42 @@ class ConfigTests(helpers.TempDirTest):
         (project / ".design-sensei.yaml").write_text("a: yes\n")
         _, _, problems = ds_config.effective_config(self.layout, project)
         self.assertTrue(any("ambiguous" in p for p in problems))
+
+    def offline(self, user="", project="", env="", **flags):
+        self.layout.home.mkdir(parents=True, exist_ok=True)
+        self.layout.user_config_path.write_text(user)
+        folder = self.tmp / "offline project"
+        folder.mkdir(exist_ok=True)
+        (folder / ".design-sensei.yaml").write_text(project)
+        before = os.getcwd()
+        os.chdir(str(folder))
+        try:
+            with mock.patch.dict(os.environ, {"DESIGN_SENSEI_OFFLINE": env}):
+                return ds_config.offline_mode(self.layout, **flags)
+        finally:
+            os.chdir(before)
+
+    def test_offline_comes_from_the_flags_then_the_environment_then_the_settings(self):
+        off, on = "source_acquisition_mode: offline\n", "source_acquisition_mode: full\n"
+        self.assertFalse(self.offline())
+        self.assertFalse(self.offline(env="0"))
+        for case in (dict(user=off), dict(project=off), dict(env="1"), dict(env="true", user=on), dict(offline=True, user=on)):
+            with self.subTest(case=case):
+                self.assertTrue(self.offline(**case))
+                if "offline" not in case:
+                    self.assertFalse(self.offline(online=True, **case))
+
+    def test_a_project_can_forbid_the_network_but_not_allow_what_the_user_forbade(self):
+        self.assertTrue(self.offline(user="source_acquisition_mode: offline\n", project="source_acquisition_mode: on_demand\n"))
+
+    def test_settings_with_a_mistake_do_not_count_as_online(self):
+        for case in (dict(user="source_acquisition_mode: ofline\n"), dict(project="source_acquisition_mode: offline\nmotion_intensity: 11\n")):
+            with self.subTest(case=case):
+                with self.assertRaises(CatalogError) as ctx:
+                    self.offline(**case)
+                self.assertIn("--offline or --online", str(ctx.exception))
+                self.assertFalse(self.offline(online=True, **case))
+                self.assertTrue(self.offline(offline=True, **case))
 
     def test_allowed_dependencies_accepts_keyword_or_list(self):
         schema = load_json(self.layout.schemas_dir / "config.schema.json")

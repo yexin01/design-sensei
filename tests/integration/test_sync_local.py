@@ -62,7 +62,7 @@ class AcquireTests(SyncBase):
         ss.sync_one(self.layout, src, self.opts)
         ix.write_index(self.layout, ix.build_index(self.layout))
         ss.sync_one(self.layout, dict(src, pinned_commit=self.c2), self.opts)
-        ss.refresh_index(self.layout, ["alpha"])
+        ss.refresh_index(self.layout)
         entry = ix.load_index(self.layout)["sources"]["alpha"]
         self.assertEqual(entry["commit"], self.c2)
         self.assertIn("extra.txt", [f["path"] for f in entry["files"]])
@@ -314,7 +314,7 @@ class ExitCodeAndCliTests(SyncBase):
     def test_exit_code_matrix(self):
         self.assertEqual(ss.exit_code_for([self.R(ss.ACQUIRED), self.R(ss.REFERENCE_ONLY)]), 0)
         self.assertEqual(ss.exit_code_for([self.R(ss.ACQUIRED), self.R(ss.FAILED, "network")]), 3)
-        self.assertEqual(ss.exit_code_for([self.R(ss.FAILED, "network")]), 1)
+        self.assertEqual(ss.exit_code_for([self.R(ss.FAILED, "network")]), 4)
         self.assertEqual(ss.exit_code_for([self.R(ss.SKIPPED_OFFLINE, "offline")]), 4)
         self.assertEqual(ss.exit_code_for([self.R(ss.UP_TO_DATE), self.R(ss.SKIPPED_OFFLINE, "offline")]), 3)
         self.assertEqual(ss.exit_code_for([self.R(ss.BLOCKED, "policy")]), 1)
