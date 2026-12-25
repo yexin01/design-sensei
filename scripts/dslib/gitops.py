@@ -227,6 +227,16 @@ def head_commit(path: str) -> Optional[str]:
     return out if re.match(r"^[0-9a-f]{40}$", out) else None
 
 
+def checked_out_commit(path: str) -> Optional[str]:
+    """`head_commit` without starting git when HEAD is detached, which is how sync leaves every checkout."""
+    try:
+        with open(os.path.join(path, ".git", "HEAD"), encoding="ascii") as handle:
+            text = handle.read(100).strip()
+    except (OSError, UnicodeDecodeError):
+        text = ""
+    return text if re.match(r"^[0-9a-f]{40}$", text) else head_commit(path)
+
+
 def remote_url(path: str) -> Optional[str]:
     try:
         return run_git(["config", "--get", "remote.origin.url"], cwd=path, timeout=60).stdout.strip() or None

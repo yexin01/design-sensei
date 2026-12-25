@@ -24,7 +24,7 @@ import index_sources
 import sync_sources
 import validate_catalog
 from dslib import EXIT_FAILURE, EXIT_OK
-from dslib import catalog, gitops, knowledge
+from dslib import catalog, compact, gitops, knowledge
 from dslib.cli import add_global_options, print_json, run_with_layout
 from dslib.config import effective_config
 from dslib.paths import Layout
@@ -93,8 +93,9 @@ def check_catalog(layout: Layout) -> List[Check]:
         return [Check(FAIL, "catalog", "%d error(s), first: %s" % (len(report.errors), report.errors[0]), "run: design-sensei catalog validate")]
     msg = "valid (%s)" % report.notes[-1] if report.notes else "valid"
     out = [Check(OK, "catalog", msg)]
-    if report.warnings:
-        out.append(Check(WARN, "catalog", "%d warning(s); run design-sensei catalog validate" % len(report.warnings)))
+    others = len(report.warnings) - len(report.stale)  # stale checkouts are listed one by one with the sources
+    if others:
+        out.append(Check(WARN, "catalog", "%d warning(s); run design-sensei catalog validate" % others))
     return out
 
 
@@ -204,7 +205,8 @@ def check_sources(layout: Layout) -> Tuple[List[Check], int, int]:
         elif state == "dirty":
             out.append(Check(WARN, "source:%s" % s["id"], "%d locally modified file(s); sync will not touch it" % info["dirty_files"]))
         elif state == "off_pin":
-            out.append(Check(WARN, "source:%s" % s["id"], "at %s but catalog pins %s" % (info["commit"][:7], str(info["pinned"])[:7]), "design-sensei sources sync %s" % s["id"]))
+            out.append(Check(WARN, "source:%s" % s["id"], "stale checkout: at %s but catalog pins %s" % (info["commit"][:7], str(info["pinned"])[:7]),
+                             "design-sensei sources sync %s" % s["id"]))
         elif state == "unpinned":
             out.append(Check(WARN, "source:%s" % s["id"], "no pinned commit in the catalog"))
     mode = "none" if present == 0 else ("all" if present == downloadable else "partial")
@@ -225,11 +227,11 @@ def check_index(layout: Layout, present: int) -> List[Check]:
         root = layout.source_path(s)
         if s["acquisition_method"] != "reference_only" and root.is_dir() and gitops.is_repo(str(root)):
             entry = index["sources"].get(s["id"])
-            head = gitops.head_commit(str(root))
+            head = gitops.checked_out_commit(str(root))
             if entry is None or entry.get("commit") != head:
                 stale.append(s["id"])
     if stale:
-        return [Check(WARN, "index", "stale or missing for: %s" % ", ".join(stale), "design-sensei index build")]
+        return [Check(WARN, "index", "stale or missing for %d source(s): %s" % (len(stale), compact.capped(stale, 6)), "design-sensei index build")]
     return [Check(OK, "index", "source index current (%d source(s))" % len(index["sources"]))]
 
 

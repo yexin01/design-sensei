@@ -1,10 +1,8 @@
 """Guards that keep the repository safe to publish: no secrets, no local paths, no upstream code."""
 
-import os
 import re
 import subprocess
 import unittest
-from pathlib import Path
 
 from tests import helpers
 

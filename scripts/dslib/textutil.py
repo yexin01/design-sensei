@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import re
 import unicodedata
@@ -10,6 +11,7 @@ from typing import Dict, Iterable, List, Sequence, Tuple
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 _KEEP_SHORT = {"ui", "ux", "3d", "2d", "gl", "ar", "vr", "js", "ts", "r3f", "css", "svg"}
 _KEEP_PLURAL = {"news", "saas", "series"}  # words whose trailing "s" is not a plural
+_US_PLURALS = {"menus": "menu"}  # plurals the "-us is a singular" rule below would miss
 _EIGHT_BIT_RE = re.compile(r"(?<![a-z0-9])(8|16)[ -]bit(?![a-z0-9])", re.IGNORECASE)
 
 # Grammatical words: they say nothing about what to look for, so a query made only of them matches nothing.
@@ -42,10 +44,13 @@ def fold(text: str) -> str:
     return unicodedata.normalize("NFC", "".join(kept))
 
 
+@functools.lru_cache(maxsize=1 << 16)
 def stem(token: str) -> str:
     """Very light singularization so 'shaders' matches 'shader' (deterministic, no deps)."""
     if token in _KEEP_PLURAL:
         return token
+    if token in _US_PLURALS:
+        return _US_PLURALS[token]
     if len(token) > 4 and token.endswith("ies"):
         return token[:-3] + "y"
     if len(token) > 4 and token.endswith("sses"):
@@ -57,14 +62,28 @@ def stem(token: str) -> str:
 
 def tokenize(text: str) -> List[str]:
     """Lower-case alphanumeric tokens with light stemming. Camel/kebab/snake case is split."""
-    text = _EIGHT_BIT_RE.sub(r"\1bit", fold(text or ""))
+    return list(_tokens(text or ""))
+
+
+@functools.lru_cache(maxsize=1 << 15)  # the same tags, frameworks and ids recur across hundreds of entries
+def _tokens(text: str) -> Tuple[str, ...]:
+    text = _EIGHT_BIT_RE.sub(r"\1bit", fold(text))
     text = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text)
     out = []
     for raw in _TOKEN_RE.findall(text.lower()):
         if len(raw) < 2 and raw not in _KEEP_SHORT:
             continue
         out.append(stem(raw))
-    return out
+    return tuple(out)
+
+
+# other spellings people type -> the name the catalog uses
+FRAMEWORK_ALIASES = {"next": "nextjs", "next.js": "nextjs", "reactjs": "react", "vuejs": "vue", "nuxtjs": "nuxt", "tailwindcss": "tailwind"}
+
+
+def normalize_framework(name: str) -> str:
+    key = name.strip().lower()
+    return FRAMEWORK_ALIASES.get(key, key)
 
 
 def content_tokens(text: str) -> List[str]:
@@ -114,7 +133,7 @@ DOMAIN_WORDS = {
     "science": "science|scientific|research|laboratory|lab|biotech",
     "security": "security|cybersecurity|cyber|hacker|infosec",
     "hardware": "hardware|robotics|robot|aerospace|automotive|car|vehicle|ebike|bike|iot|drone|smart home|device",
-    "nonprofit": "nonprofit|non profit|charity|ngo|donation|donate|volunteer|community|foundation",
+    "nonprofit": "nonprofit|non profit|charity|ngo|donation|donate|fundraising|fundraiser|animal shelter|animal rescue|volunteer|community|foundation",
     "nature": "eco|sustainable|sustainability|nature|farm|garden|environmental|botanical",
     "productivity": "productivity|admin|internal tool|back office|internal admin",
 }
@@ -150,10 +169,10 @@ AUDIENCE_WORDS = {
 
 SURFACE_WORDS = {
     "hero": "hero|headline|header|landing|landing page|homepage|home page",
-    "navigation": "navigation|nav|navbar|menu|sidebar|app shell|dock",
-    "form": "form|signup|sign up|login|log in|register|registration|booking|appointment|reservation|checkout|application form|survey|onboarding|contact|rsvp|subscribe",
-    "dashboard": "dashboard|admin|console|analytics|monitoring|metrics|kpi|data table|table|control panel|trading",
-    "chart": "chart|graph|data visualization|visualisation|visualization|analytics|trading|data story|data storytelling|statistics|stats",
+    "navigation": "navigation|nav|navbar|menu|sidebar|app shell|dock|sticky header|site header|breadcrumb|command palette",
+    "form": "form|signup|sign up|login|log in|register|registration|booking|appointment|reservation|checkout|application form|survey|onboarding|contact|rsvp|subscribe|waitlist|wait list|settings|preferences",
+    "dashboard": "dashboard|admin|console|analytics|monitoring|metrics|kpi|data table|table|control panel|trading|tracker",
+    "chart": "chart|graph|data visualization|visualisation|visualization|analytics|trading|data story|data storytelling|statistics|stats|tracker",
     "pricing": "pricing|price|plan|plans|subscription|tier",
     "product": "product showcase|configurator|viewer|product page|product",
     "gallery": "gallery|portfolio|photo|photography|photographer|lookbook|image|images",
@@ -166,12 +185,22 @@ SURFACE_WORDS = {
     "button": "button|cta|call to action",
     "cursor": "cursor|pointer|mouse",
     "logo": "logo|wordmark|brand mark",
-    "3d": "3d|webgl|three|threejs",
+    "3d": "3d|webgl|three|threejs|glb|gltf",
     "theming": "theme|theming|token|design token|dark mode|design system",
     "motion": "animation|animated|motion|transition",
     "docs": "documentation|docs",
-    "review": "review|audit|redesign|checklist|workflow|testing|lint",
+    "review": "review|audit|redesign|checklist|workflow|testing|lint|polish|polishing|critique|restyle|restyling|revamp|generic|slop|qa|improve|fix|ai generated|ai looking|before we ship|ready to ship|before launch|pre launch",
 }
+
+# Surface words that ask for a process (judge or repair what exists) rather than for something to build.
+PROCESS_PHRASES = frozenset(["review", "audit", "redesign", "checklist", "polish", "polishing", "critique", "restyle", "restyling", "revamp", "generic", "slop", "qa",
+                             "improve", "fix", "ai generated", "ai looking", "before we ship", "ready to ship", "before launch", "pre launch"])
+# "customer reviews", "a review site": the word is the product's content, not a request to review.
+_CONTENT_REVIEW_BEFORE = frozenset(["customer", "user", "restaurant", "movie", "book", "hotel", "star", "product", "wine", "game", "verified"])
+_CONTENT_REVIEW_AFTER = frozenset(["site", "app", "section", "platform", "card", "widget", "carousel", "score", "rating", "wall"])
+# "static site" is how it is built, not a request for no motion; "image to 3d" is a source image, not a gallery.
+_STATIC_BUILD_WORDS = frozenset(["site", "website", "generator", "export", "hosting", "html"])
+_SOURCE_IMAGE_WORDS = frozenset(["image", "photo", "picture"])
 
 # What a site in this domain usually needs, when the brief names no surface itself.
 DOMAIN_SURFACES = {
@@ -189,7 +218,7 @@ DOMAIN_SURFACES = {
 CONSTRAINT_WORDS = {
     "accessible": "accessible|accessibility|a11y|wcag|screen reader|inclusive|ada compliant|section 508",
     "no-motion": "static|motionless|reduced motion|no motion|no animation",
-    "low-power": "lightweight|low end|low bandwidth|fast loading|slow network",
+    "low-power": "lightweight|low end|low bandwidth|fast loading|slow network|weak hardware|weak device|old hardware|old device|old phone|low spec|low powered|slow device|budget phone",
 }
 # What a negated word ("no 3d", "without animation") switches off.
 NEGATED_CONSTRAINTS = {"motion": "no-motion", "animation": "no-motion", "animated": "no-motion", "3d": "no-webgl", "webgl": "no-webgl", "shader": "no-webgl"}
@@ -198,8 +227,33 @@ RESTRAINED_DOMAINS = ("healthcare", "government")
 RESTRAINED_AUDIENCES = ("older-adults", "children")
 RESTRAINED_MOODS = ("calm",)
 
-# Fixed expressions whose second word does not carry its usual meaning: "long form" is not a form, "pixel art" is not the arts.
+# Fixed expressions in which one word does not carry its usual meaning ({pair: index of that word}): "long form" is not a
+# form, "pixel art" is not the arts, a "progress bar" is not a bar, "AI generated" does not make the brief about AI.
 _COMPOUND_MASKS = {("long", "form"): 1, ("art", "deco"): 0, ("pixel", "art"): 1, ("line", "art"): 1, ("clip", "art"): 1, ("old", "school"): 1, ("board", "game"): 1}
+_COMPOUND_MASKS.update({(first, "bar"): 1 for first in ("progress", "nav", "navigation", "side", "app", "tool", "search", "status", "scroll", "tab", "menu", "top", "bottom")})
+_COMPOUND_MASKS.update({(first, "library"): 1 for first in ("javascript", "js", "positioning", "component", "ui", "animation", "motion", "chart", "icon", "source")})
+_COMPOUND_MASKS.update({("sticky", "header"): 1, ("site", "header"): 1, ("weak", "hardware"): 1, ("old", "hardware"): 1,
+                        ("ai", "generated"): 0, ("ai", "looking"): 0, ("ai", "slop"): 0, ("table", "of"): 0})
+
+# UI frameworks a brief can name. "react" followed by to/when/as/on is the verb; "angular" alone is a shape.
+_FRAMEWORK_RE = re.compile(
+    r"(?<![a-z0-9])(?P<negated>(?:no|not|without)\s+)?(?:(?P<vue>vue(?:\.?js)?)|(?P<nuxt>nuxt(?:\.?js)?)|(?P<svelte>svelte(?:kit)?)|(?P<nextjs>next\.?js)"
+    r"|(?P<react>react(?:\.?js)?(?!\s+(?:to|when|as|on)(?![a-z])))|(?P<angular>angular(?=\s+(?:app|project|site|frontend|component))))(?![a-z0-9])")
+_NO_FRAMEWORK_RE = re.compile(r"(?<![a-z0-9])(?:vanilla(?:\s+(?:js|javascript))?|plain\s+(?:html|css|javascript|js)|(?:no|without(?:\s+a)?)\s+(?:js\s+|javascript\s+)?framework)(?![a-z0-9])")
+
+
+def frameworks_in(brief: str) -> List[str]:
+    """UI frameworks the brief asks for, in order; ``["javascript"]`` when it asks for none ("vanilla", "no react")."""
+    text = fold(brief or "").lower()
+    named, ruled_out = [], False  # type: List[str], bool
+    for match in _FRAMEWORK_RE.finditer(text):
+        if match.group("negated"):
+            ruled_out = True
+            continue
+        named.append(next(k for k, v in match.groupdict().items() if v and k != "negated"))
+    if not named and (ruled_out or _NO_FRAMEWORK_RE.search(text)):
+        return ["javascript"]
+    return unique(named)
 
 _NEGATORS = frozenset(["no", "not", "without", "avoid", "never"])
 _NEGATION_FILLERS = frozenset(["any", "too", "much", "heavy", "a", "an", "the", "so", "very", "big", "overly", "lot", "of"])
@@ -239,6 +293,7 @@ class Intent(object):
         self.negated_terms = []  # type: List[str]
         self.tokens = []  # type: List[str]
         self.words = {}  # type: Dict[str, List[str]]
+        self.frameworks = []  # type: List[str]
 
     def matched(self, *kinds: str) -> set:
         """The brief tokens that were understood as one of the given kinds of term."""
@@ -252,12 +307,37 @@ class Intent(object):
                     or set(self.audiences) & set(RESTRAINED_AUDIENCES)
                     or set(self.moods) & set(RESTRAINED_MOODS))
 
+    @property
+    def process(self) -> bool:
+        """The brief asks to review, audit, polish or redesign something."""
+        return bool(set(self.words.get("review", ())) & PROCESS_PHRASES)
+
     def domain_surfaces(self) -> List[str]:
         return unique(s for d in self.domains for s in DOMAIN_SURFACES.get(d, ()) if s not in self.surfaces)
 
+    def surface_order(self) -> Tuple[List[str], List[str]]:
+        """(named surfaces, most specific first, the ones among them that only modify the others).
+
+        A process request leads with ``review``. A surface read from a site-type word ("portfolio", "documentation") comes after a
+        feature the brief spells out ("page transitions"), and "animated"/"motion" qualifies a surface rather than being one.
+        """
+        domain_words = self.matched("domains")
+        feature, site_type = [], []  # type: List[str], List[str]
+        for surface in self.surfaces:
+            if surface == "motion":
+                continue
+            words = {t for phrase in self.words.get(surface, ()) for t in phrase.split()}
+            (site_type if words and words <= domain_words else feature).append(surface)
+        ordered = feature + site_type
+        if self.process and "review" in ordered:
+            ordered = ["review"] + [s for s in ordered if s != "review"]
+        if "motion" not in self.surfaces:
+            return ordered, []
+        return ordered + ["motion"], ["motion"] if ordered else []
+
     def as_dict(self) -> Dict[str, List[str]]:
         return {"domains": list(self.domains), "moods": list(self.moods), "audiences": list(self.audiences), "surfaces": list(self.surfaces),
-                "constraints": list(self.constraints), "negated": list(self.negated)}
+                "constraints": list(self.constraints), "negated": list(self.negated), "frameworks": list(self.frameworks)}
 
 
 def _split_negated(tokens: Sequence[str]) -> Tuple[List[str], List[str]]:
@@ -311,13 +391,21 @@ def extract_intent(brief: str) -> Intent:
 
     meaning = list(kept)
     for (first, second), index in _COMPOUND_MASKS.items():
-        for i in _occurrences(kept, (first, second)):
+        for i in _occurrences(tokens, (first, second)):
             meaning[i + index] = ""
+    for i in _occurrences(tokens, ("review",)):
+        if (i and tokens[i - 1] in _CONTENT_REVIEW_BEFORE) or (i + 1 < len(tokens) and tokens[i + 1] in _CONTENT_REVIEW_AFTER):
+            meaning[i] = ""
+    for i, token in enumerate(tokens):
+        if token in _SOURCE_IMAGE_WORDS and tokens[i + 1:i + 3] == ["to", "3d"]:
+            meaning[i] = ""
+    intent.frameworks = frameworks_in(brief)
     intent.domains = found("domains", meaning)
     intent.moods = found("moods", meaning)
     intent.audiences = found("audiences", meaning)
     intent.surfaces = found("surfaces", meaning)
-    intent.constraints = found("constraints", tokens)  # "no animation" is itself a constraint phrase
+    buildless = [t if not (t == "static" and set(tokens[i + 1:i + 3]) & _STATIC_BUILD_WORDS) else "" for i, t in enumerate(tokens)]
+    intent.constraints = found("constraints", buildless)  # "no animation" is itself a constraint phrase
     for word in intent.negated:
         constraint = NEGATED_CONSTRAINTS.get(word)
         if constraint and constraint not in intent.constraints:

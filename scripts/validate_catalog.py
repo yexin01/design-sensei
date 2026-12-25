@@ -8,7 +8,9 @@
   * license / redistribution consistency (a source cannot claim to be redistributable
     with a custom or missing license)
   * every `source-id:path` file reference of every pattern and knowledge note: when a
-    source is present in the local library the file must exist at the pinned commit
+    source is present in the local library the file must exist at the pinned commit.
+    A checkout that is not at the pin (an old download) is reported once, with the
+    sync command, and its files are not judged
   * front matter of every note under knowledge/ and the links between notes,
     patterns and sources
 
@@ -63,6 +65,8 @@ class Report(object):
         self.errors = []  # type: List[str]
         self.warnings = []  # type: List[str]
         self.notes = []  # type: List[str]
+        self.stale = {}  # type: Dict[str, str]  # source id -> why its file references cannot be judged
+        self.check_files = True  # False: structure only (before a sync, when downloads may be older than the catalog)
 
     def error(self, where: str, message: str) -> None:
         self.errors.append("%s: %s" % (where, message))
@@ -100,7 +104,19 @@ def _in_sparse_set(rel: str, sparse: List[str]) -> bool:
     return "/" not in rel.rstrip("/") or any(rel == s or rel.startswith(s.rstrip("/") + "/") for s in sparse)
 
 
-def check_path_reference(layout: Layout, sources: Dict[str, Dict[str, Any]], sid: str, rel: str) -> Tuple[str, str]:
+def stale_checkouts(layout: Layout, sources: Dict[str, Dict[str, Any]]) -> Dict[str, str]:
+    """Downloaded sources whose checkout is not at the pinned commit, with what to do about each."""
+    out = {}  # type: Dict[str, str]
+    for sid, src in sources.items():
+        if catalog.unsafe_relative_path(str(src.get("local_path", sid))) or "acquisition_method" not in src:
+            continue  # reported by the structural checks
+        found = catalog.stale_checkout(layout.source_path(src), src)
+        if found:
+            out[sid] = "stale checkout: checkout is at %s but pin is %s - run `design-sensei sources sync %s`" % (found[0][:7], found[1][:7], sid)
+    return out
+
+
+def check_path_reference(report: Report, layout: Layout, sources: Dict[str, Dict[str, Any]], sid: str, rel: str) -> Tuple[str, str]:
     """Return (state, detail) with state in ok | missing | unchecked | invalid."""
     src = sources.get(sid)
     if src is None:
@@ -111,6 +127,10 @@ def check_path_reference(layout: Layout, sources: Dict[str, Dict[str, Any]], sid
     if src["acquisition_method"] == "reference_only":
         return "invalid", "source %r is reference-only, there are no local files to point at" % sid
     root = layout.source_path(src)
+    if not report.check_files:
+        return "unchecked", "file references are not checked"
+    if sid in report.stale:
+        return "unchecked", report.stale[sid]
     if not root.is_dir():
         return "unchecked", "source %r is not present locally" % sid
     target = rel.rstrip("/")
@@ -184,6 +204,15 @@ def validate_sources(report: Report, layout: Layout, data: Dict[str, Any], stric
                     report.error(where, "sparse path %r %s" % (rel, reason))
         elif src.get("sparse_paths"):
             report.error(where, "sparse_paths is only allowed with acquisition_method git_sparse")
+        license_file = src.get("license_file")
+        if license_file is not None:
+            reason = catalog.unsafe_relative_path(str(license_file))
+            if reason:
+                report.error(where, "license_file %r %s" % (license_file, reason))
+            elif method == "reference_only":
+                report.error(where, "license_file needs a downloadable source")
+            elif method == "git_sparse" and not _in_sparse_set(str(license_file), [str(p) for p in src.get("sparse_paths") or []]):
+                report.error(where, "license_file %s is outside sparse_paths, so it is never downloaded" % license_file)
         if method == "reference_only" and src.get("pinned_commit") and stype != "git_repository":
             report.error(where, "pinned_commit makes no sense for a %s" % stype)
         lic, lstatus, redis = src.get("license"), src.get("license_status"), src.get("redistribution_status")
@@ -250,7 +279,7 @@ def validate_patterns(report: Report, layout: Layout, data: Dict[str, Any], sour
             if sid not in sids:
                 report.error(where, "source_paths entry %r uses source %r which is not in source_ids" % (ref, sid))
                 continue
-            state, detail = check_path_reference(layout, sources, sid, rel)
+            state, detail = check_path_reference(report, layout, sources, sid, rel)
             if state in ("invalid", "missing"):
                 report.error(where, "source_paths entry %r: %s" % (ref, detail))
             elif state == "unchecked":
@@ -280,7 +309,7 @@ def validate_patterns(report: Report, layout: Layout, data: Dict[str, Any], sour
         for rel in pat.get("related") or []:
             if rel not in index:
                 report.error("patterns.yaml[%s]" % pid, "related pattern %r does not exist" % rel)
-    report.note("%d pattern(s); %d source file reference(s) verified, %d not checkable (source not present or outside sparse checkout)" % (len(index), checked, unchecked))
+    report.note("%d pattern(s); %d source file reference(s) verified, %d not checkable (source not present or not at its pin, or outside sparse checkout)" % (len(index), checked, unchecked))
     return index
 
 
@@ -306,7 +335,7 @@ def validate_docs(report: Report, layout: Layout, sources: Dict[str, Dict[str, A
         if meta.get("kind") not in ("guide", "index") and not (meta.get("source_ids") or meta.get("pattern_ids")):
             report.warn(where, "note links to no sources or patterns")
         for sid, rel in knowledge.extract_citations(doc.body, sources.keys()):
-            state, detail = check_path_reference(layout, sources, sid, rel)
+            state, detail = check_path_reference(report, layout, sources, sid, rel)
             if state in ("invalid", "missing"):
                 report.error(where, "citation `%s:%s`: %s" % (sid, rel, detail))
             elif state == "unchecked":
@@ -344,7 +373,7 @@ def validate_skill_docs(report: Report, layout: Layout, sources: Dict[str, Dict[
                 if pid not in patterns:
                     report.error(rel, "[[%s]] is not a pattern id" % pid)
             for sid, ref in knowledge.extract_citations(text, sources.keys()):
-                state, detail = check_path_reference(layout, sources, sid, ref)
+                state, detail = check_path_reference(report, layout, sources, sid, ref)
                 if state in ("invalid", "missing"):
                     report.error(rel, "citation `%s:%s`: %s" % (sid, ref, detail))
             for target in re.findall(r"\]\((?!https?://|#|mailto:)([^)#\s]+)", text):
@@ -365,8 +394,9 @@ def check_coverage(report: Report, sources: Dict[str, Dict[str, Any]], patterns:
             (report.error if strict else report.warn)("sources.yaml[%s]" % sid, "no pattern or knowledge note references this source")
 
 
-def run_validation(layout: Layout, strict: bool = False, check_docs: bool = True, require_sources: bool = False) -> Report:
+def run_validation(layout: Layout, strict: bool = False, check_docs: bool = True, require_sources: bool = False, check_files: bool = True) -> Report:
     report = Report()
+    report.check_files = check_files
     sources_data = _load(report, layout, layout.sources_yaml, "sources.schema.json")
     pattern_files = layout.pattern_files()
     if not pattern_files:
@@ -378,6 +408,14 @@ def run_validation(layout: Layout, strict: bool = False, check_docs: bool = True
             merged["patterns"].extend(data["patterns"])
     _load(report, layout, layout.licenses_yaml, "licenses.schema.json")
     sources = validate_sources(report, layout, sources_data, strict) if isinstance(sources_data, dict) else {}
+    if check_files:
+        report.stale = stale_checkouts(layout, sources)
+    for sid, src in sources.items():
+        rel = str(src.get("license_file") or "")
+        if rel and not catalog.unsafe_relative_path(rel) and src.get("acquisition_method") != "reference_only":
+            state, detail = check_path_reference(report, layout, sources, sid, rel)
+            if state == "missing":
+                report.error("sources.yaml[%s]" % sid, "license_file: %s" % detail)
     patterns = validate_patterns(report, layout, merged, sources) if merged["patterns"] else {}
     if check_docs and sources:
         validate_docs(report, layout, sources, patterns)
@@ -385,6 +423,8 @@ def run_validation(layout: Layout, strict: bool = False, check_docs: bool = True
         validate_skill_docs(report, layout, sources, patterns)
     if sources and patterns:
         check_coverage(report, sources, patterns, layout, strict)
+    for sid, message in report.stale.items():  # one line per source instead of one per file it lacks
+        (report.error if require_sources else report.warn)("sources.yaml[%s]" % sid, message)
     if require_sources:
         for sid, src in sources.items():
             if src["acquisition_method"] != "reference_only" and not layout.source_path(src).is_dir():

@@ -7,8 +7,7 @@ from typing import List, Optional, Tuple
 
 from .. import cssscan
 from ..htmlscan import Node
-from .common import (has_accessible_name, has_naming_attribute, icon_imports, inline_decls, is_dom, parse_selector, specificity, covers, split_variants,
-                     literal_strings)
+from .common import (has_accessible_name, has_naming_attribute, icon_imports, inline_decls, is_dom, parse_selector, specificity, covers, split_variants)
 from .context import Context, StyleEntry
 from .project import SourceFile
 

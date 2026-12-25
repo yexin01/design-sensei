@@ -7,6 +7,7 @@ import unittest
 from tests import helpers
 from tests.helpers import make_pattern, make_source, run_cli
 import recommend as rc
+from dslib import catalog
 
 NOTE = '---\ntitle: "%(title)s"\nkind: design-style\nsummary: "Fixture style note for %(title)s."\nsource_ids: []\npattern_ids: ["style-%(slug)s"]\nupdated: "2026-10-09"\n---\n\n# %(title)s\n\n## When it fits\n- Fits: fixtures.\n- %(line)s\n'
 
@@ -239,6 +240,19 @@ class FilterTests(RecommendBase):
         self.assertEqual(d["patterns"], [])
         self.assertTrue(any("svelte" in n for n in d["notes"]))
 
+    def test_tailwind_alone_does_not_rule_out_any_ui_framework(self):
+        everything = self.ids("scroll", "--limit", "9")
+        self.assertEqual(self.ids("scroll", "--framework", "tailwind", "--limit", "9"), everything)
+        self.assertEqual(self.ids("scroll", "--framework", "tailwindcss", "--limit", "9"), everything)
+        self.assertNotIn("smooth-scroll", self.ids("scroll", "--framework", "vue,tailwind", "--limit", "9"))
+
+    def test_only_framework_free_patterns_for_another_framework_says_so(self):
+        d = self.data("glass", "--framework", "svelte")
+        self.assertTrue(d["patterns"])
+        self.assertTrue(any("nothing listed is made for svelte" in n for n in d["notes"]), d["notes"])
+        for framework in ("react", "javascript"):
+            self.assertFalse(any("nothing listed is made for" in n for n in self.data("glass", "--framework", framework)["notes"]))
+
     def test_max_gpu(self):
         self.assertNotIn("shader-glass-background", self.ids("glass", "--max-gpu", "medium", "--limit", "9"))
         self.assertEqual(self.ids("glass", "--max-gpu", "low", "--limit", "9"), ["liquid-glass-css"])
@@ -352,6 +366,22 @@ class FallbackTests(RecommendBase):
         d = self.data("scroll", "--framework", "react", "--allowed-deps", "existing")
         self.assertEqual(d["patterns"][0]["dependencies_outside_policy"], [])
         self.assertIsNone(d["fallback"])
+
+    def test_odd_package_json_never_breaks_recommend(self):
+        for text in ("[1]", '"x"', "null", '{"dependencies": "x"}', "{broken", "[" * 100000 + "]" * 100000):
+            with self.subTest(text=text[:20]):
+                (self.project / "package.json").write_text(text, encoding="utf-8")
+                self.assertEqual(rc.read_project_dependencies(self.project), [])
+        (self.project / "package.json").write_text(json.dumps({"dependencies": {"Lenis": "1"}}), encoding="utf-8-sig")
+        self.assertEqual(rc.read_project_dependencies(self.project), ["lenis"])
+
+    def test_an_edited_catalog_is_parsed_again_and_callers_get_private_copies(self):
+        first = catalog.load_patterns(self.layout)
+        first[0]["title"] = "changed by a caller"
+        self.assertNotEqual(catalog.load_patterns(self.layout)[0]["title"], "changed by a caller")
+        text = self.layout.patterns_yaml.read_text(encoding="utf-8")
+        self.layout.patterns_yaml.write_text(text.replace("Liquid glass button", "Renamed glass button"), encoding="utf-8")
+        self.assertIn("Renamed glass button", [p["title"] for p in catalog.load_patterns(self.layout)])
 
     def test_dependency_policy_values(self):
         P = rc.DependencyPolicy

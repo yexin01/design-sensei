@@ -125,6 +125,22 @@ class SearchTests(helpers.TempDirTest):
         hits = [r for r in results if r.get("kind") == "content-match"]
         self.assertEqual([h["id"] for h in hits], ["alpha:a.glsl"])
 
+    def test_next_step_names_a_real_target_when_only_files_or_notes_match(self):
+        root = self.layout.sources_dir / "alpha"
+        root.mkdir(parents=True)
+        (root / "my shader.glsl").write_text("\n\nuniform float u_time;\n")
+        _, out, _ = self.text(["u_time", "--content", "--scope", "files"])
+        self.assertIn("(content-match, line 3)", out)
+        self.assertIn("read 'alpha:my shader.glsl' --lines 1:80", out)
+        self.assertNotIn("<pattern-id>", out)
+        _, out, _ = self.text(["refraction", "--scope", "docs"])
+        self.assertIn("design-sensei read glass --toc", out)
+
+    def test_framework_spellings_are_one_name(self):
+        items = [make_pattern("utility-card", frameworks=["tailwind"], source_ids=["alpha"])]
+        self.layout = helpers.make_toolkit(self.tmp, sources=[make_source("alpha")], patterns=items)
+        self.assertEqual(self.ids(["--framework", "tailwindcss"]), ["utility-card"])
+
     def test_facets(self):
         code, out, _ = helpers.call_main(sp.main, ["--facets", "--json", "--root", str(self.layout.root), "--home", str(self.layout.home)])
         data = json.loads(out)

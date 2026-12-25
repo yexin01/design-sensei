@@ -11,7 +11,7 @@ patterns:
     category: workflow
     summary: Sort design checks into floor (never waived), reflex (a default look that needs a written, page-specific reason) and finish (reported, never blocking), so reviews stay strict on honesty and access without turning taste into law.
     provenance: mixed
-    tags: [review, quality-gates, waivers, anti-slop, checklist]
+    tags: [review, accessibility, quality-gates, waivers, anti-slop, checklist]
     source_ids: [hallmark, impeccable]
     frameworks: []
     dependencies: []
@@ -20,6 +20,8 @@ patterns:
       - review a page before handing it over
       - stop style opinions from blocking a release
       - record why a default-looking choice was kept
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -49,6 +51,8 @@ patterns:
       - answer whether a page looks AI generated
       - remove template looks without swapping in another default
       - second-generation slop check before shipping
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -82,6 +86,8 @@ patterns:
       - critique a new or redesigned interface
       - keep a linter from steering the design verdict
       - rank findings for a release decision
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -111,6 +117,8 @@ patterns:
       - final check before shipping UI
       - avoid the builder grading its own work
       - review a hero section before building the rest
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -141,6 +149,8 @@ patterns:
       - start a landing page without made-up proof
       - decide which sections the content can support
       - ask the user for missing assets once
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -170,6 +180,8 @@ patterns:
       - avoid the first template a model reaches for
       - show a client three real alternatives
       - make a page that could only belong to this product
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -201,6 +213,8 @@ patterns:
       - stop dashboards being styled like marketing pages
       - decide how expressive a page should be
       - brief an agent on tone for a mixed product
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -231,6 +245,8 @@ patterns:
       - build a palette that is not framework default indigo
       - design a dark theme on purpose
       - decide how much accent a product needs
+    fit:
+      surfaces: [theming]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -260,6 +276,8 @@ patterns:
       - redesign a live site without breaking links or forms
       - keep analytics and test hooks during a restyle
       - list claims that must be verified, not rewritten
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -289,6 +307,8 @@ patterns:
       - scope a vague request to make a page nicer
       - avoid unrequested rewrites of working UI
       - choose polish over redesign for a mature product
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -317,6 +337,8 @@ patterns:
       - find text overflow before users do
       - demo and worst-case toggle for a table or card
       - check translated and right-to-left strings
+    fit:
+      surfaces: [review, cards, dashboard, layout]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -347,6 +369,8 @@ patterns:
       - design empty and error states for a dashboard
       - choose a skeleton or a progress bar
       - review a feature before release
+    fit:
+      surfaces: [dashboard, form, review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -375,6 +399,8 @@ patterns:
       - content jumps while the page loads
       - text reflows when the web font arrives
       - buttons move when data appears
+    fit:
+      surfaces: [layout, review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -404,6 +430,8 @@ patterns:
       - pick durations and easing for buttons and popovers
       - make an app feel faster
       - write motion tokens into a design system
+    fit:
+      surfaces: [motion, theming]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -434,6 +462,8 @@ patterns:
       - review a pull request that adds animation
       - find transition all on a rendered page
       - decide which animations to delete
+    fit:
+      surfaces: [motion, review]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -464,6 +494,9 @@ patterns:
       - shareable filtered tables and search results
       - back button support for tabs and panels
       - restore a view after reload
+    fit:
+      surfaces: [navigation, dashboard]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -493,6 +526,9 @@ patterns:
       - delete or archive list items safely
       - replace an are-you-sure dialog on cheap actions
       - recover from accidental bulk actions
+    fit:
+      surfaces: [button, dashboard]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -522,6 +558,8 @@ patterns:
       - sign-up and checkout form errors
       - accessible inline validation
       - stop double submission
+    fit:
+      surfaces: [form]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -552,6 +590,9 @@ patterns:
       - add Arabic or Hebrew to an existing site
       - mixed Latin numbers inside right-to-left sentences
       - build components that work in both directions
+    fit:
+      surfaces: [layout, typography]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -580,6 +621,9 @@ patterns:
       - localise a landing page to Japanese or Korean
       - stop multi-line Chinese headlines colliding
       - fix awkward Korean word breaks
+    fit:
+      surfaces: [typography]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -608,6 +652,8 @@ patterns:
       - share tokens between design tools and code
       - generate CSS variables from one typed file
       - export DESIGN.md tokens for another tool
+    fit:
+      surfaces: [theming]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -639,6 +685,8 @@ patterns:
       - give agents consistent button labels and error wording
       - store animation durations with the design system
       - add motion guidance to an existing DESIGN.md
+    fit:
+      surfaces: [theming, motion]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -669,6 +717,9 @@ patterns:
       - turn make it look like this into concrete numbers
       - document an existing product style before changing it
       - compare a build against a reference
+    fit:
+      surfaces: [review, theming]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -697,6 +748,9 @@ patterns:
       - turn a vague screen request into a precise prompt
       - edit a generated screen without losing other parts
       - hand a brief to an image or UI generator
+    fit:
+      surfaces: [review]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -714,7 +768,7 @@ patterns:
     category: workflow
     summary: Look at the built page at phone and desktop widths, at quarter and full size, with reduced motion and keyboard use, compare the weakest view with a peer and report what was not tested.
     provenance: mixed
-    tags: [verification, screenshots, responsive, keyboard, qa]
+    tags: [verification, accessibility, screenshots, responsive, keyboard, qa]
     source_ids: [taste-skill, impeccable]
     frameworks: []
     dependencies: []
@@ -723,6 +777,8 @@ patterns:
       - check a design before saying it is done
       - catch overlap and clipping that code review misses
       - test the main action with a keyboard
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -752,6 +808,9 @@ patterns:
       - gather references for a new product page
       - learn how good products handle a flow
       - write a direction before coding
+    fit:
+      surfaces: [review]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -780,6 +839,9 @@ patterns:
       - remember what a user disliked
       - stop repeating the same design mistake
       - grow a DESIGN.md from review feedback
+    fit:
+      surfaces: [review]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false

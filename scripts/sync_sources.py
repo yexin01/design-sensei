@@ -348,7 +348,7 @@ def source_status(layout: Layout, src: Dict[str, Any], check_upstream: bool = Fa
         if not gitops.is_repo(str(dest)):
             info["state"] = "not_git"
             return info
-        head = gitops.head_commit(str(dest))
+        head = gitops.checked_out_commit(str(dest))
         info["commit"] = head
         try:
             info["dirty_files"] = len(gitops.tracked_changes(str(dest)))
@@ -527,6 +527,18 @@ def cmd_list(layout: Layout, args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def refresh_index(layout: Layout, changed: Sequence[str]) -> None:
+    """Keep an existing file index in step with the sources a sync changed (no index yet: `setup` or `index build` makes it)."""
+    import index_sources  # local import: only needed after a sync changed something
+
+    if not changed or index_sources.load_index(layout) is None:
+        return
+    try:
+        index_sources.write_index(layout, index_sources.update_index(layout, changed))
+    except OSError as exc:
+        eprint("the file index could not be refreshed (%s): run design-sensei index build" % exc)
+
+
 def cmd_sync(layout: Layout, args: argparse.Namespace) -> int:
     if args.all and args.ids:
         return fail("give source ids or --all, not both", EXIT_USAGE)
@@ -551,6 +563,7 @@ def cmd_sync(layout: Layout, args: argparse.Namespace) -> int:
     if opts.offline:
         eprint("offline mode: the network will not be used")
     results = sync_many(layout, selected, opts, jobs=args.jobs)
+    refresh_index(layout, [r.id for r in results if r.status in (ACQUIRED, UPDATED)])
     pins_written = []  # type: List[str]
     if args.write_pins and not args.dry_run:
         today = datetime.date.today().isoformat()
@@ -638,6 +651,8 @@ def cmd_show(layout: Layout, args: argparse.Namespace) -> int:
     print("  type/category:  %s / %s" % (src["type"], src["category"]))
     print("  acquisition:    %s%s" % (src["acquisition_method"], " -> " + ", ".join(src.get("sparse_paths") or []) if src.get("sparse_paths") else ""))
     print("  pinned commit:  %s (branch %s, last checked %s)" % (src.get("pinned_commit") or "-", src.get("default_branch") or "-", src.get("last_checked") or "-"))
+    if src.get("license_file"):
+        print("  license file:   %s (inside the repository)" % src["license_file"])
     print("  license:        %s [%s]" % (src["license"], src["license_status"]))
     print("  redistribution: %s" % src["redistribution_status"])
     print("  reuse:          %s - %s" % reuse)

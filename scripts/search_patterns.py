@@ -23,21 +23,22 @@ Examples
 from __future__ import annotations
 
 import argparse
+import shlex
 import math
 import os
 import re
 import sys
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from dslib import EXIT_FAILURE, EXIT_OK, EXIT_USAGE
+from dslib import EXIT_OK, EXIT_USAGE
 from dslib import catalog, compact, knowledge
 from dslib.cli import add_global_options, fail, print_json, run_with_layout
 from dslib.paths import Layout
-from dslib.textutil import content_tokens, fold, has_non_ascii_word, tokenize, truncate
+from dslib.textutil import content_tokens, fold, has_non_ascii_word, normalize_framework, tokenize, truncate
 
 GPU_ORDER = {"none": 0, "low": 1, "medium": 2, "unknown": 2, "high": 3}
 PATTERN_WEIGHTS = {"id": 4.0, "title": 5.0, "tags": 4.0, "category": 3.0, "use_cases": 3.0, "summary": 2.0, "frameworks": 2.0, "dependencies": 1.5, "source_ids": 1.0, "notes": 1.0, "fit": 2.0}
@@ -173,7 +174,8 @@ def doc_entries(layout: Layout, sources: Mapping[str, Mapping[str, Any]]) -> Lis
     return entries
 
 
-def file_entries(layout: Layout, sources: Mapping[str, Mapping[str, Any]], index: Mapping[str, Any]) -> List[Entry]:
+def file_entries(layout: Layout, sources: Mapping[str, Mapping[str, Any]], index: Mapping[str, Any], outdated: Sequence[str] = ()) -> List[Entry]:
+    """Entries for indexed files; in an ``outdated`` source only those that are still there."""
     entries = []
     for sid, sdata in sorted(index.get("sources", {}).items()):
         if sid not in sources:
@@ -181,7 +183,7 @@ def file_entries(layout: Layout, sources: Mapping[str, Mapping[str, Any]], index
         info = _license_info([sid], sources)
         base = layout.source_path(sources[sid])
         for f in sdata.get("files", []):
-            if f["kind"] in ("test", "license", "data", "package"):
+            if f["kind"] in ("test", "license", "data", "package") or (sid in outdated and not (base / f["path"]).is_file()):
                 continue
             fields = {
                 "path": tokenize(f["path"]), "title": tokenize(str(f.get("title", ""))), "exports": [t for e in f.get("exports", []) for t in tokenize(e)],
@@ -212,7 +214,7 @@ def passes_filters(p: Mapping[str, Any], args: argparse.Namespace) -> bool:
     for tag in args.tag:
         if tag not in p.get("tags", []):
             return False
-    if args.framework and not any(f in p.get("frameworks", []) for f in args.framework):
+    if args.framework and not {normalize_framework(f) for f in args.framework} & {normalize_framework(f) for f in p.get("frameworks") or []}:
         return False
     if args.source and not any(s in p.get("source_ids", []) for s in args.source):
         return False
@@ -240,13 +242,16 @@ def passes_filters(p: Mapping[str, Any], args: argparse.Namespace) -> bool:
     return True
 
 
-def decorate(layout: Layout, sources: Mapping[str, Mapping[str, Any]], p: Dict[str, Any]) -> Dict[str, Any]:
-    """Add absolute paths and local availability to a result payload."""
+def decorate(layout: Layout, sources: Mapping[str, Mapping[str, Any]], p: Dict[str, Any], check_files: bool = True) -> Dict[str, Any]:
+    """Add absolute paths and local availability to a result payload.
+
+    Looking for every cited file costs far more than the rest, so a caller that only ranks passes ``check_files=False``.
+    """
     out = dict(p)
     if p["type"] == "pattern":
         files = []
         missing = set()  # type: set
-        for ref in p.get("source_paths") or []:
+        for ref in (p.get("source_paths") or []) if check_files else []:
             sid, rel = catalog.split_source_path(ref)
             src = sources.get(sid)
             full = layout.source_path(src) / rel if src else None
@@ -269,13 +274,19 @@ def format_result(rank: int, r: Dict[str, Any], detail: str = "full", root: Opti
     return _format_full(rank, r)
 
 
+def _hit_or_score(r: Mapping[str, Any]) -> str:
+    """A content match has no ranking score; where in the file it is matters (`read <id> --lines`)."""
+    return str(r["title"]) if r["kind"] == "content-match" else "score %.1f" % r["score"]
+
+
 def _deps_gpu_line(r: Dict[str, Any]) -> str:
     perf = r.get("performance") or {}
     acc = r.get("accessibility") or {}
     reduced = acc.get("reduced_motion_alternative")
     return "gpu %s | motion %s%s | deps %s | fw %s | %s" % (
         perf.get("gpu_intensity", "?"), acc.get("motion", "?"), " +reduced-motion alt" if reduced else " (no reduced-motion alt)",
-        ", ".join(r.get("dependencies", [])) or "-", ", ".join(r.get("frameworks", [])) or "-", r.get("implementation_status"))
+        compact.capped(r.get("dependencies", []), compact.MAX_DEPENDENCIES) or "-", compact.capped(r.get("frameworks", []), compact.MAX_FRAMEWORKS) or "-",
+        r.get("implementation_status"))
 
 
 def _format_compact(rank: int, r: Dict[str, Any], detail: str, root: Path, seen: Optional[Dict[str, int]] = None, home: Optional[Path] = None) -> str:
@@ -288,7 +299,7 @@ def _format_compact(rank: int, r: Dict[str, Any], detail: str, root: Path, seen:
         if brief:
             deps = ", ".join(r.get("dependencies", [])) or "-"
             return "%s | reuse %s | gpu %s | deps %s" % (head, r["reuse"], perf.get("gpu_intensity", "?"), deps)
-        lines = [head, "   " + compact.clip(r.get("summary", ""))]
+        lines = [head, "   " + compact.clip(r.get("summary", ""), compact.RESULT_SUMMARY_LIMIT)]
         src = ", ".join("%s %s" % (s["id"], s["license"]) for s in r["sources"]) or "original"
         status = "" if r.get("license_status") == "verified" else " | license %s" % r.get("license_status")
         lines.append("   %s | reuse: %s%s | %s" % (src, r["reuse"], status, _deps_gpu_line(r)))
@@ -315,7 +326,7 @@ def _format_compact(rank: int, r: Dict[str, Any], detail: str, root: Path, seen:
         if r.get("pattern_ids"):
             lines.append("   patterns: %s" % ", ".join(r["pattern_ids"][:8]))
         return "\n".join(lines)
-    head = "%d. [file] %s (%s) %.1f" % (rank, r["id"], r["kind"], r["score"])
+    head = "%d. [file] %s (%s, %s)" % (rank, r["id"], r["kind"], _hit_or_score(r))
     if brief:
         return head
     return "%s\n   %s | licence status %s | reuse %s" % (head, rel(r["path"]), r["license_status"], r["reuse"])
@@ -327,8 +338,11 @@ def _next_hint(results: Sequence[Dict[str, Any]]) -> str:
     parts = []  # type: List[str]
     if styles:
         parts.append(compact.read_style(compact.style_slug_of(styles[0]["id"])))
-    if others or not parts:
-        parts.append(compact.read_pattern(others[0]["id"] if others else "<pattern-id>"))
+    if others:
+        parts.append(compact.read_pattern(others[0]["id"]))
+    if not parts:  # only notes or files matched: name one of those
+        first = results[0]
+        parts.append("`design-sensei read %s`" % ("%s --toc" % Path(first["path"]).stem if first["type"] == "doc" else "%s --lines 1:80" % shlex.quote(first["id"])))
     return "NEXT: read cheaply: " + " | ".join(parts)
 
 
@@ -383,7 +397,7 @@ def _format_full(rank: int, r: Dict[str, Any]) -> str:
         if r.get("pattern_ids"):
             lines.append("   patterns: %s" % ", ".join(r["pattern_ids"][:8]))
     else:
-        lines.append("%d. [file] %s  (%s, %s)  score %.1f" % (rank, r["id"], r["kind"], r["license"] if "license" in r else "-", r["score"]))
+        lines.append("%d. [file] %s  (%s, %s)  %s" % (rank, r["id"], r["kind"], r["license"] if "license" in r else "-", _hit_or_score(r)))
         lines.append("   path: %s" % r["path"])
         lines.append("   source: %s | licence status: %s | reuse: %s" % (r["source_id"], r["license_status"], r["reuse"]))
     return "\n".join(lines)
@@ -393,19 +407,21 @@ def run_search(layout: Layout, args: argparse.Namespace) -> Tuple[List[Dict[str,
     sources = catalog.by_id(catalog.load_sources(layout))
     notes = []  # type: List[str]
     entries = []  # type: List[Entry]
-    weights = {}  # type: Dict[str, Mapping[str, float]]
     scopes = ["patterns", "docs", "files"] if args.scope == "all" else [args.scope]
     if "patterns" in scopes:
         entries.extend(pattern_entries(layout, sources))
     if "docs" in scopes:
         entries.extend(doc_entries(layout, sources))
     if "files" in scopes:
-        from index_sources import load_index  # local import: only needed for file search
+        from index_sources import load_index, outdated_sources  # local import: only needed for file search
         index = load_index(layout)
         if index is None:
             notes.append("no source index yet: run `design-sensei index build` after syncing sources to search files")
         else:
-            entries.extend(file_entries(layout, sources, index))
+            outdated = outdated_sources(layout, sources, index)
+            if outdated:
+                notes.append("the file index is older than the download of %s: run `design-sensei index build`" % compact.capped(outdated, 5))
+            entries.extend(file_entries(layout, sources, index, outdated))
     query = args.query or ""
     words = query.strip()
     qtokens = content_tokens(query)

@@ -33,8 +33,8 @@ class SourceFile(object):
         self.path, self.rel, self.text = path, rel, text
         self.ext = path.suffix.lower()
         self.dialect = DIALECTS.get(self.ext)
-        self._scan = None  # type: Optional[htmlscan.Scan]
-        self._sheets = None  # type: Optional[List[Sheet]]
+        self._scan: Optional[htmlscan.Scan] = None
+        self._sheets: Optional[List[Sheet]] = None
 
     @property
     def is_style(self) -> bool:

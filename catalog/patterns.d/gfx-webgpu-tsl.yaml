@@ -15,6 +15,8 @@ patterns:
     dependencies: [three]
     implementation_status: recipe_available
     use_cases: [3D hero, product background, any WebGPU scene]
+    fit:
+      surfaces: [3d, hero, background]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -42,6 +44,9 @@ patterns:
     dependencies: [three]
     implementation_status: recipe_available
     use_cases: [long-running pages, kiosk display, mobile hero]
+    fit:
+      surfaces: [3d]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: true
@@ -69,6 +74,8 @@ patterns:
     dependencies: [three]
     implementation_status: reference_only
     use_cases: [progressive enhancement, effect tiering]
+    fit:
+      surfaces: [3d, review]
     performance:
       gpu_intensity: none
       fallback_required: true
@@ -94,6 +101,8 @@ patterns:
     dependencies: []
     implementation_status: recipe_available
     use_cases: [mobile-first 3D, responsive effects, battery saving]
+    fit:
+      surfaces: [3d, review]
     performance:
       gpu_intensity: none
       fallback_required: true
@@ -120,6 +129,8 @@ patterns:
     dependencies: [three]
     implementation_status: recipe_available
     use_cases: [hero background, section backdrop, ambient brand layer]
+    fit:
+      surfaces: [background, hero]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -146,6 +157,8 @@ patterns:
     dependencies: [three]
     implementation_status: recipe_available
     use_cases: [hero particle field, data art, interactive showcase]
+    fit:
+      surfaces: [3d, hero, background]
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -173,6 +186,9 @@ patterns:
     dependencies: [three]
     implementation_status: reference_only
     use_cases: [glow on emissive objects, product hero, dark scenes]
+    fit:
+      surfaces: [3d]
+      on_request: true
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -199,6 +215,9 @@ patterns:
     dependencies: [three]
     implementation_status: reference_only
     use_cases: [organic blob, liquid surface, reactive object]
+    fit:
+      surfaces: [3d]
+      on_request: true
     performance:
       gpu_intensity: low
       fallback_required: true
@@ -224,6 +243,9 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: [learning shader technique, reviewing a shader, prototyping effects]
+    fit:
+      surfaces: [background, review]
+      on_request: true
     performance:
       gpu_intensity: unknown
       fallback_required: false

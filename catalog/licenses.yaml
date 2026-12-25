@@ -76,6 +76,27 @@ policy:
       class: restricted
       requires:
         - non-commercial use only
+    CC-BY-SA-4.0:
+      class: weak_copyleft
+      requires:
+        - give attribution
+        - indicate changes
+        - share adaptations under the same license
+    CC-BY-ND-4.0:
+      class: restricted
+      requires:
+        - give attribution
+        - do not distribute adapted material
+    CC-BY-NC-SA-4.0:
+      class: restricted
+      requires:
+        - non-commercial use only
+        - share adaptations under the same license
+    CC-BY-NC-ND-4.0:
+      class: restricted
+      requires:
+        - non-commercial use only
+        - do not distribute adapted material
     LicenseRef-MIT-Commons-Clause:
       class: restricted
       requires:
@@ -202,17 +223,19 @@ reviews:
     attribution_required: true
     restrictions: []
   - source_id: anthropic-frontend-design
-    license_files: []
+    license_files:
+      - path: skills/frontend-design/LICENSE.txt
+        sha256: 0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594
     license_url: null
-    spdx_detected: NONE
-    detection: not_applicable
+    spdx_detected: Apache-2.0
+    detection: heuristic
     copyright: []
     package_manifest_licenses: []
     reviewed_commit: 719bc4d770751e89b8937629f83a2f87bcdef070
-    review_status: needs_human_review
+    review_status: auto_checked
     attribution_required: true
     restrictions: []
-    notes: "Per-skill licence at skills/frontend-design/LICENSE.txt is Apache-2.0 (read at the pinned commit). No root licence file exists and other skills in the repository carry different terms, so the tooling cannot verify it; quote nothing until a person confirms."
+    notes: "Per-skill licence at skills/frontend-design/LICENSE.txt is Apache-2.0 (read at the pinned commit). No root licence file exists and other skills in the repository carry different terms, so license_file points the tooling at the folder licence; status stays unknown and nothing is quoted until a person confirms."
   - source_id: emil-skills
     license_files:
       - path: LICENSE

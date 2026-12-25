@@ -19,14 +19,14 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from dslib import EXIT_OK
+from dslib import EXIT_OK, EXIT_USAGE
 from dslib import catalog, gitops
-from dslib.cli import add_global_options, print_json, run_with_layout
+from dslib.cli import add_global_options, fail, print_json, run_with_layout
 from dslib.paths import Layout
 from dslib.textutil import truncate
 
@@ -172,9 +172,10 @@ def analyse_file(path: Path, rel: str, kind: str) -> Dict[str, Any]:
     elif kind == "package":
         try:
             pkg = json.loads(head if len(head) < HEAD_BYTES else path.read_text(encoding="utf-8"))
+        except (ValueError, OSError, RecursionError):  # upstream files are untrusted input
+            pkg = None
+        if isinstance(pkg, dict):
             entry["title"] = str(pkg.get("name", ""))
-        except (ValueError, OSError):
-            pass
     if EXAMPLE_DIR_RE.search(rel):
         tags.add("example")
     if tags:
@@ -185,7 +186,7 @@ def analyse_file(path: Path, rel: str, kind: str) -> Dict[str, Any]:
 def package_summary(path: Path, rel: str) -> Optional[Dict[str, Any]]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return None
     if not isinstance(data, dict) or not data.get("name"):
         return None
@@ -276,6 +277,35 @@ def build_index(layout: Layout, ids: Sequence[str] = ()) -> Dict[str, Any]:
     return result
 
 
+def update_index(layout: Layout, ids: Sequence[str] = ()) -> Dict[str, Any]:
+    """The index to write: everything, or with ``ids`` those entries rebuilt and the others kept as they were."""
+    index = build_index(layout, ids)
+    previous = load_index(layout) if ids else None
+    if previous:
+        kept = {sid: entry for sid, entry in previous.get("sources", {}).items() if sid not in ids}
+        kept.update(index["sources"])
+        index["sources"] = kept
+    return index
+
+
+def outdated_sources(layout: Layout, sources: Mapping[str, Mapping[str, Any]], index: Mapping[str, Any]) -> List[str]:
+    """Indexed sources whose download is gone or has moved to another commit since it was indexed."""
+    out = []  # type: List[str]
+    for sid, entry in sorted(index.get("sources", {}).items()):
+        src = sources.get(sid)
+        if not src:
+            continue
+        root = layout.source_path(src)
+        if not root.is_dir() or (entry.get("commit") and gitops.is_repo(str(root)) and gitops.checked_out_commit(str(root)) != entry["commit"]):
+            out.append(sid)
+    return out
+
+
+def unknown_ids(layout: Layout, ids: Sequence[str]) -> List[str]:
+    known = {s["id"] for s in catalog.load_sources(layout)}
+    return [i for i in ids if i not in known]
+
+
 def write_index(layout: Layout, index: Dict[str, Any]) -> Path:
     layout.state_dir.mkdir(parents=True, exist_ok=True)
     tmp = layout.source_index_path.with_suffix(".json.tmp")
@@ -294,7 +324,10 @@ def load_index(layout: Layout) -> Optional[Dict[str, Any]]:
 
 
 def cmd_build(layout: Layout, args: argparse.Namespace) -> int:
-    index = build_index(layout, args.ids)
+    unknown = unknown_ids(layout, args.ids)
+    if unknown:
+        return fail("unknown source id(s): %s" % ", ".join(unknown), EXIT_USAGE)
+    index = update_index(layout, args.ids)
     if not index["sources"]:
         print("no sources present in %s; nothing to index. Run: design-sensei setup --full  (or sources sync <id>)" % layout.sources_dir)
     path = write_index(layout, index)

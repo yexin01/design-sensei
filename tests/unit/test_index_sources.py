@@ -1,11 +1,14 @@
 import json
 import os
 import unittest
+from unittest import mock
 
 from tests import helpers
 from tests.helpers import make_source
 import build_index
 import index_sources as ix
+import search_patterns
+from dslib import catalog, gitops
 
 
 class IndexTests(helpers.TempDirTest):
@@ -71,6 +74,14 @@ class IndexTests(helpers.TempDirTest):
         self.assertEqual((pkg["name"], pkg["version"], pkg["license"], pkg["dependencies"]), ("alpha-ui", "1.2.3", "MIT", ["gsap"]))
         self.assertIn("interfaces glow", self.entry["readme"]["summary"])
 
+    def test_odd_upstream_package_files_do_not_stop_the_index(self):
+        root = self.layout.sources_dir / "alpha"
+        for i, text in enumerate(("[1, 2]", '"x"', "null", "{broken", "[" * 100000 + "]" * 100000)):
+            (root / ("p%d" % i)).mkdir()
+            (root / ("p%d" % i) / "package.json").write_text(text, encoding="utf-8")
+        entry = ix.build_index(self.layout)["sources"]["alpha"]
+        self.assertEqual([p["name"] for p in entry["packages"]], ["alpha-ui"])
+
     def test_deterministic_output(self):
         a = json.dumps(ix.build_index(self.layout), sort_keys=True)
         b = json.dumps(ix.build_index(self.layout), sort_keys=True)
@@ -99,6 +110,32 @@ class IndexTests(helpers.TempDirTest):
         (layout.sources_dir / "alpha").mkdir(parents=True)
         (layout.sources_dir / "alpha" / "a.js").write_text("export const a = 1")
         self.assertEqual(list(ix.build_index(layout)["sources"]), ["alpha"])
+
+    def test_rebuilding_one_source_keeps_the_others_and_unknown_ids_change_nothing(self):
+        layout = helpers.make_toolkit(self.tmp, home=self.tmp / "two", sources=[make_source("alpha"), make_source("beta")])
+        for sid in ("alpha", "beta"):
+            (layout.sources_dir / sid).mkdir(parents=True)
+            (layout.sources_dir / sid / ("%s.js" % sid)).write_text("export const %s = 1" % sid)
+        ix.write_index(layout, ix.build_index(layout))
+        common = ["--root", str(layout.root), "--home", str(layout.home)]
+        self.assertEqual(helpers.call_main(ix.main, ["beta"] + common)[0], 0)
+        self.assertEqual(sorted(ix.load_index(layout)["sources"]), ["alpha", "beta"])
+        before = layout.source_index_path.read_bytes()
+        code, _, err = helpers.call_main(ix.main, ["ghost"] + common)
+        self.assertEqual(code, 2)
+        self.assertIn("unknown source id(s): ghost", err)
+        self.assertEqual(layout.source_index_path.read_bytes(), before)
+
+    def test_search_drops_files_that_left_an_outdated_download(self):
+        ix.write_index(self.layout, self.index)
+        (self.layout.sources_dir / "alpha" / "src" / "Hero Banner.tsx").unlink()
+        self.index["sources"]["alpha"]["commit"] = "0" * 40  # indexed from another commit than the checkout
+        sources = {s["id"]: s for s in catalog.load_sources(self.layout)}
+        with mock.patch.object(gitops, "is_repo", return_value=True), mock.patch.object(gitops, "checked_out_commit", return_value="1" * 40):
+            self.assertEqual(ix.outdated_sources(self.layout, sources, self.index), ["alpha"])
+        paths = [e.payload["id"] for e in search_patterns.file_entries(self.layout, sources, self.index, ["alpha"])]
+        self.assertNotIn("alpha:src/Hero Banner.tsx", paths)
+        self.assertIn("alpha:src/styles.css", paths)
 
     def test_command_writes_index(self):
         code, out, _ = helpers.call_main(ix.main, ["--root", str(self.layout.root), "--home", str(self.layout.home)])

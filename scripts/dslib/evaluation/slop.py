@@ -14,8 +14,8 @@ from typing import Dict, List, Optional, Set, Tuple
 from .. import color as colour
 from .. import cssscan
 from ..htmlscan import Node
-from .colors import TAILWIND, background_of, parse, resolve, root_variables
-from .common import (icon_imports, inline_decls, is_dom, is_icon, length_px, matches, parse_selector, split_variants, visible_text_nodes)
+from .colors import background_of, parse, resolve, root_variables
+from .common import (icon_imports, inline_decls, is_icon, length_px, matches, parse_selector, split_variants, visible_text_nodes)
 from .context import Context, StyleEntry
 from .project import SourceFile
 
@@ -361,7 +361,7 @@ def _placeholder_copy(ctx: Context) -> None:
     for source in ctx.scripted():
         if re.search(r"(?:\.(?:test|spec|stories)\.[jt]sx?$)|(?:^|/)(?:__tests__|__mocks__|tests?|fixtures|mocks)/", source.rel):
             continue
-        reported = set()  # type: Set[str]
+        reported: Set[str] = set()
         for text, line in _copy(source):
             for label, pattern in _PLACEHOLDERS:
                 m = pattern.search(text)
@@ -421,7 +421,7 @@ def _hover_shift(ctx: Context) -> None:
 
 
 def _new_defaults(ctx: Context, variables: Dict[str, str]) -> None:
-    page = None  # type: Optional[Tuple[colour.Color, str, int]]
+    page: Optional[Tuple[colour.Color, str, int]] = None
     palette, serif = [], False
     for entry in ctx.entries:
         if not entry.is_base():
@@ -442,9 +442,9 @@ def _new_defaults(ctx: Context, variables: Dict[str, str]) -> None:
         return
     lightness, chroma, hue = colour.color_to_oklch(page[0])
     if serif and lightness >= 0.92 and 0.008 <= chroma <= 0.05 and 60 <= hue <= 110:
-        if any(0.45 <= l <= 0.72 and 0.09 <= c <= 0.19 and 28 <= h <= 55 for l, c, h in palette):
+        if any(0.45 <= lum <= 0.72 and 0.09 <= c <= 0.19 and 28 <= h <= 55 for lum, c, h in palette):
             ctx.add("SLOP-014", page[1], page[2], _heuristic("cream page, serif type and a terracotta accent (low confidence)"))
-    if lightness <= 0.22 and chroma <= 0.04 and any(l >= 0.82 and c >= 0.18 and 108 <= h <= 142 for l, c, h in palette):
+    if lightness <= 0.22 and chroma <= 0.04 and any(lum >= 0.82 and c >= 0.18 and 108 <= h <= 142 for lum, c, h in palette):
         ctx.add("SLOP-015", page[1], page[2], _heuristic("near-black page with an acid/lime accent (low confidence)"))
 
 
@@ -494,7 +494,7 @@ def _color_scheme(ctx: Context, variables: Dict[str, str]) -> None:
     documents = [s for s in ctx.scripted() if s.is_document]
     if not documents or not any(d.prop in ("background", "background-color") for _, d in ctx.declarations()):
         return
-    for entry, d in ctx.declarations():
+    for _, d in ctx.declarations():
         if d.prop == "color-scheme" or "light-dark(" in d.value:
             return
     if any(re.search(r"prefers-color-scheme|data-theme|\.dark\b", s.text) for s in ctx.sources):

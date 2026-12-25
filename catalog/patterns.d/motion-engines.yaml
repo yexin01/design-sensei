@@ -15,6 +15,8 @@ patterns:
     dependencies: [motion]
     implementation_status: recipe_available
     use_cases: [removing list items, tab and step content swaps, dismissible banners, route content transitions]
+    fit:
+      surfaces: [motion, transition]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -42,6 +44,8 @@ patterns:
     dependencies: [motion]
     implementation_status: recipe_available
     use_cases: [tab bars, segmented controls, navigation highlight, pricing period switches]
+    fit:
+      surfaces: [navigation, motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -69,6 +73,8 @@ patterns:
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [filtering a card grid, expanding a row, reflow after an item is removed, accordion content shifts]
+    fit:
+      surfaces: [cards, gallery, motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -96,6 +102,8 @@ patterns:
     dependencies: [motion]
     implementation_status: recipe_available
     use_cases: [task priority lists, playlist ordering, column settings, simple kanban columns]
+    fit:
+      surfaces: [dashboard, cards, motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -122,6 +130,8 @@ patterns:
     dependencies: [motion]
     implementation_status: recipe_available
     use_cases: [reading progress bar, section progress in docs, hero parallax, image scale on scroll]
+    fit:
+      surfaces: [story, motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -148,6 +158,8 @@ patterns:
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [marketing page sections, feature lists, lazy starting a demo, firing analytics on view]
+    fit:
+      surfaces: [story, motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -173,6 +185,8 @@ patterns:
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [motion design system, consistent popover and sheet timing, press feedback, staggered lists]
+    fit:
+      surfaces: [motion, theming]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -199,6 +213,8 @@ patterns:
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [buttons and cards, drag handles, icon toggles, touch friendly feedback]
+    fit:
+      surfaces: [button, motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -225,6 +241,8 @@ patterns:
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [route changes, thumbnail to detail, theme switches, list reorder in vanilla apps]
+    fit:
+      surfaces: [transition, motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -251,6 +269,8 @@ patterns:
     dependencies: [motion]
     implementation_status: recipe_available
     use_cases: [accessibility review, design system setup, fixing motion-sickness complaints]
+    fit:
+      surfaces: [motion, review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -279,6 +299,8 @@ patterns:
     dependencies: [animejs]
     implementation_status: recipe_available
     use_cases: [logo intro, explanatory diagrams, success checkmarks, route maps]
+    fit:
+      surfaces: [motion, logo]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -306,6 +328,8 @@ patterns:
     dependencies: [animejs]
     implementation_status: reference_only
     use_cases: [play to pause icon, menu to close icon, decorative blobs, chart shape changes]
+    fit:
+      surfaces: [button, motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -330,6 +354,8 @@ patterns:
     dependencies: [animejs]
     implementation_status: reference_only
     use_cases: [filtering cards without a framework, list add and remove, grid to list toggle]
+    fit:
+      surfaces: [cards, gallery, motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -355,6 +381,8 @@ patterns:
     dependencies: [animejs]
     implementation_status: reference_only
     use_cases: [swipeable card stacks, slider handles, positionable panels, playful demos]
+    fit:
+      surfaces: [cards, motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -379,6 +407,8 @@ patterns:
     dependencies: [animejs]
     implementation_status: reference_only
     use_cases: [section entrances, scrubbed illustrations, progress linked SVG drawing]
+    fit:
+      surfaces: [story, motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -403,6 +433,8 @@ patterns:
     dependencies: [animejs]
     implementation_status: reference_only
     use_cases: [hero headlines, pull quotes, section titles]
+    fit:
+      surfaces: [typography, hero]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -428,6 +460,8 @@ patterns:
     dependencies: ["@lottiefiles/dotlottie-react"]
     implementation_status: recipe_available
     use_cases: [hero illustrations from a designer, empty states, onboarding art, success animations]
+    fit:
+      surfaces: [hero, motion]
     performance:
       gpu_intensity: low
       fallback_required: true
@@ -455,6 +489,8 @@ patterns:
     dependencies: ["@lottiefiles/dotlottie-react"]
     implementation_status: reference_only
     use_cases: [animated toggles, like and save buttons, mascots that react]
+    fit:
+      surfaces: [button, motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -481,6 +517,8 @@ patterns:
     dependencies: ["@number-flow/react"]
     implementation_status: recipe_available
     use_cases: [revenue and usage tiles, live counters that update occasionally, filter result counts]
+    fit:
+      surfaces: [dashboard]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -507,6 +545,8 @@ patterns:
     dependencies: ["@number-flow/react"]
     implementation_status: recipe_available
     use_cases: [pricing tables, plan calculators, seat count estimators]
+    fit:
+      surfaces: [pricing]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -533,6 +573,8 @@ patterns:
     dependencies: ["@number-flow/react"]
     implementation_status: recipe_available
     use_cases: [launch countdowns, vote or donation counters, timers]
+    fit:
+      surfaces: [motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -559,6 +601,9 @@ patterns:
     dependencies: []
     implementation_status: recipe_available
     use_cases: [building scroll sequences with an agent, React GSAP cleanup questions, choosing a GSAP plugin]
+    fit:
+      surfaces: [motion, review]
+      on_request: true
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -588,6 +633,8 @@ patterns:
     dependencies: ["@formkit/auto-animate"]
     implementation_status: reference_only
     use_cases: [todo and settings lists, form error rows appearing, simple admin tables]
+    fit:
+      surfaces: [motion, form]
     performance:
       gpu_intensity: low
       fallback_required: false

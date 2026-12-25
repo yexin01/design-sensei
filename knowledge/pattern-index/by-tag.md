@@ -11,7 +11,7 @@
 - **80s** (2): `style-memphis`, `style-vaporwave`
 - **90s** (1): `style-vaporwave`
 - **a11y** (1): `react-bits-micro-spring-controls`
-- **accessibility** (3): `astryx-accessibility-spec-contracts`, `motion-reduced-motion-policy`, `webgl-effect-fallback-and-reduced-motion`
+- **accessibility** (5): `astryx-accessibility-spec-contracts`, `motion-reduced-motion-policy`, `rendered-page-verification`, `tiered-design-gates`, `webgl-effect-fallback-and-reduced-motion`
 - **accessible-charts** (1): `astryx-charts-config-model`
 - **accordion** (1): `accordion-interpolate-size`
 - **active-indicator** (1): `motion-shared-layout-indicator`
@@ -352,13 +352,13 @@
 - **glass** (5): `primitives-progressive-blur`, `react-bits-glass-surfaces`, `style-glassmorphism`, `transmission-glass-object`, `vengeance-ui-landing-navbars`
 - **glass-button** (1): `liquid-glass-button`
 - **glassmorphism** (4): `liquid-glass-container`, `liquid-glass-css-fallback`, `style-glassmorphism`, `vengeance-ui-floating-dock-navigation`
-- **glb** (1): `r3f-gltf-loading-suspense`
+- **glb** (3): `model-viewer-lazy-poster`, `model-viewer-product-ar`, `r3f-gltf-loading-suspense`
 - **glitch** (4): `fancy-scramble-text`, `style-cyberpunk`, `style-glitch`, `style-vaporwave`
 - **globe** (1): `magicui-webgl-globe`
 - **glossy** (1): `style-y2k`
 - **glow** (5): `magicui-border-beam`, `react-bits-pointer-lit-cards`, `selective-bloom-emissive`, `style-futurism`, `vengeance-ui-animated-cta-buttons`
 - **glsl** (5): `glsl-background-fundamentals`, `liquid-metal-logo`, `shader-art-coding-reference`, `shader-gradient-background`, `vengeance-ui-three-js-scenes`
-- **gltf** (3): `model-viewer-product-ar`, `r3f-gltf-loading-suspense`, `r3f-product-showcase-scene`
+- **gltf** (4): `model-viewer-lazy-poster`, `model-viewer-product-ar`, `r3f-gltf-loading-suspense`, `r3f-product-showcase-scene`
 - **gold** (1): `style-art-deco`
 - **goo** (1): `style-liquid-materials`
 - **gooey** (2): `fancy-svg-filters`, `vengeance-ui-gooey-text-reveal`
@@ -647,7 +647,7 @@
 - **product-showcase** (1): `r3f-product-showcase-scene`
 - **product-stage** (1): `style-experimental-3d`
 - **product-ui** (1): `surface-mode-ambition`
-- **product-viewer** (1): `r3f-product-showcase-scene`
+- **product-viewer** (2): `model-viewer-lazy-poster`, `r3f-product-showcase-scene`
 - **progress** (1): `css-scroll-progress-bar`
 - **progress-steps** (1): `skiper-ui-stepped-feature-card`
 - **progressive-blur** (1): `primitives-progressive-blur`
@@ -726,7 +726,7 @@
 - **scroll** (4): `anime-scroll-observer`, `react-bits-gsap-text-reveals`, `react-bits-scroll-driven-components`, `style-motion-led-storytelling`
 - **scroll-animations** (1): `reference-animmaster-lib`
 - **scroll-camera** (1): `style-experimental-3d`
-- **scroll-driven** (2): `motion-scroll-linked-progress`, `vengeance-ui-three-js-scenes`
+- **scroll-driven** (3): `css-scroll-reveal-view-timeline`, `motion-scroll-linked-progress`, `vengeance-ui-three-js-scenes`
 - **scroll-driven-animations** (2): `css-scroll-progress-bar`, `css-scroll-reveal-view-timeline`
 - **scroll-feel** (1): `smooth-scroll-lenis`
 - **scroll-lock** (1): `lenis-nested-scroll-and-modals`
@@ -825,6 +825,7 @@
 - **states** (1): `ui-state-coverage`
 - **static-site** (1): `cross-document-view-transition-mpa`
 - **statistics** (1): `magicui-number-ticker`
+- **stats** (1): `magicui-number-ticker`
 - **step-cycler** (1): `skiper-ui-stepped-feature-card`
 - **step-form** (1): `primitives-direction-aware-panel`
 - **steps** (1): `style-pixel-art-8bit`

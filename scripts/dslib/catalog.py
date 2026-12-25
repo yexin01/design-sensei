@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
+import pickle
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
-from . import yamlite
+from . import gitops, yamlite
 from .paths import Layout
 
 # Ordered from least to most restrictive; used to derive a pattern's status from its sources.
@@ -29,23 +30,36 @@ class CatalogError(RuntimeError):
     pass
 
 
+# Parsing is most of the cost of a command and one process often needs a file several times (recommend reads the
+# catalog twice, `tokens` eight times). Keyed by the file's exact bytes, so an edited file is always parsed again.
+# Held in memory only; the pickle makes each caller's copy private and never touches disk.
+_PARSED = {}  # type: Dict[str, Tuple[bytes, bytes]]
+
+
 def load_yaml(path: Path) -> Any:
     try:
-        return yamlite.load(path)
+        with open(str(path), "rb") as handle:
+            raw = handle.read()
+        cached = _PARSED.get(str(path))
+        if cached is not None and cached[0] == raw:
+            return pickle.loads(cached[1])
+        data = yamlite.load(path)
     except FileNotFoundError:
-        raise CatalogError("missing file: %s" % path)
+        raise CatalogError("missing file: %s" % path) from None
     except yamlite.YamlError as exc:
-        raise CatalogError(str(exc))
+        raise CatalogError(str(exc)) from exc
+    _PARSED[str(path)] = (raw, pickle.dumps(data, pickle.HIGHEST_PROTOCOL))
+    return data
 
 
 def load_json(path: Path) -> Any:
     try:
-        with open(str(path), "r", encoding="utf-8") as handle:
+        with open(str(path), encoding="utf-8") as handle:
             return json.load(handle)
     except FileNotFoundError:
-        raise CatalogError("missing file: %s" % path)
+        raise CatalogError("missing file: %s" % path) from None
     except ValueError as exc:
-        raise CatalogError("invalid JSON in %s: %s" % (path, exc))
+        raise CatalogError("invalid JSON in %s: %s" % (path, exc)) from exc
 
 
 def load_sources(layout: Layout) -> List[Dict[str, Any]]:
@@ -119,6 +133,15 @@ def derive_redistribution(source_ids: List[str], sources: Mapping[str, Mapping[s
         if status in REDISTRIBUTION_ORDER:
             worst = max(worst, REDISTRIBUTION_ORDER.index(status))
     return REDISTRIBUTION_ORDER[worst]
+
+
+def stale_checkout(root: Path, src: Mapping[str, Any]) -> Optional[Tuple[str, str]]:
+    """(checked-out commit, pinned commit) when a downloaded source is not at its pin (old download), else None."""
+    pin = src.get("pinned_commit")
+    if not pin or src.get("acquisition_method") == "reference_only" or not gitops.is_repo(str(root)):
+        return None
+    head = gitops.checked_out_commit(str(root))
+    return (head, str(pin)) if head and head != str(pin) else None
 
 
 def reuse_for(redistribution_status: str) -> Tuple[str, str]:

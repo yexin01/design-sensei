@@ -95,7 +95,10 @@ class ConfigDrivenTests(EvalBase):
 
     def test_static_first_makes_missing_reduced_motion_an_error(self):
         site = self.make_site(self.PAGE.replace("</body>", "<style>.a{animation: x 1s}</style></body>"))
-        level = lambda cfg: next(f for f in self.findings(site, cfg) if f.code == "MOT-001").level
+
+        def level(cfg):
+            return next(f for f in self.findings(site, cfg) if f.code == "MOT-001").level
+
         self.assertEqual(level(self.config), "warning")
         self.assertEqual(level(dict(self.config, reduced_motion="static_first")), "error")
 
