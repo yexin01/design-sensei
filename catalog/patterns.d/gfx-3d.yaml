@@ -328,7 +328,7 @@ patterns:
     knowledge_doc: knowledge/components/img2threejs.md
     recipe: knowledge/implementation-recipes/image-to-3d-with-img2threejs.md
     related: [image-to-3d-review-gates-and-correction-loop, r3f-product-showcase-scene, r3f-canvas-setup]
-    notes: "Best for hard-surface objects; one image cannot show hidden sides. Apache-2.0: keep the licence text, mark changes, keep notices. Docs say the emitter takes (spec, options) but the generator code emits create<Name>Model(options)."
+    notes: "Best for hard-surface objects; one image cannot show hidden sides. Apache-2.0: keep the licence text, mark changes, keep notices. Docs say the emitter takes (spec, options) but the generator code emits create<Name>Model(options). A plain request can select the paid textured-GLB route when a generator is configured; use --profile procedural-generic for code output."
 
   - id: image-to-3d-review-gates-and-correction-loop
     title: Render-versus-reference review gates for generated 3D

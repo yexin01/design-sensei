@@ -1,13 +1,38 @@
 ---
-title: "Liquid glass (liquid-glass-js)"
+title: "Liquid glass in 2026: DOM refraction, canvas snapshots and CSS frost"
 kind: shader
-summary: "How liquid-glass-js builds its glass effect: one WebGL 1 canvas per element that samples an html2canvas snapshot of the page, with signed-distance refraction, blur and tint. Covers the Container and Button API, global controls, caveats and costs, and an original plain-CSS fallback approach."
-source_ids: [liquid-glass-js, shadergradient]
-pattern_ids: [liquid-glass-container, liquid-glass-button, liquid-glass-css-fallback]
-updated: "2026-10-09"
+summary: "The 2026 state of web liquid glass, a DOM-refraction React lens and how liquid-glass-js builds its effect: one WebGL 1 canvas per element that samples an html2canvas snapshot of the page, with signed-distance refraction, blur and tint. Covers the Container and Button API, global controls, caveats and costs, and an original plain-CSS fallback approach."
+source_ids: [liquid-glass-js, shadergradient, samasante-liquid-glass]
+pattern_ids: [liquid-glass-container, liquid-glass-button, liquid-glass-css-fallback, dom-refraction-liquid-glass, canvas-refraction-liquid-glass-video]
+updated: "2026-12-24"
 ---
 
-# Liquid glass (liquid-glass-js)
+# Liquid glass
+
+## Landscape, 2026
+
+Three techniques, with different reach:
+
+| Technique | Refracts | Reach |
+|---|---|---|
+| `backdrop-filter: blur()` | nothing; frosts and tints | `backdrop-filter` is Baseline newly available since 2024-09-16 (web-features id `backdrop-filter`). The safe default |
+| `backdrop-filter: url(#svg-filter)` | live content behind the panel | Chromium only; Safari and Firefox do not render an SVG filter on the backdrop (`samasante-liquid-glass:src/GlassMaterial.tsx`) |
+| `filter: url(#svg-filter)` on your own element, or a copy of the backdrop | the element's own content or a copy you hand it | Cross-engine, per upstream claims (`samasante-liquid-glass:BROWSERS.md`) |
+| WebGL over a snapshot (`liquid-glass-js`) | a frozen bitmap | WebGL, static content only |
+
+### @samasante/liquid-glass
+
+A headless React lens, MIT, 0.1.1 at the pin, React 18 or newer, no runtime dependencies (`samasante-liquid-glass:package.json`). `<Glass>` wrapped around a styled box frosts and tints the backdrop and bends it only in Chrome and Edge; with `size` and `center` it bends its own children, and `refract={node}` bends a copy, which work in Safari and Firefox according to the project (`samasante-liquid-glass:README.md`). Video and canvas sources are sampled on the GPU (`samasante-liquid-glass:src/glassWebGL.ts`). The project says it verified with Playwright on Chromium and WebKit; Design Sensei did not test other engines. Keep lenses content-sized and few, avoid very wide stretched panels (`samasante-liquid-glass:BROWSERS.md`), and check reduced motion and reduced transparency yourself: no `prefers-reduced-motion` handling was found in the source.
+
+```tsx
+import { Glass } from '@samasante/liquid-glass';
+
+<Glass style={{ background: 'rgba(255,255,255,0.18)', borderRadius: 14, padding: '12px 22px' }}>
+  Save
+</Glass>
+```
+
+Put interactive semantics on a real `button` inside the lens; `prefers-reduced-transparency` is not Baseline, so default to a background that is readable without blur.
 
 ## Concept
 
@@ -104,4 +129,4 @@ MIT with the notice kept (`liquid-glass-js:LICENSE`). html2canvas is a separate 
 
 ## Related patterns
 
-`liquid-glass-container`, `liquid-glass-button`, `liquid-glass-css-fallback`; general practice in `knowledge/shaders/glsl-ui-fundamentals.md`.
+`liquid-glass-container`, `liquid-glass-button`, `liquid-glass-css-fallback`, `dom-refraction-liquid-glass`, `canvas-refraction-liquid-glass-video`; general practice in `knowledge/shaders/glsl-ui-fundamentals.md`.

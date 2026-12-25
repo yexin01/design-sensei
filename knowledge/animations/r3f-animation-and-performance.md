@@ -4,7 +4,7 @@ kind: animation
 summary: "How the React Three Fiber frame loop works, how to animate without React state, when to render on demand, and how DPR, antialiasing, instancing and disposal change cost. A practical checklist drawn from the upstream docs, source and tests."
 source_ids: [react-three-fiber]
 pattern_ids: [r3f-frame-loop-animation, r3f-on-demand-rendering, r3f-adaptive-resolution-performance, r3f-instancing-and-resource-reuse]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # R3F animation loop and performance checklist
@@ -62,7 +62,7 @@ useEffect(() => {
 
 `invalidate()` is a flag, so a synchronous animation that starts in the same tick can jump; the docs schedule a frame first and start the animation on the next one (`react-three-fiber:docs/advanced/scaling-performance.mdx`). To animate only while visible, drive the `frameloop` prop from state (`always` when visible, `demand` otherwise); the docs confirm the prop updates apply (`react-three-fiber:docs/API/canvas.mdx`).
 
-**3. Cap pixels.** Use `dpr={[1, 1.5]}` or similar to bound fill cost on high-density screens. Turning antialiasing off (`gl={{ antialias: false }}`, shown in `canvas.mdx`) is worth testing at an effective DPR of 2 or more; that policy is this catalog's guidance, not an upstream recommendation, and it is unbenchmarked. For adaptive quality, call `performance.regress()` while the user moves the camera and scale resolution from `performance.current`; the docs show a small component for this and mention a drei `PerformanceMonitor`. In 9.8.1 a runtime `setDpr` is reset by the next `Canvas` re-render (`react-three-fiber:packages/fiber/tests/dpr.test.tsx`, "the prop wins over setDpr"), although `canvas.mdx` says otherwise. Safer: hold the ratio in React state and pass it as the `dpr` prop.
+**3. Cap pixels.** Use `dpr={[1, 1.5]}` or similar to bound fill cost on high-density screens. Turning antialiasing off (`gl={{ antialias: false }}`, shown in `canvas.mdx`) is worth testing at an effective DPR of 2 or more; that policy is this catalog's guidance, not an upstream recommendation, and it is unbenchmarked. For adaptive quality, call `performance.regress()` while the user moves the camera and scale resolution from `performance.current`; the docs show a small component for this and mention a drei `PerformanceMonitor`. At the pin a runtime `setDpr` is reset by the next `Canvas` re-render (`react-three-fiber:packages/fiber/tests/dpr.test.tsx`, "the prop wins over setDpr"), although `canvas.mdx` says otherwise. Safer: hold the ratio in React state and pass it as the `dpr` prop.
 
 **4. Reuse and instance.** Share geometries and materials, load assets with `useLoader` (cached by URL), and instance repeats. The docs treat each mesh as a draw call and say to stay well under 1000, ideally a few hundred. Original instancing sketch:
 
@@ -106,6 +106,7 @@ The docs also note that canvases use React concurrent mode, so `startTransition`
 ## Pitfalls
 
 - **Delta spikes.** `loop.ts` passes the raw clock delta and the clock keeps running between on-demand frames, so the first frame after a long idle period can carry seconds of delta. Clamp it.
+- **Events and external targets.** Releases from 9.8 up to the fix on the pinned master reconnect events to the canvas on every re-render, which breaks drei `ScrollControls` (`react-three-fiber:.changeset/keep-foreign-event-target.md`).
 - **Frameloop changes reset time.** `setFrameloop` stops the clock and zeroes `elapsedTime` (`react-three-fiber:packages/fiber/src/core/store.ts`). Do not key animation to `clock.elapsedTime` if you toggle `frameloop`; accumulate deltas instead.
 - **A positive `useFrame` priority stops automatic rendering.** Add one for post-processing only if you will render the scene yourself.
 - **Mutation is invisible to `demand`.** Forgetting `invalidate()` after mutating outside React leaves a stale frame.
@@ -129,4 +130,4 @@ The docs also note that canvases use React concurrent mode, so `startTransition`
 
 ## Related patterns
 
-`r3f-frame-loop-animation`, `r3f-on-demand-rendering`, `r3f-adaptive-resolution-performance`, `r3f-instancing-and-resource-reuse`. Library overview: `knowledge/components/react-three-fiber.md`. Licence: MIT, Copyright (c) 2019-2025 Poimandres (`react-three-fiber:LICENSE`); code above is original and covered by this repository's MIT licence.
+`r3f-frame-loop-animation`, `r3f-on-demand-rendering`, `r3f-adaptive-resolution-performance`, `r3f-instancing-and-resource-reuse`, plus the adaptive-resolution recipe `knowledge/implementation-recipes/r3f-adaptive-quality-drei.md`. Library overview: `knowledge/components/react-three-fiber.md`. Licence: MIT, Copyright (c) 2019-2025 Poimandres (`react-three-fiber:LICENSE`); code above is original and covered by this repository's MIT licence.

@@ -1,0 +1,301 @@
+# yaml-language-server: $schema=../schemas/patterns.schema.json
+#
+# Shader and effect libraries: paper-shaders, shaders, OGL, postprocessing and liquid glass lenses.
+# Performance values are conservative estimates from reading the sources; nothing was benchmarked.
+schema_version: 1
+patterns:
+  - id: paper-mesh-gradient-with-css-fallback
+    title: Paper mesh gradient over a CSS gradient
+    category: background-shader
+    summary: "A Paper Shaders MeshGradient mounted only when WebGL2 works, over a CSS gradient in the same colours, with a pixel cap and speed zero for reduced motion."
+    provenance: mixed
+    tags: [paper-shaders, mesh-gradient, background, react, webgl2, fallback]
+    source_ids: [paper-shaders]
+    frameworks: [react, typescript, webgl]
+    dependencies: ["@paper-design/shaders-react"]
+    implementation_status: recipe_available
+    use_cases: [hero background, launch page, section accent]
+    performance:
+      gpu_intensity: medium
+      fallback_required: true
+      notes: "One WebGL2 context per instance; bound it with maxPixelCount and pause offscreen."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "speed zero stops the loop; the component has no motion preference handling."
+    source_paths:
+      - paper-shaders:packages/shaders-react/src/shaders/mesh-gradient.tsx
+      - paper-shaders:packages/shaders/src/shader-mount.ts
+      - paper-shaders:packages/shaders-react/src/shader-mount.tsx
+      - paper-shaders:NOTICE
+    knowledge_doc: knowledge/shaders/paper-shaders.md
+    recipe: knowledge/implementation-recipes/paper-mesh-gradient-with-fallback.md
+    related: [paper-grain-gradient, fancy-animated-gradient-svg]
+
+  - id: paper-grain-gradient
+    title: Paper grain gradient
+    category: gradient
+    summary: "Grainy multi-colour gradient shapes from Paper Shaders for poster-like backgrounds, with the same CSS fallback and speed control."
+    provenance: mixed
+    tags: [paper-shaders, grain, gradient, background, react]
+    source_ids: [paper-shaders]
+    frameworks: [react, typescript, webgl]
+    dependencies: ["@paper-design/shaders-react"]
+    implementation_status: recipe_available
+    use_cases: [editorial hero, album or event page, brand poster]
+    performance:
+      gpu_intensity: medium
+      fallback_required: true
+      notes: "One WebGL2 context; lower maxPixelCount for large areas."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Pass speed zero under reduced motion."
+    source_paths:
+      - paper-shaders:packages/shaders-react/src/shaders/grain-gradient.tsx
+      - paper-shaders:packages/shaders/src/shader-mount.ts
+    knowledge_doc: knowledge/shaders/paper-shaders.md
+    recipe: knowledge/implementation-recipes/paper-mesh-gradient-with-fallback.md
+    related: [paper-mesh-gradient-with-css-fallback]
+
+  - id: paper-liquid-metal-logo
+    title: Liquid metal logo with Paper Shaders
+    category: interactive-logo
+    summary: "Animate a logo image with the Paper LiquidMetal shader, keeping an ordinary img with alt text as the accessible and fallback version."
+    provenance: mixed
+    tags: [paper-shaders, liquid-metal, logo, react, webgl2]
+    source_ids: [paper-shaders]
+    frameworks: [react, typescript, webgl]
+    dependencies: ["@paper-design/shaders-react"]
+    implementation_status: recipe_available
+    use_cases: [brand hero, loading screen, launch moment]
+    performance:
+      gpu_intensity: medium
+      fallback_required: true
+      notes: "Image processing on load plus a per-frame shader; use one instance."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "speed zero under reduced motion; keep the static logo underneath."
+    source_paths:
+      - paper-shaders:packages/shaders-react/src/shaders/liquid-metal.tsx
+      - paper-shaders:packages/shaders/src/shader-mount.ts
+    knowledge_doc: knowledge/shaders/paper-shaders.md
+    recipe: knowledge/implementation-recipes/paper-mesh-gradient-with-fallback.md
+    related: [liquid-metal-logo, vengeance-ui-liquid-metal-button]
+
+  - id: shaders-com-layered-background
+    title: Layered shaders background with telemetry disabled
+    category: background-shader
+    summary: "Compose layers from the shaders package with disableTelemetry set, an onUnavailable fallback to CSS, and no mount without WebGPU or under reduced motion."
+    provenance: mixed
+    tags: [shaders, webgpu, layers, telemetry, privacy, background]
+    source_ids: [shaders-com]
+    frameworks: [react, typescript, webgpu]
+    dependencies: [shaders]
+    implementation_status: recipe_available
+    use_cases: [hero background, designer-made effects, cursor trail accent]
+    performance:
+      gpu_intensity: medium
+      fallback_required: true
+      notes: "Each layer adds per-pixel work; WebGPU only, so the fallback is required."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Not mounted under reduced motion; canvas is aria-hidden."
+    source_paths:
+      - shaders-com:packages/react/src/engine/Shader.tsx
+      - shaders-com:packages/core/src/gpu/support.ts
+      - shaders-com:packages/core/src/telemetry/index.ts
+      - shaders-com:packages/core/src/telemetry/config.ts
+    knowledge_doc: knowledge/shaders/shaders-com.md
+    recipe: knowledge/implementation-recipes/shaders-com-layered-background.md
+    related: [webgpu-safe-boot]
+    notes: "Telemetry is on by default; the opt-out is disableTelemetry, read on mount."
+
+  - id: ogl-fullscreen-triangle-shader
+    title: Full-screen fragment shader with OGL
+    category: background-shader
+    summary: "Draw one oversized triangle with OGL for a custom shader background in a small bundle, with context probe, offscreen pause and a frozen frame."
+    provenance: mixed
+    tags: [ogl, fragment-shader, background, webgl, small-bundle, triangle]
+    source_ids: [ogl]
+    frameworks: [javascript, webgl]
+    dependencies: [ogl]
+    implementation_status: recipe_available
+    use_cases: [custom hero shader, landing page backdrop]
+    performance:
+      gpu_intensity: low
+      fallback_required: true
+      notes: "Cost is the fragment shader; the recipe bundle was under 15 kB gzipped."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "One frame at a fixed time under reduced motion; CSS gradient underneath."
+    source_paths:
+      - ogl:src/core/Renderer.js
+      - ogl:src/extras/Triangle.js
+      - ogl:src/index.js
+    knowledge_doc: knowledge/shaders/ogl.md
+    recipe: knowledge/implementation-recipes/ogl-fullscreen-shader.md
+    related: [glsl-background-fundamentals, ogl-flowmap-cursor]
+    notes: "Licence declared Unlicense without a LICENSE file; recorded as unverified."
+
+  - id: ogl-flowmap-cursor
+    title: Pointer trail distortion with OGL Flowmap
+    category: cursor
+    summary: Feed pointer velocity into a small ping-pong texture and sample it in a fragment shader to drag and distort an image on fine pointers.
+    provenance: mixed
+    tags: [ogl, flowmap, cursor, distortion, pointer]
+    source_ids: [ogl]
+    frameworks: [javascript, webgl]
+    dependencies: [ogl]
+    implementation_status: recipe_available
+    use_cases: [image hover effect, interactive hero]
+    performance:
+      gpu_intensity: medium
+      fallback_required: true
+      notes: "Adds two render targets and a pass; enable only on fine pointers."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Disable under reduced motion and on touch."
+    source_paths:
+      - ogl:src/extras/Flowmap.js
+      - ogl:examples/mouse-flowmap.html
+    knowledge_doc: knowledge/shaders/ogl.md
+    recipe: knowledge/implementation-recipes/ogl-fullscreen-shader.md
+    related: [react-bits-ogl-shader-backgrounds]
+
+  - id: merged-effect-pass
+    title: Merge post effects into one EffectPass
+    category: three-scene
+    summary: "Let @react-three/postprocessing group bloom, vignette and SMAA into as few passes as possible, with multisampling off and a three version pin."
+    provenance: mixed
+    tags: [postprocessing, effect-composer, bloom, vignette, r3f, passes]
+    source_ids: [react-postprocessing, postprocessing]
+    frameworks: [react, three, r3f, webgl]
+    dependencies: ["@react-three/postprocessing", postprocessing, three]
+    implementation_status: recipe_available
+    use_cases: [cinematic hero, product glow, stylised scene]
+    performance:
+      gpu_intensity: high
+      fallback_required: true
+      notes: "Full-screen work per pass; measure on mid-range phones and lower pixel ratio."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Composer not mounted under reduced motion."
+    source_paths:
+      - react-postprocessing:src/EffectComposer.tsx
+      - postprocessing:README.md
+      - postprocessing:package.json
+    knowledge_doc: knowledge/shaders/postprocessing.md
+    recipe: knowledge/implementation-recipes/r3f-merged-postprocessing.md
+    related: [selective-bloom-emissive, smaa-pass]
+    notes: "postprocessing 6.39.6 accepts three below 0.188."
+
+  - id: selective-bloom-emissive
+    title: Selective glow with a threshold or SelectiveBloom
+    category: three-scene
+    summary: "Make only bright objects bloom by pushing emissive above the luminance threshold, or use SelectiveBloom with a selection."
+    provenance: mixed
+    tags: [bloom, selective, emissive, glow, postprocessing]
+    source_ids: [react-postprocessing, postprocessing]
+    frameworks: [react, three, r3f, webgl]
+    dependencies: ["@react-three/postprocessing", postprocessing, three]
+    implementation_status: recipe_available
+    use_cases: [highlight a product, neon sign, data point emphasis]
+    performance:
+      gpu_intensity: high
+      fallback_required: true
+      notes: "SelectiveBloom costs an extra pass compared with the threshold method."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Avoid pulsing under reduced motion."
+    source_paths:
+      - postprocessing:src/effects/BloomEffect.js
+      - react-postprocessing:src/effects/SelectiveBloom.tsx
+      - react-postprocessing:src/effects/Bloom.tsx
+    knowledge_doc: knowledge/shaders/postprocessing.md
+    recipe: knowledge/implementation-recipes/r3f-merged-postprocessing.md
+    related: [merged-effect-pass]
+
+  - id: smaa-pass
+    title: SMAA anti-aliasing in the effect chain
+    category: three-scene
+    summary: Replace multisampled buffers with an SMAA effect at the end of the chain when MSAA is too costly or unavailable.
+    provenance: mixed
+    tags: [smaa, anti-aliasing, postprocessing, r3f]
+    source_ids: [react-postprocessing, postprocessing]
+    frameworks: [react, three, r3f, webgl]
+    dependencies: ["@react-three/postprocessing", postprocessing, three]
+    implementation_status: recipe_available
+    use_cases: [sharp edges with post effects, mobile scenes]
+    performance:
+      gpu_intensity: medium
+      fallback_required: true
+      notes: "Screen-space passes; compare against multisampling on your targets."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: "Image quality only."
+    source_paths:
+      - react-postprocessing:src/effects/SMAA.tsx
+      - postprocessing:README.md
+    knowledge_doc: knowledge/shaders/postprocessing.md
+    recipe: knowledge/implementation-recipes/r3f-merged-postprocessing.md
+    related: [merged-effect-pass]
+
+  - id: dom-refraction-liquid-glass
+    title: Liquid glass lens that refracts live DOM
+    category: liquid-glass
+    summary: "A headless React lens that frosts any surface and bends its own children or a copy of the backdrop with an SVG displacement filter, keeping text selectable."
+    provenance: upstream
+    tags: [liquid-glass, refraction, svg-filter, react, dom]
+    source_ids: [samasante-liquid-glass]
+    frameworks: [react, typescript]
+    dependencies: ["@samasante/liquid-glass"]
+    implementation_status: reference_only
+    use_cases: [floating toolbar, media controls, card accent]
+    performance:
+      gpu_intensity: medium
+      fallback_required: true
+      notes: "SVG filters are GPU-bound; keep lenses small and few."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: false
+      notes: "No reduced-motion or reduced-transparency handling upstream; provide a solid style."
+    source_paths:
+      - samasante-liquid-glass:src/Glass.tsx
+      - samasante-liquid-glass:src/GlassMaterial.tsx
+      - samasante-liquid-glass:BROWSERS.md
+    knowledge_doc: knowledge/shaders/liquid-glass.md
+    related: [liquid-glass-css-fallback, canvas-refraction-liquid-glass-video]
+    notes: "Bending the live backdrop behind a wrapped box works in Chromium only."
+
+  - id: canvas-refraction-liquid-glass-video
+    title: Glass lenses over video or canvas
+    category: liquid-glass
+    summary: "Refract a video or canvas element with GPU sampling so several lenses, such as player controls, sit over moving media."
+    provenance: upstream
+    tags: [liquid-glass, video, canvas, webgl, media-controls]
+    source_ids: [samasante-liquid-glass]
+    frameworks: [react, typescript, webgl]
+    dependencies: ["@samasante/liquid-glass"]
+    implementation_status: reference_only
+    use_cases: [video player controls, media hero]
+    performance:
+      gpu_intensity: medium
+      fallback_required: true
+      notes: "One renderer samples the medium and draws many lenses."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Pause the media and lens motion under reduced motion; test text contrast over the busiest frames."
+    source_paths:
+      - samasante-liquid-glass:src/glassWebGL.ts
+      - samasante-liquid-glass:examples/GlassVideoControls.tsx
+    knowledge_doc: knowledge/shaders/liquid-glass.md
+    related: [dom-refraction-liquid-glass]

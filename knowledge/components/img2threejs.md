@@ -1,18 +1,19 @@
 ---
 title: "img2threejs image-to-Three.js skill"
 kind: component-library
-summary: "Agent skill and stdlib Python tooling that rebuilds the object in one reference image as a code-only, quality-gated procedural Three.js model. Covers the staged forge pipeline, gates, outputs, requirements, documented limits and Apache-2.0 reuse terms."
+summary: "Agent skill and Python tooling that rebuilds the object in one reference image as a quality-gated procedural Three.js model, now with an optional paid textured-GLB route. Covers pipeline, gates, outputs, requirements, limits and Apache-2.0 terms."
 source_ids: [img2threejs]
 pattern_ids: [image-to-3d-img2threejs-pipeline, image-to-3d-review-gates-and-correction-loop, image-to-3d-procedural-rig-animation-gates]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # img2threejs image-to-Three.js skill
 
 ## What it is and who maintains it
 
-- An agent skill plus deterministic Python tooling. Given one reference image it produces a TypeScript `THREE.Group` factory built from primitives, procedural shaders and generated geometry, together with a JSON spec and a review history. It is reconstruction by code, not photogrammetry, mesh extraction or downloaded art (`img2threejs:SKILL.md`, `img2threejs:README.md`).
-- Skill version 2.0.0 (front matter of `SKILL.md`), Apache-2.0. The npm installer is a separate package, `img2threejs` 0.1.1, whose version is independent of the skill (`img2threejs:package.json`, `img2threejs:CONTRIBUTING.md`).
+- An agent skill plus deterministic Python tooling. On the procedural route, one reference image becomes a TypeScript `THREE.Group` factory built from primitives, procedural shaders and generated geometry, with a JSON spec and a review history. That route is reconstruction by code, not photogrammetry or downloaded art, and the README recommends it for the highest quality (`img2threejs:SKILL.md`, `img2threejs:README.md`).
+- A second route produces a textured GLB from an image-to-3D generator (Hyper3D export, or the Tripo MCP tool, paid per generation), with Blender (`bpy`) inspection and rendering and a host-model likeness review. A plain request defaults to it when a generator is configured; configuring one does not authorise paid calls (`img2threejs:SKILL.md`, `img2threejs:docs/TEXTURED.md`). Ask for "editable source" or name the procedural profile when you want code.
+- Skill version 2.5.0 (front matter of `SKILL.md`), Apache-2.0. The npm installer is a separate package, `img2threejs` 0.3.0, whose version is independent of the skill (`img2threejs:package.json`, `img2threejs:CONTRIBUTING.md`).
 - Maintained by the `img2threejs` GitHub project; the LICENSE names `hoainho` as copyright holder. The live gallery (`img2threejs-showcase`), the `img2` plugin harness and the plugins (cs2, character, environment, img2glb, hello-cube) are separate repositories that are not part of this source.
 - Agent-agnostic: Claude Code, Codex and OpenCode; the installer also detects Hermes (`img2threejs:bin/img2threejs.mjs`).
 
@@ -26,7 +27,7 @@ npx --yes img2threejs@latest install
 npx --yes img2threejs@latest doctor
 ```
 
-- Needs Node.js 18 or newer and Git for the installer, and Python 3.10 or newer for the scripts. The installer fetches the skill from GitHub at tag `v2.0.0` by default; `--ref` takes a semantic tag or a full commit SHA, never a branch.
+- Needs Node.js 18 or newer and Git for the installer, and Python 3.10 or newer for the scripts. Without `--ref` the installer follows GitHub's latest release, which must be a three-part `vX.Y.Z` tag; `--ref` takes such a tag or a full 40-character commit SHA, never a branch (`img2threejs:bin/img2threejs.mjs`, `img2threejs:docs/INSTALL.md`). The README at the pin names `v2.4` (two parts) as the latest release and says the installer expects three, so pin a commit SHA (`img2threejs:README.md`). The live release list could not be read from here.
 - Manual alternative: clone the repository into the host skills folder (for example `~/.claude/skills/img2threejs`). Keep one checkout and symlink it per host so hosts do not drift (`img2threejs:SKILL.md`, `img2threejs:CLAUDE.md`).
 - Restart the agent after installing. In Claude Code, attach or name the image and run `/img2threejs` with a request that states the quality bar and asks for output files, render-review evidence and inferred regions. Other hosts: ask the agent to use the installed skill.
 - The agent's first command at every start, resume and correction is `python3 forge/next.py --state .img2threejs/state.json`. Exit code 3 or `status=stopped` is a hard stop (`img2threejs:SKILL.md`, `img2threejs:forge/next.py`, `img2threejs:forge/state.py`).
@@ -42,9 +43,10 @@ npx --yes img2threejs@latest doctor
 | 4 review | `img2threejs:forge/stage4_review/` | deterministic gates and the review record | `diagnose_render.py`, `diagnose_render_multi_angle.py`, `make_comparison_sheet.py`, `append_review.py`, `check_part_coverage.py`, `turntable_gate.py`, `self_intersection.py` |
 | 5 rig | `img2threejs:forge/stage5_rig/` | skeleton, skinning and animation gates for characters | `rig_spec.py`, `geodesic_skinning.py`, `validate_rig_payload.py`, `clip_features.py`, `rig_gates.py`, `emit_animation_runtime.py` |
 
+- Single-image procedural entry: for one standalone generic object, initialise with `--profile procedural-generic`; it needs no mesh provider or installer (`img2threejs:SKILL.md`).
 - The checklist lives in `img2threejs:forge/_shared/workflow_state.py`: 11 setup steps (image analysis, suitability, admission, local spec search, pre-spec assessment, detail inventory, projection route, spec authoring, material evidence, material wiring, strict validation), 8 steps per pass (build, render capture, read review contract, Tier 1 diagnostics, multi-angle review, pass gate check, AI review recorded, sync) and 4 final steps (part coverage, action-ready, emission target, plugin gates).
-- Build passes, from `orchestrate_passes.py`: blockout, structural-pass, form-refinement, material-pass, surface-pass, lighting-pass, interaction-pass, optimization-pass. `img2threejs:grimoire/scripts.md` lists seven and omits surface-pass; the code and `img2threejs:docs/ARCHITECTURE.md` list eight.
-- Stage 5 stays in the repo as a library: the `animated-character` checklist and rig gates come from the separately installed plugin-character (`img2threejs:docs/ARCHITECTURE.md`). Base profiles are `generic` and `character`; CHANGELOG "Unreleased" plans to move `character` into the plugin in v2.1.
+- Build passes, from `orchestrate_passes.py`: blockout, structural-pass, form-refinement, material-pass, surface-pass, lighting-pass, interaction-pass, optimization-pass. `img2threejs:grimoire/scripts.md` lists seven and omits surface-pass (so does the short list in `SKILL.md`); the code and `img2threejs:docs/ARCHITECTURE.md` list eight.
+- Stage 5 stays in the repo as a library: the `animated-character` checklist and rig gates come from the separately installed plugin-character (`img2threejs:docs/ARCHITECTURE.md`). The built-in profiles are `generic` and `textured` plus `procedural-` variants and domains from the registry, including an in-repo `character` (`img2threejs:forge/_shared/textured_profile.py`, `img2threejs:SKILL.md`); CHANGELOG "Unreleased" plans to move `character` into its plugin.
 - Scripts enforce and package evidence; they never score visuals. The acceptance score comes from the agent looking at one reference-versus-render comparison sheet (`img2threejs:SKILL.md`).
 
 ## Quality gates
@@ -75,10 +77,11 @@ npx --yes img2threejs@latest doctor
 - Strong for hard-surface objects and props; characters are stylized figures, not likenesses (`img2threejs:CONTRIBUTING.md`). The rubric rejects ambiguous targets, scenes, hidden or blurred shapes, manufacturing-grade dimensions, and smoke, liquid, caustics or lace.
 - Not shipped: hair profile compiler, IK, pose-sweep gating, clothing (`img2threejs:ROADMAP.md`). The character template has 61 anatomy components and no garments (`img2threejs:docs/standard-prompts/build.md`). Environments (v2.2) and engine exporters (v2.3) are roadmap items. The ROADMAP gap table is dated 2026-07-22 and partly superseded.
 - Needs an image-capable agent and a browser or screenshot tool (browser MCP, the project preview, or user screenshots). The docs say not to install Playwright just for the skill (`img2threejs:grimoire/feedback/render_capture.md`). Optional SAM2, MediaPipe and Depth Anything adapters install separately (`img2threejs:docs/integrations/reference_fidelity_tooling.md`).
-- Typecheck gates skip without a showcase checkout (`IMG2THREEJS_SHOWCASE_ROOT`), so a green test run does not prove the emitted code compiles (`img2threejs:CLAUDE.md`). The docs target three r169.
+- Typecheck gates skip without a showcase checkout (`IMG2THREEJS_SHOWCASE_ROOT`), so a green test run does not prove the emitted code compiles (`img2threejs:CLAUDE.md`). The docs target three r169, and the construction studies accept r169 or r186 (`img2threejs:grimoire/build/studies/README.md`).
 - Cost: estimates, not measurements, of roughly 80k to 180k model tokens per object and 150k to 350k per character, dominated by review cycles (`img2threejs:docs/TOKEN_COST.md`).
 - `img2threejs:LAB-FINDINGS.md` records a structural experiment on the img2 harness (v0.2.0): a placeholder-policy mismatch and a `capabilities` query that returned success for rows `doctor` rejected. It states that no reconstruction was run and no baseline recorded, so the repository has no quality benchmark.
-- `SKILL.md` tells agents to run `runtime/scripts/export_mesh_geometry.mjs`, but `runtime/` is gitignored and absent from the clone (`img2threejs:docs/STAGE_R_BACKLOG.md`, item H-1).
+- The browser mesh exporters under `runtime/scripts/` are now tracked and ship with installer 0.3.0 (`img2threejs:runtime/scripts/export_mesh_geometry.mjs`, `img2threejs:CHANGELOG.md`); the older backlog item H-1 that says otherwise is stale.
+- Routing to domain plugins is routing-only in this release: it decides an owner and creates pending children but builds and accepts nothing (`img2threejs:README.md`).
 
 ## Relation to Design Sensei's image-to-3D use case
 
@@ -123,6 +126,10 @@ Guidance, not upstream text. Use it when a site needs a 3D hero or prop derived 
 - Disable orbit controls and fix the viewport and camera during review capture (`img2threejs:grimoire/feedback/render_capture.md`).
 - Scene edits made through an MCP inspector do not count until they are written back to the spec or TypeScript (`img2threejs:docs/integrations/reference_fidelity_tooling.md`).
 - Carry hand refinements back into the spec before regenerating with `--force`; never use `--allow-nonstrict` for production output (`img2threejs:SKILL.md`).
+
+## Cost of the textured route
+
+The generator charges per generation and the workflow caps attempts (default 4). It also needs a `bpy` runtime and your attestation that the host model may see the images (`img2threejs:docs/TEXTURED.md`). The maintainers say the tools do not qualify automatic generation or the full correction loop, so treat its output as a draft.
 
 ## Licence and reuse
 
