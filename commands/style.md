@@ -7,10 +7,15 @@ allowed-tools:
   - Grep
   - Glob
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei recommend *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" recommend *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei search *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" search *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei read *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" read *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei contrast *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" contrast *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei config show *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" config show *)
 ---
 
 Audience and mood: $ARGUMENTS
@@ -19,7 +24,8 @@ If the words above are empty, take them from the conversation or the project (pr
 
 This is the style-selection part of step 2 of the `design-sensei` skill. Present options and a recommendation; do not write code or files. A `DESIGN.md` or brand in the project outranks any style here: say so and stay within it.
 
-In this file `design-sensei` means `${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei` (quote the path if it contains spaces).
+In this file `design-sensei` means `"${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei"`. Run it as that quoted full path, one command per Bash call: shell
+variables, `cd` and `&&` chains are not pre-approved.
 
 1. **Settings and surface.** Run `design-sensei config show --project .` and name the surface mode (persuade, operate, read, experience). If `webgl_enabled` is false, drop shader and 3D styles; if `reduced_motion` is `static_first`, prefer styles that work without motion.
 2. **Candidates.** Run `design-sensei recommend "<audience, mood, product type>" --project . --explain`. Use its styles as the baseline and ignore its patterns (those belong to implementation). If it reports no style with confidence, treat the "closest options" as weak: add audience or mood words and rerun once. For alternatives, run `design-sensei search "<mood words>" --category design-style --scope patterns --limit 6`; `design-sensei search --facets` lists the vocabulary.

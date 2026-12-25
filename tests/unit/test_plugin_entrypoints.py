@@ -133,6 +133,15 @@ class CommandTests(unittest.TestCase):
                 self.assertIsInstance(meta.get("argument-hint"), str, "%s uses $ARGUMENTS and needs a string argument-hint" % where)
             self.assertGreater(len(body.strip()), 200, where)
 
+    def test_every_launcher_rule_is_listed_quoted_and_unquoted(self):
+        launcher = "%s/%s" % (PLUGIN_ROOT_VAR, LAUNCHER_REL)
+        for path in self.files:
+            meta, _, _ = load(path)
+            tools = set(as_list(meta["allowed-tools"]))
+            for tool in tools:
+                if tool.startswith("Bash(%s " % launcher):
+                    self.assertIn(tool.replace(launcher, '"%s"' % launcher, 1), tools, path.name)
+
     def test_allowed_tools_never_include_write_tools(self):
         for path in self.files:
             meta, _, _ = load(path)
@@ -147,7 +156,10 @@ class CommandTests(unittest.TestCase):
                 if not m:
                     continue
                 pattern = m.group(1)
-                prefix = "%s/%s " % (PLUGIN_ROOT_VAR, LAUNCHER_REL)
+                launcher = "%s/%s" % (PLUGIN_ROOT_VAR, LAUNCHER_REL)
+                # both spellings are listed: a path with spaces only matches the quoted rule
+                pattern = pattern.replace('"%s"' % launcher, launcher, 1)
+                prefix = launcher + " "
                 self.assertTrue(pattern.startswith(prefix), "%s: Bash pattern %r must use %s" % (path.name, pattern, prefix.strip()))
                 words = [w for w in pattern[len(prefix):].split() if w != "*"]
                 self.assertTrue(words, "%s: %r names no sub-command" % (path.name, pattern))

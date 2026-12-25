@@ -15,15 +15,25 @@ license: MIT
 compatibility: Claude Code. Needs python3 3.9+; git only when downloading upstream sources; a browser tool is optional for visual checks.
 allowed-tools:
   - Bash(${CLAUDE_SKILL_DIR}/scripts/design-sensei search *)
+  - Bash("${CLAUDE_SKILL_DIR}/scripts/design-sensei" search *)
   - Bash(${CLAUDE_SKILL_DIR}/scripts/design-sensei recommend *)
+  - Bash("${CLAUDE_SKILL_DIR}/scripts/design-sensei" recommend *)
   - Bash(${CLAUDE_SKILL_DIR}/scripts/design-sensei read *)
+  - Bash("${CLAUDE_SKILL_DIR}/scripts/design-sensei" read *)
   - Bash(${CLAUDE_SKILL_DIR}/scripts/design-sensei doctor *)
+  - Bash("${CLAUDE_SKILL_DIR}/scripts/design-sensei" doctor *)
   - Bash(${CLAUDE_SKILL_DIR}/scripts/design-sensei sources list *)
+  - Bash("${CLAUDE_SKILL_DIR}/scripts/design-sensei" sources list *)
   - Bash(${CLAUDE_SKILL_DIR}/scripts/design-sensei sources show *)
+  - Bash("${CLAUDE_SKILL_DIR}/scripts/design-sensei" sources show *)
   - Bash(${CLAUDE_SKILL_DIR}/scripts/design-sensei sources status *)
+  - Bash("${CLAUDE_SKILL_DIR}/scripts/design-sensei" sources status *)
   - Bash(${CLAUDE_SKILL_DIR}/scripts/design-sensei config show *)
+  - Bash("${CLAUDE_SKILL_DIR}/scripts/design-sensei" config show *)
   - Bash(${CLAUDE_SKILL_DIR}/scripts/design-sensei eval *)
+  - Bash("${CLAUDE_SKILL_DIR}/scripts/design-sensei" eval *)
   - Bash(${CLAUDE_SKILL_DIR}/scripts/design-sensei contrast *)
+  - Bash("${CLAUDE_SKILL_DIR}/scripts/design-sensei" contrast *)
 metadata:
   version: "0.2.0"
   repository: https://github.com/yexin01/design-sensei
@@ -31,11 +41,11 @@ metadata:
 
 # Design Sensei
 
-Make interfaces that look decided, not generated: **inspect, art-direct, discover, implement, verify**. This file is the
+Make interfaces that look decided, not generated: **inspect, art-direct, discover, implement, verify**. This is the
 decision procedure; detail sits in references and playbooks.
 
-`design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei` (quote it if the path has spaces; write it in full, Bash keeps no
-state). If it is missing, work from `${CLAUDE_SKILL_DIR}/../../knowledge/pattern-index/by-category.md`. If
+`design-sensei` means `"${CLAUDE_SKILL_DIR}/scripts/design-sensei"`: run that quoted full path, one command per call (variables, `cd` and
+chains are not pre-approved). If it is missing, work from `${CLAUDE_SKILL_DIR}/../../knowledge/pattern-index/by-category.md`. If
 `source_acquisition_mode` is `offline`, never run `sources sync`. Settings come from `.design-sensei.yaml` (defaults are fine;
 never quiz the user): `design_variance`, `motion_intensity`, `visual_density` (1-10), `preferred_frameworks`,
 `allowed_dependencies`, `performance_budget`, `webgl_enabled`, `reduced_motion`, `output_detail`.
@@ -183,6 +193,6 @@ Open: <known limits, questions for the owner>
 ## Commands
 
 `design-sensei <cmd> --help` documents options: `recommend`, `search`, `read`, `eval`, `contrast`, `sources
-list|show|status|sync`, `config show|init`, `doctor`, `setup`, plus maintainer commands. Plugin: `/design-sensei:brief` (brief only), `:style`, `:audit` (existing UI),
+list|show|status|sync`, `config show|init`, `doctor`, `setup`, and others. Plugin: `/design-sensei:brief` (brief only), `:style`, `:audit` (existing UI),
 `:design-system` (DESIGN.md and tokens), `:review`, `:sources`, and the `design-reviewer` agent. Exit codes: 0 ok,
 1 failure, 2 usage, 3 partial, 4 tool or network unavailable.
