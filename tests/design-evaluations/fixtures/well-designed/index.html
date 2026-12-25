@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harbour Almanac: tide tables for working boats</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="wordmark" href="/">Harbour Almanac</a>
+    <nav aria-label="Primary">
+      <a href="/tables">Tables</a>
+      <a href="/method">Method</a>
+      <a href="/contact">Contact</a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="lede" aria-labelledby="lede-title">
+      <h1 id="lede-title">Know when the water will carry you out.</h1>
+      <p>Predicted heights for 14 harbours on the north coast, checked every week against the gauge at each quay.</p>
+      <p><a class="primary" href="/tables">Open today's table</a></p>
+    </section>
+    <img src="quay.jpg" alt="Fishing boats resting on the mud at low water" width="1600" height="900" fetchpriority="high">
+    <section class="ledger" aria-labelledby="ledger-title">
+      <h2 id="ledger-title">What is in a table</h2>
+      <dl>
+        <dt>Height</dt><dd>Metres above chart datum, to the nearest five centimetres.</dd>
+        <dt>Window</dt><dd>The hours when a boat drawing 1.2 m can cross the bar.</dd>
+        <dt>Confidence</dt><dd>Lower when a northerly gale is forecast; we say so on the page.</dd>
+      </dl>
+    </section>
+    <form class="subscribe" action="/subscribe" method="post">
+      <h2>One message before spring tides</h2>
+      <label for="email">Email address</label>
+      <input id="email" name="email" type="email" autocomplete="email" required>
+      <button type="submit">Send me the reminder</button>
+    </form>
+  </main>
+</body>
+</html>

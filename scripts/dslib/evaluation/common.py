@@ -1,0 +1,392 @@
+"""Helpers shared by the checks: class lists, inline styles, selectors, names and lengths."""
+
+from __future__ import annotations
+
+import re
+from typing import Iterable, Iterator, List, NamedTuple, Optional, Sequence, Tuple
+
+from .. import cssscan
+from ..htmlscan import Node
+from .project import SourceFile
+
+# --- elements ---------------------------------------------------------------
+
+_EXPR_STRING = re.compile(r"""'((?:\\.|[^'\\\n])*)'|"((?:\\.|[^"\\\n])*)"|`((?:\\.|[^`\\])*)`""")
+_OBJECT_KEY = re.compile(r"(?:^|[{,])\s*([A-Za-z_][\w-]*)\s*(?=:|,|\}|$)")
+_TEMPLATE_HOLE = re.compile(r"\$\{[^{}]*\}")
+
+
+def is_dom(node: Node, dialect: Optional[str]) -> bool:
+    """A real HTML/SVG element, as opposed to a component or custom element."""
+    name = node.name
+    if not name:
+        return False
+    if dialect == "html":
+        return "-" not in name
+    return name[0].islower() and "-" not in name and "." not in name and ":" not in name and name not in ("slot", "template")
+
+
+def literal_strings(expr: str) -> List[str]:
+    out = []
+    for m in _EXPR_STRING.finditer(expr):
+        value = next(g for g in m.groups() if g is not None)
+        out.append(_TEMPLATE_HOLE.sub(" ", value))
+    return out
+
+
+def class_tokens(node: Node) -> List[str]:
+    """Every class name the element may carry, including literal strings inside dynamic class expressions."""
+    tokens = []  # type: List[str]
+    for attr in node.attrs:
+        name = attr.name
+        low = name.lower()
+        if low.startswith("class:") and low != "class:list":  # Svelte class:active={...}
+            tokens.append(name[6:])
+            continue
+        if low not in ("class", "classname", ":class", "v-bind:class", "class:list"):
+            continue
+        value = attr.value or ""
+        if attr.kind == "str" and not low.startswith((":", "v-bind")):
+            tokens.extend(_TEMPLATE_HOLE.sub(" ", value).replace("{", " ").replace("}", " ").split())
+        else:
+            strings = literal_strings(value)
+            for chunk in strings:
+                tokens.extend(chunk.split())
+            stripped = value.strip()
+            if stripped.startswith("{") and stripped.endswith("}"):
+                tokens.extend(_OBJECT_KEY.findall(stripped[1:-1]))
+    return tokens
+
+
+def split_variants(token: str) -> Tuple[Tuple[str, ...], str]:
+    """``md:hover:text-sm`` -> (("md", "hover"), "text-sm"); brackets may contain colons."""
+    parts, depth, last = [], 0, 0
+    for i, ch in enumerate(token):
+        if ch in "[(":
+            depth += 1
+        elif ch in "])":
+            depth -= 1
+        elif ch == ":" and depth == 0:
+            parts.append(token[last:i])
+            last = i + 1
+    return tuple(parts), token[last:].strip("!")
+
+
+def base_utilities(tokens: Sequence[str]) -> List[str]:
+    """Utilities that apply without any variant."""
+    return [u for v, u in (split_variants(t) for t in tokens) if not v]
+
+
+_STYLE_PAIR = re.compile(r"""(?:^|[{,\n])\s*(?:([A-Za-z_]\w*)|'([^'\n]+)'|"([^"\n]+)")\s*:\s*('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`[^`$]*`|-?\d*\.?\d+)\s*(?=[,}\n]|$)""")
+_UNITLESS = {"opacity", "z-index", "line-height", "font-weight", "flex", "flex-grow", "flex-shrink", "order", "zoom", "scale", "animation-iteration-count"}
+
+
+def inline_decls(node: Node) -> List[cssscan.Decl]:
+    """Declarations of ``style="..."``, ``style={{...}}`` and Vue ``:style``."""
+    out = []  # type: List[cssscan.Decl]
+    for attr in node.attrs:
+        low = attr.name.lower()
+        if low not in ("style", ":style", "v-bind:style"):
+            continue
+        value = attr.value or ""
+        if attr.kind == "str" and low == "style":
+            out.extend(cssscan.parse_declarations(value, attr.line))
+            continue
+        for m in _STYLE_PAIR.finditer(value):
+            key = m.group(1) or m.group(2) or m.group(3)
+            raw = m.group(4)
+            prop = key if key.startswith("--") else re.sub(r"([A-Z])", r"-\1", key).lower()
+            if raw[0] in "'\"`":
+                raw = raw[1:-1]
+            elif prop not in _UNITLESS and not prop.startswith("--") and float(raw) != 0:
+                raw += "px"
+            out.append(cssscan.Decl(prop, raw, False, attr.line))
+    return out
+
+
+ICON_PACKAGES = r"(?:lucide-react|lucide-vue-next|lucide-svelte|@lucide/\w+|@heroicons/[\w/.-]+|react-icons(?:/\w+)?|@phosphor-icons/\w+|@radix-ui/react-icons|@tabler/icons(?:-\w+)?|@mui/icons-material(?:/\w+)?|react-feather)"
+_ICON_IMPORT = re.compile(r"""import\s+(?:type\s+)?(\{[^}]*\}|[\w$]+)\s+from\s*["'](""" + ICON_PACKAGES + r""")["']""")
+_ICON_NAME = re.compile(r"(?:Icon$|^Icon[A-Z]|^(?:Fa|Fi|Hi|Io|Md|Lu|Bs|Ri|Tb|Ai|Ph)[A-Z]\w+)")
+
+
+def icon_imports(source: SourceFile) -> set:
+    names = set()  # type: set
+    for m in _ICON_IMPORT.finditer(source.text):
+        clause = m.group(1)
+        if clause.startswith("{"):
+            for part in clause.strip("{}").split(","):
+                words = part.split()
+                if words:
+                    names.add(words[-1])
+        else:
+            names.add(clause)
+    return names
+
+
+def is_icon(node: Node, icons: set) -> bool:
+    last = node.name.split(".")[-1]
+    return node.name in icons or bool(_ICON_NAME.search(last))
+
+
+_NAMING_ATTRS = ("aria-label", "aria-labelledby", "title")
+_DYNAMIC_CONTENT = ("dangerouslysetinnerhtml", "v-text", "v-html", "set:html", "set:text", "innerhtml", "textcontent", "x-text", "ng-bind")
+
+
+def has_naming_attribute(node: Node) -> bool:
+    for name in _NAMING_ATTRS:
+        attr = node.attr(name, "aria-" + name if name == "label" else name)
+        if attr is not None and (attr.kind != "str" or (attr.value or "").strip()):
+            return True
+    return False
+
+
+_EXPR_HAS_TEXT = re.compile(r"""['"`][^'"`<>\n]*[^\W\d_][^'"`<>\n]*['"`]|[?:]\s*[A-Za-z_$][\w$.]*\s*(?:[:})]|$)""")
+
+
+def has_accessible_name(node: Node, icons: set, depth: int = 0) -> bool:
+    """Whether the element might have an accessible name. Unknown dynamic content counts as a name."""
+    if has_naming_attribute(node) or node.spread or any(a.name.lower() in _DYNAMIC_CONTENT for a in node.attrs):
+        return True
+    if any(t.strip() for t, _ in node.texts):
+        return True
+    for expr, _ in node.exprs:
+        if "<" not in expr or _EXPR_HAS_TEXT.search(re.sub(r"<[^<>]*>", " ", expr)):
+            return True
+    if depth > 12:
+        return True
+    for child in node.children:
+        if (child.static("aria-hidden") or "") == "true":
+            continue
+        low = child.lname
+        if low == "img":
+            alt = child.attr("alt")
+            if (alt is not None and (alt.value or "").strip()) or child.spread:
+                return True
+            continue
+        if low == "svg":
+            if has_naming_attribute(child) or any(d.lname == "title" and d.text() for d in child.descendants()):
+                return True
+            continue
+        if low in ("slot", "template", "content") or child.name.startswith("svelte:"):
+            return True
+        if child.name and (child.name[0].isupper() or "-" in child.name or "." in child.name):
+            if is_icon(child, icons):
+                if has_naming_attribute(child) or child.has("label", "alt", "titleAccess"):
+                    return True
+                continue
+            return True  # an unknown component may render text
+        if has_accessible_name(child, icons, depth + 1):
+            return True
+    return False
+
+
+def visible_text_nodes(source: SourceFile) -> Iterator[Tuple[Node, str, int]]:
+    """Literal text written in markup (not attributes, not code, not comments)."""
+    for node in source.scan.nodes:
+        if node.lname in ("script", "style", "code", "pre", "kbd", "samp", "textarea"):
+            continue
+        if any(a.lname in ("code", "pre") for a in node.ancestors()):
+            continue
+        for text, line in node.texts:
+            yield node, text, line
+
+
+# --- selectors --------------------------------------------------------------
+
+class Compound(NamedTuple):
+    tag: str  # "" for none or "*"
+    ids: frozenset
+    classes: frozenset
+    attrs: Tuple[str, ...]
+    pseudos: Tuple[str, ...]  # pseudo-classes, functional ones with their argument
+    element: str  # pseudo-element or ""
+
+
+class Selector(NamedTuple):
+    compounds: Tuple[Compound, ...]
+    combinators: Tuple[str, ...]  # between compounds: " ", ">", "+", "~"
+
+
+_SIMPLE = re.compile(r"""(::?[-\w]+(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?)|\.((?:\\.|[-\w\u0080-\uffff])+)|\#((?:\\.|[-\w])+)|(\[(?:[^\]"']|"[^"]*"|'[^']*')*\])|(\*|[A-Za-z][-\w]*|%[-\w]*)|(\s*[>+~]\s*|\s+)""")
+_PSEUDO_ELEMENTS = ("before", "after", "placeholder", "first-line", "first-letter", "marker", "selection", "backdrop")
+_CACHE = {}  # type: dict
+
+
+def parse_selector(text: str) -> Selector:
+    found = _CACHE.get(text)
+    if found is not None:
+        return found
+    compounds, combinators = [], []  # type: List[Compound], List[str]
+    tag, ids, classes, attrs, pseudos, element = "", set(), set(), [], [], ""  # type: ignore[var-annotated]
+    empty = True
+    for m in _SIMPLE.finditer(text.strip()):
+        pseudo, cls, ident, attribute, name, comb = m.groups()
+        if comb is not None:
+            if not empty:
+                compounds.append(Compound(tag, frozenset(ids), frozenset(classes), tuple(attrs), tuple(pseudos), element))
+                combinators.append(comb.strip() or " ")
+                tag, ids, classes, attrs, pseudos, element, empty = "", set(), set(), [], [], "", True
+            continue
+        empty = False
+        if pseudo:
+            bare = pseudo.lstrip(":").split("(")[0].lower()
+            if pseudo.startswith("::") or bare in _PSEUDO_ELEMENTS:
+                element = bare
+            else:
+                pseudos.append(pseudo[1:])
+        elif cls:
+            classes.add(cls.replace("\\", ""))
+        elif ident:
+            ids.add(ident)
+        elif attribute:
+            attrs.append(re.sub(r"""["'\s]""", "", attribute[1:-1]))
+        elif name and name != "*":
+            tag = name.lower()
+    compounds.append(Compound(tag, frozenset(ids), frozenset(classes), tuple(attrs), tuple(pseudos), element))
+    result = Selector(tuple(compounds), tuple(combinators))
+    if len(_CACHE) < 20000:
+        _CACHE[text] = result
+    return result
+
+
+def specificity(selector: Selector) -> Tuple[int, int, int]:
+    a = b = c = 0
+    for comp in selector.compounds:
+        a += len(comp.ids)
+        b += len(comp.classes) + len(comp.attrs)
+        c += (1 if comp.tag else 0) + (1 if comp.element else 0)
+        for pseudo in comp.pseudos:
+            name, _, arg = pseudo.partition("(")
+            if name == "where":
+                continue
+            if name in ("not", "is", "has") and arg:
+                inner = specificity(parse_selector(cssscan.split_list(arg[:-1])[0] if arg[:-1].strip() else "*"))
+                a, b, c = a + inner[0], b + inner[1], c + inner[2]
+            else:
+                b += 1
+    return a, b, c
+
+
+def _compound_within(general: Compound, specific: Compound) -> bool:
+    return ((not general.tag or general.tag == specific.tag) and general.ids <= specific.ids and general.classes <= specific.classes
+            and set(general.attrs) <= set(specific.attrs))
+
+
+def covers(general: str, specific: str, ignore_pseudos: Sequence[str] = ()) -> bool:
+    """True when every element matched by ``specific`` is certainly matched by ``general``."""
+    g, s = parse_selector(general), parse_selector(specific)
+    g_last, s_last = g.compounds[-1], s.compounds[-1]
+    if g_last.element != s_last.element or not _compound_within(g_last, s_last):
+        return False
+    wanted = {p for p in g_last.pseudos if p.split("(")[0] not in ignore_pseudos}
+    if not wanted <= set(s_last.pseudos):
+        return False
+    remaining = list(s.compounds[:-1])
+    for compound in reversed(g.compounds[:-1]):
+        while remaining:
+            candidate = remaining.pop()
+            if _compound_within(compound, candidate) and set(compound.pseudos) <= set(candidate.pseudos):
+                break
+        else:
+            return False
+    return True
+
+
+def _attr_matches(node: Node, spec: str) -> bool:
+    m = re.match(r"^([-\w:]+)\s*(?:([~|^$*]?)=([^\]]*?)(?:\s*[is])?)?$", spec)
+    if not m:
+        return False
+    attr = node.attr(m.group(1))
+    if attr is None:
+        return False
+    if m.group(3) is None:
+        return True
+    value, want, op = attr.value or "", m.group(3), m.group(2)
+    return {"": value == want, "~": want in value.split(), "|": value == want or value.startswith(want + "-"),
+            "^": value.startswith(want), "$": value.endswith(want), "*": want in value}[op]
+
+
+def compound_matches(node: Node, comp: Compound, classes: set) -> bool:
+    if comp.tag and node.lname != comp.tag:
+        return False
+    if comp.ids and not all((node.static("id") or "") == i for i in comp.ids):
+        return False
+    if not comp.classes <= classes:
+        return False
+    for spec in comp.attrs:
+        if not _attr_matches(node, spec):
+            return False
+    for pseudo in comp.pseudos:
+        if pseudo == "root":
+            if node.lname != "html":
+                return False
+        else:
+            return False  # state and structural pseudo-classes are not evaluated
+    return True
+
+
+def matches(node: Node, selector: Selector, classes: set, tokens_of) -> bool:
+    """Whether ``node`` (with class names ``classes``) matches a selector with descendant/child combinators."""
+    if not compound_matches(node, selector.compounds[-1], classes):
+        return False
+    current = node
+    for i in range(len(selector.compounds) - 2, -1, -1):
+        compound, direct = selector.compounds[i], selector.combinators[i] == ">"
+        current = current.parent
+        while current is not None:
+            if compound_matches(current, compound, set(tokens_of(current)) if compound.classes else set()):
+                break
+            if direct:
+                return False
+            current = current.parent
+        if current is None:
+            return False
+    return True
+
+
+# --- values -------------------------------------------------------------------
+
+_LENGTH = re.compile(r"^(-?\d*\.?\d+)(px|rem|pt)?$")
+
+
+def length_px(value: str) -> Optional[float]:
+    """A fixed length in CSS px (rem = 16px); None for anything relative or computed."""
+    m = _LENGTH.match(value.strip().lower())
+    if not m:
+        return None
+    number, unit = float(m.group(1)), m.group(2)
+    if unit is None:
+        return 0.0 if number == 0 else None
+    return number * {"px": 1.0, "rem": 16.0, "pt": 4.0 / 3.0}[unit]
+
+
+def font_size_px(value: str, parent: Optional[float] = None) -> Optional[float]:
+    """px of a ``font-size``; ``clamp()`` uses its minimum, em and % need the parent size."""
+    v = value.strip().lower()
+    if v.startswith(("clamp(", "max(")):
+        inner = v[v.index("(") + 1:]  # strictly shorter, so nesting always ends
+        parts = cssscan.split_list(inner[:-1] if inner.endswith(")") else inner)
+        return font_size_px(parts[0], parent) if parts else None
+    fixed = length_px(v)
+    if fixed is not None:
+        return fixed
+    if parent is not None:
+        m = re.match(r"^(\d*\.?\d+)(em|%)$", v)
+        if m:
+            return parent * float(m.group(1)) / (100.0 if m.group(2) == "%" else 1.0)
+    return None
+
+
+def seconds(value: str) -> Optional[float]:
+    m = re.match(r"^(\d*\.?\d+)(ms|s)$", value.strip().lower())
+    if not m:
+        return None
+    return float(m.group(1)) / (1000.0 if m.group(2) == "ms" else 1.0)
+
+
+def last_value(decls: Iterable[cssscan.Decl], prop: str) -> Optional[cssscan.Decl]:
+    found = None
+    for decl in decls:
+        if decl.prop == prop:
+            found = decl
+    return found

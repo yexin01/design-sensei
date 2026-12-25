@@ -1,0 +1,424 @@
+"""Motion checks (MOT-001 ... MOT-008).
+
+Reduced-motion coverage is judged where the motion is, never once for the whole project:
+
+* a CSS rule that moves something is covered when it sits inside ``no-preference``, when a
+  ``reduce`` rule whose selector covers it (and can win the cascade) switches the motion off,
+  or when a global stylesheet resets everything with ``* { ... !important }``;
+* a JavaScript file that animates must itself consult the preference (or import a local
+  module that does); a ``<MotionConfig reducedMotion="user">`` covers Motion components;
+* Tailwind ``animate-*`` classes need ``motion-safe:`` or ``motion-reduce:`` on the element.
+"""
+
+from __future__ import annotations
+
+import posixpath
+import re
+from typing import Dict, List, Optional, Tuple
+
+from .. import cssscan
+from .common import class_tokens, covers, inline_decls, last_value, parse_selector, seconds, specificity, split_variants
+from .context import Context, StyleEntry
+from .project import SourceFile
+
+LAYOUT_PROP = re.compile(r"^(?:(?:min-|max-)?(?:width|height)|top|left|right|bottom|(?:margin|padding|inset)(?:-[a-z-]+)?)$")
+# animating only these does not move anything
+_STILL_PROP = re.compile(r"^(?:opacity|color|background(?:-color)?|fill|stroke|visibility|box-shadow|text-shadow|filter|backdrop-filter|z-index|pointer-events|"
+                         r"text-decoration(?:-color)?|outline(?:-color|-offset|-width)?|border(?:-(?:top|right|bottom|left))?-color|caret-color|accent-color|"
+                         r"animation-timing-function|content-visibility|display|--[\w-]+)$")
+_ANIM_KEYWORDS = {"ease", "ease-in", "ease-out", "ease-in-out", "linear", "step-start", "step-end", "infinite", "alternate", "alternate-reverse", "reverse",
+                  "normal", "forwards", "backwards", "both", "none", "running", "paused", "initial", "inherit", "unset", "revert", "allow-discrete"}
+_UNIVERSAL = {"*", "*::before", "*::after", "*:before", "*:after", "html *", "body *", ":root *"}
+
+
+def _animation_parts(value: str) -> List[Tuple[str, Optional[float], bool]]:
+    """(name, duration in seconds, infinite) for each animation in an ``animation`` shorthand."""
+    out = []
+    for item in cssscan.split_list(value):
+        name, duration, infinite = "", None, False
+        for token in cssscan.tokens(item):
+            low = token.lower()
+            if seconds(low) is not None:
+                duration = seconds(low) if duration is None else duration
+            elif low == "infinite":
+                infinite = True
+            elif low in _ANIM_KEYWORDS or "(" in low or re.match(r"^-?\d*\.?\d+$", low):
+                continue
+            else:
+                name = token.strip("\"'")
+        if name:
+            out.append((name, duration, infinite))
+    return out
+
+
+def _transition_parts(value: str) -> List[Tuple[str, Optional[float]]]:
+    """(property, duration) for each item of a ``transition`` shorthand; a missing property means "all"."""
+    out = []
+    for item in cssscan.split_list(value):
+        prop, duration, unknown = "", None, False
+        for token in cssscan.tokens(item):
+            low = token.lower()
+            if seconds(low) is not None:
+                duration = seconds(low) if duration is None else duration
+            elif low.startswith(("var(", "calc(")):
+                unknown = True
+            elif low in _ANIM_KEYWORDS - {"none", "initial", "inherit", "unset", "revert"} or "(" in low:
+                continue
+            else:
+                prop = low
+        if not prop:
+            if unknown or duration is None:
+                continue
+            prop = "all"
+        if prop not in ("none", "initial", "inherit", "unset", "revert"):
+            out.append((prop, duration))
+    return out
+
+
+class _Motion(object):
+    def __init__(self, ctx: Context):
+        self.ctx = ctx
+        config = ctx.config
+        self.static_first = config.get("reduced_motion") == "static_first"
+        intensity = config.get("motion_intensity")
+        self.intensity = intensity if isinstance(intensity, int) else 5
+        self.level = "error" if self.static_first else "warning"
+        self.overrides = [e for e in ctx.entries if e.motion_query() == "reduce"]
+        self.universal = {kind: self._universal_reset(kind) for kind in ("animation", "transition", "scroll")}
+
+    # -- CSS coverage ------------------------------------------------------------
+    def keyframes_move(self, name: str) -> bool:
+        blocks = self.ctx.keyframes.get(name)
+        if not blocks:
+            return not re.search(r"fade|colou?r|opacity|blink|shimmer|glow", name, re.IGNORECASE)
+        return any(not _STILL_PROP.match(d.prop) for e in blocks for d in e.rule.decls)
+
+    def neutralizes(self, entry: StyleEntry, kind: str, important_only: bool = False) -> bool:
+        for d in entry.rule.decls:
+            if important_only and not d.important:
+                continue
+            value = d.value.lower()
+            if d.prop in ("display", "visibility") and value in ("none", "hidden") and kind != "scroll":
+                return True
+            if kind == "scroll":
+                if d.prop == "scroll-behavior" and value == "auto":
+                    return True
+            elif d.prop == kind + "-duration":
+                times = [seconds(v) for v in cssscan.split_list(value)]
+                if times and all(t is not None and t <= 0.02 for t in times):
+                    return True
+            elif kind == "animation":
+                if d.prop in ("animation", "animation-name") and value == "none":
+                    return True
+                if d.prop == "animation-play-state" and value == "paused":
+                    return True
+                if d.prop == "animation" and _animation_parts(value) and not any(self.keyframes_move(n) for n, _, _ in _animation_parts(value)):
+                    return True
+                if d.prop == "animation-name" and value in self.ctx.keyframes and not self.keyframes_move(value):
+                    return True
+            elif kind == "transition":
+                if d.prop in ("transition", "transition-property") and value == "none":
+                    return True
+                if d.prop == "transition-property" and all(_STILL_PROP.match(p) for p in cssscan.split_list(value)):
+                    return True
+                if d.prop == "transition" and _transition_parts(value) and all(_STILL_PROP.match(p) for p, _ in _transition_parts(value)):
+                    return True
+        return False
+
+    def _universal_reset(self, kind: str) -> List[SourceFile]:
+        """Files whose ``reduce`` rules reset every element; an empty list when there is none."""
+        return [e.source for e in self.overrides
+                if not e.sheet.scoped and any(s in _UNIVERSAL for s in e.rule.selectors) and self.neutralizes(e, kind, important_only=True)]
+
+    def covered(self, entry: StyleEntry, selector: str, kind: str) -> bool:
+        if entry.motion_query():
+            return True
+        if (self.universal[kind] and not entry.sheet.scoped) or entry.source in self.universal[kind]:
+            return True
+        wanted = specificity(parse_selector(selector))
+        for other in self.overrides:
+            if other.sheet is not entry.sheet and (other.sheet.scoped and other.source is not entry.source):
+                continue
+            if not self.neutralizes(other, kind):
+                continue
+            important = self.neutralizes(other, kind, important_only=True)
+            for candidate in other.rule.selectors:
+                if candidate not in _UNIVERSAL and covers(candidate, selector):
+                    weight = specificity(parse_selector(candidate))
+                    later = other.sheet is not entry.sheet or other.rule.order > entry.rule.order
+                    if important or weight > wanted or (weight == wanted and later):
+                        return True
+                elif candidate in _UNIVERSAL and important:
+                    return True
+        return False
+
+    def uncovered(self, entry: StyleEntry, kind: str) -> str:
+        for selector in entry.rule.selectors:
+            if not self.covered(entry, selector, kind):
+                return selector
+        return ""
+
+    def css(self) -> None:
+        ctx = self.ctx
+        for entry in ctx.entries:
+            rel = entry.source.rel
+            if entry.keyframes():
+                continue
+            count = last_value(entry.rule.decls, "animation-iteration-count")
+            infinite_count = bool(count and "infinite" in count.value.lower())
+            for d in entry.rule.decls:
+                value = d.value.lower()
+                if d.prop in ("animation", "animation-name"):
+                    parts = _animation_parts(d.value) if d.prop == "animation" else [(n, None, False) for n in cssscan.split_list(d.value) if n.lower() != "none"]
+                    for name, duration, infinite in parts:
+                        infinite = infinite or infinite_count
+                        if duration == 0 or name.startswith("var("):
+                            continue
+                        if self.intensity <= 3 and infinite:
+                            ctx.add("MOT-008", rel, d.line, "infinite animation '%s' on %s while motion_intensity is %d" % (name, entry.rule.selectors[0], self.intensity))
+                        if not self.keyframes_move(name):
+                            continue
+                        selector = self.uncovered(entry, "animation")
+                        if selector:
+                            ctx.add("MOT-001", rel, d.line, "%sanimation '%s' on %s has no prefers-reduced-motion alternative" % ("infinite " if infinite else "", name, selector),
+                                    severity=self.level)
+                elif d.prop == "scroll-behavior" and value == "smooth":
+                    selector = self.uncovered(entry, "scroll")
+                    if selector:
+                        ctx.add("MOT-007", rel, d.line, "scroll-behavior: smooth on %s has no reduced-motion override" % selector)
+                if d.prop in ("transition", "transition-property"):
+                    self.transition(entry, d)
+            for value, line in entry.rule.applies:
+                self.classes(value.split(), rel, line, None)
+
+        for name, blocks in sorted(ctx.keyframes.items()):
+            seen = set()
+            for entry in blocks:
+                for d in entry.rule.decls:
+                    if LAYOUT_PROP.match(d.prop) and entry.source.rel not in seen:
+                        seen.add(entry.source.rel)
+                        ctx.add("MOT-004", entry.source.rel, d.line, "@keyframes %s animates a layout property (%s)" % (name, d.prop))
+
+    def transition(self, entry: StyleEntry, d: cssscan.Decl) -> None:
+        ctx, rel = self.ctx, entry.source.rel
+        if d.prop == "transition":
+            parts = _transition_parts(d.value)
+        else:
+            durations = [seconds(v) for v in cssscan.split_list(last_value(entry.rule.decls, "transition-duration").value)] if last_value(entry.rule.decls, "transition-duration") else [None]
+            parts = [(p.lower(), durations[0]) for p in cssscan.split_list(d.value) if p.lower() not in ("none", "initial", "inherit", "unset")]
+        layout, moving, slow = [], [], []  # type: List[str], List[str], List[float]
+        for prop, duration in parts:
+            if prop == "all":
+                ctx.add("MOT-005", rel, d.line, "transition on all properties (%s)" % entry.rule.selectors[0])
+            elif LAYOUT_PROP.match(prop):
+                layout.append(prop)
+            if duration and duration > 0.4:
+                slow.append(duration)
+            moves = prop in ("all", "transform", "translate", "rotate", "scale") or LAYOUT_PROP.match(prop)
+            if moves and duration is not None and (duration >= 0.5 or (self.static_first and duration)):
+                moving.append(prop)
+        if layout:
+            ctx.add("MOT-004", rel, d.line, "transition on a layout property (%s)" % ", ".join(layout))
+        if self.intensity <= 3 and slow:
+            ctx.add("MOT-008", rel, d.line, "%gs transition while motion_intensity is %d" % (max(slow), self.intensity))
+        if moving:
+            selector = self.uncovered(entry, "transition")
+            if selector:
+                ctx.add("MOT-001", rel, d.line, "%s transition on %s has no prefers-reduced-motion alternative" % (", ".join(moving), selector), severity=self.level)
+
+    # -- utility classes and inline styles ----------------------------------------
+    def classes(self, tokens: List[str], rel: str, line: int, node) -> None:
+        ctx = self.ctx
+        split = [split_variants(t) for t in tokens]
+        reduced_off = any("motion-reduce" in v and u in ("animate-none", "hidden", "[animation:none]") for v, u in split)
+        scroll_off = any("motion-reduce" in v and u == "scroll-auto" for v, u in split)
+        for variants, utility in split:
+            if utility == "transition-all":
+                ctx.add("MOT-005", rel, line, "Tailwind transition-all transitions every property")
+            m = re.match(r"^transition-\[([^\]]+)\]$", utility)
+            if m and any(LAYOUT_PROP.match(p.strip()) for p in m.group(1).split(",")):
+                ctx.add("MOT-004", rel, line, "transition on a layout property (%s)" % m.group(1))
+            if utility == "scroll-smooth" and "motion-safe" not in variants and not scroll_off and not self.universal["scroll"]:
+                ctx.add("MOT-007", rel, line, "scroll-smooth without motion-safe: or motion-reduce:scroll-auto")
+            if utility.startswith("animate-") and utility not in ("animate-none", "animate-pulse", "animate-in", "animate-out"):
+                loader = utility == "animate-spin" and node is not None and (
+                    re.search(r"load|spinner", node.name + " " + " ".join(tokens), re.IGNORECASE)
+                    or any(a.static("role") == "status" or a.has("aria-busy") for a in [node] + list(node.ancestors())))
+                if loader:
+                    continue
+                if self.intensity <= 3:
+                    ctx.add("MOT-008", rel, line, "%s while motion_intensity is %d" % (utility, self.intensity))
+                if "motion-safe" not in variants and not reduced_off and not self.universal["animation"]:
+                    ctx.add("MOT-001", rel, line, "%s has no motion-safe: or motion-reduce: variant" % utility, severity=self.level)
+
+    def markup(self) -> None:
+        for source, node in self.ctx.nodes():
+            tokens = self.ctx.tokens(node)
+            if tokens:
+                self.classes(tokens, source.rel, node.line, node)
+            decls = inline_decls(node)
+            for d in decls:
+                value = d.value.lower()
+                if d.prop == "transition":
+                    for prop, _ in _transition_parts(value):
+                        if prop == "all":
+                            self.ctx.add("MOT-005", source.rel, d.line, "transition on all properties (inline style)")
+                        elif LAYOUT_PROP.match(prop):
+                            self.ctx.add("MOT-004", source.rel, d.line, "transition on a layout property (%s)" % prop)
+                elif d.prop == "animation" and any(self.keyframes_move(n) for n, t, _ in _animation_parts(d.value) if t != 0):
+                    if not self.universal["animation"] and not _handles(source):
+                        self.ctx.add("MOT-001", source.rel, d.line, "inline animation without reduced-motion handling in this file", severity=self.level)
+
+
+# --- JavaScript -----------------------------------------------------------------
+
+_HANDLING_NAMES = re.compile(r"\b(?:useReducedMotion|usePrefersReducedMotion|prefersReducedMotion|shouldReduceMotion|reducedMotion|reduceMotion|REDUCED_MOTION)\b")
+_MOTION_LIBS = re.compile(r"^(?:framer-motion|motion(?:/react|/vue)?|motion-v)$")
+_MOVE_KEYS = re.compile(r"(?<![\w-])(?:x|y|z|scale[XY]?|rotate[XYZ]?|width|height|top|left|right|bottom|translate[XY]?|skew[XY]?|pathLength|offsetDistance)\s*:")
+_MOTION_PROPS = ("animate", "initial", "whilehover", "whileinview", "whiletap", "whilefocus", "exit", "variants", "layout", "layoutid", "drag")
+_JS_EVIDENCE = (
+    ("GSAP", re.compile(r"\bgsap\s*\.\s*(?:to|from|fromTo|timeline)\s*\(|\bScrollTrigger\s*\.\s*(?:create|batch)\s*\(")),
+    ("Lenis smooth scrolling", re.compile(r"\bnew\s+Lenis\s*\(")),
+    ("a WebGL frame loop (useFrame)", re.compile(r"\buseFrame\s*\(")),
+    ("anime.js", re.compile(r"\banime\s*(?:\.\s*timeline\s*)?\(\s*\{")),
+    ("Vanta", re.compile(r"\bVANTA\s*\.\s*\w+\s*\(")),
+    ("scroll-linked motion", re.compile(r"\buseScroll\s*\(")),
+    ("Web Animations", re.compile(r"\.animate\s*\(\s*[\[{]")),
+)
+_RAF = re.compile(r"\brequestAnimationFrame\s*\(\s*([A-Za-z_$][\w$]*)?")
+
+
+def raf_loop_line(code: str) -> int:
+    """Line of a self-rescheduling requestAnimationFrame loop in masked code, or 0."""
+    calls = list(_RAF.finditer(code))
+    for call in calls:
+        name = call.group(1)
+        if not name or name in ("function", "async"):
+            continue
+        definition = re.search(r"\bfunction\s+%s\b|\b(?:const|let|var)\s+%s\s*=\s*(?:async\s*)?(?:function|\()|\b%s\s*=\s*(?:\([^()]*\)|\w+)\s*=>" % ((re.escape(name),) * 3), code)
+        if definition and len(re.findall(r"\b%s\b" % re.escape(name), code)) >= 3:
+            return code.count("\n", 0, call.start()) + 1
+    return 0
+
+
+def _handles(source: SourceFile) -> bool:
+    """The file consults the preference in code (a mention in a comment does not count)."""
+    scan = source.scan
+    if any("prefers-reduced-motion" in value or "motion-safe:" in value or "motion-reduce:" in value for _, _, value in scan.strings):
+        return True
+    if _HANDLING_NAMES.search(scan.code):
+        return True
+    return any(t.startswith(("motion-safe:", "motion-reduce:")) for node in scan.nodes for t in class_tokens(node))
+
+
+def _resolve_import(ctx: Context, source: SourceFile, spec: str) -> Optional[SourceFile]:
+    if spec.startswith("."):
+        bases = [posixpath.normpath(posixpath.join(posixpath.dirname(source.rel), spec))]
+    elif spec.startswith(("@/", "~/")):
+        bases = [spec[2:], "src/" + spec[2:]]
+    else:
+        return None
+    by_rel = {s.rel: s for s in ctx.sources}
+    for base in bases:
+        for suffix in ("", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte", "/index.ts", "/index.tsx", "/index.js"):
+            if base + suffix in by_rel:
+                return by_rel[base + suffix]
+    return None
+
+
+def handles_reduced_motion(ctx: Context, source: SourceFile) -> bool:
+    if _handles(source):
+        return True
+    for spec, _ in source.scan.imports:
+        target = _resolve_import(ctx, source, spec)
+        if target is not None and target.dialect is not None and _handles(target):
+            return True
+    return False
+
+
+def _motion_component_line(ctx: Context, source: SourceFile) -> int:
+    """First ``<motion.*>`` element whose props move something."""
+    for node in source.scan.nodes:
+        if not node.name.startswith(("motion.", "m.")):
+            continue
+        for attr in node.attrs:
+            if attr.name.lower() not in _MOTION_PROPS:
+                continue
+            value = attr.value or ""
+            # literal objects that only change opacity/colour are still; references to variables are unknown
+            if attr.name.lower() in ("layout", "layoutid", "drag", "variants") or _MOVE_KEYS.search(value) or not value.strip().startswith(("{", '"', "'", "false")):
+                return node.line
+    return 0
+
+
+def _javascript(ctx: Context, motion: _Motion) -> None:
+    provider = any(node.name == "MotionConfig" and (node.static("reducedMotion") or "") in ("user", "always") for _, node in ctx.nodes())
+    for source in ctx.scripted():
+        scan = source.scan
+        evidence = []  # type: List[Tuple[int, str]]
+        code = scan.code
+        smooth = 0
+        for first, block in scan.code_blocks:
+            for label, pattern in _JS_EVIDENCE:
+                m = pattern.search(block)
+                if m:
+                    evidence.append((first + block.count("\n", 0, m.start()), label))
+            line = raf_loop_line(block)
+            if line:
+                evidence.append((first + line - 1, "a requestAnimationFrame loop"))
+        if any(_MOTION_LIBS.match(spec) for spec, _ in scan.imports):
+            line = _motion_component_line(ctx, source)
+            if line and not provider:
+                evidence.append((line, "Motion component animation"))
+        if provider:
+            evidence = [e for e in evidence if e[1] != "scroll-linked motion"]
+        for node in scan.nodes:
+            if node.name == "ReactLenis":
+                evidence.append((node.line, "Lenis smooth scrolling"))
+            elif node.has("data-aos"):
+                evidence.append((node.line, "scroll reveal (data-aos)"))
+        for m in re.finditer(r"\b(?:scrollIntoView|scrollTo|scrollBy)\s*\(\s*\{[^{}]*\bbehavior\s*:", code):
+            smooth_at = code.count("\n", 0, m.start()) + 1
+            if any(value == "smooth" for _, _, value in scan.strings):
+                smooth = smooth_at
+                break
+        if evidence or smooth:
+            handled = handles_reduced_motion(ctx, source)
+            if evidence and not handled:
+                evidence.sort()
+                labels = ", ".join(dict.fromkeys(label for _, label in evidence))
+                ctx.add("MOT-001", source.rel, evidence[0][0], "%s without reduced-motion handling in this file" % labels, severity=motion.level)
+            if smooth and not handled:
+                line = next((line for _, line, value in scan.strings if value == "smooth"), smooth)
+                ctx.add("MOT-007", source.rel, line, "smooth scrolling from script without checking prefers-reduced-motion")
+        if motion.intensity <= 3:
+            for line, label in evidence:
+                if label in ("GSAP", "Lenis smooth scrolling", "scroll-linked motion", "scroll reveal (data-aos)"):
+                    ctx.add("MOT-008", source.rel, line, "%s while motion_intensity is %d" % (label, motion.intensity))
+        _cleanup(ctx, source)
+
+
+def _cleanup(ctx: Context, source: SourceFile) -> None:
+    for first, block in source.scan.code_blocks:
+        def line_of(pattern: str) -> int:
+            m = re.search(pattern, block)
+            return first + block.count("\n", 0, m.start()) if m else 0
+
+        effect = re.search(r"\b(?:useEffect|useLayoutEffect|useIsomorphicLayoutEffect|onMounted|onMount)\s*\(", block)
+        code = source.scan.code
+        line = line_of(r"\bnew\s+Lenis\s*\(")
+        if effect and line and not re.search(r"\.destroy\s*\(", code):
+            ctx.add("MOT-006", source.rel, line, "Lenis instance created in an effect without destroy()", "return a cleanup that calls lenis.destroy()")
+        line = line_of(r"\bgsap\s*\.\s*(?:to|from|fromTo|timeline)\s*\(")
+        if effect and line and not re.search(r"\.revert\s*\(|\bgsap\s*\.\s*context\b|\buseGSAP\b|\bkill\s*\(", code):
+            ctx.add("MOT-006", source.rel, line, "GSAP animation created in an effect without revert/kill cleanup", "wrap in gsap.context() or useGSAP and revert on unmount")
+        loop = raf_loop_line(block)
+        if loop and "cancelAnimationFrame" not in code:
+            ctx.add("MOT-006", source.rel, first + loop - 1, "requestAnimationFrame loop without cancelAnimationFrame", "keep the id and cancel it on teardown")
+
+
+def check(ctx: Context) -> None:
+    motion = _Motion(ctx)
+    motion.css()
+    motion.markup()
+    _javascript(ctx, motion)
