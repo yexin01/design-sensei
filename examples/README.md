@@ -60,7 +60,7 @@ A restricted source shows its class in the result: for example `design-sensei se
 
 ```bash
 cd my-site
-design-sensei config init      # writes a commented .design-sensei.yaml
+design-sensei config init      # writes a .design-sensei.yaml with every setting explained and switched off
 design-sensei config show      # effective values and where each comes from
 ```
 

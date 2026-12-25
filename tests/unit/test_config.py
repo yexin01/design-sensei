@@ -1,4 +1,5 @@
 import os
+import re
 import unittest
 from unittest import mock
 
@@ -153,10 +154,20 @@ class ConfigTests(helpers.TempDirTest):
 
     def test_example_template_and_defaults_are_valid(self):
         schema = load_json(self.layout.schemas_dir / "config.schema.json")
-        template = yamlite.loads(ds_config.template(self.layout))
-        self.assertEqual(validate(template, schema), [])
-        self.assertEqual(validate(yamlite.load(self.layout.defaults_yaml), schema), [])
-        self.assertEqual(template, yamlite.load(self.layout.defaults_yaml))  # the template documents the defaults
+        template = ds_config.template(self.layout)
+        self.assertFalse(yamlite.loads(template))  # a new file sets nothing, so that later defaults still apply
+        settings = yamlite.loads(re.sub(r"(?m)^#(?=[a-z]|  [a-z_]+: )", "", template))
+        self.assertEqual(validate(settings, schema), [])
+        self.assertEqual(settings, yamlite.load(self.layout.defaults_yaml))  # the template documents the defaults
+
+    def test_one_limit_of_the_performance_budget_leaves_the_others(self):
+        self.layout.home.mkdir(parents=True, exist_ok=True)
+        self.layout.user_config_path.write_text("performance_budget:\n  lcp_ms: 2000\n", encoding="utf-8")
+        (self.tmp / ".design-sensei.yaml").write_text("performance_budget:\n  max_webgl_canvases: 0\n", encoding="utf-8")
+        values, origins, problems = ds_config.effective_config(self.layout, self.tmp)
+        self.assertEqual(problems, [])
+        self.assertEqual(values["performance_budget"], {"initial_js_kb": 200, "lcp_ms": 2000, "cls": 0.1, "max_webgl_canvases": 0})
+        self.assertEqual(origins["performance_budget"], "project")
 
     def test_output_detail_default_enum_and_show(self):
         values, _, _ = ds_config.effective_config(self.layout, self.tmp)

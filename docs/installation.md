@@ -151,7 +151,7 @@ Set `source_acquisition_mode` in `config.yaml` in the library home (all projects
 ## Using it in another application
 
 1. Open Claude Code in your application. Nothing needs to be copied or installed into it.
-2. Optional: `design-sensei config init` writes a commented `.design-sensei.yaml` (design variance, motion intensity, visual density, allowed dependencies, performance budget, WebGL on/off, reduced-motion policy). Settings are read from the working directory up to the first directory holding `.git`, never from above your home directory.
+2. Optional: `design-sensei config init` writes a `.design-sensei.yaml` in which every setting is explained and switched off (design variance, motion intensity, visual density, allowed dependencies, performance budget, WebGL on/off, reduced-motion policy). Settings are read from the working directory up to the first directory holding `.git`, never from above your home directory.
 3. Ask for UI work ("redesign the landing page hero with a liquid glass look"). The skill inspects the project, writes down the art direction, searches the catalog, implements, and verifies what it can.
 
 ## Removing everything
