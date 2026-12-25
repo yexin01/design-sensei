@@ -2,7 +2,7 @@
 
 Supported syntax: hex (3/4/6/8 digits), named colours, ``transparent``, ``rgb()``/``rgba()``,
 ``hsl()``/``hsla()``, ``hwb()``, ``oklab()``, ``oklch()``, ``color(srgb ...)`` and
-``light-dark()`` (the light value). Anything that depends on context (``var()``,
+``light-dark()`` (both values). Anything that depends on context (``var()``,
 ``currentColor``, ``color-mix()``, relative colour syntax) is *unresolvable* here and
 returns ``None``; callers must not guess.
 
@@ -24,6 +24,7 @@ class Color(NamedTuple):
 
     For a colour outside sRGB, ``r, g, b`` are gamut mapped (chroma reduced) and ``clipped``
     holds the channels clipped one by one; it is None when both are the same 8-bit colour.
+    For a ``light-dark()`` value the fields are the light colour and ``dark`` the other one.
     """
 
     r: float
@@ -31,6 +32,7 @@ class Color(NamedTuple):
     b: float
     a: float = 1.0
     clipped: Optional[Tuple[float, float, float]] = None
+    dark: Optional["Color"] = None
 
 
 _NAMED = """
@@ -133,7 +135,10 @@ def parse_color(text: str) -> Optional[Color]:
     name, body = m.group(1).lower(), m.group(2).strip()
     if name == "light-dark":
         parts = _split_top(body)
-        return parse_color(parts[0]) if len(parts) == 2 else None
+        light, dark = (parse_color(parts[0]), parse_color(parts[1])) if len(parts) == 2 else (None, None)
+        if light is None or dark is None:
+            return None
+        return light if light == dark else light._replace(dark=dark)
     if "(" in body or body.lower().startswith("from "):
         return None  # var(), calc() and relative colours depend on context
     alpha = 1.0
@@ -317,7 +322,10 @@ def to_hex(color: Color) -> str:
 
 
 def composite(top: Color, bottom: Color) -> Color:
-    """``top`` painted over an opaque ``bottom``."""
+    """``top`` painted over an opaque ``bottom``; scheme by scheme when either has a dark value."""
+    if top.dark is not None or bottom.dark is not None:
+        light = composite(top._replace(dark=None), bottom._replace(dark=None))
+        return light._replace(dark=composite(top.dark or top, bottom.dark or bottom))
     a = top.a
 
     def over(one: Tuple[float, ...], two: Tuple[float, ...]) -> Tuple[float, ...]:

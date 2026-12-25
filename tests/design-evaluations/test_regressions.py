@@ -157,6 +157,28 @@ class UnknownBackgrounds(Base):
                 self.assertEqual(len(messages), 1, messages)
 
 
+    def test_the_dark_value_of_light_dark_is_checked_where_the_page_allows_dark(self):
+        scheme = ":root { color-scheme: light dark } "
+        rule = "p { color: light-dark(#000000, #222222); background: light-dark(#ffffff, #000000) }"
+        messages, _ = self.contrast_of(self.page("<p>Hi</p>", scheme + rule), "both")
+        self.assertEqual(len(messages), 1, messages)
+        self.assertIn("in the dark scheme", messages[0])
+        messages, _ = self.contrast_of({"a.css": scheme + rule}, "rules")
+        self.assertEqual(len(messages), 1, messages)
+        for number, css in enumerate((rule,  # no color-scheme: light-dark() always takes the light value
+                                      scheme + "p { color: light-dark(#222222, #eeeeee) }",  # on the browser's dark canvas
+                                      scheme + "p { color: #222222 } .x { background: rgba(0,0,0,.05) }",  # no light-dark() at all
+                                      ":root { color-scheme: dark } p { color: light-dark(#111111, #eeeeee); background: #000000 }")):
+            with self.subTest(css):
+                messages, _ = self.contrast_of(self.page('<p class="x">Hi</p>', css), "fine%d" % number)
+                self.assertEqual(messages, [])
+
+    def test_a_colour_only_a_browser_can_compute_is_counted_in_a_lone_stylesheet_too(self):
+        _, unverified = self.contrast_of({"a.css": "p { color: color-mix(in srgb, #fff 90%, #000); background: #fff }\n"
+                                                   "q { color: rgb(from #fff r g b) } s { color: inherit }"}, "mix")
+        self.assertEqual(unverified, 2)
+
+
 class OutOfGamutContrast(Base):
     """oklch(0.52 0.2 195) on white is 5.27:1 gamut mapped but 4.34:1 as Chromium paints it: it must be reported."""
 

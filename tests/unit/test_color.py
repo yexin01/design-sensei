@@ -211,6 +211,17 @@ class ContrastCommandTests(unittest.TestCase):
         self.assertIn("cannot read", err)
         self.assertEqual(helpers.call_main(contrast.main, ["#000", "#fff", "--target", "99"])[0], 2)
 
+    def test_light_dark_pairs_are_judged_in_both_schemes(self):
+        code, out, _ = helpers.call_main(contrast.main, ["light-dark(#000, #111)", "light-dark(#fff, #000)"])
+        self.assertEqual(code, 1, out)
+        self.assertIn("light scheme 21.00:1, dark scheme 1.11:1", out)
+        self.assertIn("foreground #111111 on background #000000", out)
+        code, out, _ = helpers.call_main(contrast.main, ["light-dark(#000, #fff)", "light-dark(#fff, #000)", "--json"])
+        self.assertEqual((code, json.loads(out)["schemes"]), (0, {"light": 21.0, "dark": 21.0}))
+        self.assertIsNone(json.loads(helpers.call_main(contrast.main, ["#000", "#fff", "--json"])[1])["schemes"])
+        code, _, err = helpers.call_main(contrast.main, ["light-dark(#000, var(--x))", "#fff"])
+        self.assertEqual(code, 2, err)
+
     def test_wired_into_the_main_command_line(self):
         code, out, err = helpers.run_cli(["contrast", "oklch(0.55 0.2 290)", "white"])
         self.assertIn("contrast ratio", out, err)

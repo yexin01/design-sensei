@@ -145,6 +145,26 @@ def root_variables(entries: List[StyleEntry]) -> Dict[str, str]:
     return out
 
 
+class _Implicit(colour.Color):
+    """The browser's own canvas and text colours: they have a dark value, but the author wrote no ``light-dark()``."""
+
+    __slots__ = ()
+
+
+CANVAS = _Implicit(1.0, 1.0, 1.0, dark=colour.parse_color("#121212"))
+CANVAS_TEXT = _Implicit(0.0, 0.0, 0.0, dark=colour.parse_color("#ffffff"))
+
+
+def scheme_of(values) -> str:
+    """"light", "dark" or "both": the schemes the ``color-scheme`` declarations allow. ``light-dark()`` follows them."""
+    words = {word for value in values for word in value.lower().split()}
+    return "light" if "dark" not in words else "both" if "light" in words else "dark"
+
+
+def _color_schemes(entries: List[StyleEntry]) -> List[str]:
+    return [d.value for e in entries for d in e.rule.decls if d.prop == "color-scheme"]
+
+
 def required_ratio(size: float, weight: int) -> float:
     return 3.0 if size >= 24 or (size >= 18.66 and weight >= 700) else 4.5
 
@@ -161,6 +181,7 @@ class _Reporter(object):
         self.ctx = ctx
         self.done = set()  # type: set
         self.unverified = set()  # type: set  # (file, element) of text whose contrast could not be computed
+        self.scheme = scheme_of(_color_schemes(ctx.entries))
 
     def skipped(self, source: SourceFile, node: Node) -> None:
         self.unverified.add((source.rel, id(node)))
@@ -171,6 +192,15 @@ class _Reporter(object):
             if element_source is not None and element is not None:
                 self.skipped(element_source, element)
             return
+        light = (fg._replace(dark=None), bg._replace(dark=None), "")
+        pairs = [light]
+        if self.scheme != "light" and any(c.dark is not None and not isinstance(c, _Implicit) for c in (fg, bg)):
+            dark = (fg.dark or fg._replace(dark=None), bg.dark or bg._replace(dark=None), " in the dark scheme")
+            pairs = [dark] if self.scheme == "dark" else [light, dark]
+        for one, two, scheme in pairs:
+            self._check_pair(one, two, size, weight, source, line, where + scheme)
+
+    def _check_pair(self, fg: colour.Color, bg: colour.Color, size: float, weight: int, source: SourceFile, line: int, where: str) -> None:
         shown = colour.composite(fg, bg) if fg.a < 1 else fg
         ratio = colour.contrast_ratio(shown, bg)
         need = required_ratio(size, weight)
@@ -421,9 +451,11 @@ def _document_pass(ctx: Context, document: SourceFile, by_source: dict, report: 
     base = _Style()
     base.size, base.weight, base.image, base.faded, base.hidden, base.variables = 16.0, 400, False, False, False, cascade.variables
     if not external and not dark:
-        base.color, base.bg = colour.Color(0.0, 0.0, 0.0), colour.Color(1.0, 1.0, 1.0)
+        base.color, base.bg = CANVAS_TEXT, CANVAS
     utilities = (0, len(cascade.layers) + 1) if cascade.layered_utilities else (2, 0)
     computed = {}  # type: Dict[int, _Style]
+    report.scheme = scheme_of(_color_schemes([e for s in sources for e in by_source.get(s.rel, ())])
+                              + [n.static("content") or "" for n in document.scan.find("meta") if (n.static("name") or "") == "color-scheme"])
     inherited = {}  # type: Dict[int, frozenset]  # class names on each node and its ancestors
     for node in document.scan.nodes:
         parent = computed.get(id(node.parent), base) if node.parent is not None else base
@@ -515,7 +547,10 @@ def _compute(node: Node, parent: _Style, decls) -> _Style:
         elif kind == "unknown":
             style.bg = None
         elif value_ is not None and value_.a < 1:
-            style.bg = colour.composite(value_, style.bg) if style.bg is not None else None
+            over = style.bg
+            style.bg = colour.composite(value_, over) if over is not None else None
+            if isinstance(over, _Implicit) and value_.dark is None:
+                style.bg = _Implicit(*style.bg)  # still the canvas, only tinted
         else:
             style.bg, style.image = value_, False
     return style
@@ -549,7 +584,11 @@ def _unlisted_backgrounds(ctx: Context) -> bool:
     return any(_computed_decls(inline_style(node), node.line) for _, node in ctx.nodes())
 
 
+_KEYWORDS = frozenset(["inherit", "currentcolor", "initial", "unset", "revert", "revert-layer"])
+
+
 def _rule_pass(ctx: Context, report: _Reporter, used_entries: set) -> None:
+    report.scheme = scheme_of(_color_schemes(ctx.entries))
     variables = root_variables(ctx.entries)
     page = None  # type: Optional[colour.Color]
     backgrounds, imagery = set(), _unlisted_backgrounds(ctx)  # type: ignore[var-annotated]
@@ -575,10 +614,12 @@ def _rule_pass(ctx: Context, report: _Reporter, used_entries: set) -> None:
             continue
         local = dict(variables, **{d.prop: d.value for d in entry.rule.decls if d.prop.startswith("--")})
         fg = parse(fg_decl.value, local)
+        kind, bg, _ = background_of(entry.rule.decls, local)
+        if (fg is None and fg_decl.value.strip().lower() not in _KEYWORDS) or kind == "unknown":
+            report.unverified.add((entry.source.rel, fg_decl.line))
         if fg is None or fg.a == 0:
             continue
         size, weight = _rule_metrics(entry, local)
-        kind, bg, _ = background_of(entry.rule.decls, local)
         where = "in %s" % ", ".join(selectors[:2])
         if _applies_background(entry):
             continue
