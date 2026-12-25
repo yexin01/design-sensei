@@ -15,8 +15,8 @@ In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 | Situation | Pick | Reuse class | Notes |
 | --- | --- | --- | --- |
-| Production button, icon button, toggle, group inside a React app | [[astryx-button-family]] | copy_with_attribution | Required accessible label, sizes, pressed feedback. Known failure: a pending `clickAction` makes the button natively disabled and drops keyboard focus; use `isInterruptible` or `aria-disabled` with `aria-busy`. |
-| Branded CTA with shine, glow or candy look | [[vengeance-ui-animated-cta-buttons]] | copy_with_attribution | Loops never stop and repaint on the main thread; none checks reduced motion; `pop-button` has no focus style; published candy button lacks the focus ring. Use one per view, behind the motion-safe wrapper. |
+| Production button, icon button, toggle, group inside a React app | [[astryx-button-family]] | copy_with_attribution | Required accessible label, sizes, pressed feedback. A pending `clickAction` sets `aria-disabled` and `aria-busy`, so focus stays; `isInterruptible` keeps it clickable. |
+| Branded CTA with shine, glow or candy look | [[vengeance-ui-animated-cta-buttons]] | copy_with_attribution | Loops never stop and repaint on the main thread; none checks reduced motion; the published candy button lacks the focus ring. Use one per view, behind the motion-safe wrapper. |
 | Button border as a live shader | [[vengeance-ui-liquid-metal-button]] | copy_with_attribution | One WebGL canvas per button, `outline-none` on the component. Hero-only; plain bordered fallback. |
 | Glass button | [[liquid-glass-css-fallback]] first, [[liquid-glass-button]] only for one showpiece | copy_with_attribution | CSS version needs focus ring, solid fallback, `prefers-reduced-transparency` and `forced-colors` branches. |
 | Confirm a destructive action, async commit, toggle with spring, OTP input | [[react-bits-micro-spring-controls]] | license_review_required | HoldButton, SlideCommit, SquishSwitch, CodeSlots. DOM only; the Micro family sets ARIA and reduced-motion handling (still test with a screen reader). Install into your app only. |
@@ -51,7 +51,7 @@ design-sensei search "spring" --category animation,button --max-gpu none
 ## Accessibility and performance gates
 
 - Contrast 4.5:1 for labels and 3:1 for control boundaries in every state, light and dark, including hover and pressed over the final background.
-- Visible `:focus-visible` ring on every control; never `outline: none` without a replacement (`pop-button`, `liquid-metal` and `faq-accordion` in Vengeance UI do this).
+- Visible `:focus-visible` ring on every control; never `outline: none` without a replacement (`liquid-metal` and `faq-accordion` in Vengeance UI do this).
 - Target size at least 24 by 24 CSS px, 44 recommended.
 - Loops longer than 5 s need pause or removal (WCAG 2.2.2). Under reduced motion drop movement and loops; keep colour and focus feedback.
 - One primary button per view; one decorative animated button per view.
