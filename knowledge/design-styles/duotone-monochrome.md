@@ -25,7 +25,7 @@ Both approaches get their unity from restriction. Duotone maps the tonal range o
 - Supporting influences that work: editorial, grain-and-texture, retro-vintage (riso and screen-print logic), swiss-international-typographic, generative-design, minimalism. Avoid maximalism, y2k and skeuomorphism.
 
 ## Typography
-- Type must hold itself up in a two-colour world: heavy, large display (Archivo, Anton, Inter Tight 800, or a sturdy serif such as Fraunces 700) in the lightest ink; body at weight 400 to 500 on a flat field.
+- Type must hold itself up in a two-colour world: heavy, large display (Archivo, Anton, or a sturdy serif such as Besley 700 or Literata 700) in the lightest ink; body at weight 400 to 500 on a flat field.
 - Display 64-160 px, leading 0.9 to 1.0, tracking -0.02em. Body 16-18 px, never directly over midtones.
 - Monochrome UI cannot lean on hue for hierarchy, so use at least three clear steps of size and weight (for example 14, 16, 24 and 40 px at weights 400, 600 and 800).
 - CJK: reversed-out (light on dark) text loses thin strokes, so use Noto Sans JP or SC at weight 500 to 700 rather than a light Mincho for small copy; bold weights survive halftone and dither.

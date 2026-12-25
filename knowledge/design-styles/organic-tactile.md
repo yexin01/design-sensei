@@ -12,7 +12,7 @@ updated: "2026-10-09"
 Organic-tactile design aims for warmth and physicality: earth tones, humanist or soft serif type, rounded irregular shapes, paper and fabric textures, and controls that squish, spring and settle as if they had mass. It suits products about food, wellness, craft and care, and children's learning. The risk is a cute template: pastel, blobs and bounce applied everywhere, with muted colours that fail contrast.
 
 ## Visual characteristics
-- Earthy, low-saturation palettes: clay, moss, oat, terracotta, sage, with one warm accent.
+- Low to mid saturation palettes taken from real materials (leaf, dye, stone, wood, fired clay), with one action accent.
 - Large radii (24-40 px), blob masks, overlapping organic shapes, hand-drawn illustration and imperfect lines.
 - Soft textures (paper, linen, grain) kept faint; diffuse shadows tinted to the surface.
 - Controls with physical behaviour: squash on press, springy toggles, drag with weight.
@@ -23,14 +23,15 @@ Organic-tactile design aims for warmth and physicality: earth tones, humanist or
 - Supporting influences that work: claymorphism, grain-and-texture, retro-vintage, soft editorial, minimalism with warmth. Avoid cyberpunk, futurism and brutalism.
 
 ## Typography
-- Soft or humanist faces: Fraunces (use its SOFT axis), Young Serif, Newsreader for display; Nunito, DM Sans or Figtree for text. A hand-lettered accent for one or two words at most.
+- Choose by the [typography method](../../skills/design-sensei/references/typography.md). Candidates with a hand-made or bookish construction: Alegreya, Literata or Young Serif for display; Alegreya Sans, Karla or Atkinson Hyperlegible for text. A hand-lettered accent for one or two words at most.
 - Display 40-88 px at weight 500-700, tracking -0.01em. Body 17-19 px with generous 1.55-1.7 leading.
 - Avoid thin weights on textured grounds.
 
 ## Colour
-- Ground: oat or cream such as #EFE6D8. Text: deep brown #3B2F25 (10.5:1 on that ground).
-- Muted accents are the trap: sage #8FA886 on oat is 2.09:1, so use it for fills and shapes, and a deeper moss like #4F6B45 (4.82:1) for text and icons.
-- Tint shadows toward the ground colour; avoid grey shadows on warm backgrounds.
+- Name the material first, then take the ground from it. Cream, terracotta and a soft serif is the stock answer to "warm" ([anti-slop](../../skills/design-sensei/references/anti-slop.md)); use it only when the subject's materials are those.
+- Different starting points, not presets: leaf and lichen (ground #DDE3D5, text #22301F, 10.61:1); indigo-dyed cloth (ground #1F2A44, text #EAE6DA, 11.43:1); wet slate (field #3E5660, text #F4F6F5, 7.15:1).
+- Muted accents are the trap: sage #8FA886 on that lichen ground is 1.97:1, so keep it for fills and shapes and use a deeper green such as #3F5A37 (5.87:1) for text and icons.
+- Tint shadows toward the ground colour; avoid neutral grey shadows on a tinted ground.
 - Limit to one warm accent and two supporting earth tones.
 
 ## Composition and layout
@@ -52,7 +53,8 @@ Organic-tactile design aims for warmth and physicality: earth tones, humanist or
 ## Common mistakes
 - Pastel and blobs on everything, including data screens.
 - Overshoot large enough to delay reading or cause nausea.
-- Low-contrast sage or peach text on cream.
+- Low-contrast sage or peach text on a pale ground.
+- Cream and terracotta chosen because the brief said "warm".
 - Heavy texture images instead of small tiles.
 
 ## Typical mistakes of AI-generated versions
@@ -60,7 +62,7 @@ Organic-tactile design aims for warmth and physicality: earth tones, humanist or
 - Hand-drawn feel faked with wobbly borders on body text.
 
 ## How to build it
-- Pattern: `style-organic-tactile`. Tokens: warm ground, brown ink, two earth accents, three large radii, one spring preset.
+- Pattern: `style-organic-tactile`. Tokens: a ground and ink from the material, one action accent, one supporting tone, three large radii, one spring preset.
 - Theme references: Astryx ships earthy themes described as calm and organic (matcha), warm stone and slate with a handcrafted feel (stone), rich browns with Fraunces headings (chocolate) and creamy yellows (butter): `astryx:packages/themes/matcha/README.md`, `astryx:packages/themes/stone/README.md`, `astryx:packages/themes/chocolate/README.md`, `astryx:packages/themes/butter/README.md`.
 - Physics and goo: `fancy:src/fancy/components/physics/gravity.tsx` (matter-js bodies for DOM elements; `gravity`, `resetOnResize`, `autoStart`) and `fancy:src/fancy/components/filter/gooey-svg-filter.tsx` (blur plus alpha-contrast matrix). Neither has a reduced-motion path.
 - Tactile micro-interactions, described only because react-bits is licence-restricted: `react-bits:src/content/Micro/JellyRadio/JellyRadio.jsx` and `.css`, `react-bits:src/content/Micro/SquishSwitch/SquishSwitch.jsx`.
