@@ -43,7 +43,7 @@ if __package__ in (None, ""):
 
 from dslib import EXIT_FAILURE, EXIT_OK, EXIT_USAGE, __version__
 from dslib import catalog
-from dslib.cli import add_global_options, csv_list, fail, print_json, run_with_layout
+from dslib.cli import add_global_options, csv_list, fail, print_json, printable, run_with_layout
 from dslib.config import effective_config
 from dslib.evaluation import CATEGORIES, MAX_BYTES, MAX_FILES, RULES, Finding, evaluate, load_project
 from dslib.evaluation import report
@@ -115,9 +115,9 @@ def cmd_eval(layout: Layout, args: argparse.Namespace) -> int:
         print_json(report.as_sarif(project, findings, __version__))
     elif output == "github":
         if findings:
-            print(report.as_github(project, findings))
+            print(printable(report.as_github(project, findings)))
     else:
-        print(report.as_text(str(target), project, findings, config, args.verbose))
+        print(printable(report.as_text(str(target), project, findings, config, args.verbose)))
     if not project.files:  # everything was skipped (the report says why): that is not a pass
         return EXIT_USAGE
     fail_on = args.fail_on or ("warning" if args.strict else "error")

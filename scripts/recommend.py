@@ -67,7 +67,7 @@ if __package__ in (None, ""):
 import search_patterns
 from dslib import EXIT_OK, EXIT_USAGE
 from dslib import catalog, compact, config as ds_config, knowledge
-from dslib.cli import add_global_options, csv_list, fail, print_json, run_with_layout
+from dslib.cli import add_global_options, csv_list, fail, print_json, printable, run_with_layout
 from dslib.paths import Layout
 from dslib.textutil import STOPWORDS, Intent, extract_intent, has_non_ascii_word, normalize_framework, tokenize, truncate, unique
 
@@ -1542,7 +1542,7 @@ def cmd_recommend(layout: Layout, args: argparse.Namespace) -> int:
         print_json(rec)
     else:
         detail = compact.resolve_detail(args.detail, layout, opts.project)
-        sys.stdout.write(render_text(rec, detail, layout.root, layout.home, args.explain))
+        sys.stdout.write(printable(render_text(rec, detail, layout.root, layout.home, args.explain)))
     return EXIT_OK
 
 

@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -277,6 +278,49 @@ class GuardTests(unittest.TestCase):
         self.assertTrue(cli.debug_requested(parser.parse_args([]), {"DESIGN_SENSEI_DEBUG": "1"}))
         self.assertFalse(cli.debug_requested(parser.parse_args([]), {"DESIGN_SENSEI_DEBUG": "0"}))
         self.assertFalse(cli.debug_requested(parser.parse_args([]), {}))
+
+
+class ControlCharacterTests(helpers.TempDirTest):
+    """Text from a project or a downloaded file must not drive the terminal it is printed on."""
+
+    HOSTILE = "\x1b]0;PWNED\x07\x1b[2J\x9b31m\x7f"
+    UNSAFE = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+
+    def assert_clean(self, *texts):
+        for text in texts:
+            self.assertIsNone(self.UNSAFE.search(text), repr(text[:400]))
+
+    def test_eval_text_and_annotations(self):
+        (self.tmp / "a.css").write_text(".x%s{outline:none}" % self.HOSTILE, encoding="utf-8")
+        for extra in ((), ("--format", "github")):
+            with self.subTest(extra):
+                code, out, err = helpers.run_cli(["eval", str(self.tmp)] + list(extra))
+                self.assertEqual(code, 0, err)  # a warning
+                self.assertIn("PWNED", out)  # shown, but inert
+                self.assert_clean(out, err)
+
+    def test_json_keeps_the_text_as_escapes(self):
+        (self.tmp / "a.css").write_text(".x%s{outline:none}" % self.HOSTILE, encoding="utf-8")
+        code, out, err = helpers.run_cli(["eval", str(self.tmp), "--json"])
+        self.assert_clean(out, err)
+        self.assertIn("\x1b[2J", "".join(f["message"] for f in json.loads(out)["findings"]))  # nothing is lost
+
+    def test_read_and_search_of_toolkit_text(self):
+        note = "# Demo %s\r\n\nText %s\rmore\r\n" % (self.HOSTILE, self.HOSTILE)
+        layout = helpers.make_toolkit(self.tmp, docs={"knowledge/animations/demo.md": note})
+        base = ["--root", str(layout.root), "--home", str(layout.home)]
+        for mode in ((), ("--full",), ("--toc",), ("--lines", "1:3")):
+            with self.subTest(mode=mode):
+                code, out, err = helpers.run_cli(["read", "note:demo"] + list(mode) + base)
+                self.assertEqual(code, 0, err)
+                self.assert_clean(out.replace("\r\n", "\n"), err)
+
+    def test_error_messages_that_quote_a_file(self):
+        (self.tmp / ".git").mkdir()
+        (self.tmp / ".design-sensei.yaml").write_text("motion_intensity: 3\n%s not yaml\n" % self.HOSTILE, encoding="utf-8")
+        code, out, err = helpers.run_cli(["config", "show", "--project", str(self.tmp)])
+        self.assertNotEqual(code, 0)
+        self.assert_clean(out, err)
 
 
 if __name__ == "__main__":

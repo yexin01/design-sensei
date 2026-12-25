@@ -59,7 +59,7 @@ if __package__ in (None, ""):
 
 from dslib import EXIT_FAILURE, EXIT_OK, EXIT_USAGE
 from dslib import catalog, knowledge
-from dslib.cli import add_global_options, fail, run_with_layout
+from dslib.cli import add_global_options, fail, printable, run_with_layout
 from dslib.paths import SOURCES_DIRNAME, Layout
 
 CARD_BUDGET = 450  # estimated tokens the card tries to stay under
@@ -848,7 +848,7 @@ def cmd_read(layout: Layout, args: argparse.Namespace) -> int:
         out = read_target(layout, args)
     except ReadError as exc:
         return fail(exc.message, exc.code)
-    sys.stdout.write(out.rstrip("\n") + "\n")
+    sys.stdout.write(printable(out.rstrip("\n")) + "\n")
     return EXIT_OK
 
 
