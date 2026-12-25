@@ -1,16 +1,16 @@
 ---
 name: design-sensei
 description: >-
-  Use this skill whenever the task is to make a web interface look, feel or move better, especially anything
-  involving motion or graphics code. Trigger for: designing, redesigning or art-directing a site, landing
-  page, dashboard or component so it feels distinctive rather than templated; and for implementing visual or
-  interactive effects such as page and route transitions, shared-element morphs, GSAP/ScrollTrigger and Lenis
-  smooth scrolling, parallax and pinned scroll sections, animated shader or gradient backgrounds, WebGL,
-  Three.js / React Three Fiber scenes, 3D product viewers (GLB models, orbit controls, lighting), liquid
-  glass, cursor effects and kinetic typography. Includes performance-conscious tuning of these effects on
-  mobile. Provides an inspect, art-direct, search, implement, verify workflow with a catalog of styles and
-  open-source code patterns, plus licence guidance. Skip for backend, tests, copywriting, non-visual refactors
-  and generic performance debugging.
+  Improves how web interfaces look, feel and move. Use when the user asks to design, redesign or polish a
+  website, landing page, dashboard, app screen or component; to make UI look better, less generic or less
+  AI-generated; to choose a visual style, palette or fonts; to set up a design system, design tokens or dark
+  mode; to style forms, tables, pricing, or empty, loading and error states; to fix visual hierarchy or
+  spacing; to run a design review or UI audit; or to add motion and graphics (page transitions, scroll
+  storytelling, Motion, GSAP, Lenis, shaders, WebGL, Three.js or React Three Fiber, 3D product viewers,
+  liquid glass, kinetic type, cursor effects), including making them fast on phones. Gives an art-direction,
+  divergence, build and critique workflow with a catalog of styles and licence-checked code patterns. Skip
+  for backend, data pipelines, tests, copy-only rewrites, explaining a library, non-visual refactors and
+  non-visual bugs.
 license: MIT
 compatibility: Claude Code. Needs python3 3.9+; git only when downloading upstream sources; a browser tool is optional for visual checks.
 allowed-tools:
@@ -23,131 +23,149 @@ allowed-tools:
   - Bash(${CLAUDE_SKILL_DIR}/scripts/design-sensei sources status *)
   - Bash(${CLAUDE_SKILL_DIR}/scripts/design-sensei config show *)
   - Bash(${CLAUDE_SKILL_DIR}/scripts/design-sensei eval *)
+  - Bash(${CLAUDE_SKILL_DIR}/scripts/design-sensei contrast *)
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   repository: https://github.com/yexin01/design-sensei
 ---
 
 # Design Sensei
 
-Make interfaces that look decided, not generated. Five steps: **inspect, art-direct, discover, implement, verify**.
-Never skip step 2: generic output comes from jumping straight to code. Spend ambition on the design, not on reading:
-fetch only what the current decision needs (see Reading cheaply).
+Make interfaces that look decided, not generated: **inspect, art-direct, discover, implement, verify**. This file is the
+decision procedure; detail sits in references and playbooks, loaded only for the decision in front of you.
 
-`design-sensei` below means `${CLAUDE_SKILL_DIR}/scripts/design-sensei` (quote it if the path has spaces; write the full
-command every call, Bash keeps no state). If it is missing, work from `${CLAUDE_SKILL_DIR}/../../knowledge/pattern-index/by-category.md`.
-If `source_acquisition_mode` is `offline`, never run `sources sync`. Settings come from `.design-sensei.yaml` (defaults are
-fine; never quiz the user): `design_variance`, `motion_intensity`, `visual_density`, `preferred_frameworks`,
+`design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei` (quote it if the path has spaces; write it in full, Bash keeps no
+state). If it is missing, work from `${CLAUDE_SKILL_DIR}/../../knowledge/pattern-index/by-category.md`. If
+`source_acquisition_mode` is `offline`, never run `sources sync`. Settings come from `.design-sensei.yaml` (defaults are fine;
+never quiz the user): `design_variance`, `motion_intensity`, `visual_density` (1-10), `preferred_frameworks`,
 `allowed_dependencies`, `performance_budget`, `webgl_enabled`, `reduced_motion`, `output_detail`.
+
+## Pick the mode first
+
+| Request | Do | Load |
+| --- | --- | --- |
+| New page or app | steps 1-5 | `ref:art-direction`, `ref:anti-slop`, the surface playbook |
+| Redesign or polish | triage and inventory first, then 1, 2 (gaps only), 4, 5 | `ref:redesign` |
+| A component inside an existing design | 1, 4, 5; inherit the system, no new art direction | the matching playbook |
+| Review, audit, "why does this look off" | 1 and 5; report, change nothing | `ref:critique-loop`, `ref:design-qa` |
+| Motion, shader or 3D effect | 1, 2 (motion and fallback only), 3, 4, 5 | `ref:motion-design`, the effect playbook |
+
+## Gates (every mode)
+
+- **Floor, never waived.** Accessibility (keyboard, visible focus, 4.5:1 text and 3:1 controls, names, reduced motion, zoom allowed);
+  honest content (no invented metrics, quotes, logos or testimonials); existing links, forms, handlers and hooks keep working; LCP
+  not hidden or lazy, media space reserved, GPU effects have a static fallback; empty, loading, error, long-text and 320 px
+  states do not break; licence classes respected. These protect users and owners, so no brief overrides them.
+- **Reflex, waivable with a one-line reason in your report.** Default looks from `ref:anti-slop`, more than one accent role, several
+  radius rules, a second animation or component system, a new dependency.
+- **Finish, advisory.** Optical alignment, tabular numerals, `text-wrap: balance`, themed selection and focus, microcopy polish.
 
 ## 1. Inspect the project
 
-Record a short brief in your notes, not the repo: framework and router; styling system; tokens or `DESIGN.md`; existing
-components (`components/`, shadcn `components.json`); installed motion/3D libs (`gsap`, `lenis`, `motion`, `three`,
-`@react-three/fiber`); build/test/lint scripts; constraints (browsers, performance budget, SSR, accessibility).
-Extend the existing component and token system; never add a second one. Prefer installed libraries; respect
-`allowed_dependencies`. A project `DESIGN.md` or style guide outranks everything here.
+Note (not in the repo): framework and router, styling system, tokens or `DESIGN.md`, components (`components/`, `components.json`),
+motion and 3D libraries, build/test/lint scripts, constraints (browsers, budget, SSR, accessibility). Extend what exists; a second
+component, token or animation system is a defect. A project `DESIGN.md` or style guide outranks this skill.
 
-## 2. Establish art direction before code
+**Inventory the material** the page needs as `real` (supplied text, data, images), `pictures` (usable imagery only) or `absent`.
+Absent stays absent: ask, or leave a clearly labelled slot. An invented number or quote is a false claim the owner ships.
 
-Decide in writing, one-line reason each (template: [references/art-direction.md](references/art-direction.md)):
-1. **Audience and emotion**: who, and what they feel in five seconds.
-2. **Style**: one primary, at most one supporting (from `recommend` below).
-3. **Typography**: display + text (+ mono), scale, weights, measure ([typography](references/typography.md)).
-4. **Colour**: background, surface, text, accent, state tokens, contrast checked ([colour](references/color-systems.md)).
-5. **Layout and spacing**: grid, scale, rhythm, hierarchy ([layout](references/layout-composition.md)).
-6. **Surfaces and imagery**: radius, borders, shadow or glass, image treatment.
-7. **Motion and interaction**: tempo, easing, what moves and why ([motion](references/motion-design.md)).
+## 2. Art-direct before code
+
+Skip what the project already fixes. Template and worked examples: [references/art-direction.md](references/art-direction.md).
+
+1. **Surface mode** sets ambition and density: **persuade** (marketing, launch: one memorable idea, low density), **operate**
+   (dashboards, tools: scanning speed, stable layout, near-zero decoration), **read** (docs, articles: measure and wayfinding),
+   **experience** (portfolio, campaign: expressive, motion can lead).
+2. **Diverge.** Sketch 2-3 genuinely different directions, 3 lines each (layout idea, type voice, colour strategy), plus an ASCII
+   wireframe if layout is open. Pick one and say why. Test it: would another brief in this category get the same plan? If yes, it
+   is not decided yet. The first idea is usually the category average, which is why this step is not optional.
+3. **Colour strategy before colours**: restrained (tinted neutrals + one accent), committed (one colour owns whole regions), full
+   palette (3-4 named roles) or drenched (the surface is the colour). Choose light or dark from who uses it, where, in what light.
+4. **Write the brief** with a reason per line: audience, type, colour tokens, layout, spacing, surfaces, motion, don'ts, sources.
+
+Avoid first-generation defaults (indigo-violet gradient, one font, centred hero over three identical cards, glass on everything)
+and the tasteful replacements that are now just as common (cream, high-contrast serif and terracotta; near-black with acid accent;
+hairline broadsheet; eyebrow labels over every heading; one accented headline word; middle-dot meta strings; arrows on links).
+If someone could guess the look from the product category, or from the category plus "avoid the cliche", rework it.
 
 | Dial (default) | 1-3 | 4-7 | 8-10 |
 | --- | --- | --- | --- |
-| `design_variance` (6) | familiar, proven | distinctive but usable | experimental composition |
-| `motion_intensity` (5) | hover/focus only | purposeful, a few scroll moments | cinematic; every effect needs a reduced-motion path |
+| `design_variance` (6) | familiar, proven | distinctive, usable | experimental composition |
+| `motion_intensity` (5) | hover and focus only | a few purposeful moments | cinematic, each with a reduced-motion path |
 | `visual_density` (5) | airy | balanced | dense |
-
-Generic tells to avoid: indigo-violet gradients, one typeface everywhere, centered hero over three identical cards,
-glass or glow on everything, stock-icon rows, effects that do not serve the message. If your direction is the default,
-change one major decision on purpose.
 
 ## 3. Discover source material
 
-Start with one call: `design-sensei recommend "<mood and goal words>" --project .` (optional `--framework`, `--max-gpu low`,
-`--reduced-motion-safe`, `--no-webgl`, `--allowed-deps gsap,lenis`, `--limit 5`). It applies `.design-sensei.yaml` and
-returns a primary and supporting style, up to three patterns with reuse class, GPU cost, dependencies and files, a LICENSE
-GATE, a FALLBACK when the top pattern is heavy, and NEXT steps. Honour the gate and fallback. Dig deeper with
-`design-sensei search <words> [--category --tag --framework --source --max-gpu --reduced-motion-safe --webgl|--no-webgl
---scope docs|files|all --content --facets]`.
+`design-sensei recommend "<mood and goal words>" --project .` (flags: `--framework`, `--max-gpu low`, `--reduced-motion-safe`,
+`--no-webgl`, `--allowed-deps gsap,lenis`, `--limit 5`) returns styles, patterns with reuse class and cost, a LICENSE GATE, a
+FALLBACK and NEXT steps; honour the gate and fallback. It can find nothing good: then design from the brief, do not force a match.
+<!-- INTEGRATE: document recommend's --explain flag and its "no confident match" wording once final -->
+Dig with `design-sensei search <words> [--category --tag --framework --source --max-gpu --scope --content]`.
 
-`--detail brief|normal|full` (or `output_detail`): normal is default; brief (about 300 tokens) triages candidates;
-use full only when normal omits something you need (an absolute path, an untrimmed summary). `--json` ignores it.
-
-**Reading cheaply** (`read` instead of Read; nothing creative is cut, you just choose the part):
-- `design-sensei read <target>` prints a ~400-token card. `--toc` lists headings with token costs; `--section "Colour,Typography"`
-  fetches parts; `--max-tokens N` cuts at a section boundary; `--full` is the whole file, only when you truly need it.
-- Targets: a style (`glassmorphism`), a pattern id (`--recipe` for its recipe), `ref:typography`, `playbook:hero-sections`,
-  `recipe:<slug>`, `note:lenis`, or code as `<source>:<path> --lines 1:60` (its header shows the licence class first).
-- For the chosen style always add `--section "Common mistakes,Typical mistakes"` (the card omits them; they prevent generic output).
-- Take the card, then the sections the current decision needs: Colour before choosing a palette, Accessibility cautions
-  before shipping, the recipe before implementing. Ambiguous names list candidates (exit 2).
-
-Then: compare two or three candidates against the art direction, stack, dependency and GPU cost, accessibility and
-licence; pick what serves the design, not what impresses. If a source is not downloaded and the mode allows, check
-`design-sensei sources show <id>` then `design-sensei sources sync <id>` (needs network, git; asks permission).
+Read cheaply: `design-sensei read <target>` prints a ~400-token card (`--toc`, `--section "Colour,Typography"`, `--max-tokens N`,
+`--full`). Targets: a style, a pattern id (`--recipe`), `ref:<name>`, `playbook:<name>`, `recipe:<slug>`, `note:<name>`, or
+`<source>:<path> --lines 1:60`. For the chosen style add `--section "Common mistakes,Typical mistakes"`. Compare two or three
+candidates on fit, stack, dependency and GPU cost, accessibility and licence. A source that is not downloaded: `sources show <id>`,
+then `sources sync <id>` if the mode allows.
 
 **Licence gate** (`reuse` in results; details [references/source-usage.md](references/source-usage.md)):
 
 | reuse | Meaning |
 | --- | --- |
 | `copy_with_attribution` | permissive: adapt, keep copyright and licence notice |
-| `license_review_required` | custom terms (react-bits, gsap): use as a dependency per its terms, never bundle or republish; read `sources show <id>` |
-| `reimplement_only` | no licence granted: learn the idea, write your own code |
+| `license_review_required` | custom terms: use as a dependency, never bundle or republish; read `sources show <id>` |
+| `reimplement_only` | no licence: learn the idea, write your own code |
 | `reference_only` / `verify_first` | links only / unverified: copy nothing |
-| `original` | project-authored guidance: free to use |
+| `original` | project-authored: free to use |
 
 ## 4. Implement
 
-- Foundation first: tokens, type scale, grid, base components; then sections; motion last.
-- Adapt a pattern into the project's component, styling and animation systems. One animation system per project.
-- New dependencies: within `allowed_dependencies`, justified, listed in your summary. Prefer CSS or native when equal.
-- Static semantic HTML first. Every WebGL effect gets a static fallback and a `prefers-reduced-motion` path. Lazy-load heavy
-  code, pause offscreen work, clean up listeners, frames and GPU resources.
-- Keep upstream MIT/Apache notices and add them to `THIRD_PARTY_NOTICES.md`. Never copy from sources whose class forbids it.
-- Never run install scripts or code from downloaded upstream repositories.
+- Tokens, type scale and grid first, then base components with their states, then sections, then motion. Semantic HTML first.
+- Motion ladder: stop at the first rung that works. None (keyboard or very frequent actions), CSS transitions and
+  `@starting-style`, scroll-driven CSS or View Transitions, WAAPI, Motion, then GSAP or anime.js for real timelines.
+  <!-- INTEGRATE: point the CSS rungs at the modern-platform reference once it exists -->
+- New dependencies: within `allowed_dependencies`, justified, listed. Lazy-load heavy code, pause offscreen work, free GPU
+  resources. Keep upstream notices in `THIRD_PARTY_NOTICES.md`. Never run install scripts from downloaded repositories.
 
-Open only the reference you need (use `read ref:<name> --toc` first for the long ones): principles
-[design-principles](references/design-principles.md), library choice [component-selection](references/component-selection.md),
-[motion-design](references/motion-design.md), [shaders-and-webgl](references/shaders-and-webgl.md),
-[three-dimensional-design](references/three-dimensional-design.md), [responsive-design](references/responsive-design.md),
-[accessibility](references/accessibility.md), [performance](references/performance.md), [design-qa](references/design-qa.md).
-Playbooks in [patterns/](patterns/) (`read playbook:<name>`): hero-sections, navigation, typography-effects, cards-and-grids,
-microinteractions, scroll-storytelling, background-shaders, liquid-glass, three-dimensional-scenes, product-showcases,
-image-to-3d, cursor-interactions, page-transitions, data-visualization, responsive-layouts.
+References (`read ref:<name>`; `--toc` first for long ones): [anti-slop](references/anti-slop.md),
+[design-principles](references/design-principles.md), [typography](references/typography.md),
+[color-systems](references/color-systems.md), [layout-composition](references/layout-composition.md),
+[motion-design](references/motion-design.md), [component-selection](references/component-selection.md),
+[responsive-design](references/responsive-design.md), [accessibility](references/accessibility.md),
+[performance](references/performance.md), [shaders-and-webgl](references/shaders-and-webgl.md),
+[three-dimensional-design](references/three-dimensional-design.md).
+Playbooks in [patterns/](patterns/) (`read playbook:<name>`): hero-sections, navigation, cards-and-grids, dashboards-and-app-shells,
+tables-and-data-density, data-visualization, forms-and-inputs, states-empty-loading-error, pricing-and-comparison,
+footers-and-content-pages, copy-and-microcopy, icons-and-imagery, dark-mode-and-theming, internationalization-rtl-cjk,
+responsive-layouts, microinteractions, typography-effects, cursor-interactions, scroll-storytelling, page-transitions,
+background-shaders, liquid-glass, three-dimensional-scenes, product-showcases, image-to-3d.
 
-## 5. Verify before saying done
+## 5. Verify, critique, report
 
-1. Run the project's build, type-check, lint, tests; fix what you broke.
-2. `design-sensei eval <project-dir>`: heuristic lint (accessibility, motion, performance, responsiveness, typography,
-   provenance); cannot judge taste.
-3. For a scored second opinion, delegate to the `design-reviewer` agent (read-only, separate context; pass screenshot paths
-   and the brief) or run `/design-sensei:review`.
-4. Look at it with a browser tool: screenshots at 375 and 1280 first, 768 and 1920 at the end; console and network errors;
-   `prefers-reduced-motion: reduce`; keyboard tab-through; WebGL fallback; LCP/CLS if tooling exists. Fix against the brief.
-5. No browser tool: **say so** and list what was not verified.
-6. Score with the rubric in [references/design-qa.md](references/design-qa.md); report evidence, not superlatives.
+1. Run build, type-check, lint and tests; fix what you broke. Then `design-sensei eval <project-dir>` (source lint, not taste)
+   and `design-sensei contrast <fg> <bg>` for token pairs.
+   <!-- INTEGRATE: confirm `contrast` syntax; add eval's --rules/--select/--ignore and scripts/browser-audit.js usage -->
+2. **Critique loop** ([references/critique-loop.md](references/critique-loop.md)): screenshot 375 and 1280 (768, 1920 at the
+   end), judge against the brief before reading your own code, fix in one batch, recapture. Stop when no Floor failure or
+   unexplained Reflex remains, or after three rounds. Also check console, keyboard, reduced motion, no-WebGL.
+3. **Fresh eyes:** give the `design-reviewer` agent (or `/design-sensei:review`) the brief and screenshots, not your reasoning;
+   ask for ship, fix or rebuild with at most 8 findings.
+4. **Stress** with plausible worst-case data: long names, empty, one, huge numbers, RTL or CJK text.
+5. Score with [references/design-qa.md](references/design-qa.md). No browser tool: say so.
 
-- [ ] Project inspected; no duplicate component or animation system
-- [ ] Art-direction brief written and shown (tokens, type, colour, motion)
-- [ ] Every borrowed pattern traced to a source id; licence class respected; notices kept
-- [ ] Dependencies within `allowed_dependencies` and listed
-- [ ] Reduced-motion path and no-WebGL fallback for every animated or GPU effect
-- [ ] Keyboard, focus, contrast, semantics, alt text checked
-- [ ] Build/tests pass; no console errors or failed assets; widths inspected
-- [ ] Limitations stated
+Close with, in this shape (evidence, no superlatives):
+
+```text
+Changed: <what, where; new dependencies or "none"; sources and reuse class>
+Verified: <check: result>
+Not verified: <check: why>
+Waived: <reflex gate: reason, or "none">
+Open: <known limits, questions for the owner>
+```
 
 ## Commands
 
-`design-sensei <cmd> --help` documents all options. Main: `recommend`, `search`, `read`, `eval`, `sources list|show|status|sync`,
-`config show|init`, `doctor`, `setup`, `index build`, `catalog validate`, `licenses check|scan|report`, `tokens` (cost report),
-`package-skill` (portable bundle). Plugin extras: `/design-sensei:brief` (art-direction brief, no code), `:style` (2-3 style
-options), `:review` (scored review), `:sources`, and the `design-reviewer` agent. Exit codes: 0 ok, 1 failure, 2 usage,
-3 partial, 4 tool or network unavailable. Docs: `docs/` in the repository.
+`design-sensei <cmd> --help` documents options: `recommend`, `search`, `read`, `eval`, `sources list|show|status|sync`,
+`config show|init`, `doctor`, `setup`, `index build`, `catalog validate`, `licenses check|scan|report`, `tokens`, `package-skill`.
+Plugin: `/design-sensei:brief` (brief only), `:style`, `:review`, `:sources`, and the `design-reviewer` agent. Exit codes: 0 ok,
+1 failure, 2 usage, 3 partial, 4 tool or network unavailable.
