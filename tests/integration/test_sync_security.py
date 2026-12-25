@@ -274,11 +274,11 @@ class InterruptTests(unittest.TestCase):
 @NEEDS_GIT
 @unittest.skipUnless(os.name == "posix", "sends a terminal-style SIGINT to a process group")
 class CtrlCTests(SyncBase):
-    def fake_git(self, on_fetch):
-        """A git on PATH that runs ``on_fetch`` instead of fetching and is the real git otherwise."""
+    def fake_git(self, on_verb, verb="fetch"):
+        """A git on PATH that runs ``on_verb`` when asked to ``verb`` and is the real git otherwise."""
         fake = self.tmp / "bin" / "git"
         fake.parent.mkdir()
-        fake.write_text("#!/bin/sh\nfor a in \"$@\"; do [ \"$a\" = fetch ] && { %s; }; done\nexec %s \"$@\"\n" % (on_fetch, shlex.quote(GIT)),
+        fake.write_text("#!/bin/sh\nfor a in \"$@\"; do [ \"$a\" = %s ] && { %s; }; done\nexec %s \"$@\"\n" % (verb, on_verb, shlex.quote(GIT)),
                         encoding="utf-8")
         fake.chmod(0o755)
         sources = [make_source("s%d" % i, url=self.up.url, pinned_commit=self.c1) for i in range(4)]
@@ -288,11 +288,13 @@ class CtrlCTests(SyncBase):
                 "--root", str(self.layout.root), "--home", str(self.layout.home)]
         return argv, env
 
-    def interrupt(self, send, hang="exec sleep 25"):
+    def interrupt(self, send, hang="exec sleep 25", extra_env=None, command=None, verb="fetch"):
         started = self.tmp / "fetch started"
         # a git whose fetch hangs stands in for a slow download
-        argv, env = self.fake_git(": > %s; %s" % (shlex.quote(str(started)), hang))
-        proc = subprocess.Popen(argv + ["--jobs", "2"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, start_new_session=True,
+        argv, env = self.fake_git(": > %s; %s" % (shlex.quote(str(started)), hang), verb)
+        env.update(extra_env or {})
+        argv = argv[:2] + command + argv[-4:] if command else argv + ["--jobs", "2"]  # [-4:]: --root and --home
+        proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, start_new_session=True,
                                 preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))  # as started from a terminal
         try:
             deadline = time.time() + 30
@@ -310,14 +312,56 @@ class CtrlCTests(SyncBase):
             if stuck:
                 proc.communicate()
         self.assertEqual(proc.returncode, 130, err)
-        self.assertEqual([p.name for p in self.layout.sources_dir.iterdir()], [])
+        left = self.layout.sources_dir
+        self.assertEqual([p.name for p in left.iterdir()] if left.is_dir() else [], [])
 
     def test_ctrl_c_during_parallel_downloads_exits_promptly_and_leaves_nothing(self):
         self.interrupt(lambda pid: os.killpg(pid, signal.SIGINT))  # what a terminal does
 
+    def test_workers_are_stopped_when_a_thread_cannot_start(self):
+        real, calls = ss.ThreadPoolExecutor.submit, []
+
+        def submit(pool, fn, *args):
+            calls.append(None)
+            if len(calls) > 1:
+                raise RuntimeError("can't start new thread")
+            return real(pool, fn, *args)
+
+        with mock.patch.object(ss.ThreadPoolExecutor, "submit", submit), mock.patch.object(gitops, "cancel") as cancel:
+            with self.assertRaises(RuntimeError):
+                ss._run_parallel(str, [1, 2], 2)
+        cancel.assert_called_once_with()
+
+    def test_ctrl_c_stops_an_upstream_check(self):
+        self.interrupt(lambda pid: os.kill(pid, signal.SIGINT), command=["sources", "status", "--check-upstream"], verb="ls-remote")
+
     def test_ctrl_c_stops_downloads_that_did_not_receive_the_signal(self):
         # a git started just after the terminal sent SIGINT never sees it; only the tool itself does
         self.interrupt(lambda pid: os.kill(pid, signal.SIGINT))
+
+    def test_ctrl_c_while_waiting_on_the_pool_cannot_leave_a_future_locked(self):
+        # concurrent.futures.wait() takes each future's lock in turn. A KeyboardInterrupt raised between taking and
+        # releasing them leaves them held, and the workers, then the program, never finish. So the tool is made to
+        # send itself SIGINT exactly there, once a download is under way.
+        hook, ran = self.tmp / "hook", self.tmp / "hook ran"
+        hook.mkdir()
+        (hook / "sitecustomize.py").write_text(
+            "import os, signal, time\nimport concurrent.futures._base as base\n"
+            "def enter(self):\n"
+            "    for future in self.futures:\n        future._condition.acquire()\n"
+            "    if os.path.exists(%r) and not os.path.exists(%r):\n"
+            "        open(%r, 'w').close()\n        os.kill(os.getpid(), signal.SIGINT)\n        time.sleep(0.05)\n"
+            "base._AcquireFutures.__enter__ = enter\n" % (str(self.tmp / "fetch started"), str(ran), str(ran)), encoding="utf-8")
+        self.interrupt(lambda pid: None, extra_env={"PYTHONPATH": str(hook)})
+        self.assertTrue(ran.exists(), "SIGINT was never sent from inside wait()")
+
+    def test_a_second_ctrl_c_kills_a_git_that_would_not_stop(self):
+        def twice(pid):
+            os.kill(pid, signal.SIGINT)
+            time.sleep(1.5)  # longer than a double tap
+            os.kill(pid, signal.SIGINT)
+
+        self.interrupt(twice, hang="trap '' TERM; exec sleep 25")
 
     def test_ctrl_c_is_not_held_up_by_a_helper_that_outlives_git(self):
         # git-remote-https keeps running, holding git's output open, after git itself has been stopped

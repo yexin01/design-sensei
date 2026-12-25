@@ -28,12 +28,14 @@ import json
 import os
 import re
 import shutil
+import signal
 import stat
 import sys
+import threading
 import time
 from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence, TypeVar
 
 if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -43,6 +45,9 @@ from dslib import catalog, filelock, gitops
 from dslib.cli import (add_global_options, eprint, fail, format_table, print_json, printable, run_with_layout, short)
 from dslib.config import effective_config
 from dslib.paths import Layout
+
+T = TypeVar("T")
+R = TypeVar("R")
 
 ACQUIRED = "acquired"
 UPDATED = "updated"
@@ -474,28 +479,57 @@ def exit_code_for(results: Sequence[SyncResult]) -> int:
     return EXIT_PARTIAL if ok else EXIT_FAILURE
 
 
+def _run_parallel(fn: Callable[[T], R], items: Sequence[T], jobs: int) -> List[R]:
+    """``[fn(item) for item in items]`` on ``jobs`` threads; Ctrl-C stops them all, then raises KeyboardInterrupt.
+
+    Ctrl-C is only noted until the threads have finished. Raised inside concurrent.futures.wait() it can leave a
+    future locked, so that its worker blocks for good; raised while joining the threads it lets them carry on."""
+    asked = []  # type: List[float]
+    previous = None  # type: Any
+
+    def note(_number: int, _frame: Any) -> None:
+        asked.append(time.monotonic())
+        if asked[-1] - asked[0] > 1:  # pressed again, not just a double tap: something has not stopped
+            gitops.kill_running()
+
+    if threading.current_thread() is threading.main_thread() and signal.getsignal(signal.SIGINT) is signal.default_int_handler:
+        previous = signal.signal(signal.SIGINT, note)
+    try:
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            futures = []  # type: List[Any]
+            try:
+                for item in items:
+                    futures.append(pool.submit(fn, item))
+                pending = set(futures)
+                while pending and not asked:  # the timeout also lets Ctrl-C through on Windows
+                    done, pending = wait(pending, timeout=0.2, return_when=FIRST_EXCEPTION)
+                    for future in done:
+                        future.result()  # a failure in any worker surfaces at once
+                if asked:
+                    raise KeyboardInterrupt
+            except BaseException:  # start nothing new, neither downloads nor git commands
+                gitops.cancel()
+                for future in futures:
+                    future.cancel()
+                raise
+        if asked:  # pressed just as the last one finished
+            raise KeyboardInterrupt
+        return [future.result() for future in futures]
+    finally:  # reached after the workers have stopped
+        if previous is not None:
+            signal.signal(signal.SIGINT, previous)
+        gitops.CANCELLED.clear()
+
+
 def sync_many(layout: Layout, sources: List[Dict[str, Any]], opts: SyncOptions, jobs: int = 4, record: bool = True) -> List[SyncResult]:
     jobs = max(1, min(jobs, len(sources) or 1))
-    try:
-        if jobs == 1:
+    if jobs > 1:
+        results = _run_parallel(lambda s: sync_one(layout, s, opts), sources, jobs)
+    else:
+        try:
             results = [sync_one(layout, s, opts) for s in sources]
-        else:
-            with ThreadPoolExecutor(max_workers=jobs) as pool:
-                futures = [pool.submit(sync_one, layout, s, opts) for s in sources]
-                try:
-                    pending = set(futures)
-                    while pending:  # a timed wait also lets Ctrl-C through on Windows
-                        done, pending = wait(pending, timeout=0.2, return_when=FIRST_EXCEPTION)
-                        for future in done:
-                            future.result()  # a failure in any worker surfaces at once
-                    results = [f.result() for f in futures]
-                except BaseException:  # Ctrl-C: start nothing new, neither downloads nor git commands
-                    gitops.cancel()
-                    for future in futures:
-                        future.cancel()
-                    raise
-    finally:  # reached after the workers have stopped
-        gitops.CANCELLED.clear()
+        finally:
+            gitops.CANCELLED.clear()
     if record and not opts.dry_run:
         by_source = catalog.by_id(sources)  # type: ignore[arg-type]  # by_id only reads the list
         for res in results:
@@ -622,15 +656,7 @@ def cmd_status(layout: Layout, args: argparse.Namespace) -> int:
         return fail(str(exc.args[0]), EXIT_USAGE)
     wants_upstream = args.check_upstream or args.fail_on_drift or args.markdown
     check = wants_upstream and not _offline_requested(layout, args)
-    try:
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            try:
-                infos = list(pool.map(lambda s: source_status(layout, s, check_upstream=check), selected))
-            except BaseException:
-                gitops.cancel()
-                raise
-    finally:
-        gitops.CANCELLED.clear()
+    infos = _run_parallel(lambda s: source_status(layout, s, check_upstream=check), selected, 4)
     if args.json:
         print_json(infos)
     elif args.markdown:
