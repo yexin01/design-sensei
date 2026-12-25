@@ -112,7 +112,7 @@ Every snippet needs a reduced-motion path, shown or noted.
 ```css
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .card { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+    .card { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }  /* finishes at page bottom too */
     @keyframes reveal { from { opacity: 0; translate: 0 2.5rem; } }
   }
 }
