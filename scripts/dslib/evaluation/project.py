@@ -100,6 +100,7 @@ class Project(object):
         self.skipped = skipped  # over_file_limit, too_large, unreadable
         self.total = total  # supported files found, scanned or not
         self.suppressed = 0
+        self.unverified_contrast = 0  # text elements whose colours could not be resolved
 
     @property
     def base(self) -> Path:

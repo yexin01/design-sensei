@@ -76,6 +76,87 @@ class B9FalseNegatives(Base):
         self.assertEqual({f.path for f in self.findings(site) if f.code == "MOT-001"}, {"b.jsx"})
 
 
+class UnknownBackgrounds(Base):
+    """A background or colour that cannot be resolved means "not verified", never a guess from further out."""
+
+    @staticmethod
+    def jsx(body):
+        return {"a.tsx": "export default ({ on, color, style }) => (\n%s\n)\n" % body}
+
+    @staticmethod
+    def page(body, css=""):
+        return {"index.html": "<!doctype html><html lang=en><head><title>t</title><style>%s</style></head><body>%s</body></html>" % (css, body)}
+
+    def contrast_of(self, files, name):
+        root = self.site(files, name=name)
+        project = de.load_project(root)
+        messages = [f.message for f in de.evaluate(project, dict(BASE_CONFIG), self.sources) if f.code == "A11Y-016"]
+        return messages, project.unverified_contrast
+
+    CASES = {
+        "theme colour": jsx.__func__('<div className="bg-white"><button className="bg-primary text-white">Buy</button></div>'),
+        "family outside the palette": jsx.__func__('<div className="bg-white"><button className="bg-red-600 text-white">Buy</button></div>'),
+        "light fill inside dark": jsx.__func__('<div className="bg-slate-900"><span className="bg-emerald-300 text-slate-900">New</span></div>'),
+        "tailwind v4 theme": dict(jsx.__func__('<div className="bg-white"><a className="bg-brand text-white">Go</a></div>'),
+                                  **{"app.css": '@import "tailwindcss";\n@theme { --color-brand: #1d4ed8; }\n'}),
+        "css class on an ancestor": dict(jsx.__func__('<div className="bg-white"><section className="hero"><h1 className="text-white">Hi</h1></section></div>'),
+                                         **{"a.css": ".hero { background: #111111; }"}),
+        "type selector on an ancestor": dict(jsx.__func__('<div className="bg-white"><section><p className="text-white">Hi</p></section></div>'),
+                                             **{"a.css": "section { background: #111111; }"}),
+        "svelte dynamic style": {"a.svelte": '<script>let c = "#111";</script><div class="bg-white"><div style="background: {c}"><p class="text-white">Hi</p></div></div>'},
+        "dynamic style object": jsx.__func__('<div className="bg-white"><div style={{ background: color }}><p className="text-white">Hi</p></div></div>'),
+        "opaque style": jsx.__func__('<div className="bg-white"><div style={style}><p className="text-white">Hi</p></div></div>'),
+        "conditional branches": jsx.__func__('<div className="bg-white"><p className={cn(on ? "bg-slate-900 text-white" : "text-slate-900")}>Hi</p></div>'),
+        "ternary string": jsx.__func__('<p className={on ? "bg-slate-900 text-white" : "bg-white text-slate-900"}>Hi</p>'),
+        "svelte class directive": {"a.svelte": '<div class="bg-white"><p class="text-slate-900" class:bg-slate-900={on} class:text-white={on}>Hi</p></div>'},
+        "vue class object": {"a.vue": '<template><div class="bg-white"><p class="text-white" :class="{ \'bg-black\': on }">Hi</p></div></template>'},
+        "component with its own fill": jsx.__func__('<div className="bg-white"><Button className="text-white">Buy</Button></div>'),
+        "inside a component": jsx.__func__('<div className="bg-white"><DarkCard><p className="text-white">Hi</p></DarkCard></div>'),
+        "unknown text colour": page.__func__('<div class="bg-white"><p class="text-red-600">Sale</p></div>', "body { background: #0f172a; color: #ffffff; }"),
+        "unknown fill in a document": page.__func__('<div class="bg-primary"><p class="text-white">Hi</p></div>'),
+        "unlayered beats layered": page.__func__('<div class="card"><p>Hi</p></div>', "@layer components { .card p { color: #cccccc; } } p { color: #111111; }"),
+        "where selector": page.__func__('<div class="card"><p>Hi</p></div>', "body { background: #111; color: #eee } .card { background: #fff } .card :where(p) { color: #111 }"),
+        "structural selector": page.__func__('<ul><li>One</li></ul>', "ul { background: #111 } li { color: #222 } li:first-child { color: #fff }"),
+        "has selector": page.__func__('<div class="card"><p>Hi</p></div>', ".card { color: #111 } .card:has(p) { background: #111; color: #fff }"),
+    }
+
+    def test_nothing_is_reported_from_a_guessed_background(self):
+        for number, (name, files) in enumerate(sorted(self.CASES.items())):
+            with self.subTest(name):
+                messages, _ = self.contrast_of(files, "case%d" % number)
+                self.assertEqual(messages, [])
+
+    def test_the_skipped_elements_are_counted_and_reported(self):
+        files = self.CASES["theme colour"]
+        self.assertEqual(self.contrast_of(files, "count")[1], 1)
+        root = self.tmp / "count"
+        code, out, _ = self.cli(str(root), "--json")
+        self.assertEqual(json.loads(out)["unverified"], {"contrast": 1})
+        code, out, _ = self.cli(str(root))
+        self.assertIn("contrast not verified for 1 text element(s)", out)
+
+    def test_resolvable_failures_are_still_reported(self):
+        cases = {
+            "utilities": self.jsx('<div className="bg-white"><p className="text-slate-300">Hi</p></div>'),
+            "joined literals": self.jsx('<p className={cn("bg-white", "text-slate-300")}>Hi</p>'),
+            "literal with a passed class": self.jsx('<p className={cn("bg-white text-slate-300", on)}>Hi</p>'),
+            "template literal": self.jsx('<p className={`bg-white text-slate-300 ${on}`}>Hi</p>'),
+            "conditional layout only": self.jsx('<p className={cn("bg-white text-slate-300", on && "font-bold")}>Hi</p>'),
+            "through plain wrappers": self.jsx('<section className="bg-white"><><motion.div><Link href="/"><p className="text-slate-300">Hi</p></Link></motion.div></></section>'),
+            "literal inline style": self.jsx('<div style={{ background: "#fff" }}><p style={{ color: "#ccc" }}>Hi</p></div>'),
+            "document": self.page('<div class="bg-white"><p class="text-slate-300">Hi</p></div>'),
+            "vue template": {"a.vue": '<template><div class="bg-white"><p class="text-slate-300">Hi</p></div></template>'},
+            "a css class named like a utility": self.page('<p class="text-muted">Hi</p>', ".text-muted { color: #cccccc }"),
+            "where selector": self.page('<div class="card"><p>Hi</p></div>', ".card :where(p) { color: #ccc }"),
+            "layered alone": self.page('<div class="card"><p>Hi</p></div>', "@layer components { .card p { color: #ccc } }"),
+            "later layer wins": self.page('<p class="a">Hi</p>', "@layer one, two; @layer two { p { color: #ccc } } @layer one { .a { color: #111 } }"),
+        }
+        for number, (name, files) in enumerate(sorted(cases.items())):
+            with self.subTest(name):
+                messages, _ = self.contrast_of(files, "control%d" % number)
+                self.assertEqual(len(messages), 1, messages)
+
+
 class OutOfGamutContrast(Base):
     """oklch(0.52 0.2 195) on white is 5.27:1 gamut mapped but 4.34:1 as Chromium paints it: it must be reported."""
 

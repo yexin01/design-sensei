@@ -7,7 +7,8 @@ from typing import List, Optional, Tuple
 
 from .. import cssscan
 from ..htmlscan import Node
-from .common import (has_accessible_name, has_naming_attribute, icon_imports, inline_decls, is_dom, parse_selector, specificity, covers, split_variants)
+from .common import (covers, expand_is, has_accessible_name, has_naming_attribute, icon_imports, inline_decls, is_dom, parse_selector, specificity,
+                     split_variants)
 from .context import Context, StyleEntry
 from .project import SourceFile
 
@@ -42,13 +43,6 @@ def _indicators(entry: StyleEntry) -> List[cssscan.Decl]:
     return out
 
 
-def _expand_is(selector: str) -> List[str]:
-    m = re.search(r":(?:is|where)\(([^()]*)\)", selector)
-    if not m:
-        return [selector]
-    return [s for part in cssscan.split_list(m.group(1)) for s in _expand_is(selector[:m.start()] + part + selector[m.end():])][:24]
-
-
 def _focus_replaces(candidate: str, removal: str) -> bool:
     """Does the focus selector ``candidate`` target every element that ``removal`` strips?"""
     pieces = re.split(r"(\s*[>+~]\s*|\s+)(?![^()]*\))", candidate.strip())
@@ -60,7 +54,7 @@ def _focus_replaces(candidate: str, removal: str) -> bool:
             if not stripped or stripped.endswith((">", "+", "~")):
                 stripped += "*"
             target = re.sub(r":focus(?:-visible|-within)?(?![-\w])", "", removal).strip() or "*"
-            if any(covers(s, target, ignore_pseudos=("root",)) for s in _expand_is(stripped)):
+            if any(covers(s, target, ignore_pseudos=("root",)) for s in expand_is(stripped)):
                 return True
             if ":focus-within" in pieces[i]:
                 last = parse_selector(target).compounds[-1]
@@ -97,7 +91,7 @@ def _replaced(candidates: List[Replacement], entry: StyleEntry, selector: str) -
         if other.sheet is not entry.sheet and other.sheet.scoped and other.source is not entry.source:
             continue
         for candidate in selectors:
-            for variant in _expand_is(candidate) if ":is(" in candidate or ":where(" in candidate else [candidate]:
+            for variant in expand_is(candidate) if ":is(" in candidate or ":where(" in candidate else [candidate]:
                 if not _focus_replaces(variant, selector):
                     continue
                 if applied or any(d.prop != "outline" for d in indicators) or any(d.important for d in indicators):
