@@ -522,6 +522,11 @@ def _offline_requested(layout: Layout, args: argparse.Namespace) -> bool:
 
 def cmd_list(layout: Layout, args: argparse.Namespace) -> int:
     sources = catalog.load_sources(layout)
+    cited = {}  # type: Dict[str, int]
+    if args.json:
+        for pattern in catalog.load_patterns(layout):
+            for sid in set(pattern.get("source_ids") or []):
+                cited[sid] = cited.get(sid, 0) + 1
     rows = []
     out = []
     for s in sources:
@@ -535,7 +540,7 @@ def cmd_list(layout: Layout, args: argparse.Namespace) -> int:
             continue
         if args.missing and present != "no":
             continue
-        out.append(dict(s, local_state=status["state"], local_commit=status["commit"]))
+        out.append(dict(s, local_state=status["state"], local_commit=status["commit"], pattern_count=cited.get(s["id"], 0)))
         rows.append([s["id"], s["category"], s["acquisition_method"], s["license"], s["license_status"], s["redistribution_status"], present, s["name"]])
     if args.json:
         print_json(out)
