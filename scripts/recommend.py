@@ -1236,6 +1236,26 @@ def _dial_notes(universe: Sequence[Mapping[str, Any]], intent: Intent, settings:
     return notes
 
 
+def why_no_patterns(intent: Intent, settings: Mapping[str, Any]) -> str:
+    """One line on why no implementation pattern is listed."""
+    reasons = []  # type: List[str]
+    known, unknown = split_words(intent, set())
+    if intent.negated:
+        reasons.append("the brief rules out %s" % compact.capped(intent.negated, 6))
+    if unknown:
+        reasons.append("not in the catalog's vocabulary: %s" % compact.capped(unknown, 6))
+    if known:
+        reasons.append("no pattern fits %s" % compact.capped(known, 6))
+    if not reasons:
+        reasons.append("the brief has no words to match")
+    limits = ["framework " + ",".join(settings["frameworks"])] if settings["frameworks"] else []
+    limits += ["max GPU " + settings["max_gpu"]] if settings["max_gpu"] else []
+    limits += ["no WebGL"] if settings["no_webgl"] else []
+    if limits:
+        reasons.append("filters in force: %s" % ", ".join(limits))
+    return "; ".join(reasons)
+
+
 def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dict[str, Any]:
     """Build the recommendation as a JSON-serialisable dict (no printing, no network)."""
     opts = opts or Options()
@@ -1268,8 +1288,11 @@ def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dic
     if other and shown and not any(framework_fit(p["frameworks"], settings["frameworks"])[1] for p in shown):
         remedy = "rerun without --framework" if framework_from == "option" else "pass --framework react"
         notes.append("nothing listed is made for %s, only framework-free patterns; to see React ones to adapt, %s" % (", ".join(sorted(other)), remedy))
-    if not styles["primary"] and not shown:
-        notes.append("no matches: %s, or see `design-sensei search --facets` for the vocabulary" % NO_MATCH_HINT)
+    if intent.negated_phrases:  # said aloud, so that a misread brief shows
+        notes.append("the brief rules out %s: what answers to that is left out" % compact.capped([" ".join(p) for p in intent.negated_phrases], 6))
+    if not shown:
+        hint = "" if styles["primary"] else "; %s, or see `design-sensei search --facets` for the vocabulary" % NO_MATCH_HINT
+        notes.append("no matches for patterns: %s%s" % (why_no_patterns(intent, settings), hint))
     fallback = fallback_for(shown[0] if shown else None, pool, policy)
     rec = {
         "brief": brief, "query": query, "intent": intent.as_dict(), "count": len(shown), "policy": policy.describe(),

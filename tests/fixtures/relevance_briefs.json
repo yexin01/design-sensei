@@ -497,6 +497,26 @@
   {"brief": "we don't want animation on our law firm site",
    "primary": ["editorial", "swiss-international-typographic", "minimalism"],
    "forbidden": ["motion-led-storytelling", "kinetic-typography"],
-   "patterns": {"min": 1, "no_motion": ["moderate", "intense"], "forbidden_ids": ["auto-animate-list-transition", "design-md-motion-and-voice"]}}
+   "patterns": {"min": 1, "no_motion": ["moderate", "intense"], "forbidden_ids": ["auto-animate-list-transition", "design-md-motion-and-voice"]}},
+  {"brief": "can't the toast stay longer?",
+   "primary": null,
+   "forbidden": [],
+   "patterns": {"ids": ["sonner-toast-feedback"]}},
+  {"brief": "why won't the drawer open on mobile",
+   "primary": null,
+   "forbidden": [],
+   "patterns": {"ids": ["base-swipe-drawer"]}},
+  {"brief": "why aren't the cards stacking on scroll",
+   "primary": null,
+   "forbidden": [],
+   "patterns": {"ids": ["fancy-stacking-cards"]}},
+  {"brief": "we don't have a dark mode yet, add one",
+   "primary": null,
+   "forbidden": [],
+   "patterns": {"ids": ["light-dark-oklch-tokens"]}},
+  {"brief": "the site does not have a command palette and users want it",
+   "primary": null,
+   "forbidden": [],
+   "patterns": {"ids": ["shadcn-command-palette"]}}
  ]
 }
