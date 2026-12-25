@@ -122,6 +122,13 @@ def launcher_argv(path):
     return [sys.executable, str(path)] if os.name == "nt" else [str(path)]
 
 
+class ProjectMetadataTests(unittest.TestCase):
+    def test_pyproject_version_matches_the_package(self):
+        text = (helpers.ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        from dslib import __version__
+        self.assertIn('\nversion = "%s"\n' % __version__, text, "bump pyproject.toml together with dslib.__version__")
+
+
 class LauncherTests(unittest.TestCase):
     def test_windows_launcher_is_next_to_the_unix_one(self):
         text = (helpers.ROOT / "bin" / "design-sensei.cmd").read_bytes()
