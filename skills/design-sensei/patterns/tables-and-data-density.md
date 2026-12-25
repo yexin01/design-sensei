@@ -2,7 +2,7 @@
 
 Make dense information scannable: alignment, rhythm, sorting and filtering, bulk actions, and a plan for narrow screens.
 
-In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 

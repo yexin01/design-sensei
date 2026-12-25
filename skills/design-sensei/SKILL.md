@@ -32,7 +32,7 @@ metadata:
 # Design Sensei
 
 Make interfaces that look decided, not generated: **inspect, art-direct, discover, implement, verify**. This file is the
-decision procedure; detail sits in references and playbooks, loaded only for the decision in front of you.
+decision procedure; detail sits in references and playbooks.
 
 `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei` (quote it if the path has spaces; write it in full, Bash keeps no
 state). If it is missing, work from `${CLAUDE_SKILL_DIR}/../../knowledge/pattern-index/by-category.md`. If
@@ -42,7 +42,7 @@ never quiz the user): `design_variance`, `motion_intensity`, `visual_density` (1
 
 ## Pick the mode first
 
-| Request | Do | Load (whole file: open it, or `read ... --full`) |
+| Request | Do | Load |
 | --- | --- | --- |
 | New page or app | steps 1-5 | `ref:art-direction`, `ref:typography`, `ref:anti-slop`, the surface playbook |
 | Redesign or polish | triage and inventory first, then 1, 2 (gaps only), 4, 5 | `ref:redesign` |
@@ -50,13 +50,17 @@ never quiz the user): `design_variance`, `motion_intensity`, `visual_density` (1
 | Review, audit, "why does this look off" | 1 and 5; report, change nothing | `ref:critique-loop`, `ref:design-qa` |
 | Motion, shader or 3D effect | 1, 2 (motion and fallback only), 3, 4, 5 | `ref:motion-design`, the effect playbook |
 
+**Before the first Write or Edit, do your row's earlier steps and open each file it names** (Read tool on
+`${CLAUDE_SKILL_DIR}/references/<name>.md` or `patterns/<playbook>.md`, or `read <target> --full`): the rules against generic
+and broken output are there.
+
 ## Gates (every mode)
 
 - **Floor, never waived.** Accessibility (keyboard, visible focus, 4.5:1 text and 3:1 controls, names, reduced motion, zoom allowed);
   honest content (no invented metrics, quotes, logos or testimonials, no lorem or unlabelled filler); existing links, forms, handlers and hooks keep working; LCP
   not hidden or lazy, media space reserved, GPU effects have a static fallback; empty, loading, error, long-text and 320 px
   states do not break; licence classes respected. These protect users and owners, so no brief overrides them.
-- **Reflex, waivable with a one-line reason in your report.** Default looks from `ref:anti-slop`, more than one action accent,
+- **Reflex, waivable with a one-line reason.** Default looks from `ref:anti-slop`, more than one action accent,
   several radius rules, a second component, token or animation system, a new dependency.
 - **Finish, advisory.** Optical alignment, tabular numerals, `text-wrap: balance`, themed selection and focus, microcopy polish.
 
@@ -67,7 +71,7 @@ motion and 3D libraries, build/test/lint scripts, constraints (browsers, budget,
 project `DESIGN.md` or style guide outranks this skill.
 
 **Inventory the material** the page needs as `real` (supplied text, data, images), `pictures` (usable imagery only) or `absent`.
-Never invent facts: a made-up number or quote is a false claim the owner ships. Do draft the non-factual copy (headings, labels,
+Never invent facts: a made-up number, quote, service or policy is a false claim the owner ships. Do draft the non-factual copy (headings, labels,
 buttons, explanations). Where a fact is needed, ask or leave a visibly labelled slot. List drafts and slots under `Open`.
 
 ## 2. Art-direct before code
@@ -168,6 +172,7 @@ background-shaders, liquid-glass, three-dimensional-scenes, product-showcases, i
 Close with this block, the only report shape (evidence, no superlatives):
 
 ```text
+Direction: <new page or redesign: surface mode, chosen direction, why>
 Changed: <what, where; new dependencies or "none"; sources and reuse class>
 Verified: <check: result>
 Not verified: <check: why>
@@ -178,7 +183,6 @@ Open: <known limits, questions for the owner>
 ## Commands
 
 `design-sensei <cmd> --help` documents options: `recommend`, `search`, `read`, `eval`, `contrast`, `sources
-list|show|status|sync`, `config show|init`, `doctor`, `setup`, `index build`, `catalog validate`, `licenses check|scan|report`,
-`tokens` (context cost report), `package-skill`. Plugin: `/design-sensei:brief` (brief only), `:style`, `:audit` (existing UI),
+list|show|status|sync`, `config show|init`, `doctor`, `setup`, plus maintainer commands. Plugin: `/design-sensei:brief` (brief only), `:style`, `:audit` (existing UI),
 `:design-system` (DESIGN.md and tokens), `:review`, `:sources`, and the `design-reviewer` agent. Exit codes: 0 ok,
 1 failure, 2 usage, 3 partial, 4 tool or network unavailable.

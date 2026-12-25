@@ -2,7 +2,7 @@
 
 Choose and build card collections, bento layouts, pointer-lit cards and stacked or staggered card sections that keep reading order, hierarchy and mobile layout intact.
 
-In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 

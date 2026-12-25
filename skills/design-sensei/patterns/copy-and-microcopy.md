@@ -2,7 +2,7 @@
 
 Words are part of the design: labels, buttons, headings, empty states and errors that say exactly what happens, in the person's language.
 
-In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 

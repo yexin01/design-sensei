@@ -2,7 +2,7 @@
 
 Design reading surfaces (articles, docs, help, legal, long pages) and the footer that closes them: measure, wayfinding, rhythm and calm.
 
-In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 

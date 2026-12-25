@@ -2,11 +2,13 @@
 
 Choose and build scroll-driven motion so the story still works with every effect removed. CSS scroll timelines come first; GSAP is for complex pinned sequences.
 
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+
 ## When to use / when not
 
 - Use for a short linear story where order matters: product walkthrough, case study, launch page, editorial feature.
 - Do not use for documentation, pricing or comparison tables, forms, checkout, search-landing pages, or long reads. Do not hijack scroll (never cancel wheel or touch input to drive a custom scroll; smoothing is allowed, taking over is not).
-- Gate by dials. `motion_intensity` 1-3: no scroll-linked motion, CSS or IntersectionObserver reveals at most. 4: one passive progress indicator. 5: light scrubbed accents, at most one 3-beat pinned sequence. 6-8: one to three pinned sequences on desktop. 9-10: more, each with a full fallback. Phones and coarse pointers use `max(1, level - 2)`. These follow the [intensity budgets](../references/motion-design.md).
+- Gate by dials. `motion_intensity` 1-3: no scroll-linked motion, CSS or IntersectionObserver reveals at most. 4: one passive progress indicator. 5-6: light scrubbed accents, at most one pinned sequence of 3-4 beats. 7-8: two or three pinned sequences on desktop. 9-10: four to six, each with a full fallback. Phones and coarse pointers use `max(1, level - 2)`. These follow the [intensity budgets](../references/motion-design.md).
 - CSS scroll-driven animations (`view()`, `scroll()`) are Baseline newly available since 2026-10-27 ([modern CSS](../references/modern-css.md)): use them for reveals and progress, inside `@supports`, with content visible by default. With `allowed_dependencies` `none` or `existing`, skip pinning unless `gsap` or `lenis` is already installed.
 - `reduced_motion: static_first` means build the stacked static page first, then add motion inside `(prefers-reduced-motion: no-preference)`.
 
@@ -33,9 +35,9 @@ Defaults: `motion_intensity` <= 4 or no GSAP installed: CSS scroll timelines (In
 ## Search commands
 
 ```bash
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "scroll" --category scroll
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "pinned sequence" --category scroll --reduced-motion-safe
-${CLAUDE_SKILL_DIR}/scripts/design-sensei sources show gsap     # read the licence review before using GSAP
+design-sensei search "scroll" --category scroll
+design-sensei search "pinned sequence" --category scroll --reduced-motion-safe
+design-sensei sources show gsap     # read the licence review before using GSAP
 ```
 
 ## Implementation steps

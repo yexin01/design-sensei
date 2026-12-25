@@ -2,6 +2,8 @@
 
 Choose how to present a product or a set of images: real interface, image carousel with depth, scroll walkthrough, or a 3D viewer, and build it with a static fallback.
 
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+
 ## When to use / when not
 
 - Use when a product, work sample or set of images is the proof on the page: product pages, launches, portfolios, feature tours.
@@ -33,10 +35,10 @@ Defaults: real imagery + a grid/bento or scroll-snap row first; a stacked-card o
 ## Search commands
 
 ```bash
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "product showcase" --category product-showcase
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "carousel" --category product-showcase --reduced-motion-safe --max-gpu low
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "product viewer" --category product-showcase
-${CLAUDE_SKILL_DIR}/scripts/design-sensei search "gallery" --no-webgl --scope all --limit 5
+design-sensei search "product showcase" --category product-showcase
+design-sensei search "carousel" --category product-showcase --reduced-motion-safe --max-gpu low
+design-sensei search "product viewer" --category product-showcase
+design-sensei search "gallery" --no-webgl --scope all --limit 5
 ```
 
 ## Implementation steps

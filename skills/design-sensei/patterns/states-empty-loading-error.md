@@ -2,7 +2,7 @@
 
 Design every state a screen can be in, not only the full one: nothing yet, nothing found, loading, partial, offline, failed, forbidden and recovered.
 
-In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 

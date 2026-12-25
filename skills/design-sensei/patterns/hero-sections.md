@@ -2,7 +2,7 @@
 
 Pick, build and verify the first screen of a landing page: promise, real proof, an opening that fits the subject, optionally one background tier and headline motion, with fallbacks.
 
-In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 

@@ -106,7 +106,8 @@ and low glare. "A buyer compares plans at a desk in daylight" forces nothing; ch
 
 ## The brief template
 
-Keep it in task notes and show the filled version in your summary. One line per row with a reason.
+Keep it in task notes, one line per row with a reason. Show it in full when the brief is the deliverable; otherwise its design
+read and chosen direction go on the `Direction:` line of the closing block.
 
 ```text
 Design read:   <page kind> for <audience>, mode <persuade|operate|read|experience>

@@ -2,7 +2,7 @@
 
 Choose the right chart or number, make it readable without hover, theme it from the project, give it a text or table equivalent, and keep the data honest, in any library.
 
-In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 

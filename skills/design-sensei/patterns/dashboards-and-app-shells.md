@@ -2,7 +2,7 @@
 
 Structure working software: navigation, sidebar, command palette, page headers, panels and URL state, built for repeated use.
 
-In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 

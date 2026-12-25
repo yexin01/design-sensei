@@ -2,7 +2,7 @@
 
 One icon system, imagery that carries information, correct sizes and crops, and the metadata that decides how a page looks when shared.
 
-In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 

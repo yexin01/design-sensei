@@ -2,7 +2,7 @@
 
 Choose and build button states, toggles, confirmations, hover effects and small feedback motion that are fast, keyboard-safe and reversible.
 
-In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
+`design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
 ## When to use / when not
 
