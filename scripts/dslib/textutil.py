@@ -263,7 +263,7 @@ _AUXILIARY = r"(?:is|are|was|were|does|did|can|could|will|would|should|has|have|
 _SOMEONE = r"(?=\s+(?:the|my|our|your|this|that|these|those|a|an|it|they|we|you|i|there)(?![a-z]))"
 _LIBRARY = r"(?=\s+(?:react|vue|svelte|next|angular|nuxt)(?![a-z]))"
 # "why won't the drawer open", "how come it doesn't snap", "why not use ...", "why is there no ..."
-_WHY_RE = re.compile(r"(?<![a-z])((?:why|how\s+come)(?![a-z])[^.?!;,]*?)(?<![a-z])(?:not|(?<=there\s)no)(?![a-z])", re.IGNORECASE)
+_WHY_RE = re.compile(r"(?<![a-z])((?:why|how\s+come)(?![a-z])[^.?!;,]{0,160}?)(?<![a-z])(?:not|(?<=there\s)no)(?![a-z])", re.IGNORECASE)
 # "can't the toast stay longer?": the auxiliary stands before the subject, which "don't use ..." never does.
 # "don't react to scrolling" is a wish, so "do" is not an auxiliary before a library name.
 _START = r"(?:^|[.?!;:]\s*)(?:(?:and|so|but|also|hey)\s+)?"
@@ -300,8 +300,10 @@ def ruling_text(brief: str) -> str:
     for pattern in (_WHY_RE, _INVERTED_RE, _INVERTED_LIBRARY_RE, _HAPPENING_RE, _HAPPENS_NOT_RE, _WILL_NOT_MOVE_RE):
         text = pattern.sub(r"\1", text)
 
+    last_ask = max((match.start() for match in _ASKS_FOR_IT_RE.finditer(text)), default=-1)  # once, not per missing thing
+
     def missing(match: "re.Match[str]") -> str:
-        if not _ASKS_FOR_IT_RE.search(match.string, match.end()):
+        if last_ask < match.end():
             return match.group()
         return next(group for group in match.groups() if group)
 

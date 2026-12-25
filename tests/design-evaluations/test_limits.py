@@ -71,6 +71,9 @@ class HostileInput(helpers.TempDirTest):
     def test_many_comments_are_not_quadratic(self):
         self.report("a.css", "/**/" * 140000, timeout=10)
 
+    def test_many_blank_lines_are_not_quadratic(self):
+        self.report("a.jsx", "const A = () => <div style={{" + "\n" * 200000 + "}}>x</div>\n", timeout=10)
+
     def test_a_variable_that_expands_without_end_is_unverified_not_guessed(self):
         data = self.report(*CASES["var-bomb"])
         self.assertGreaterEqual(data["unverified"]["contrast"], 0)
