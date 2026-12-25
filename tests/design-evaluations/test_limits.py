@@ -4,10 +4,13 @@ import json
 import os
 import subprocess
 import sys
+import tracemalloc
 import unittest
+from unittest import mock
 
 from tests import helpers
 import design_eval as de
+from dslib.evaluation import colors, jsexpr
 
 SCRIPT = str(helpers.ROOT / "scripts" / "design_eval.py")
 SECONDS = 30  # per run: each input took longer than this (or crashed) before its fix, and takes a few seconds at most now
@@ -31,7 +34,14 @@ CASES = {
     "motion-overrides": ("a.css", "@media (prefers-reduced-motion: reduce){" + "".join(".z%d{animation:none}" % i for i in range(6000)) + "}"
                          + "".join(".a%d{animation:x 1s}" % i for i in range(6000))),
     "nested-functions": ("a.css", "p{font-size:" + "max(" * 30000 + "1px" + ")" * 30000 + "}"),
+    # an opening quote that no other closes must not be tried again from every later quote
+    "unclosed-bound-class": ("a.vue", "<template><p :class=\"'" + "\\'" * 200000 + "\">x</p></template>"),
+    "unclosed-bound-styles": ("a.vue", "<template>" + ("<p :style=\"{'" + "\\'" * 9000 + "}\">x</p>") * 25 + "</template>"),
+    "unclosed-svelte-block": ("a.svelte", "{#if '" + "\\'" * 200000 + "}<p>x</p>{/if}"),
 }
+
+CONFIG = {"reduced_motion": "respect", "webgl_enabled": True, "allowed_dependencies": "minimal", "motion_intensity": 5,
+          "performance_budget": {"max_webgl_canvases": 1}}
 
 
 class HostileInput(helpers.TempDirTest):
@@ -90,6 +100,44 @@ class HostileInput(helpers.TempDirTest):
         page = "<!doctype html><title>t</title><body>" + "<p class='x'><a href='#'>link</a></p>" * 5000
         data = self.report("page.html", page)
         self.assertEqual((data["scanned_files"], data["skipped"]["too_complex"]), (1, 0))
+
+
+class Memory(helpers.TempDirTest):
+    def test_it_does_not_grow_with_classes_or_variables_times_elements(self):
+        names = " ".join("c%d" % i for i in range(3000))
+        variables = "".join("--v%d:#000;" % i for i in range(3000))
+        pages = {"classes": '<body class="%s">%s</body>' % (names, "<b class=z>x</b>" * 4000),
+                 "variables": "<style>:root{%s}</style><body>%s</body>" % (variables, '<b style="--x:1">x</b>' * 4000)}
+        for label, body in pages.items():
+            with self.subTest(label):
+                site = self.tmp / label
+                site.mkdir()
+                (site / "index.html").write_text("<!doctype html><html lang=en>%s</html>" % body, encoding="utf-8")
+                project = de.load_project(site)
+                tracemalloc.start()
+                try:
+                    de.evaluate(project, dict(CONFIG), {})
+                    peak = tracemalloc.get_traced_memory()[1]
+                finally:
+                    tracemalloc.stop()
+                self.assertLess(peak, 200_000_000)
+
+
+class Budgets(helpers.TempDirTest):
+    def test_what_the_matching_budget_leaves_out_is_counted(self):
+        for name in ("a.html", "b.html"):
+            (self.tmp / name).write_text("<!doctype html><html lang=en><style>p.a { color: #000 }</style><body>%s</body></html>" % ('<p class="a">x</p>' * 5),
+                                         encoding="utf-8")
+        project = de.load_project(self.tmp)
+        with mock.patch.object(colors, "MAX_MATCH_ATTEMPTS", 2):
+            de.evaluate(project, dict(CONFIG), {})
+        self.assertEqual(project.unverified_contrast, 8)
+
+
+class Strings(unittest.TestCase):
+    def test_an_unterminated_quote_does_not_change_what_is_read_after_the_line(self):
+        found = [m.group() for m in jsexpr.strings_in("x('a', \"it's\", 'open\\' \n 'b', `c\nd`, 'e)")]
+        self.assertEqual(found, ["'a'", '"it\'s"', "'b'", "`c\nd`"])
 
 
 class IndexedLookups(helpers.TempDirTest):

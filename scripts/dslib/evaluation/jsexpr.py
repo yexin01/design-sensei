@@ -8,15 +8,21 @@ files nobody vetted.
 from __future__ import annotations
 
 import re
-from typing import List, NamedTuple, Optional, Tuple
+from typing import Dict, Iterator, List, NamedTuple, Optional, Tuple
 
 from ..htmlscan import Node
+
+# attributes that put classes on an element; the bound ones hold an expression
+BOUND_CLASS_ATTRS = (":class", "v-bind:class", "x-bind:class", "[ngclass]", "[class]", "ngclass")
+CLASS_ATTRS = ("class", "classname", "class:list") + BOUND_CLASS_ATTRS
 
 MAX_EXPRESSION = 20000  # characters; anything longer counts as unknown
 MAX_NESTING = 12
 _JOINERS = ("cn", "clsx", "classnames", "classNames", "cx", "twMerge", "twJoin")
 _NOTHING = ("", "undefined", "null", "false", "true", '""', "''", "``")
 _STRING = re.compile(r"""'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`""", re.DOTALL)
+_UNCLOSED = {quote: re.compile(quote + body, re.DOTALL) for quote, body in (("'", r"(?:\\.|[^'\\\n])*"), ('"', r'(?:\\.|[^"\\\n])*'), ("`", r"(?:\\.|[^`\\])*"))}
+_QUOTE = re.compile("[\"'`]")
 _HOLE = re.compile(r"\$\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}")
 _MARK = re.compile(r"""["'`()\[\]{}?:,+&|]|/[/*]""")
 _CALL = re.compile(r"^([A-Za-z_$][\w$]*)\s*\(")
@@ -31,16 +37,40 @@ class Classes(NamedTuple):
     opaque: bool  # part of the list is computed and cannot be read
 
 
+def string_at(text: str, i: int, dead: Dict[str, int]) -> Optional["re.Match"]:
+    """The string literal that opens at ``i``. Where one runs out unclosed, no later quote of its kind can close before
+    that point either, so none is tried (``dead``): stray quotes are read once, not once from each of them."""
+    quote = text[i]
+    if i < dead.get(quote, 0):
+        return None
+    found = _STRING.match(text, i)
+    if found is None:
+        dead[quote] = _UNCLOSED[quote].match(text, i).end()
+    return found
+
+
+def strings_in(text: str) -> Iterator["re.Match"]:
+    """The string literals of ``text``, as ``_STRING.finditer`` finds them."""
+    dead = {}  # type: Dict[str, int]
+    m = _QUOTE.search(text)
+    while m:
+        found = string_at(text, m.start(), dead)
+        if found:
+            yield found
+        m = _QUOTE.search(text, found.end() if found else m.start() + 1)
+
+
 def _marks(text: str):
     """(position, token, depth) of brackets and operators outside strings and comments, in order."""
     i, depth, n = 0, 0, len(text)
+    dead = {}  # type: Dict[str, int]
     while i < n:
         m = _MARK.search(text, i)
         if not m:
             return
         token, i = m.group(0), m.start()
         if token in ('"', "'", "`"):
-            string = _STRING.match(text, i)
+            string = string_at(text, i, dead)
             i = string.end() if string else i + 1
             continue
         if token == "//":
@@ -208,7 +238,7 @@ class _Reader(object):
             return
         # a variable, a member, an unknown call: whatever strings it mentions are only possibilities
         self.opaque = True
-        for m in _STRING.finditer(expr):
+        for m in strings_in(expr):
             self.conditional.extend(m.group(0)[1:-1].split())
 
 
@@ -260,10 +290,13 @@ def classes_of(node: Node) -> Classes:
         if low.startswith("class:") and low != "class:list":  # Svelte class:name={condition}
             reader.conditional.append(attr.name[6:])
             continue
-        if low not in ("class", "classname", ":class", "v-bind:class", "class:list"):
+        if low.startswith("[class.") and low.endswith("]"):  # Angular [class.name]="condition"
+            reader.conditional.append(attr.name[7:-1])
+            continue
+        if low not in CLASS_ATTRS:
             continue
         value = attr.value or ""
-        if attr.kind == "str" and not low.startswith((":", "v-bind")):
+        if attr.kind == "str" and low not in BOUND_CLASS_ATTRS:
             if "{%" in value or "<%" in value or "<?" in value:  # a server template: any part may be skipped
                 reader.words(re.sub(r"\{[{%][^{}]*[%}]\}|<[%?][^<>]*[%?]>", " ", value), True)
                 reader.opaque = True
