@@ -172,9 +172,10 @@ def analyse_file(path: Path, rel: str, kind: str) -> Dict[str, Any]:
     elif kind == "package":
         try:
             pkg = json.loads(head if len(head) < HEAD_BYTES else path.read_text(encoding="utf-8"))
+        except (ValueError, OSError, RecursionError):  # upstream files are untrusted input
+            pkg = None
+        if isinstance(pkg, dict):
             entry["title"] = str(pkg.get("name", ""))
-        except (ValueError, OSError):
-            pass
     if EXAMPLE_DIR_RE.search(rel):
         tags.add("example")
     if tags:
@@ -185,7 +186,7 @@ def analyse_file(path: Path, rel: str, kind: str) -> Dict[str, Any]:
 def package_summary(path: Path, rel: str) -> Optional[Dict[str, Any]]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return None
     if not isinstance(data, dict) or not data.get("name"):
         return None
