@@ -24,7 +24,7 @@ Pick the cheapest background technique that delivers the art direction (static C
 | Fallback, reduced motion and teardown for any WebGL effect | [[webgl-effect-fallback-and-reduced-motion]] | license_review_required (original guide) | Apply to everything above that uses a canvas. |
 | Ready-made canvas shader, React | [[paper-mesh-gradient-with-css-fallback]], [[paper-grain-gradient]] | copy_with_attribution (Apache-2.0, keep NOTICE) | Gate WebGL2 and reduced motion yourself. |
 | Small custom shader | [[ogl-fullscreen-triangle-shader]] | license_review_required | Under 15 kB gzipped in the recipe. |
-| WebGPU look | [[tsl-fullscreen-background]], [[shaders-com-layered-background]] | copy_with_attribution | Over a CSS fallback; `shaders` needs `disableTelemetry`. |
+| WebGPU look | [[tsl-fullscreen-background]], [[shaders-com-layered-background]] | copy_with_attribution | CSS fallback first. `shaders` sends telemetry to shaders.com: set `disableTelemetry`. |
 | Animated logo surface | [[liquid-metal-logo]] | copy_with_attribution (MIT) | One logo only; transparent PNG/SVG; `img` stays as the fallback. Logo prep: [[image-background-removal-for-logos]]. |
 
 Rule of thumb: tier 1 static CSS, tier 2 CSS/SVG motion, tier 3 WebGL. Move up a tier only when the lower one cannot deliver the look.
@@ -64,7 +64,7 @@ ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "uniform u_time" --content   # 
 
 - Several blurred multi-layer animated gradients on mobile; animating `filter: blur()` on a large layer.
 - Text placed over the busiest region; thin type over colour transitions.
-- Treating a third-party shader as safe: many React Bits backgrounds neither pause offscreen nor honour reduced motion (see the budget recipe for which do). Components avoided or needing stripping are listed there.
+- Treating a third-party shader as safe: most React Bits backgrounds pause offscreen and read reduced motion, but renderer failure usually leaves an empty box (see the budget recipe).
 - Large time values at `mediump` (wrap time); assigning `canvas.width` every frame.
 - Full-screen canvas intercepting wheel or touch: orbit controls on the canvas take over scroll; set pointer events to none.
 - Same indigo-to-pink aurora as every other site.

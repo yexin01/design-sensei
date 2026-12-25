@@ -12,7 +12,7 @@ from tests.helpers import make_pattern, run_cli
 COMMANDS = [
     [], ["setup"], ["sources"], ["sources", "list"], ["sources", "sync"], ["sources", "status"], ["sources", "show"], ["index"], ["index", "build"],
     ["search"], ["recommend"], ["read"], ["catalog"], ["catalog", "validate"], ["licenses"], ["licenses", "check"], ["licenses", "scan"], ["licenses", "report"],
-    ["doctor"], ["tokens"], ["config"], ["config", "show"], ["config", "init"], ["eval"], ["package-skill"],
+    ["doctor"], ["tokens"], ["config"], ["config", "show"], ["config", "init"], ["eval"], ["contrast"], ["package-skill"],
 ]
 
 

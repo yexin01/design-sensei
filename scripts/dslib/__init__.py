@@ -1,6 +1,6 @@
 """Shared, standard-library-only helpers for the Design Sensei tooling."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 # Exit codes shared by every CLI command (documented in README.md).
 EXIT_OK = 0

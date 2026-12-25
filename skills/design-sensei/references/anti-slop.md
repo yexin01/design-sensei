@@ -112,3 +112,6 @@ and scrollbar colours against a themed page; straight quotes and three dots wher
 References: [art direction](art-direction.md), [critique loop](critique-loop.md), [redesign](redesign.md), [typography](typography.md),
 [colour](color-systems.md). Patterns: [[taste-skill-anti-generic-ui-checklist]]
 ([note](../../../knowledge/design-intelligence/taste-skill.md)); tiers and tests here are Design Sensei's own guidance.
+Longer treatment: the [field guide](../../../knowledge/design-intelligence/anti-slop-field-guide-2026.md) (each tell with
+detection, the sources that agree and where they disagree) and the
+[process moves](../../../knowledge/design-intelligence/anti-slop-process-2026.md).

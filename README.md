@@ -1,14 +1,22 @@
 # Design Sensei
 
-Design intelligence for [Claude Code](https://code.claude.com): a skill, a searchable catalog of design styles and implementation patterns, and a local library of real open-source implementations (React Three Fiber, GSAP, Lenis, shader and component libraries) that Claude can read before it writes your interface.
+Design intelligence for [Claude Code](https://code.claude.com): a skill, a catalog of design styles and implementation patterns, knowledge notes with recipes, and a command line that searches them and checks the result. Upstream projects (UI kits, animation engines, 3D and shader libraries, design guides) are recorded at pinned commits and downloaded only when you ask.
 
-It exists to stop interfaces that look generated. The skill makes Claude **inspect the project, decide the art direction in writing, find real implementations, adapt them without adding a second system, and verify the result in a browser**, while respecting accessibility, performance and the license of every source it borrows from.
+The aim is to stop interfaces that look generated. The skill has Claude look at your project, write the art direction down, prefer what the browser already does, borrow real implementations with their licences respected, and check the result in a browser or say that it could not.
 
-* **149 patterns and 92 knowledge notes** (40 design styles, component libraries, shaders, animation, recipes) covering all 18 requested upstream sources, every file reference verified against pinned commits.
-* **Works offline and locally**: Python 3.9+ standard library only, no server, no API key, no embeddings.
-* **License-aware**: every search result shows the source's license status and a reuse class (`copy_with_attribution`, `license_review_required`, `reimplement_only`, `reference_only`, ...). Upstream code is never committed here.
+Version 0.2.0. Read [Limitations](#limitations) before relying on it.
 
-> Status: version 0.1.0, developed on macOS with Python 3.9 and 3.13. The GitHub Actions workflows are written but have not run yet, and Linux and Windows are untested. See [Limitations](#limitations).
+## New in 0.2
+
+* A rewritten skill: material inventory, surface mode, two or three directions before any code, tiered gates (floor, reflex, finish) and a closing report of what was and was not verified.
+* `recommend` ranks by intent and audience, explains itself with `--explain`, and says "no confident match" instead of guessing.
+* `eval` rebuilt on parsed markup and CSS: 73 rules in 9 categories, including advisory "AI-slop" tells, with SARIF and GitHub output.
+* `contrast` for colour pairs, and a dependency-free [browser audit](skills/design-sensei/scripts/browser-audit.js) to run inside the page.
+* A [modern CSS reference](skills/design-sensei/references/modern-css.md) (what the browser does natively, with Baseline status), anti-slop guides and a UI stack decision guide.
+* New commands `/design-sensei:audit` and `/design-sensei:design-system`; the reviewer agent can now only read.
+* 69 sources, 278 patterns, 180 knowledge notes.
+
+Upgrading from 0.1: run `design-sensei sources sync --all` and read the upgrade notes in the [changelog](CHANGELOG.md).
 
 ## Quick start
 
@@ -17,152 +25,153 @@ claude plugin marketplace add yexin01/design-sensei
 claude plugin install design-sensei@design-sensei
 ```
 
-Inside Claude Code the same two steps are `/plugin marketplace add yexin01/design-sensei` and `/plugin install design-sensei@design-sensei`. Adding the marketplace only registers the catalog; the second command installs the plugin.
+Inside Claude Code the same steps are `/plugin marketplace add yexin01/design-sensei` and `/plugin install design-sensei@design-sensei`. Then ask for UI work in any project ("redesign the pricing page so it does not look like every other one"). The skill loads by itself, or run `/design-sensei:design-sensei`.
 
-Then open Claude Code in any project and ask for UI work ("give the pricing page a distinctive editorial look with a restrained scroll animation"). The skill loads automatically, or run `/design-sensei:design-sensei`.
-
-Without installing anything you can also use the command line from the clone:
+From a clone, without installing anything:
 
 ```bash
-cd design-sensei
 ./bin/design-sensei doctor
+./bin/design-sensei recommend "calm website for a physiotherapy clinic" --explain
 ./bin/design-sensei search "liquid glass button"
-./bin/design-sensei search scroll --framework react --max-gpu low --reduced-motion-safe
 ```
 
-Full instructions (plugin, skill-only, CLI, locations, removal): [docs/installation.md](docs/installation.md).
+Other ways to install (skill only, a copyable bundle, command line only): [docs/installation.md](docs/installation.md).
 
-## Plugin vs source library
+## How it works
 
-| | What | Size | Needs git/network |
-| --- | --- | --- | --- |
-| **Plugin / clone** | skill, catalog, knowledge notes, scripts | a few MB of text | no |
-| **Source library** (optional) | shallow clones of the 15 upstream repositories at pinned commits, outside the plugin directory (`~/.design-sensei/sources`, or `sources/` in a checkout) | about 300 MB | yes |
+| Step | What Claude does | Tools |
+| --- | --- | --- |
+| 1. Inspect | stack, tokens, components, constraints, what real content exists | `doctor`, `config show` |
+| 2. Art-direct | material inventory, surface mode, directions that differ, a written brief | `recommend`, `:brief`, `:style` |
+| 3. Discover | native platform first, then patterns, notes and real upstream files, with a licence check | `search`, `read`, `sources` |
+| 4. Implement | adapt into the existing system; static first; fallbacks and reduced motion for every effect | recipes, playbooks |
+| 5. Verify | build and tests, static checks, browser inspection, a critique loop and a fresh review | `eval`, `contrast`, browser audit, `:review` |
 
-Installing the plugin does **not** download the library. `design-sensei setup` creates it empty; `design-sensei setup --full` or `design-sensei sources sync <id>` fills it. The catalog, notes and recipes work without it; with it, search results point at real files you can read.
+## Plugin commands
 
-## Commands
+| Command | For |
+| --- | --- |
+| `/design-sensei:brief <goal>` | an art-direction brief before any code |
+| `/design-sensei:style <mood>` | 2 or 3 style options with a recommendation |
+| `/design-sensei:audit [target]` | improving an existing UI: triage, what must not change, ordered passes |
+| `/design-sensei:design-system [format]` | a `DESIGN.md` and design tokens (DTCG or Tailwind v4 `@theme`) |
+| `/design-sensei:review [target]` | a ship, fix or rebuild verdict with at most 8 findings |
+| `/design-sensei:sources [id]` | what is downloaded and under which licence |
+
+There is also a read-only `design-reviewer` agent. Which commands Claude may start on its own, and an optional lint-on-edit hook, are in [docs/plugin-entrypoints.md](docs/plugin-entrypoints.md).
+
+## Command line
 
 ```text
-design-sensei setup [--full | --sources a,b] [--offline]   prepare the local library (light by default)
-design-sensei sources list | show <id> | status | sync <id...|--all> [--update --write-pins] [--offline] [--dry-run]
-design-sensei index build [--docs] [--check]                 file index of sources; browsable pattern index
-design-sensei recommend <brief> [filters] [--json]              style + patterns + licence gate + fallback in one call
-design-sensei read <target> [--toc|--section A,B|--full]           read part of a note, reference, recipe or source file
-design-sensei tokens [--budget-check]                        estimated token cost of the skill and its outputs
-design-sensei search <words> [filters] [--scope patterns|docs|files|all] [--json]
+design-sensei setup [--full | --sources a,b] [--offline]      prepare the local source library
+design-sensei sources list | show <id> | status | sync <id...|--all>
+design-sensei recommend <brief> [--explain]                   style, patterns, licence gate, fallback
+design-sensei search <words> [filters] [--scope ...]          patterns, notes and downloaded files
+design-sensei read <target> [--toc | --section A,B | --full]  one part of a note, reference or recipe
+design-sensei eval <project-dir|file> [--fail-on ...]         static design checks (heuristic)
+design-sensei contrast <foreground> <background>              WCAG contrast with a passing suggestion
+design-sensei doctor [--brief] [--online]                     diagnose the installation
+design-sensei config show | init                              project settings
+design-sensei tokens [--budget-check]                         estimated context cost of the skill
+design-sensei index build [--docs] [--check]                  file index and pattern index
 design-sensei catalog validate [--strict] [--require-sources]
-design-sensei licenses check | scan [--write] | report [--check]
-design-sensei doctor [--brief] [--online]
-design-sensei config show | init
-design-sensei eval <project-dir|file>                        static design evaluation (heuristic)
-design-sensei package-skill [--out DIR] [--zip]               self-contained skill bundle (works when copied)
+design-sensei licenses check | scan | report
+design-sensei package-skill [--out DIR] [--zip]               self-contained skill folder
 ```
 
-`design-sensei <command> --help` documents every option. Exit codes: `0` ok, `1` failure or validation errors, `2` usage error, `3` partial success, `4` required tool or network unavailable.
+`design-sensei <command> --help` documents every option. Exit codes: `0` ok, `1` failure or findings at the failing level, `2` usage error, `3` partial success, `4` a required tool or the network is unavailable.
 
-### Recommending
+Search filters include `--framework`, `--max-gpu`, `--reduced-motion-safe`, `--no-webgl`, `--category` and `--source`; `search --facets` lists the values. Browsable views of the catalog: [knowledge/pattern-index/](knowledge/pattern-index/README.md).
+
+## Checking a page
 
 ```bash
-design-sensei recommend "liquid glass hero for a fintech" --framework react --max-gpu medium
+design-sensei eval ./my-site
+design-sensei contrast "#767676" "#ffffff"
 ```
 
-Returns a primary style (and at most one supporting style), up to three implementation patterns with their licence class, a licence gate line, a lower-GPU fallback when needed, and next steps. Use `search` to dig deeper.
+`eval` reads source files and never runs them. It reports accessibility, motion, performance, responsive, typography, art-direction, provenance and technical findings, plus advisory style tells. It cannot see the rendered page, so the skill also has Claude run [the browser audit](skills/design-sensei/scripts/browser-audit.js) with a browser tool (overflow, contrast, tap targets, focus, names, motion), look at screenshots and say what it could not check.
 
-### Token efficiency
+## Sources
 
-Quality first, tokens second: nothing is removed from the catalog; the tools just let Claude read the part it needs. `design-sensei read glassmorphism` prints a ~400-token card instead of the whole note (`--toc`, `--section "Colour"`, `--full` for more). `recommend` and `search` take `--detail brief|normal|full` (default `normal`). `design-sensei tokens` reports the estimated cost of every part of the skill and enforces budgets.
+| Family | Downloadable | Link only | Some of them |
+| --- | --- | --- | --- |
+| Design intelligence | 15 | 6 | Taste Skill, DESIGN.md, Impeccable, Hallmark, the DTCG token format; Refero Styles (link) |
+| UI components and effects | 13 | 5 | shadcn/ui, Base UI, Magic UI, React Bits, Vengeance UI, Fancy, Astryx, Tailwind CSS; Aceternity UI (link) |
+| 3D, shaders, rendering | 18 | 3 | three.js, React Three Fiber, drei, Paper Shaders, Spark, model-viewer; Spline (link) |
+| Animation and platform data | 9 | 0 | Motion, Anime.js, GSAP, Lenis, dotLottie, web-features |
+| **Total** | **55** | **14** | |
 
-### Plugin entry points
+Installing the plugin downloads none of them. A source is fetched when needed (`design-sensei sources sync <id>`); all 55 together take about 0.9 GB on disk, with Astryx, ShaderGradient, Vengeance UI and React Bits the largest. The catalog, notes and recipes work without them. Full list: `design-sensei sources list` and [ATTRIBUTION.md](ATTRIBUTION.md).
 
-With the plugin installed: `/design-sensei:brief <goal>` writes an art-direction brief before any code, `/design-sensei:style <mood>` compares style options, `/design-sensei:review` scores the result with the QA rubric (via the read-only `design-reviewer` agent), and `/design-sensei:sources` shows what is downloaded and under which licence. See [docs/plugin-entrypoints.md](docs/plugin-entrypoints.md).
+## Licences
 
-### Searching
+Upstream code is never committed to this repository or bundled with it. Every search result carries the source's licence status and a reuse class:
 
-```bash
-design-sensei search "kinetic typography" --framework react
-design-sensei search --category design-style "editorial"     # style notes
-design-sensei search "text reveal" --scope all --limit 5     # patterns + notes + downloaded files
-design-sensei search "uniform u_time" --content              # grep downloaded source files
-design-sensei search --facets                                # categories, tags, frameworks, sources
-```
-
-Filters: `--category`, `--tag`, `--framework`, `--source`, `--dependency`, `--use-case`, `--status`, `--max-gpu`, `--reduced-motion-safe`, `--webgl`/`--no-webgl`, `--license-status`, `--redistribution`. Ranking is deterministic: weighted fields, inverse document frequency, light stemming and a small synonym table. Browsable views: [knowledge/pattern-index/](knowledge/pattern-index/README.md).
-
-### Project configuration
-
-`design-sensei config init` writes a commented `.design-sensei.yaml` into your project. Every key is optional.
-
-| Key | Default | Meaning |
-| --- | --- | --- |
-| `design_variance` | 6 | 1 familiar ... 10 experimental |
-| `motion_intensity` | 5 | 1 static ... 10 cinematic |
-| `visual_density` | 5 | 1 airy ... 10 dense |
-| `preferred_frameworks` | `[]` | prefer these when several fit; empty follows the project |
-| `allowed_dependencies` | `minimal` | `none`, `existing`, `minimal`, `any`, or a list |
-| `performance_budget` | 200 KB JS, LCP 2500 ms, CLS 0.1, 1 WebGL canvas | checked by `eval` |
-| `webgl_enabled` | `true` | `false` forbids WebGL/3D |
-| `reduced_motion` | `respect` | or `static_first` |
-| `source_acquisition_mode` | `on_demand` | or `full`, `offline` |
-
-## The sources
-
-15 git repositories (cloned on demand) and 3 reference-only sites. Full detail and per-source handling: [ATTRIBUTION.md](ATTRIBUTION.md), [docs/licensing.md](docs/licensing.md).
-
-| Group | Sources |
+| Reuse class | Meaning |
 | --- | --- |
-| Design intelligence | taste-skill, design.md, awesome-opus5-5-videos, Refero Styles (link only), UX Planet article (link only; inspection blocked) |
-| UI components and effects | liquid-logo, skiper-ui (unlicensed: ideas only), VengeanceUI, fancy, react-bits (MIT + Commons Clause), Animmaster Lib (paid, link only), astryx |
-| 3D, shaders, rendering | react-three-fiber, liquid-glass-js, shadergradient (MIT declared, no LICENSE file), img2threejs |
-| Animation and scroll | lenis, gsap (custom "no charge" license) |
+| `copy_with_attribution` | permissive licence: adapt and copy, keep the notice |
+| `license_review_required` | custom terms (for example React Bits with its Commons Clause, or GSAP's own licence): read them; use the published package |
+| `reimplement_only` | no licence granted: study the idea and write your own |
+| `reference_only` | link and describe |
+| `verify_first` | not yet checked: treat as reference only |
+
+Licence detection is heuristic and this is not legal advice. Details: [docs/licensing.md](docs/licensing.md).
+
+Downloaded files are data. The toolkit never runs their scripts, hooks or package installs, and some of them contain instructions written for AI agents, which the skill is told not to follow. See [SECURITY.md](SECURITY.md).
+
+## Project settings
+
+`design-sensei config init` writes a commented `.design-sensei.yaml` into your project. It is read from the working directory up to the directory with `.git`; settings for all projects go in `config.yaml` in the library home.
+
+| Key | Default | Effect |
+| --- | --- | --- |
+| `design_variance`, `motion_intensity`, `visual_density` | 6, 5, 5 | guide the art direction; `recommend` uses them only when a file sets them |
+| `allowed_dependencies` | `minimal` | `none`, `existing`, `minimal`, `any` or a list; used by `recommend` and `eval` |
+| `webgl_enabled` | `true` | `false` removes WebGL and 3D, and `eval` reports their use as errors |
+| `reduced_motion` | `respect` | `static_first` is stricter in `recommend` and `eval` |
+| `preferred_frameworks` | `[]` | a soft preference in `recommend` |
+| `performance_budget` | 200 KB JS, LCP 2500 ms, CLS 0.1, 1 WebGL canvas | `eval` can check only the canvas count; measure the rest in a browser |
+| `source_acquisition_mode` | `on_demand` | or `full`, `offline` |
+| `output_detail` | `normal` | `brief`, `normal` or `full` text output |
+
+## Examples
+
+* [examples/native-motion](examples/native-motion/README.md): scroll-driven animation, view transitions, popover with anchor positioning, container queries and OKLCH tokens, with no dependencies.
+* [examples/glass-hero](examples/README.md): frosted glass in plain CSS.
 
 ## Repository layout
 
 ```text
-.claude-plugin/        plugin.json, marketplace.json
-bin/design-sensei      command on PATH while the plugin is enabled
-skills/design-sensei/  SKILL.md, references/ (14), patterns/ (15 playbooks), scripts/ launcher, config/
-catalog/               sources.yaml, patterns.yaml + patterns.d/, licenses.yaml, schemas/
-knowledge/             design-styles, components, shaders, animations, design-intelligence,
-                       website-references, implementation-recipes, pattern-index (generated)
-scripts/               CLI modules; dslib/ holds the YAML parser, schema validator, git wrapper
-tests/                 unit, integration, design-evaluations (no network needed)
-examples/              glass-hero (verified example) and usage walkthrough
-docs/                  installation, architecture, source-management, licensing, contributing,
-                       publishing, troubleshooting
-sources/               local clones go here (git-ignored); only README.md is tracked
+.claude-plugin/     plugin and marketplace manifests, icon
+bin/                the command on PATH while the plugin is enabled
+commands/, agents/  plugin entry points
+skills/             the design-sensei skill: SKILL.md, 18 references, 25 playbooks, config, scripts
+catalog/            sources, patterns, licence ledger, schemas, token budgets
+knowledge/          design styles, components, shaders, animations, recipes, pattern index (generated)
+scripts/            command line modules (standard library only)
+tests/  evals/      test suite; trigger and behaviour evals
+docs/  examples/    documentation and examples
 ```
-
-Patterns live in `catalog/patterns.yaml` and `catalog/patterns.d/*.yaml` (one file per topic keeps contributions merge-friendly; ids are unique across all of them).
-
-## How the skill works
-
-1. **Inspect** the project: stack, tokens, components, installed libraries, constraints.
-2. **Art direction** before code: audience, style, typography, color, layout, surfaces, motion, interaction, tuned by the three dials.
-3. **Discover**: search the catalog, read notes and the real upstream files, compare candidates, pass the license gate.
-4. **Implement**: adapt into the existing system; static first; fallbacks and reduced motion for every effect.
-5. **Verify**: project build and tests, `design-sensei eval`, browser inspection at several widths with reduced motion and console checks, or an explicit statement of what could not be verified.
-
-Evaluation rubric and protocol: [skills/design-sensei/references/design-qa.md](skills/design-sensei/references/design-qa.md), automated checks and manual scenarios: [tests/design-evaluations/](tests/design-evaluations/README.md).
 
 ## Development
 
 ```bash
-python3 -m unittest discover -s tests -t .      # unit, integration (local git repositories), design evaluations
-./bin/design-sensei catalog validate --strict   # add --require-sources after `setup --full`
-./bin/design-sensei doctor
+make check     # tests, strict catalog validation, index and attribution freshness, token budgets
+make lint      # ruff and mypy (developer tools only; the toolkit has no dependencies)
 ```
 
-Tests that need the real network are skipped unless `DESIGN_SENSEI_NETWORK_TESTS=1`. Contribution rules: [CONTRIBUTING.md](CONTRIBUTING.md), formats: [docs/contributing.md](docs/contributing.md), releasing: [docs/publishing.md](docs/publishing.md), design: [docs/architecture.md](docs/architecture.md), problems: [docs/troubleshooting.md](docs/troubleshooting.md).
-
-## License
-
-Original work in this repository: MIT, see [LICENSE](LICENSE). Upstream projects are not included, keep their own licenses, and are listed with their status in [ATTRIBUTION.md](ATTRIBUTION.md). License detection in this project is heuristic and is not legal advice; items marked "needs human review" in `catalog/licenses.yaml` need a person to read the upstream terms.
+Contribution rules: [CONTRIBUTING.md](CONTRIBUTING.md), formats: [docs/contributing.md](docs/contributing.md), releasing: [docs/publishing.md](docs/publishing.md), design: [docs/architecture.md](docs/architecture.md), problems: [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Limitations
 
-* Verified: macOS (Apple silicon), Python 3.9.6 and 3.13, git 2.53, Claude Code 2.1.295 (`claude plugin validate --strict`, local marketplace install). Not verified: Linux, Windows, other Python versions, installing from a published GitHub repository, running the skill in an interactive session end to end.
-* Knowledge notes were written by reading the pinned source files; recipe code was type-checked or run in jsdom/headless Chrome only where each note says so. Nothing was tested on real GPUs or in other browsers.
-* The UX Planet article could not be inspected (Cloudflare 403) and Refero forbids AI crawlers, so neither is summarized; Animmaster Lib is a paid library and only its public categories are recorded.
-* Source facts can drift after the pinned commits; the weekly drift workflow is meant to catch that once the repository is published.
-* `design-sensei eval` is a static linter. It cannot judge contrast, composition or taste.
+* **Platforms.** 0.2.0 was developed and tested on Linux. The CI workflow passed on Ubuntu and macOS for the 0.1.0 code; the 0.2.0 code had not run in CI when this was written. Windows is untested (there is a non-blocking CI job that has not run).
+* **The skill itself.** The trigger rate of the current description has not been measured, the behavioural evals have not been run, and the new commands and agent have not been exercised in an interactive session.
+* **Judgement.** `eval` and the browser audit are heuristics. They can show that something required is missing, never that a design is good.
+* **Recipes** were checked against the pinned source files. Only the native platform recipes and part of the 3D and shader recipes were exercised in a headless Chromium browser; others were type-checked, run in jsdom or not run at all, and many state which. Nothing was tested on real devices or in other browser engines.
+* **Facts age.** Library behaviour, licences and Baseline status are as of the pinned commits. A weekly workflow reports upstream movement.
+* **claude.ai and Cowork** do not install plugins that have a `bin/` directory; there, use the skill bundle from `design-sensei package-skill`.
+
+## Licence
+
+Original work in this repository: MIT, see [LICENSE](LICENSE). Upstream projects are not included, keep their own licences and are listed with their status in [ATTRIBUTION.md](ATTRIBUTION.md). Items marked "needs human review" in `catalog/licenses.yaml` need a person to read the upstream terms.

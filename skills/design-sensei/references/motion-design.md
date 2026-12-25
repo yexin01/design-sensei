@@ -27,13 +27,14 @@ Start at the top and stop at the first rung that works. Each rung down costs cod
 | --- | --- | --- |
 | 0 No animation | keyboard and high-frequency actions | the default for operate screens |
 | 1 CSS transitions, `@starting-style`, `transition-behavior: allow-discrete` | hover, press, enter and exit of popovers, dialogs, toasts | interruptible, no JS; check Baseline |
-| 2 Scroll-driven CSS (`animation-timeline`), View Transitions | progress and reveal tied to scroll; same-page or page-to-page morphs | progressive enhancement; check Baseline, cross-document support lags |
+| 2 Scroll-driven CSS (`animation-timeline`), View Transitions | progress and reveal tied to scroll; same-page or page-to-page morphs | progressive enhancement; check Baseline (cross-document transitions are recent) |
 | 3 Web Animations API (`element.animate`) | computed values, sequences you must cancel or await | no dependency |
 | 4 Motion (`motion` package) | React layout and shared-element animation, exit animation, springs, gestures | `MotionConfig reducedMotion="user"`; check the installed version's docs |
 | 5 GSAP or anime.js | long multi-step timelines, scroll choreography, SVG morphing, text splitting | GSAP is `license_review_required`; neither honours reduced motion for you |
 
-<!-- INTEGRATE: link the modern-platform CSS reference for rungs 1-2 and add catalog pattern ids for Motion and anime.js -->
-Use what the project already ships, one JS animation system per project.
+Rungs 1 and 2: Baseline status, fallbacks and recipes are in [modern CSS](modern-css.md). Rung 4 patterns:
+[[motion-presence-exit]], [[motion-shared-layout-indicator]], [[motion-reduced-motion-policy]]; anime.js:
+[[anime-svg-line-draw]], [[anime-scroll-observer]]. Use what the project already ships, one JS animation system per project.
 
 ```css
 [popover] {
@@ -64,12 +65,13 @@ Content stays visible wherever the feature is missing.
 | Hover and focus colour | 80-150 ms | ease |
 | Tooltip, popover | 120-200 ms | ease-out |
 | Dropdown, select, accordion | 150-250 ms | ease-out; ease-in-out for movement on screen |
-| Modal, drawer, sheet | 200-500 ms in, faster out | ease-out or a drawer curve |
-| Toast | 200-400 ms | ease-out |
+| Modal | 200-350 ms in, faster out | ease-out |
+| Drawer, large sheet | up to 500 ms in, faster out | ease-out or a drawer curve |
+| Toast | 200-300 ms in, faster out | ease-out |
 | Scroll reveal on marketing pages | 400-700 ms, 16-32 px travel | strong ease-out |
-| Page transition | 200-500 ms | ease-in-out |
+| Page transition | 200-700 ms in total, scaled by `motion_intensity` | ease-in-out |
 
-- UI animation stays under 300 ms; drawers and large sheets may reach about 500 ms.
+- Everyday UI feedback stays under 300 ms; the longer rows above (modals, drawers, page transitions, reveals) are the exceptions.
 - **Ease-out by default.** Never ease-in for anything entering: it delays the moment the person is watching. Linear only for
   progress and scroll-linked values.
 - Exits are shorter than enters. Feedback to input never waits for an animation to end.
@@ -174,4 +176,5 @@ Patterns: [[motion-principles]], [[gsap-timeline-choreography]], [[gsap-match-me
 [[smooth-scroll-lenis]], [[page-transition-gsap]]. References: [performance](performance.md), [accessibility](accessibility.md),
 [source usage](source-usage.md). Recipes: [Lenis setup](../../../knowledge/implementation-recipes/lenis-smooth-scroll-setup.md),
 [pinned sequence](../../../knowledge/implementation-recipes/gsap-pinned-section-sequence.md). `design-sensei eval` MOT rules flag
-layout-property animation, `transition: all` and missing cleanup or reduced-motion handling.
+layout-property animation, `transition: all`, missing cleanup or reduced-motion handling, unguarded smooth scrolling and motion
+above a `motion_intensity` of 3 or lower.

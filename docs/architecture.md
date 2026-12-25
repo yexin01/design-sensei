@@ -29,12 +29,13 @@ Git sources are shallow (and for large repositories sparse) clones at commits pi
 
 | Path | Contents |
 | --- | --- |
-| `catalog/sources.yaml` | registry of all 18 upstream sources |
+| `catalog/sources.yaml` | registry of all 69 upstream sources (55 downloadable, 14 reference-only) |
 | `catalog/patterns.yaml`, `catalog/patterns.d/*.yaml` | searchable patterns and design styles; ids unique across all files |
 | `catalog/licenses.yaml` | license policy table and the per-source review ledger |
+| `catalog/token-budgets.yaml` | upper limits for what the skill and the CLI put into context (`tokens --budget-check`) |
 | `catalog/schemas/*.json` | JSON Schemas for all of the above, config and note front matter |
 | `knowledge/design-styles/` | style taxonomy (original writing) |
-| `knowledge/components/`, `shaders/`, `animations/`, `design-intelligence/` | what each upstream provides, with cited file paths |
+| `knowledge/components/`, `shaders/`, `animations/`, `design-intelligence/` | what each upstream provides, with cited file paths, and decision guides |
 | `knowledge/website-references/` | reference-only sites: URL, observations, terms stance |
 | `knowledge/implementation-recipes/` | step-by-step recipes with original code |
 | `knowledge/pattern-index/` | generated browsable views and `pattern-index.json` |
@@ -43,7 +44,7 @@ Provenance is machine-checked. A pattern lists `source_ids` and `source_paths` (
 
 ## Layer 3 - plugin and skill
 
-`.claude-plugin/plugin.json` and `marketplace.json` package the repository root as one plugin. The skill is `skills/design-sensei/SKILL.md`: a short workflow (inspect, art-direct, discover, implement, verify) that loads `references/*.md` and `patterns/*.md` only when needed. It reaches the toolkit through `${CLAUDE_SKILL_DIR}/scripts/design-sensei`, a launcher that locates the toolkit relative to itself, so it works from a plugin install, a symlinked skill folder, a checkout or a copied portable bundle (`<skill folder>/toolkit`) without assuming a working directory. `bin/design-sensei` puts the same command on the Bash tool's `PATH` while the plugin is enabled.
+`.claude-plugin/plugin.json` and `marketplace.json` package the repository root as one plugin. The plugin also has thin commands (`commands/`) and a read-only reviewer agent (`agents/`), described in [plugin-entrypoints.md](plugin-entrypoints.md). The skill is `skills/design-sensei/SKILL.md`: a short workflow (inspect, art-direct, discover, implement, verify) that loads `references/*.md` and `patterns/*.md` only when needed. It reaches the toolkit through `${CLAUDE_SKILL_DIR}/scripts/design-sensei`, a launcher that locates the toolkit relative to itself, so it works from a plugin install, a symlinked skill folder, a checkout or a copied portable bundle (`<skill folder>/toolkit`) without assuming a working directory. `bin/design-sensei` puts the same command on the Bash tool's `PATH` while the plugin is enabled.
 
 ## Layer 4 - tooling (`scripts/`)
 
@@ -54,29 +55,31 @@ Provenance is machine-checked. A pattern lists `source_ids` and `source_paths` (
 | `index_sources.py` | deterministic file-level index of downloaded sources |
 | `build_index.py` | pattern index documents (Markdown + JSON) and `index build` |
 | `search_patterns.py` | ranked search over patterns, notes and files, with filters |
-| `recommend.py` | one-call brief to recommendation: primary and supporting style, top patterns, licence gate, fallback, next steps (reuses the search ranking, honours the project configuration) |
+| `recommend.py` | one-call brief to recommendation: primary and supporting style, top patterns, licence gate, fallback, next steps |
 | `validate_catalog.py` | schemas, cross references, license rules, file references |
 | `check_licenses.py` | license detection, ledger, attribution report |
 | `doctor.py` | environment and installation diagnostics |
-| `design_eval.py` | static design lint against the evaluation rubric |
+| `design_eval.py`, `dslib/evaluation/` | `eval`: static rules over parsed markup and CSS |
 | `build_portable_skill.py` | `package-skill`: self-contained skill folder with a private `toolkit/` (and a deterministic zip) that works when copied anywhere, see [installation.md](installation.md#option-b2---portable-bundle-copy-it-no-clone-needed) |
-| `dslib/` | `yamlite` (YAML subset parser), `jsonschema_lite`, git wrapper, paths, catalog and config loaders |
+| `dslib/` | `yamlite` (YAML subset parser), `jsonschema_lite`, git wrapper, paths, catalog and config loaders, HTML and CSS scanners (`htmlscan`, `cssscan`), colour and contrast maths (`color`), output helpers |
+
+`skills/design-sensei/scripts/browser-audit.js` is not part of the CLI: it is a dependency-free function that is run inside a page with a browser tool.
 
 ### Design decisions
 
 * **Standard library only.** The tooling must run on a stock Python 3.9+ without installing anything. Python has no YAML parser, so `dslib/yamlite.py` parses the small, strict YAML dialect the catalog uses and *rejects* anything ambiguous (YAML 1.1 booleans, dates, octal-looking numbers, anchors, tabs, duplicate keys). Because it refuses constructs on which parsers disagree, everything it accepts loads identically in PyYAML; a test cross-checks that when PyYAML is installed. The JSON Schemas are standard draft-07 files; `jsonschema_lite` implements the subset they use and raises on any keyword it does not implement instead of silently skipping a rule.
-* **Deterministic search, no embeddings.** Weighted fields, inverse document frequency, light stemming and a small synonym table are enough for a catalog of this size, are explainable, reproducible and testable. Embeddings would add a model dependency without a demonstrated benefit.
+* **Deterministic search, no embeddings.** Weighted fields, inverse document frequency, light stemming, a small synonym table and per-pattern `fit` metadata (audience and surface) are explainable, reproducible and testable. `recommend --explain` prints why something ranked where it did. Embeddings would add a model dependency without a demonstrated benefit.
 * **Upstream code is never committed.** It is large, under many licenses, and changes. Pins make it reproducible; a hygiene test enforces it.
 * **Generated outputs are separate and reproducible.** `knowledge/pattern-index/` and `ATTRIBUTION.md` contain no timestamps and are checked for staleness in CI; the source file index and lock file stay local.
 * **Honest verification.** Every status field has an explicit "unknown/pending" value, doctor and validate say what could not be checked, and the evaluator labels itself a heuristic.
 
 ## Data flow of a typical task
 
-1. The skill runs `doctor --brief` and `config show` (library location, sources present, settings).
-2. After the art-direction brief it runs `recommend "<mood and goal words>"` (or `search "<effect>" --framework … --reduced-motion-safe` for a single effect). Results come from `patterns.yaml` + `patterns.d/` with license and reuse class derived from the sources.
+1. The skill inspects the project and runs `doctor --brief` and `config show` (library location, sources present, settings).
+2. It runs `recommend "<audience, mood and goal words>"` (or `search "<effect>" --framework … --reduced-motion-safe` for a single effect) while it settles the direction. Results come from `patterns.yaml` + `patterns.d/` with license and reuse class derived from the sources.
 3. It reads the printed `knowledge_doc`/`recipe` paths and, if present, the real files under the library; otherwise `sources sync <id>`.
-4. It implements in the user's project, then runs `eval` and a browser check.
+4. It implements in the user's project, then runs `eval`, `contrast` and, when a browser tool exists, the browser audit and screenshots.
 
 ## Configuration
 
-`skills/design-sensei/config/defaults.yaml` < `<library home>/config.yaml` < the project's `.design-sensei.yaml`. All layers are validated against `catalog/schemas/config.schema.json`; `config show` prints each value with its origin.
+`skills/design-sensei/config/defaults.yaml` < `<library home>/config.yaml` < the project's `.design-sensei.yaml`. The project file is searched from the working directory up to the directory that contains `.git` (without one, up to the home directory), never above the home directory or at the filesystem root. All layers are validated against `catalog/schemas/config.schema.json`; `config show` prints each value with its origin.

@@ -36,23 +36,29 @@ In `catalog/licenses.yaml` (written by `design-sensei licenses scan --write`): t
 
 A pattern's reuse class is the most restrictive class among its sources. Patterns that are project-authored guidance show `original`.
 
-## Source-by-source status (inspected 2026-10-09)
+## Source-by-source status (2026-12-25)
 
-The authoritative, regenerated version is [`ATTRIBUTION.md`](../ATTRIBUTION.md). Summary of what needs human attention:
+The authoritative, regenerated version is [`ATTRIBUTION.md`](../ATTRIBUTION.md). Of 69 sources, 48 have a permissive licence found and matched at the pinned commit (MIT, Apache-2.0 or Zlib). For those, keep the notice. Apache-2.0 also asks you to keep any NOTICE file and state significant changes; Zlib asks that altered source be marked. Media inside these repositories (logos, photos, avatars, sample images, fonts) may have other owners: do not reuse it.
 
-| Source | Situation | Handling |
+The other 21:
+
+| Sources | Situation | Handling |
 | --- | --- | --- |
-| `react-bits` | "MIT + Commons Clause": free to use in an application, website or product, but not to sell, sublicense or redistribute the components themselves (alone, in a bundle or ported) | custom terms, `license_specific`. Notes describe it; no code is quoted; recipes only explain how to consume it as a dependency |
-| `gsap` | No LICENSE file in the repository; `package.json` and the README point to the "Standard 'no charge' license" at gsap.com (read on 2026-10-09: owned by Webflow, free use on websites and apps, prohibits use in visual animation builders that compete with Webflow, may be amended) | custom terms, `license_specific`. Use the npm package; GSAP source is never copied here |
-| `skiper-ui` | No license anywhere. Its README says it is an educational frontend clone of the original Skiper UI design (skiper-ui.com), so rights belong to someone else | `not_found` / `unresolved`: ideas only, no code, no recipes derived from it |
-| `shadergradient` | MIT is declared in the README and in several `package.json` files, but there is no LICENSE file with a copyright notice | `unknown` / `license_specific`: keep the README attribution; ask the maintainers for a LICENSE file |
-| `animmaster-lib` | Commercial library; its terms grant a purchaser a license and prohibit redistributing the library or its source files | `proprietary_terms` / `reference_only`; website is linked, nothing downloaded |
-| `refero-styles` | Website; its robots.txt disallows AI crawlers (ClaudeBot, anthropic-ai, GPTBot and others). Terms not reviewed | `unknown` / `reference_only`: no fetching, scraping or snapshots by this project |
-| `uxplanet-50-design-styles` | Article behind a Cloudflare challenge; inspection blocked (HTTP 403). Copyright with its author and publisher | `unknown` / `reference_only`; nothing reproduced. The style taxonomy in `knowledge/design-styles/` is original writing |
-| `taste-skill`, `awesome-opus-videos`, `liquid-logo`, `vengeance-ui`, `fancy`, `astryx`, `react-three-fiber`, `liquid-glass-js`, `lenis` | MIT, license file found and matched | `verified`. Media (sponsor logos, photos, avatars, sample images) inside these repositories may have other owners: do not reuse media |
-| `design-md`, `img2threejs` | Apache-2.0, license file found and matched | `verified`. Keep the NOTICE and state significant changes when adapting |
+| `react-bits` | MIT plus the Commons Clause: use it in your application or site; do not sell, sublicense or redistribute the components themselves (alone, bundled or ported). The same covers its tools and sounds, and exports made with the tools may not be sold on their own | `license_review_required`; use it as upstream intends and do not republish |
+| `gsap` | GSAP's own "Standard 'no charge' license" on gsap.com, not a file in the repository (read 2026-10-09; the site could not be re-read on 2026-12-24) | `license_review_required`; use the npm package |
+| `design-tokens` | W3C licences assigned by link; neither text was read | `license_review_required`; link to designtokens.org |
+| `anthropic-frontend-design` | the skill folder has its own Apache-2.0 file; the repository has no root licence and other folders differ | `license_review_required` until a person confirms the scope |
+| `shadergradient`, `ogl` | MIT or Unlicense declared in the README or `package.json`, but no licence file at the pin | `license_review_required`; do not copy source until the maintainers add one |
+| `skiper-ui` | no licence anywhere; described upstream as an educational clone of another design | `reimplement_only` |
+| `animmaster-lib` | commercial library; redistribution prohibited | `reference_only` |
+| `animate-ui`, `canvas-ui` | MIT plus the Commons Clause | `reference_only`: never cloned or copied |
+| `lygia` | Prosperity Public License: non-commercial, with a short commercial trial | `reference_only`; do not copy |
+| `transitions-dev`, `figma-mcp-server-guide` | custom or vendor terms | `reference_only` |
+| `awesome-design-md`, `ui-ux-pro-max` | MIT repository, but the content describes other companies' identities or has unreviewed data provenance | `reference_only` |
+| `unslop` | CC BY 4.0; the detector reads it wrongly, so it is not downloaded | `reference_only`; credit the author if you reuse anything |
+| `refero-styles`, `uxplanet-50-design-styles`, `aceternity-ui`, `spline`, `unicorn-studio` | websites or an article whose terms were not read, blocked, or disallow AI crawlers | `reference_only`: not fetched by this project |
 
-Items that still need a person: the exact current text of the GSAP and animmaster terms, the Refero terms of use, and the shadergradient licensing question. They are marked `needs_human_review` in `catalog/licenses.yaml`.
+Items that still need a person are marked `needs_human_review` in `catalog/licenses.yaml`: `react-bits`, `gsap`, `design-tokens`, `anthropic-frontend-design`, `shadergradient`, `ogl`, `skiper-ui`.
 
 ## Rules the tooling enforces
 

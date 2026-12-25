@@ -5,7 +5,9 @@ This repository is both a Claude Code plugin and a one-plugin marketplace, so pu
 ## Pre-release checklist
 
 ```bash
-python3 -m unittest discover -s tests -t .                  # also with the oldest and newest supported Python
+make check                                                  # tests, strict validation, index and attribution freshness, token budgets
+make lint                                                   # ruff and mypy
+python3 -m unittest discover -s tests -t .                  # repeat with the oldest and newest supported Python
 ./bin/design-sensei catalog validate --strict --require-sources
 ./bin/design-sensei index build --docs-only && ./bin/design-sensei index build --check
 ./bin/design-sensei licenses scan --write && ./bin/design-sensei licenses report
@@ -21,25 +23,26 @@ Review `ATTRIBUTION.md` and the items marked `needs_human_review` in `catalog/li
 ## Versioning
 
 * Bump `version` in `.claude-plugin/plugin.json` (Claude Code uses it to decide whether users get an update; if it is unchanged, installed copies do not update).
-* Update `CHANGELOG.md` and `skills/design-sensei/SKILL.md` `metadata.version`, and `scripts/dslib/__init__.py` `__version__`.
-* Tag: `git tag -a v0.1.0 -m "Design Sensei 0.1.0"`.
+* Update `CHANGELOG.md` and `skills/design-sensei/SKILL.md` `metadata.version`, `pyproject.toml`, and `scripts/dslib/__init__.py` `__version__`. A test fails when they disagree.
+* If the skill `description:` changed, re-run the trigger evals ([evals/README.md](../evals/README.md)) or say that they were not.
+* Tag: `git tag -a v0.2.0 -m "Design Sensei 0.2.0"`.
 
 ## Publish
 
-1. Create the public GitHub repository and push the default branch and tags (a maintainer does this; it is not part of any script).
+1. Push the default branch and tags to the public repository (a maintainer does this; it is not part of any script).
 2. Users install with `/plugin marketplace add <owner>/design-sensei` and `/plugin install design-sensei@design-sensei` (see [installation.md](installation.md)).
-3. Optional: submit to Anthropic's plugin directory following the Claude Code publishing documentation.
+3. Optional: submit to Anthropic's plugin directory following the Claude Code publishing documentation. A directory listing's icon (`.claude-plugin/icon.png`) can be set only once, so check it first. The claude.ai web app and Cowork do not install plugins with a `bin/` directory.
 
 ## Portable skill bundle (GitHub release asset)
 
 Not everyone installs a plugin or clones the repository. `package-skill` builds a self-contained skill folder and a zip of it, which a maintainer attaches to the GitHub release of the same tag (what users do with it: [Option B2](installation.md#option-b2---portable-bundle-copy-it-no-clone-needed)).
 
 ```bash
-git checkout v0.1.0                                          # build from the tagged commit, with a clean work tree
+git checkout v0.2.0                                          # build from the tagged commit, with a clean work tree
 ./bin/design-sensei package-skill --out dist --zip
 # dist/design-sensei/                         the skill folder
-# dist/design-sensei-skill-0.1.0.zip          single top-level folder design-sensei/
-# dist/design-sensei-skill-0.1.0.zip.sha256   "<hash>  <file>", sha256sum format
+# dist/design-sensei-skill-0.2.0.zip          single top-level folder design-sensei/
+# dist/design-sensei-skill-0.2.0.zip.sha256   "<hash>  <file>", sha256sum format
 ```
 
 Check it before it is attached, from a plain copy and with `DESIGN_SENSEI_ROOT` unset:
@@ -54,9 +57,9 @@ env -u DESIGN_SENSEI_ROOT /tmp/ds-check/scripts/design-sensei search "liquid gla
 Attach it (a maintainer runs this deliberately; nothing is uploaded automatically):
 
 ```bash
-gh release create v0.1.0 dist/design-sensei-skill-0.1.0.zip dist/design-sensei-skill-0.1.0.zip.sha256 \
-  --title "Design Sensei 0.1.0" --notes-file <release-notes.md>
-# release already exists:  gh release upload v0.1.0 dist/design-sensei-skill-0.1.0.zip dist/design-sensei-skill-0.1.0.zip.sha256
+gh release create v0.2.0 dist/design-sensei-skill-0.2.0.zip dist/design-sensei-skill-0.2.0.zip.sha256 \
+  --title "Design Sensei 0.2.0" --notes-file <release-notes.md>
+# release already exists:  gh release upload v0.2.0 dist/design-sensei-skill-0.2.0.zip dist/design-sensei-skill-0.2.0.zip.sha256
 ```
 
 Things to know:
@@ -69,7 +72,7 @@ Things to know:
 
 ## CI
 
-`.github/workflows/ci.yml` runs the test matrix, strict catalog validation, pattern-index and attribution freshness checks and JSON manifest checks. `.github/workflows/drift.yml` runs weekly and on demand: it downloads every source at its pinned commit and validates every file citation and license, so a rewritten or deleted upstream is noticed. These workflows have not been executed yet (no push has happened); their commands are the same ones listed above. There is **no release workflow**: the bundle zip is built and attached by hand as described above. CI does exercise the bundle indirectly, because `tests/unit/test_portable_skill.py` builds it, runs the launcher from a plain copy (doctor, search, strict catalog validation, eval) and checks that the zip is reproducible. If you later want automation, a workflow triggered by `release: published` would check out the tag, run `package-skill --out dist --zip` and `gh release upload ${{ github.event.release.tag_name }} dist/*.zip dist/*.sha256` (it needs `contents: write`); that job is intentionally not committed until a first release exists.
+`.github/workflows/ci.yml` runs the test suite on Ubuntu and macOS (Python 3.9 to 3.13), a Windows job that does not block, catalog checks (strict validation, pattern-index and attribution freshness, token budgets, doctor), lint (ruff, mypy) and `claude plugin validate`. `.github/workflows/drift.yml` runs weekly and on demand: it downloads every source at its pinned commit and validates every file citation and licence, so a rewritten or deleted upstream is noticed. Check that both are green on the commit you tag; a run for an earlier commit says nothing about this one. There is **no release workflow**: the bundle zip is built and attached by hand as described above. CI does exercise the bundle, because `tests/unit/test_portable_skill.py` builds it, runs the launcher from a plain copy (doctor, search, strict catalog validation, eval) and checks that the zip is reproducible. If you later want automation, a workflow triggered by `release: published` would check out the tag, run `package-skill --out dist --zip` and `gh release upload ${{ github.event.release.tag_name }} dist/*.zip dist/*.sha256` (it needs `contents: write`); that job is intentionally not committed until a first release exists.
 
 ## After a release
 

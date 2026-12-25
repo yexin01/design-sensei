@@ -32,7 +32,7 @@ Codes are `design-sensei eval` rule ids; "partial" means the linter covers a thi
 
 ### 2. Visual differentiation
 
-- Check against the generic tells in SKILL.md: default indigo-violet gradient, one typeface everywhere, centred hero over three identical cards, glass or glow on everything, stock-icon rows, effects that do not serve the message. See [[taste-skill-anti-generic-ui-checklist]] and [[taste-skill-redesign-audit-protocol]].
+- Check against the tells and the two guess tests in [anti-slop](anti-slop.md), both generations. See also [[taste-skill-anti-generic-ui-checklist]] and [[taste-skill-redesign-audit-protocol]].
 - Evidence: list each tell found or ruled out, with a screenshot reference; note the one major decision that was deliberately changed from the default.
 - Pass: no unexplained tells (heuristic). Concern: tells present with a stated reason, or direction rests on one trick. Fail: reads as the default template.
 - Automated: partial. SLOP-001..015 flag common AI-default patterns (advisory heuristics, never failures); ART-001.

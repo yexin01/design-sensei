@@ -4,7 +4,7 @@
 # [build-system] and no [project.scripts].
 [project]
 name = "design-sensei"
-version = "0.1.0"
+version = "0.2.0"
 description = "Design intelligence for Claude Code: art direction, a searchable pattern catalog and traceable open-source implementations."
 readme = "README.md"
 license = { text = "MIT" }

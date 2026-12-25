@@ -28,8 +28,11 @@ Use a browser tool if the session has one. Settle fonts and animations first, th
 3. Reduced motion at 375 and 1280; dark scheme if it exists.
 4. Console and failed requests.
 
+With a browser tool, also run [browser-audit.js](../scripts/browser-audit.js) in the page at 375 and 1280 (how:
+[design QA](design-qa.md)). Its `summary` counts are measured evidence for the Floor: horizontal overflow, low contrast, small
+tap targets, missing alt, missing focus style, heading order, unnamed controls and animations that move.
+
 Without a browser, read the code for the same items and say the visual half is **not verified**. Do not describe how it looks.
-<!-- INTEGRATE: mention scripts/browser-audit.js here (what it measures and how to inject it) once it exists -->
 
 ## Critique
 
