@@ -19,6 +19,8 @@ patterns:
       - "adopt one component without adding a package dependency"
       - "distribute an internal component set to many projects"
       - "let a coding agent install a component by URL"
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -51,6 +53,8 @@ patterns:
       - "design a read-only MCP tool surface for a design catalog"
       - "write a setup CLI that is safe to re-run"
       - "keep an agent skill short by moving detail behind tools"
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -82,6 +86,8 @@ patterns:
       - "give copied components one place to change colour, radius and speed"
       - "ship an optional theme item next to the components"
       - "class-based light and dark modes in Tailwind v4"
+    fit:
+      surfaces: [theming]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -113,6 +119,8 @@ patterns:
       - "hero call to action on a SaaS or portfolio page"
       - "attention button for an AI generate action"
       - "hover-driven gradient button with no JavaScript animation"
+    fit:
+      surfaces: [button, hero]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -144,6 +152,8 @@ patterns:
     use_cases:
       - "premium call to action on a dark landing page"
       - "metallic frame for a single featured control"
+    fit:
+      surfaces: [button]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -175,6 +185,8 @@ patterns:
       - "hero headline that resolves from blur on load"
       - "section titles that reveal when scrolled into view"
       - "scroll-scrubbed pull quote"
+    fit:
+      surfaces: [typography]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -206,6 +218,8 @@ patterns:
       - "headline that slides up word by word on view"
       - "rotating keyword in a hero"
       - "stat counters that count up when scrolled to"
+    fit:
+      surfaces: [typography, hero]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -237,6 +251,8 @@ patterns:
     use_cases:
       - "marketing site header with dropdown groups"
       - "floating pill navigation for a one-page site"
+    fit:
+      surfaces: [navigation]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -267,6 +283,8 @@ patterns:
     use_cases:
       - "portfolio navigation dock"
       - "mobile-first bottom bar that opens a link menu"
+    fit:
+      surfaces: [navigation]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -298,6 +316,8 @@ patterns:
       - "feature section of a SaaS landing page"
       - "pricing and brand showcase grid"
       - "cards that expand into a detail overlay"
+    fit:
+      surfaces: [cards, pricing]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -328,6 +348,8 @@ patterns:
     use_cases:
       - "product or portfolio image showcase"
       - "hero gallery with an idle rotation"
+    fit:
+      surfaces: [gallery, product]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -360,6 +382,8 @@ patterns:
       - "scroll-driven image transition in a story page"
       - "interactive background or hero particle effect"
       - "3D product or book shelf showcase"
+    fit:
+      surfaces: [3d, background]
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -391,6 +415,8 @@ patterns:
     use_cases:
       - "portfolio hero that leaves images behind the cursor"
       - "inline link with a floating image preview"
+    fit:
+      surfaces: [cursor]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -421,6 +447,8 @@ patterns:
     use_cases:
       - "full-bleed hero behind a headline"
       - "animated section background"
+    fit:
+      surfaces: [hero, background]
     performance:
       gpu_intensity: low
       fallback_required: false

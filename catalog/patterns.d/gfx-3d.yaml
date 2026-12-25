@@ -16,6 +16,8 @@ patterns:
     dependencies: [three, "@react-three/fiber", react, react-dom]
     implementation_status: recipe_available
     use_cases: [marketing site, hero object, interactive 3D section]
+    fit:
+      surfaces: [3d]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -46,6 +48,8 @@ patterns:
     dependencies: [three, "@react-three/fiber", react]
     implementation_status: recipe_available
     use_cases: [marketing site, hero object, progressive enhancement]
+    fit:
+      surfaces: [3d]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -76,6 +80,8 @@ patterns:
     dependencies: [three, "@react-three/fiber", react]
     implementation_status: recipe_available
     use_cases: [rotating product, ambient motion, interactive 3D]
+    fit:
+      surfaces: [3d, motion]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -106,6 +112,8 @@ patterns:
     dependencies: [three, "@react-three/fiber", react]
     implementation_status: recipe_available
     use_cases: [static product view, scroll section with occasional motion, battery-friendly 3D]
+    fit:
+      surfaces: [3d]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -135,6 +143,8 @@ patterns:
     dependencies: [three, "@react-three/fiber", react]
     implementation_status: reference_only
     use_cases: [mobile friendly 3D, heavy post-processing, high-density displays]
+    fit:
+      surfaces: [3d]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -164,6 +174,8 @@ patterns:
     dependencies: [three, "@react-three/fiber", react]
     implementation_status: reference_only
     use_cases: [particle fields, repeated objects, long-lived pages with route changes]
+    fit:
+      surfaces: [3d]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -193,6 +205,8 @@ patterns:
     dependencies: [three, "@react-three/fiber", react]
     implementation_status: recipe_available
     use_cases: [product model, hero 3D asset, model viewer]
+    fit:
+      surfaces: [3d, product]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -223,6 +237,8 @@ patterns:
     dependencies: [three, "@react-three/fiber", react]
     implementation_status: reference_only
     use_cases: [clickable 3D objects, hover highlights, product hotspots]
+    fit:
+      surfaces: [3d, product]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -252,6 +268,8 @@ patterns:
     dependencies: [three, "@react-three/fiber", react]
     implementation_status: recipe_available
     use_cases: [e-commerce product page, product launch, hero object]
+    fit:
+      surfaces: [product, 3d]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -282,6 +300,8 @@ patterns:
     dependencies: ["@react-three/test-renderer", "@react-three/fiber", three]
     implementation_status: reference_only
     use_cases: [component tests for 3D scenes, regression tests for interaction logic]
+    fit:
+      surfaces: [review, 3d]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -310,6 +330,8 @@ patterns:
     dependencies: [three, img2threejs, "python>=3.10"]
     implementation_status: recipe_available
     use_cases: [product 3D from a photo, hero prop, stylized object reconstruction]
+    fit:
+      surfaces: [3d, product]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -341,6 +363,8 @@ patterns:
     dependencies: ["python>=3.10"]
     implementation_status: reference_only
     use_cases: [verify a generated 3D model against its reference, bounded agent self-correction]
+    fit:
+      surfaces: [review, 3d]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -370,6 +394,8 @@ patterns:
     dependencies: [three, "python>=3.10"]
     implementation_status: reference_only
     use_cases: [animated stylized character, rigged hero mascot]
+    fit:
+      surfaces: [3d]
     performance:
       gpu_intensity: medium
       fallback_required: true

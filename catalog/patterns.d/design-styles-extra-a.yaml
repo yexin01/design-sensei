@@ -14,6 +14,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["marketing sites and content-first apps", "icon-led onboarding and mobile screens", "infographics and simple data summaries", "low-power or print-friendly interfaces"]
+    fit:
+      domains: [software, education, government, ecommerce, healthcare]
+      moods: [minimal, friendly, trustworthy]
+      surfaces: [form, layout, chart]
+      avoid_for: [luxury, craft, luxurious, warm, handmade]
+      names: [flat-design, flat]
+      variance: [2, 4]
+      density: [3, 6]
+      motion: [1, 4]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -39,6 +48,16 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["productivity and utility apps", "dashboards with cards, drawers and dialogs", "forms and settings screens", "multi-platform web apps using familiar conventions"]
+    fit:
+      domains: [productivity, finance, government, software, ecommerce, healthcare]
+      moods: [trustworthy, friendly]
+      audiences: [enterprise]
+      surfaces: [dashboard, form, cards, navigation]
+      avoid_for: [publishing, luxury, craft, fashion, luxurious, artistic, handmade]
+      names: [material-design, material-ui]
+      variance: [1, 3]
+      density: [4, 7]
+      motion: [2, 5]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -64,6 +83,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["design schools, museums and exhibitions", "architecture and furniture studios", "event and festival posters", "craft and utility-led product brands"]
+    fit:
+      domains: [education, culture, architecture, events, craft]
+      moods: [bold, artistic, retro]
+      surfaces: [layout, typography]
+      avoid_for: [healthcare, wellness, luxury, law, dashboard, calm, luxurious]
+      names: [bauhaus]
+      variance: [6, 8]
+      density: [3, 6]
+      motion: [2, 4]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -88,6 +116,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["festivals, club nights and event posters", "youth, student and creative-agency brands", "retail campaigns and pop-up shops", "children's creative products"]
+    fit:
+      domains: [events, music, agency, ecommerce]
+      moods: [playful, bold, retro]
+      audiences: [youth, children]
+      avoid_for: [finance, healthcare, law, government, dashboard, docs, publishing, calm, trustworthy, elegant, luxurious, accessible]
+      names: [memphis]
+      variance: [8, 10]
+      density: [6, 9]
+      motion: [4, 7]
     performance:
       gpu_intensity: low
       fallback_required: false
