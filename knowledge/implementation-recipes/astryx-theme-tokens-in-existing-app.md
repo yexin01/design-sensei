@@ -130,10 +130,18 @@ together. `@astryxdesign/cli` is optional.
    ```
 
    Pass `brandTheme` to `Theme`. Without a prebuilt stylesheet this injects `<style>` elements at runtime and, in development only,
-   logs a one-time hint; for production compile it with `npx @astryxdesign/cli theme build <file>` (hint text in `Theme.tsx`; other
-   flags were not verified). Load the fonts your theme names yourself, or import the `fonts.css` of the theme you extend.
+   logs a one-time hint; for production compile it with `npx @astryxdesign/cli theme build <file>`, which writes a `.js` module
+   and a `.css` file beside the source: import both, and the theme from the built module (`--detail full` prints the lines).
+   Load the fonts your theme names yourself, or import the `fonts.css` of the theme you extend; the example's `Fraunces`
+   is not shipped by the neutral theme.
 
 ## Verification checklist
+
+Run on 2026-12-25 with `@astryxdesign/core`, `theme-neutral` and `cli` 0.7.35 and React 19.3.1 in headless Chromium 159:
+a bundle with server rendering and hydration (provider without the Next.js `Link`), and a Next.js 16 static export. In
+those apps, the console, `<html>`, layer, mode, focus, reduced motion, font request and compiled brand theme lines below
+behaved as written, `npm ls` reported no peer problem and a small page did not scroll sideways at 320 px. Not verified:
+contrast of your own text, 1440 px, a forced dark mode on the server, and the Tailwind bridge.
 
 - Console: no hydration warning and no missing-peer warning. The runtime-injection hint is development-only, so in a production
   build check `<head>` instead: with a built theme there should be no `<style data-astryx-theme>` element.
