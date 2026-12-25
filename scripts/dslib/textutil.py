@@ -77,6 +77,15 @@ def _tokens(text: str) -> Tuple[str, ...]:
     return tuple(out)
 
 
+# other spellings people type -> the name the catalog uses
+FRAMEWORK_ALIASES = {"next": "nextjs", "next.js": "nextjs", "reactjs": "react", "vuejs": "vue", "nuxtjs": "nuxt", "tailwindcss": "tailwind"}
+
+
+def normalize_framework(name: str) -> str:
+    key = name.strip().lower()
+    return FRAMEWORK_ALIASES.get(key, key)
+
+
 def content_tokens(text: str) -> List[str]:
     """``tokenize`` without grammatical words."""
     return [t for t in tokenize(text) if t not in STOPWORDS]

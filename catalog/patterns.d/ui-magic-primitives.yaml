@@ -11,7 +11,7 @@ patterns:
     provenance: upstream
     tags: [border-beam, glow, highlight, card, cta]
     source_ids: [magicui]
-    frameworks: [react, motion, tailwindcss]
+    frameworks: [react, motion, tailwind]
     dependencies: [motion]
     implementation_status: recipe_available
     use_cases: [the recommended pricing plan, one hero card, a live or new marker]
@@ -39,7 +39,7 @@ patterns:
     provenance: upstream
     tags: [svg, connector, integration-diagram, data-flow, beam]
     source_ids: [magicui]
-    frameworks: [react, motion, tailwindcss]
+    frameworks: [react, motion, tailwind]
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [integration diagrams, how it works graphics, pipeline illustrations]
@@ -91,7 +91,7 @@ patterns:
     provenance: upstream
     tags: [notifications, feed, animated-list, demo, spring]
     source_ids: [magicui]
-    frameworks: [react, motion, tailwindcss]
+    frameworks: [react, motion, tailwind]
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [landing page product demos, illustrating alerts, onboarding previews]
@@ -117,7 +117,7 @@ patterns:
     provenance: upstream
     tags: [scroll-progress, reading-progress, fixed, usescroll]
     source_ids: [magicui]
-    frameworks: [react, motion, tailwindcss]
+    frameworks: [react, motion, tailwind]
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [long articles, documentation pages]
@@ -143,7 +143,7 @@ patterns:
     provenance: upstream
     tags: [marquee, logo-wall, ticker, testimonials, css-only]
     source_ids: [magicui]
-    frameworks: [react, tailwindcss, css]
+    frameworks: [react, tailwind, css]
     dependencies: []
     implementation_status: reference_only
     use_cases: [customer logo strips, testimonial bands]
@@ -170,7 +170,7 @@ patterns:
     provenance: upstream
     tags: [count-up, statistics, stats, number-animation, in-view]
     source_ids: [magicui]
-    frameworks: [react, motion, tailwindcss]
+    frameworks: [react, motion, tailwind]
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [headline metrics on landing pages]
@@ -196,7 +196,7 @@ patterns:
     provenance: upstream
     tags: [morph, shared-element, dialog, modal, layoutid]
     source_ids: [motion-primitives]
-    frameworks: [react, motion, tailwindcss]
+    frameworks: [react, motion, tailwind]
     dependencies: [motion]
     implementation_status: recipe_available
     use_cases: [gallery detail views, product quick view, case study cards]
@@ -223,7 +223,7 @@ patterns:
     provenance: upstream
     tags: [progressive-blur, backdrop-filter, mask, overlay, glass]
     source_ids: [motion-primitives]
-    frameworks: [react, motion, tailwindcss]
+    frameworks: [react, motion, tailwind]
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [sticky header fade, caption over imagery, scroll container edges]
@@ -249,7 +249,7 @@ patterns:
     provenance: upstream
     tags: [tabs, carousel, step-form, slide, animatepresence]
     source_ids: [motion-primitives]
-    frameworks: [react, motion, tailwindcss]
+    frameworks: [react, motion, tailwind]
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [onboarding steps, tab content, image or quote carousels]
@@ -275,7 +275,7 @@ patterns:
     provenance: upstream
     tags: [text-animation, stagger, blur-in, headline, presets]
     source_ids: [motion-primitives]
-    frameworks: [react, motion, tailwindcss]
+    frameworks: [react, motion, tailwind]
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [hero headlines, section titles]
@@ -301,7 +301,7 @@ patterns:
     provenance: upstream
     tags: [scroll-reveal, useinview, variants, once]
     source_ids: [motion-primitives]
-    frameworks: [react, motion, tailwindcss]
+    frameworks: [react, motion, tailwind]
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [marketing sections, card reveals]
@@ -327,7 +327,7 @@ patterns:
     provenance: upstream
     tags: [toolbar, dock, expandable, popover, spring]
     source_ids: [motion-primitives]
-    frameworks: [react, motion, tailwindcss]
+    frameworks: [react, motion, tailwind]
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [floating action bars, canvas or editor tools]
@@ -353,7 +353,7 @@ patterns:
     provenance: upstream
     tags: [shimmer, loading, ai-ui, gradient-text]
     source_ids: [motion-primitives]
-    frameworks: [react, motion, tailwindcss]
+    frameworks: [react, motion, tailwind]
     dependencies: [motion]
     implementation_status: reference_only
     use_cases: [streaming or thinking indicators, skeleton labels]

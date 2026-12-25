@@ -240,6 +240,19 @@ class FilterTests(RecommendBase):
         self.assertEqual(d["patterns"], [])
         self.assertTrue(any("svelte" in n for n in d["notes"]))
 
+    def test_tailwind_alone_does_not_rule_out_any_ui_framework(self):
+        everything = self.ids("scroll", "--limit", "9")
+        self.assertEqual(self.ids("scroll", "--framework", "tailwind", "--limit", "9"), everything)
+        self.assertEqual(self.ids("scroll", "--framework", "tailwindcss", "--limit", "9"), everything)
+        self.assertNotIn("smooth-scroll", self.ids("scroll", "--framework", "vue,tailwind", "--limit", "9"))
+
+    def test_only_framework_free_patterns_for_another_framework_says_so(self):
+        d = self.data("glass", "--framework", "svelte")
+        self.assertTrue(d["patterns"])
+        self.assertTrue(any("nothing listed is made for svelte" in n for n in d["notes"]), d["notes"])
+        for framework in ("react", "javascript"):
+            self.assertFalse(any("nothing listed is made for" in n for n in self.data("glass", "--framework", framework)["notes"]))
+
     def test_max_gpu(self):
         self.assertNotIn("shader-glass-background", self.ids("glass", "--max-gpu", "medium", "--limit", "9"))
         self.assertEqual(self.ids("glass", "--max-gpu", "low", "--limit", "9"), ["liquid-glass-css"])
