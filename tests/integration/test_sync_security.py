@@ -288,10 +288,10 @@ class CtrlCTests(SyncBase):
                 "--root", str(self.layout.root), "--home", str(self.layout.home)]
         return argv, env
 
-    def interrupt(self, send):
+    def interrupt(self, send, hang="exec sleep 25"):
         started = self.tmp / "fetch started"
         # a git whose fetch hangs stands in for a slow download
-        argv, env = self.fake_git(": > %s; exec sleep 25" % shlex.quote(str(started)))
+        argv, env = self.fake_git(": > %s; %s" % (shlex.quote(str(started)), hang))
         proc = subprocess.Popen(argv + ["--jobs", "2"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, start_new_session=True,
                                 preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))  # as started from a terminal
         try:
@@ -302,8 +302,12 @@ class CtrlCTests(SyncBase):
             send(proc.pid)
             _, err = proc.communicate(timeout=15)
         finally:
-            if proc.poll() is None:
-                os.killpg(proc.pid, signal.SIGKILL)
+            stuck = proc.poll() is None
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)  # the group this test started, with whatever outlived it
+            except ProcessLookupError:
+                pass
+            if stuck:
                 proc.communicate()
         self.assertEqual(proc.returncode, 130, err)
         self.assertEqual([p.name for p in self.layout.sources_dir.iterdir()], [])
@@ -314,6 +318,10 @@ class CtrlCTests(SyncBase):
     def test_ctrl_c_stops_downloads_that_did_not_receive_the_signal(self):
         # a git started just after the terminal sent SIGINT never sees it; only the tool itself does
         self.interrupt(lambda pid: os.kill(pid, signal.SIGINT))
+
+    def test_ctrl_c_is_not_held_up_by_a_helper_that_outlives_git(self):
+        # git-remote-https keeps running, holding git's output open, after git itself has been stopped
+        self.interrupt(lambda pid: os.kill(pid, signal.SIGINT), hang="sleep 25; exit 1")
 
     def test_a_download_killed_by_a_signal_is_not_retried_another_way(self):
         log = self.tmp / "fetches"
