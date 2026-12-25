@@ -27,7 +27,7 @@ from typing import AbstractSet, Callable, Dict, List, NamedTuple, Optional, Sequ
 from .. import color as colour
 from .. import cssscan
 from ..htmlscan import Node
-from .common import InlineStyle, Selector, Compound, expand_is, font_size_px, inline_style, is_dom, matches, parse_selector, specificity, split_variants
+from .common import InlineStyle, Selector, Compound, element_tag, expand_is, font_size_px, inline_style, matches, parse_selector, specificity, split_variants
 from .context import Context, StyleEntry
 from .jsexpr import Classes, classes_of
 from .overlay import REPLACED, covered_elements, stretched_behind
@@ -803,22 +803,6 @@ def _rule_pass(ctx: Context, report: _Reporter, used_entries: set, unseen: bool)
 
 # --- pass 3: utility classes and inline styles outside documents ---------------
 
-# Components that add no box or fill of their own; motion.div and friends are the element itself.
-_PASS_THROUGH = frozenset("Fragment React.Fragment Suspense React.Suspense StrictMode React.StrictMode AnimatePresence Link NavLink "
-                          "RouterLink NuxtLink router-link nuxt-link template slot svelte:fragment".split())
-_MOTION = re.compile(r"^(?:motion|m|animated)\.([a-z]\w*)$")
-
-
-def _element_tag(node: Node, dialect: Optional[str]) -> Optional[str]:
-    """The HTML tag a node renders as; "" when it adds nothing; None for a component with styling of its own."""
-    if is_dom(node, dialect):
-        return node.lname
-    if not node.name or node.name in _PASS_THROUGH:
-        return ""
-    m = _MOTION.match(node.name)
-    return m.group(1) if m else None
-
-
 _ATTRIBUTE = re.compile(r"^([^~|^$*=]+)(?:([~|^$*]?=)(.*))?$")
 _BOUND_PREFIXES = (":", "v-bind:", "x-bind:", "bind:", "[attr.", "[")
 
@@ -888,7 +872,7 @@ class _Paint(NamedTuple):
 def _paint(ctx: Context, node: Node, source: SourceFile, sheets: _ProjectStyles) -> _Paint:
     written = classes_of(node)
     style = inline_style(node)
-    tag = _element_tag(node, source.dialect)
+    tag = element_tag(node, source.dialect)
     every = set(written.definite) | set(written.conditional)
     inline = style.decls + _computed_decls(style, node.line)
     decls = _utility_decls(written.definite, node.line, sheets.classes) + _possible_decls(written, node.line, sheets.classes) + inline

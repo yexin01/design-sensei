@@ -559,6 +559,38 @@ class BudgetsBelongToOnePage(Base):
         self.assertEqual([f.code for f in self.findings(site)].count("ART-004"), 1)
 
 
+class FocusOutlines(Base):
+    QUIET = {
+        "a target only scripts focus": {"a.css": "#main:focus { outline: none } main:focus-visible { outline: 0 } h2:focus { outline: none }"},
+        "a container nobody tabs to": {"a.css": ".modal { outline: none } .panel:hover { outline: 0 }"},
+        "a highlighted item": {"a.css": ".menu-item { outline: none } .menu-item[data-highlighted] { background: #eee }"},
+        "a mixin draws it": {"a.scss": ".btn:focus-visible { @include focus-ring; } .btn { outline: none }"},
+        "a wrapper the field sits in": {"a.css": ".search button { outline: none } .search:focus-within { border-color: blue }"},
+        "a component": {"a.jsx": 'const A = () => <Dialog.Content className="outline-none">x</Dialog.Content>'},
+        "not focusable": {"a.jsx": 'const A = () => <div className="outline-none" tabIndex={-1}><span className="outline-none">x</span></div>'},
+        "a state the library sets": {"a.jsx": 'const A = () => <button className="outline-none data-[highlighted]:bg-neutral-100">x</button>'},
+        "a wrapper utility": {"a.jsx": 'const A = () => <div className="focus-within:ring-2"><input aria-label="a" className="outline-none" /></div>'},
+        "a peer": {"a.jsx": 'const A = () => <label><input className="peer outline-none" /><span className="peer-focus-visible:ring-2">x</span></label>'},
+        "a child": {"a.jsx": 'const A = () => <button className="group outline-none"><span className="group-focus:underline">x</span></button>'},
+        "classes from a helper": {"a.jsx": 'const A = () => <button className={cn(buttonVariants({ size }), "outline-none")}>x</button>'},
+    }
+    LOUD = {
+        "a button class": {"a.css": ".btn { outline: none }"},
+        "a styled button": {"a.tsx": "const Go = styled.button`\n  outline: none;\n`;\nexport default () => <Go>go</Go>;\n"},
+        "a reset": {"a.css": "*:focus { outline: none }"},
+        "a native control": {"a.jsx": 'const A = () => <button className="outline-none rounded">x</button>'},
+        "a motion element": {"a.jsx": 'const A = () => <motion.a href="/x" className="focus:outline-none">x</motion.a>'},
+    }
+
+    def test_only_reports_what_someone_could_tab_to_and_nothing_else_draws(self):
+        for expected, cases in ((False, self.QUIET), (True, self.LOUD)):
+            for number, (label, files) in enumerate(cases.items()):
+                with self.subTest(label):
+                    found = [f for f in self.findings(self.site(files, name="f%d%d" % (expected, number))) if f.code == "A11Y-002"]
+                    self.assertEqual(bool(found), expected, [f.message for f in found])
+                    self.assertNotIn("__styled", " ".join(f.message for f in found))
+
+
 class OwnGuidance(Base):
     """Snippets the skill recommends must not be reported by its own tool."""
 

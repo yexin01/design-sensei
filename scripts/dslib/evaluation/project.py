@@ -120,7 +120,8 @@ class SourceFile(object):
             elif tag.startswith(("createGlobalStyle", "injectGlobal")):
                 text = content
             else:
-                text = ".__styled_%d {%s}" % (line, content)
+                element = re.match(r"""styled(?:\.|\(["'])([a-z]\w*)""", tag)  # styled.button: the element is known
+                text = "%s.__styled_%d {%s}" % (element.group(1) if element else "", line, content)
             yield self._sheet(text, line, True, not tag.startswith(("createGlobalStyle", "injectGlobal")), "styled")
 
 
