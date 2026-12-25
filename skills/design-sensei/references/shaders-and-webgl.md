@@ -39,7 +39,7 @@ Model: one oversized triangle covers the canvas, the fragment shader runs once p
 | Uniforms | `uRes` (buffer pixels, not CSS), `uTime` (accumulated seconds, kept small, wrapped), `uPointer` (smoothed, optional), palette as `vec3` uniforms so design tokens drive colour. |
 | Precision | `highp` for time-driven maths where available (`GL_FRAGMENT_PRECISION_HIGH`). |
 | Buffer size | Let CSS size the canvas; set `width`/`height` attributes only on change (assigning clears the buffer). |
-| DPR | Cap: `Math.min(devicePixelRatio, 2)` times a render scale of 0.5-1. Soft gradients look the same at half resolution. Rule of thumb: 1-2 million pixels for a full-screen ambient effect. |
+| DPR | Cap: `Math.min(devicePixelRatio, 1.5)` for a full-viewport shader, 2 for a small canvas, times a render scale of 0.5-1. Soft gradients look the same at half resolution. Rule of thumb: 1-2 million pixels for a full-screen ambient effect. |
 | Resize | `ResizeObserver` on the canvas, not window `resize`. |
 | Frame loop | Use the `requestAnimationFrame` timestamp, clamp delta (about 100 ms), skip frames to 30 fps for ambient effects. Never `setInterval`. |
 | Pointer | Listen on the section or window; smooth with damping; never `preventDefault` wheel or touch. |

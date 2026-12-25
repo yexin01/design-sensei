@@ -16,7 +16,7 @@ Written with the method in [art direction](../../skills/design-sensei/references
 | Type | System UI stack, heavy tight headlines against regular body; monospace for code only | No font files; contrast comes from size and weight |
 | Layout | The first screen answers the question (six features and their status); each feature pairs explanation with a specimen | |
 | Motion | Only where it demonstrates something: scroll-driven bars and progress line, view transitions, popover entrance. All removed or made instant under reduced motion | |
-| Dials | variance 5, motion 4, density 5 | |
+| Dials | variance 5, motion 5 (light scrubbed accents), density 5 | |
 
 ## Features and fallbacks
 
