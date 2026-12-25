@@ -19,6 +19,10 @@ DETAILS = ("brief", "normal", "full")
 DEFAULT_DETAIL = "normal"
 SUMMARY_LIMIT = 140  # characters of summary kept in brief/normal text output
 MAX_FILES = 3
+MAX_FRAMEWORKS = 4  # search, normal detail
+MAX_DEPENDENCIES = 5  # search, normal detail
+MAX_PAIRS = 4  # recommend, normal detail: styles named as good partners
+RESULT_SUMMARY_LIMIT = 120  # characters of summary per pattern in recommend and search, normal detail
 
 # Cheap-read suggestions. `design-sensei read` is built elsewhere; adjust the wording here only.
 READ_STYLE_CMD = "design-sensei read {slug} --card"
@@ -89,6 +93,11 @@ def clip(text: str, limit: int = SUMMARY_LIMIT) -> str:
 
 def more(total: int, shown: int) -> str:
     return " +%d more" % (total - shown) if total > shown else ""
+
+
+def capped(items: Sequence[str], limit: int) -> str:
+    """Comma list cut to ``limit`` entries plus "+N more" (``--detail full`` and ``--json`` always list everything)."""
+    return ", ".join(items[:limit]) + more(len(items), limit)
 
 
 def style_slug_of(pattern_id: str) -> str:

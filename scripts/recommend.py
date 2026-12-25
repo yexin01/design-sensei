@@ -1278,7 +1278,7 @@ def _deps_text(p: Mapping[str, Any]) -> str:
 
 def _non_read_steps(rec: Mapping[str, Any]) -> List[str]:
     """Next steps that carry no file paths (sync hint, offline note, eval); the read steps are re-created cheaply."""
-    return [s.replace("(needs network and git; `design-sensei sources show <id>` first)", "(needs network + git; run `sources show <id>` first)")
+    return [s.replace("(needs network and git; `design-sensei sources show <id>` first)", "(network + git; `sources show <id>` first)")
             for s in rec["next_steps"] if not s.startswith("Read ")]
 
 
@@ -1331,7 +1331,7 @@ def _style_block(label: str, s: Mapping[str, Any], rel: Any, seen_pairs: Sequenc
     avoid = [x for x in s["avoid"] if x not in seen_avoid]
     tail = ["note: " + rel(s["note_path"])]
     if pairs:
-        tail.append("pairs: " + ", ".join(pairs))
+        tail.append("pairs: " + compact.capped(pairs, compact.MAX_PAIRS))
     if avoid:
         tail.append("avoid: " + ", ".join(avoid))
     return [head, "   " + " | ".join(tail)]
@@ -1343,9 +1343,9 @@ def _fallback_normal(rec: Mapping[str, Any]) -> str:
     top = rec["patterns"][0]
     reasons = []  # type: List[str]
     if top["gpu_intensity"] in GPU_HEAVY:
-        reasons.append("%s is gpu %s" % (top["id"], top["gpu_intensity"]))
+        reasons.append("is gpu %s" % top["gpu_intensity"])
     if top["dependencies_outside_policy"]:
-        reasons.append("%s needs deps outside allowed_dependencies" % top["id"])
+        reasons.append("needs deps outside allowed_dependencies")
     alt = fb["alternative"]
     action = ("use `%s` instead (gpu %s, %s, reuse %s)" % (alt["id"], alt["gpu_intensity"], "no deps" if not alt["dependencies"] else "needs " + ", ".join(alt["dependencies"]), alt["reuse"])
               if alt else CSS_ONLY_ACTION)
@@ -1353,7 +1353,7 @@ def _fallback_normal(rec: Mapping[str, Any]) -> str:
         action += "; ship heavy only as progressive enhancement (static + reduced-motion fallback)"
     if top["dependencies_outside_policy"]:
         action += "; add the outside deps only after the user agrees"
-    return "FALLBACK: %s. Suggestion: %s." % ("; ".join(reasons), action)
+    return "FALLBACK: %s %s. Suggestion: %s." % (top["id"], " and ".join(reasons), action)
 
 
 def _match_label(p: Mapping[str, Any]) -> str:
@@ -1379,7 +1379,7 @@ def _render_normal(rec: Mapping[str, Any], root: Path, home: Optional[Path] = No
     seen_docs = {}  # type: Dict[str, int]
     for i, p in enumerate(rec["patterns"], start=1):
         lines.append("%d. %s [%s] %.1f%s - %s" % (i, p["id"], p["category"], p["score"], _match_label(p), p["title"]))
-        lines.append("   " + compact.clip(p["summary"], 120))
+        lines.append("   " + compact.clip(p["summary"], compact.RESULT_SUMMARY_LIMIT))
         lines += _why(p, explain)
         srcs = ", ".join("%s %s" % (x["id"], x["license"]) for x in p["source_licenses"]) or "original"
         status = "" if p["license_status"] in ("verified",) else " | license %s" % p["license_status"]
