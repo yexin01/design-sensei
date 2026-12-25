@@ -42,9 +42,9 @@ never quiz the user): `design_variance`, `motion_intensity`, `visual_density` (1
 
 ## Pick the mode first
 
-| Request | Do | Load |
+| Request | Do | Load (whole file: open it, or `read ... --full`) |
 | --- | --- | --- |
-| New page or app | steps 1-5 | `ref:art-direction`, `ref:anti-slop`, the surface playbook |
+| New page or app | steps 1-5 | `ref:art-direction`, `ref:typography`, `ref:anti-slop`, the surface playbook |
 | Redesign or polish | triage and inventory first, then 1, 2 (gaps only), 4, 5 | `ref:redesign` |
 | A component inside an existing design | 1, 4, 5; inherit the system, no new art direction | the matching playbook |
 | Review, audit, "why does this look off" | 1 and 5; report, change nothing | `ref:critique-loop`, `ref:design-qa` |
@@ -53,21 +53,22 @@ never quiz the user): `design_variance`, `motion_intensity`, `visual_density` (1
 ## Gates (every mode)
 
 - **Floor, never waived.** Accessibility (keyboard, visible focus, 4.5:1 text and 3:1 controls, names, reduced motion, zoom allowed);
-  honest content (no invented metrics, quotes, logos or testimonials); existing links, forms, handlers and hooks keep working; LCP
+  honest content (no invented metrics, quotes, logos or testimonials, no lorem or unlabelled filler); existing links, forms, handlers and hooks keep working; LCP
   not hidden or lazy, media space reserved, GPU effects have a static fallback; empty, loading, error, long-text and 320 px
   states do not break; licence classes respected. These protect users and owners, so no brief overrides them.
-- **Reflex, waivable with a one-line reason in your report.** Default looks from `ref:anti-slop`, more than one accent role, several
-  radius rules, a second animation or component system, a new dependency.
+- **Reflex, waivable with a one-line reason in your report.** Default looks from `ref:anti-slop`, more than one action accent,
+  several radius rules, a second component, token or animation system, a new dependency.
 - **Finish, advisory.** Optical alignment, tabular numerals, `text-wrap: balance`, themed selection and focus, microcopy polish.
 
 ## 1. Inspect the project
 
 Note (not in the repo): framework and router, styling system, tokens or `DESIGN.md`, components (`components/`, `components.json`),
-motion and 3D libraries, build/test/lint scripts, constraints (browsers, budget, SSR, accessibility). Extend what exists; a second
-component, token or animation system is a defect. A project `DESIGN.md` or style guide outranks this skill.
+motion and 3D libraries, build/test/lint scripts, constraints (browsers, budget, SSR, accessibility). Extend what exists. A
+project `DESIGN.md` or style guide outranks this skill.
 
 **Inventory the material** the page needs as `real` (supplied text, data, images), `pictures` (usable imagery only) or `absent`.
-Absent stays absent: ask, or leave a clearly labelled slot. An invented number or quote is a false claim the owner ships.
+Never invent facts: a made-up number or quote is a false claim the owner ships. Do draft the non-factual copy (headings, labels,
+buttons, explanations). Where a fact is needed, ask or leave a visibly labelled slot. List drafts and slots under `Open`.
 
 ## 2. Art-direct before code
 
@@ -76,9 +77,9 @@ Skip what the project already fixes. Template and worked examples: [references/a
 1. **Surface mode** sets ambition and density: **persuade** (marketing, launch: one memorable idea, low density), **operate**
    (dashboards, tools: scanning speed, stable layout, near-zero decoration), **read** (docs, articles: measure and wayfinding),
    **experience** (portfolio, campaign: expressive, motion can lead).
-2. **Diverge.** Sketch 2-3 genuinely different directions, 3 lines each (layout idea, type voice, colour strategy), plus an ASCII
-   wireframe if layout is open. Pick one and say why. Test it: would another brief in this category get the same plan? If yes, it
-   is not decided yet. The first idea is usually the category average, which is why this step is not optional.
+2. **Diverge.** Sketch 2-3 genuinely different directions, 3 lines each (page structure, type voice, colour strategy), plus an
+   ASCII wireframe if layout is open. Pick one and say why. The first idea is usually the category average, so this step is not
+   optional. With no supplied material, take it from the subject: its words, places, objects and data.
 3. **Colour strategy before colours**: restrained (tinted neutrals + one accent), committed (one colour owns whole regions), full
    palette (3-4 named roles) or drenched (the surface is the colour). Choose light or dark from who uses it, where, in what light.
 4. **Write the brief** with a reason per line: audience, type, colour tokens, layout, spacing, surfaces, motion, don'ts, sources.
@@ -86,13 +87,14 @@ Skip what the project already fixes. Template and worked examples: [references/a
 Avoid first-generation defaults (indigo-violet gradient, one font, centred hero over three identical cards, glass on everything)
 and the tasteful replacements that are now just as common (cream, high-contrast serif and terracotta; near-black with acid accent;
 hairline broadsheet; eyebrow labels over every heading; one accented headline word; middle-dot meta strings; arrows on links).
-If someone could guess the look from the product category, or from the category plus "avoid the cliche", rework it.
 
 | Dial (default) | 1-3 | 4-7 | 8-10 |
 | --- | --- | --- | --- |
 | `design_variance` (6) | familiar, proven | distinctive, usable | experimental composition |
-| `motion_intensity` (5) | hover and focus only | a few purposeful moments | cinematic, each with a reduced-motion path |
+| `motion_intensity` (5) | hover and focus only | a few purposeful moments | motion-led, each with a reduced-motion path |
 | `visual_density` (5) | airy | balanced | dense |
+
+Exact motion, pinning and 3D budgets per level: the intensity table in `ref:motion-design`.
 
 ## 3. Discover source material
 
@@ -103,8 +105,8 @@ ranked. The dials shape the ranking only when a config file sets them. If it rep
 not adopt its weak "closest options": add audience and mood words and rerun, or design from the brief.
 Dig with `design-sensei search <words> [--category --tag --framework --source --max-gpu --scope --content]`.
 
-Read cheaply: `design-sensei read <target>` prints a ~400-token card (`--toc`, `--section "Colour,Typography"`, `--max-tokens N`,
-`--full`). Targets: a style, a pattern id (`--recipe`), `ref:<name>`, `playbook:<name>`, `recipe:<slug>`, `note:<name>`, or
+Read cheaply: `design-sensei read <target>` prints a ~400-token card, not the file (`--toc`, `--section "Colour,Typography"`,
+`--max-tokens N`, `--full`). Targets: a style, a pattern id (`--recipe`), `ref:<name>`, `playbook:<name>`, `recipe:<slug>`, `note:<name>`, or
 `<source>:<path> --lines 1:60`. For the chosen style add `--section "Common mistakes,Typical mistakes"`. Compare two or three
 candidates on fit, stack, dependency and GPU cost, accessibility and licence. A source that is not downloaded: `sources show <id>`,
 then `sources sync <id>` if the mode allows.
@@ -156,13 +158,14 @@ background-shaders, liquid-glass, three-dimensional-scenes, product-showcases, i
    targets, images, focus, headings, names, motion and fonts. Start at `summary`.
 2. **Critique loop** ([references/critique-loop.md](references/critique-loop.md)): screenshot 375 and 1280 (768, 1920 at the
    end), judge against the brief before reading your own code, fix in one batch, recapture. Stop when no Floor failure or
-   unexplained Reflex remains, or after three rounds. Also check console, keyboard, reduced motion, no-WebGL.
+   unexplained Reflex remains **and** you can name one choice a stranger could not predict from the category (if none, change
+   structure, type or imagery), or after three rounds. Also check console, keyboard, reduced motion, no-WebGL.
 3. **Fresh eyes:** give the `design-reviewer` agent (or `/design-sensei:review`) the brief, screenshots and check output, not
-   your reasoning; ask for ship, fix or rebuild with at most 8 findings.
+   your reasoning; ask for ship, fix, rebuild or recapture with at most 8 findings.
 4. **Stress** with plausible worst-case data: long names, empty, one, huge numbers, RTL or CJK text.
-5. Score with [references/design-qa.md](references/design-qa.md). No browser tool: say so.
+5. Before a release, or when asked for a score: [references/design-qa.md](references/design-qa.md). No browser tool: say so.
 
-Close with, in this shape (evidence, no superlatives):
+Close with this block, the only report shape (evidence, no superlatives):
 
 ```text
 Changed: <what, where; new dependencies or "none"; sources and reuse class>
