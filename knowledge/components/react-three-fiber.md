@@ -4,7 +4,7 @@ kind: component-library
 summary: "React renderer for three.js: declarative scenes inside a Canvas, hooks for the frame loop, asset loading and state, pointer events, on-demand rendering and automatic disposal. Covers install, repo map, documented pitfalls, SSR notes and MIT reuse terms."
 source_ids: [react-three-fiber]
 pattern_ids: [r3f-canvas-setup, r3f-lazy-canvas-webgl-fallback, r3f-frame-loop-animation, r3f-on-demand-rendering, r3f-adaptive-resolution-performance, r3f-instancing-and-resource-reuse, r3f-gltf-loading-suspense, r3f-pointer-events-interaction, r3f-product-showcase-scene, r3f-test-renderer-unit-tests]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # React Three Fiber (R3F)
@@ -12,9 +12,21 @@ updated: "2026-10-09"
 ## What it is and who maintains it
 
 - A React renderer for three.js. Lowercase JSX elements are three.js classes: `<mesh />` creates a `THREE.Mesh`, props are assigned to the instance, and `args` carries constructor arguments (`react-three-fiber:docs/getting-started/your-first-scene.mdx`, `react-three-fiber:docs/tutorials/how-it-works.mdx`).
-- Package `@react-three/fiber`, version 9.8.1 at the pinned commit, MIT, maintained by the Poimandres collective (`react-three-fiber:packages/fiber/package.json`).
-- v9 pairs with React 19 and v8 paired with React 18 (`react-three-fiber:docs/getting-started/introduction.mdx`). The intro banner says v10 is in alpha (WebGPU, new frame-loop scheduler) with separate docs. This note describes the v9 behaviour found at the pin.
+- Package `@react-three/fiber`, version 9.8.1 at the pinned commit, MIT, maintained by the Poimandres collective (`react-three-fiber:packages/fiber/package.json`). The npm registry lists 9.8.2; the pinned master has further unreleased changesets (below), so check the version you install.
+- v9 pairs with React 19 and v8 paired with React 18 (`react-three-fiber:docs/getting-started/introduction.mdx`). The intro banner says v10 is in alpha (WebGPU, new frame-loop scheduler) with separate docs; the upstream `v10` branch labels itself beta (see below). This note describes the v9 behaviour found at the pin.
 - Targets the DOM and React Native (`@react-three/fiber/native`, expo-gl). Native is out of scope here (`react-three-fiber:docs/getting-started/installation.mdx`).
+
+## Unreleased fixes on the pinned master
+
+Changesets present at the pin (`react-three-fiber:.changeset/`), not yet in a release:
+
+- `Canvas` no longer takes events back from a target another component connected. Since 9.8 every re-render reconnected them, which broke drei `ScrollControls` scrolling (`react-three-fiber:.changeset/keep-foreign-event-target.md`).
+- A `useFrame` subscriber that advances a second root no longer skips or repeats subscribers (`react-three-fiber:.changeset/calm-roots-release.md`).
+- `createPortal` and unmount memory leaks are fixed, pixel ratio follows display and zoom changes, rebuilding an object with new `args` keeps its sibling position (`react-three-fiber:.changeset/portal-leaks-v9.md`, `react-three-fiber:.changeset/unmount-leak-fix.md`, `react-three-fiber:.changeset/sharp-screens-follow.md`, `react-three-fiber:.changeset/steady-siblings-stay.md`).
+
+## v10 (upstream branch, not pinned here)
+
+Read on the upstream `v10` branch at commit `5818c9e` (2026-12-06), whose migration guide is labelled beta. The default `@react-three/fiber` import renders with `WebGPURenderer` and falls back to a WebGL 2 backend. `ShaderMaterial`, `RawShaderMaterial` and `onBeforeCompile` do not run there, so GLSL materials and libraries built on them, including `postprocessing` and many drei shader components, need `@react-three/fiber/legacy`. TSL hooks move to `@react-three/tsl`, `three` must be `>=0.185.0`, `<Canvas shadows>` and `gl={...}` throw, and negative `useFrame` priorities run in the opposite order. Treat v10 as a separate migration, not an upgrade to take blindly.
 
 ## Install and minimal usage
 
@@ -117,7 +129,7 @@ Details, code and a checklist: `knowledge/animations/r3f-animation-and-performan
 
 ## drei and the ecosystem
 
-`@react-three/drei` is a separate package ("useful helpers, this is an ecosystem in itself" in the docs) and is not part of this repository. The docs and demos use it for `OrbitControls`, `Environment`, `useGLTF`, `useTexture`, `Html`, `useProgress`, `PerformanceMonitor` and `Detailed`; `react-three-fiber:example/package.json` depends on `@react-three/drei` `^9.105.5`. The docs state that drei's controls call `invalidate` for you. This catalog has not read drei's source, so its recipes use plain three.js add-ons and flag any drei use. Other packages listed in the intro: gltfjsx, postprocessing, rapier, xr, leva, a11y, react-spring (`react-three-fiber:docs/getting-started/introduction.mdx`).
+`@react-three/drei` is a separate package ("useful helpers, this is an ecosystem in itself" in the docs) and is not part of this repository; see `knowledge/components/drei.md`. The docs and demos use it for `OrbitControls`, `Environment`, `useGLTF`, `useTexture`, `Html`, `useProgress`, `PerformanceMonitor` and `Detailed`; `react-three-fiber:example/package.json` depends on `@react-three/drei` `^9.105.5`. The docs state that drei's controls call `invalidate` for you. Other packages listed in the intro: gltfjsx, postprocessing, rapier, xr, leva, a11y, react-spring (`react-three-fiber:docs/getting-started/introduction.mdx`).
 
 ## Testing and lint packages
 

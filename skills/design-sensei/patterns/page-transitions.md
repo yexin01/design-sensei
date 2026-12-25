@@ -1,6 +1,6 @@
 # Page transitions playbook
 
-Choose and build route-change and state-change transitions (curtain, theme reveal, layout morph) that keep focus, scroll, titles and back-button behaviour correct.
+Choose and build route-change and state-change transitions (curtain, theme reveal, layout morph) that keep focus, scroll, titles and back-button behaviour correct. Try the platform's View Transitions before any library.
 
 In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
@@ -9,12 +9,16 @@ In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 - Use for small multi-page marketing or portfolio sites with one shared layout shell, or for a single high-value moment such as a theme switch.
 - Not for apps whose pages depend on inline scripts, per-page `<head>` assets, form redirects or authentication flows ([recipe](../../../knowledge/implementation-recipes/page-transition-with-gsap.md) says so explicitly).
 - A transition that delays navigation is a cost on every click. If `motion_intensity` is 3 or lower, use no transition or a 200 ms fade.
+- Check support first: [modern CSS reference](../references/modern-css.md). Cross-document transitions are Baseline newly available since 2026-12-08, so many visitors still navigate without them, which is an acceptable fallback.
 
 ## Pick the approach
 
 | Situation | Pick | Reuse class | Notes |
 | --- | --- | --- | --- |
-| Fetch-and-swap curtain on a small site | [[page-transition-gsap]] | license_review_required | Original recipe code calling the `gsap` package (own terms). Optional Lenis for scroll reset. Total motion 0.6 s. |
+| Multi-page site, same origin, no router (first choice) | [[cross-document-view-transition-mpa]] | copy_with_attribution | CSS only: `@view-transition { navigation: auto; }` on both pages, off under reduced motion. No script, no fetch. |
+| Single page app or DOM swap (first choice) | [[same-document-view-transition]] | copy_with_attribution | `document.startViewTransition`, instant swap when missing or reduced motion. |
+| Thumbnail or card morphs into detail | [[shared-element-morph-view-transition-name]] | copy_with_attribution | Matching `view-transition-name`, unique among rendered elements. |
+| Curtain or overlay art direction the platform cannot express | [[page-transition-gsap]] | license_review_required | Original recipe code calling the `gsap` package (own terms). Optional Lenis for scroll reset. Total motion 0.6 s. |
 | Theme toggle with a circle, polygon or mask reveal | [[skiper-ui-theme-toggle-view-transition]] | reimplement_only | Idea only; no licence. Write your own code from the public View Transitions API documentation; switch instantly when the API is missing or reduced motion is set. |
 | Animate reorder, filter or expand inside one page | [[gsap-flip-layout-transition]] | license_review_required | No recipe yet. Apply the change immediately under reduce; keep focus on the same logical element. |
 | Branch transitions on reduced motion and viewport | [[gsap-match-media-reduced-motion]] | license_review_required | Reverts the motion branch when the preference changes. |
@@ -23,7 +27,7 @@ In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 | Timing budget | [[motion-principles]] | original | Page transition 300 to 600 ms per phase, `power3.inOut`. |
 | Framework router (Next.js, Nuxt, Astro) | Keep the module and lifecycle from [[page-transition-gsap]]; let the framework swap content | license_review_required | How to intercept exits in each router is not covered by the cloned sources and is not verified. |
 
-The browser's native cross-document view transitions are an alternative to evaluate; the catalog does not cover them, so check browser support and the platform documentation before relying on them.
+Native recipes: [same-document](../../../knowledge/implementation-recipes/native-view-transition-same-document.md) and [cross-document](../../../knowledge/implementation-recipes/native-cross-document-view-transition.md); background in the [view transitions note](../../../knowledge/animations/view-transitions.md). A transition never replaces focus management or announcements in a single page app.
 
 Dials: total transition budget by `motion_intensity` (heuristic table in [[motion-principles]], the recipe treats it as the sum of cover and reveal): level 3 about 200 ms fade, 4 about 300 ms, 5 about 400 ms, 6 about 500 ms, 7 about 600 ms, 8 about 700 ms. `reduced_motion` either value: instant swap or a 150 ms fade.
 
@@ -31,12 +35,15 @@ Dials: total transition budget by `motion_intensity` (heuristic table in [[motio
 
 ```bash
 design-sensei search "page transition" --category page-transition
+design-sensei search "cross-document view transition" --category page-transition
 design-sensei search "view transition theme" --category page-transition --scope all --limit 5
 design-sensei search "layout animation flip" --category animation
 design-sensei search "route change scroll reset" --scope docs
 ```
 
 ## Implementation steps
+
+Native route first: give persistent elements a unique `view-transition-name`, keep the default cross-fade short (about 250 ms), turn it off under reduced motion, and for single page apps move focus and update the title after the swap. The steps below are for a scripted curtain.
 
 1. Confirm every page server-renders the same outlet element (for example `<main id="main">`) and shares one stylesheet. If not, drop the transition.
 2. Add the overlay (`aria-hidden="true"`, `pointer-events: none`, hidden until script runs) and a visually hidden `aria-live="polite"` announcer. Set the initial transform with the animation library only, not CSS.

@@ -34,6 +34,12 @@ policy:
       requires:
         - keep the copyright notice
         - keep the license text
+    Zlib:
+      class: permissive
+      requires:
+        - do not misrepresent the origin of the software
+        - mark altered source versions plainly as altered
+        - keep the license notice in source distributions
     Unlicense:
       class: public_domain
       requires: []
@@ -507,7 +513,7 @@ reviews:
       - Copyright (c) 2019-2025 Poimandres
     package_manifest_licenses:
       - MIT
-    reviewed_commit: d604b18bbda025d9ca682efb322cc76b99350e52
+    reviewed_commit: d23a8b4b6415ba8df3516a37d379c076c5343e28
     review_status: auto_checked
     attribution_required: true
     restrictions: []
@@ -550,7 +556,232 @@ reviews:
       - Copyright 2026 hoainho
     package_manifest_licenses:
       - Apache-2.0
-    reviewed_commit: d508b596cb221f1509f6e50ab68fce275a5cfb44
+    reviewed_commit: d4a67955a83f4b8c9a2a4da02fe9443f13c560e4
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: threejs
+    license_files:
+      - path: LICENSE
+        sha256: 8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc
+    license_url: null
+    spdx_detected: MIT
+    detection: heuristic
+    copyright:
+      - Copyright © 2010-2026 three.js authors
+    package_manifest_licenses:
+      - MIT
+    reviewed_commit: 0fe7e6bb91025073059da5e532e569a2e0f377a0
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: drei
+    license_files:
+      - path: LICENSE
+        sha256: 2e36b208b403882158daf95cae207087bbb830db4d434a79ebafffca177244c8
+    license_url: null
+    spdx_detected: MIT
+    detection: heuristic
+    copyright:
+      - Copyright (c) 2020 react-spring
+    package_manifest_licenses:
+      - MIT
+    reviewed_commit: cde4f6aedb2a8a2cc22ea6b6b5209ce4dca3d823
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: paper-shaders
+    license_files:
+      - path: LICENSE
+        sha256: c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+      - path: NOTICE
+        sha256: c3155d6a359d9841d63f7feb4938d2c99bb4ef681fa20be1eb4bfa71307f746b
+    license_url: null
+    spdx_detected: Apache-2.0
+    detection: heuristic
+    copyright: []
+    package_manifest_licenses:
+      - Apache-2.0
+    reviewed_commit: 6a745ab08e96aadab785e52923bab84d41a5f9fe
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+    notes: "NOTICE must travel with distributed copies: \"Powered by Paper Shaders: https://shaders.paper.design\"."
+  - source_id: shaders-com
+    license_files:
+      - path: LICENSE
+        sha256: eeaaa26f5c65cb6dfebf1c098ac2375fdcdb497cebf105b0542f229482b106f4
+    license_url: null
+    spdx_detected: MIT
+    detection: heuristic
+    copyright:
+      - Copyright (c) 2026 Shader Effects Inc.
+    package_manifest_licenses:
+      - MIT
+    reviewed_commit: bd4e43959cc40b7835567f8fc54b77cb710bfb94
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: postprocessing
+    license_files:
+      - path: LICENSE.md
+        sha256: b7650918449bd5fb011ce30ce0e5bcda27aa9639db1fb3aef8c67c32945237f2
+    license_url: null
+    spdx_detected: Zlib
+    detection: heuristic
+    copyright:
+      - Copyright © 2015 Raoul van Rüschen
+    package_manifest_licenses:
+      - Zlib
+    reviewed_commit: a1f103559d15cf56cbcbb15d4373711b09418f3f
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+    notes: "Zlib: altered source versions must be plainly marked and the notice kept in source distributions."
+  - source_id: react-postprocessing
+    license_files:
+      - path: LICENSE
+        sha256: 2e36b208b403882158daf95cae207087bbb830db4d434a79ebafffca177244c8
+    license_url: null
+    spdx_detected: MIT
+    detection: heuristic
+    copyright:
+      - Copyright (c) 2020 react-spring
+    package_manifest_licenses:
+      - MIT
+    reviewed_commit: e07ef9a890c8a202a3b20eac0249032cff4e7805
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: spark
+    license_files:
+      - path: LICENSE
+        sha256: 51829693e5dccd9ca1daa093991faac3aaa93238eb8fd5f5cb4130af85791d64
+    license_url: null
+    spdx_detected: MIT
+    detection: heuristic
+    copyright:
+      - Copyright © 2025 WORLD LABS TECHNOLOGIES, INC.
+    package_manifest_licenses:
+      - MIT
+    reviewed_commit: 71fa92749a8036ba8ff9d067a2e629b222645add
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: model-viewer
+    license_files:
+      - path: LICENSE
+        sha256: cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+    license_url: null
+    spdx_detected: Apache-2.0
+    detection: heuristic
+    copyright: []
+    package_manifest_licenses:
+      - Apache-2.0
+    reviewed_commit: 84aa2eb0c6b7798ae761dc5abb3647af13b6a72f
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: ogl
+    license_files: []
+    license_url: null
+    spdx_detected: NONE
+    detection: not_applicable
+    copyright: []
+    package_manifest_licenses:
+      - Unlicense
+    reviewed_commit: 385ce65c352c70734a36dc98c787fdd1d30ddb3b
+    review_status: needs_human_review
+    attribution_required: true
+    restrictions: []
+    notes: "Unlicense text appears only in README.md and package.json; no LICENSE file at the pin. Do not copy source until confirmed."
+  - source_id: samasante-liquid-glass
+    license_files:
+      - path: LICENSE
+        sha256: 11bc33eaf33639755f5531e5fd059ff4ae85db6a2730588b72ff2eea6fd47614
+    license_url: null
+    spdx_detected: MIT
+    detection: heuristic
+    copyright:
+      - Copyright (c) 2026 Sam Asante
+    package_manifest_licenses:
+      - MIT
+    reviewed_commit: 4e7b769e1df7e5a7d3669fef22417fe3d2f79ade
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: uikit
+    license_files:
+      - path: LICENSE
+        sha256: fa82aa0a64aa9ae858bf8a535534510e47cea250a757c12f5b0ad0d9859b346c
+    license_url: null
+    spdx_detected: MIT
+    detection: heuristic
+    copyright:
+      - Copyright 2024 Bela Bohlender
+      - Copyright 2023 Coconut Capital
+    package_manifest_licenses:
+      - SEE LICENSE IN LICENSE
+    reviewed_commit: 3663585411ab409161c010046f58e8385e0ef27f
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+    notes: "LICENSE names two copyright holders (Bela Bohlender 2024, Coconut Capital 2023); keep both."
+  - source_id: shader-skills
+    license_files:
+      - path: LICENSE
+        sha256: ac8a01b40cdfade035cdcdee1925594014e450796c2641aaf4a215a1dca3555a
+    license_url: null
+    spdx_detected: MIT
+    detection: heuristic
+    copyright:
+      - Copyright (c) 2026 gokayfem
+    package_manifest_licenses: []
+    reviewed_commit: 6b5b79a60355a65126fede68501b22306bfc43be
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+    notes: "GLSL headers say functions are original and follow cited articles; the articles were not audited."
+  - source_id: threlte
+    license_files:
+      - path: LICENSE.md
+        sha256: db98373fafb5fb95f84ebab8e34940a41e33145ebedc5609dafd6175d8a940a7
+    license_url: null
+    spdx_detected: MIT
+    detection: heuristic
+    copyright:
+      - Copyright (c) 2022 Grischa Erbe
+    package_manifest_licenses:
+      - MIT
+    reviewed_commit: a1e0018730b88a93a64951bb84581f1f238a0c78
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: tresjs
+    license_files:
+      - path: LICENSE
+        sha256: 3ccb2d933e03d295fec19b1bd8b4956f537a3d845bbb2c886ca7928d47d31066
+    license_url: null
+    spdx_detected: MIT
+    detection: heuristic
+    copyright:
+      - Copyright (c) 2022-present, (alvarosabu) Alvaro Saburido and Tres contributors
+    package_manifest_licenses:
+      - MIT
+    reviewed_commit: 66804fb615f12e4b79ee6e8820d91d49e3a9b875
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: web-features
+    license_files:
+      - path: LICENSE.txt
+        sha256: c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+    license_url: null
+    spdx_detected: Apache-2.0
+    detection: heuristic
+    copyright: []
+    package_manifest_licenses: []
+    reviewed_commit: 45d176fb90efbd1abe8d704db3441f5f734b02f5
     review_status: auto_checked
     attribution_required: true
     restrictions: []

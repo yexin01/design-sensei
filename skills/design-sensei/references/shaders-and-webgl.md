@@ -1,6 +1,6 @@
 # Shaders and WebGL
 
-Decide whether a shader effect is justified, build or choose one that stays cheap, and make it degrade safely. Load this before adding a fragment-shader background, a liquid or glass effect, an animated gradient or any raw WebGL canvas.
+Decide whether a shader effect is justified, build or choose one that stays cheap, and make it degrade safely. Load this before adding a fragment-shader background, a liquid or glass effect, an animated gradient, any raw WebGL canvas or a WebGPU scene.
 
 Figures marked "rule of thumb" are heuristics from [GLSL UI fundamentals](../../../knowledge/shaders/glsl-ui-fundamentals.md); none was measured. Verify on a real mid-range phone.
 
@@ -67,6 +67,26 @@ Pause, release, recover:
 6. SSR: create the context in an effect or `mounted`, never in render. Next.js: client component or dynamic import with SSR off.
 7. Mark decorative canvases `aria-hidden="true"`. Meaning stays in DOM content (a logo stays an `img` with alt). Check text contrast against the busiest frame, add a scrim if needed.
 
+## WebGPU and TSL
+
+WebGPU is not Baseline (web-features `webgpu` is limited), so treat it as an enhancement over a poster. Decision guide and version hazards: [WebGPU readiness](../../../knowledge/shaders/webgpu-readiness-2026.md).
+
+| Use | When |
+| --- | --- |
+| CSS | Gradients, reveals, hover, glass frost. See `modern-css.md`. |
+| WebGL 2 (OGL, Paper Shaders, `WebGLRenderer`) | One full-screen effect or an existing three.js or R3F scene. |
+| three.js `WebGPURenderer` with TSL | Compute, many particles, node materials or node post-processing. Falls back to WebGL 2. |
+| `shaders` package (WebGPU only) | Only over a CSS fallback designed first, with `disableTelemetry` set. |
+
+1. Import `three/webgpu` and `three/tsl`; `await renderer.init()` inside `try` with the poster underneath ([[webgpu-safe-boot]]). `navigator.gpu` is absent on insecure HTTP origins.
+2. Set `renderer.onDeviceLost`, call the original handler, reveal the poster ([[webgpu-device-loss-fallback]]).
+3. Drive time with your own `uniform()` so reduced motion can freeze it and render one frame ([[tsl-fullscreen-background]]).
+4. `ShaderMaterial`, `onBeforeCompile`, `postprocessing` and drei transmission are WebGL paths: port to TSL or keep `WebGLRenderer`. Node post effects use `THREE.RenderPipeline` ([[renderpipeline-bloom]]).
+5. Pin versions: `postprocessing` 6.39.6 needs `three` below 0.188. R3F v10 (upstream beta branch) defaults to WebGPU and moves GLSL to `/legacy`; do not upgrade by accident.
+6. Test forced WebGL 2 (`forceWebGL: true`), GPU acceleration off and reduced motion.
+
+Recipes: [safe boot](../../../knowledge/implementation-recipes/webgpu-safe-boot.md), [TSL background](../../../knowledge/implementation-recipes/tsl-animated-background.md), [compute particles](../../../knowledge/implementation-recipes/tsl-compute-particles.md).
+
 ## Choosing a source
 
 Search first: `design-sensei search "<effect words>" --category background-shader` (also `--category liquid-glass`, `--category gradient`, or `--webgl`, `--max-gpu low`). Then read the note and open the files before copying anything.
@@ -76,9 +96,14 @@ Search first: `design-sensei search "<effect words>" --category background-shade
 | Ambient gradient, no dependency | [[glsl-background-fundamentals]] with [recipe](../../../knowledge/implementation-recipes/animated-shader-gradient-background.md) route A | `license_review_required` in the catalog because the note cites shadergradient; the recipe code is original | Cheapest. Write it yourself. |
 | 3D-noise displaced mesh gradient, presets | [[shader-gradient-react]], [[shader-gradient-background]], [[shader-gradient-url-config]] | `license_review_required` (MIT declared, no LICENSE file shipped: licence unverified) | Always-on frame loop; waterPlane is about 37k vertices; no WebGL detection, context-loss or reduced-motion handling in the React package. Use as a dependency, do not copy shaders. Set `pointerEvents` to none for backgrounds. |
 | Same, Vue/Nuxt | [[shader-gradient-vue]] | `license_review_required` | Freezes time under reduced motion, releases context offscreen. Not yet published to npm per the note. |
+| Ready-made React canvas shaders | [[paper-mesh-gradient-with-css-fallback]], [[paper-grain-gradient]], [[paper-liquid-metal-logo]] | `copy_with_attribution` (Apache-2.0, keep NOTICE) | No WebGL or reduced-motion handling: gate it yourself; pin the 0.0.x version. |
+| Layered designer effects | [[shaders-com-layered-background]] | `copy_with_attribution` (MIT) | WebGPU only; telemetry on unless `disableTelemetry`. |
+| Small custom shader or cursor trail | [[ogl-fullscreen-triangle-shader]], [[ogl-flowmap-cursor]] | `license_review_required` (Unlicense text missing) | Probe for a context before `new Renderer`. |
+| Bloom and film effects on WebGL | [[merged-effect-pass]], [[selective-bloom-emissive]] | `copy_with_attribution` | Full-screen work; not mounted under reduced motion. |
 | Logo as liquid metal | [[liquid-metal-logo]] with [recipe](../../../knowledge/implementation-recipes/liquid-metal-logo-integration.md) | `copy_with_attribution` (MIT, keep notice) | Upstream has no pause, no DPR cap, no fallback, buffer up to 1500 px; the recipe fixes these with a simpler technique. One logo only. |
 | Liquid metal button | [[vengeance-ui-liquid-metal-button]] | `copy_with_attribution` | Live shader border per button; budget it as a canvas. |
 | WebGL glass panel | [[liquid-glass-container]], [[liquid-glass-button]] | `copy_with_attribution` | Static html2canvas snapshot, about 770 texture reads per fragment (the note's count), one context per element, no keyboard semantics. Prefer [[liquid-glass-css-fallback]] for most cases. |
+| Glass lens over live DOM or video | [[dom-refraction-liquid-glass]], [[canvas-refraction-liquid-glass-video]] | `copy_with_attribution` (MIT) | Live backdrop bending is Chromium only; other engines get frost or bend the element's own content. |
 | Many ready-made shader backgrounds | [[react-bits-ogl-shader-backgrounds]], [[react-bits-three-r3f-backgrounds]], [[react-bits-webgpu-backgrounds]] | `license_review_required` (custom terms: use per terms, never bundle or republish) | 26 of 53 per the recipe's scan have no offscreen pause. Wrap with the budget slot. |
 | Backgrounds with safeguards | [[react-bits-self-pausing-shader-backgrounds]] | `license_review_required` | Pause offscreen, freeze under reduced motion, expose `paused`, fps and pixel-ratio props. Prefer these for always-visible heroes. |
 | Any WebGL effect resilience | [[webgl-effect-fallback-and-reduced-motion]] | `license_review_required` (catalog) | Checklist pattern; applies to every row above. |

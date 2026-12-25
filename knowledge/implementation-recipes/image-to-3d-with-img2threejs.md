@@ -4,7 +4,7 @@ kind: recipe
 summary: "Workflow for rebuilding the object in one reference image as a code-only Three.js model with the img2threejs skill, then mounting the generated factory in a React Three Fiber page with disposal, environment, framing and a static fallback."
 source_ids: [img2threejs, react-three-fiber]
 pattern_ids: [image-to-3d-img2threejs-pipeline]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Image to 3D with img2threejs and React Three Fiber
@@ -35,18 +35,18 @@ Reference image: one obvious object filling the frame, strong silhouette, neutra
 
 ## Steps
 
-**1. Install the base skill** and restart the agent session. Commands from the README (`img2threejs:README.md`): `npx --yes img2threejs@latest install --dry-run`, then `install`, then `doctor`. The manual alternative is cloning the repository into the host's skills folder. The plugin harness is optional and does not install the base skill.
+**1. Install the base skill** and restart the agent session. Run `npx --yes img2threejs@latest install --dry-run`, then `install --ref <40-character commit SHA>`, then `doctor` (`img2threejs:docs/INSTALL.md`). Without `--ref` the installer follows the latest GitHub release, which the pinned README names as a two-part tag the installer does not accept, so pin a commit you reviewed. The manual alternative is cloning the repository into the host's skills folder. The plugin harness is optional and does not install the base skill.
 
 **2. Check suitability.** The rubric returns pass, conditional or reject. Conditional covers cases such as a single view of a symmetric object, partial occlusion, accepted stylization, or no need for exact logo or text fidelity; if the missing information cannot be inferred, mark the spec conditional and list the missing views or close-ups. Record the verdict before planning.
 
 **3. Start the run.** In Claude Code attach the image and invoke `/img2threejs` with a request in your own words: rebuild the object as a procedural Three.js model for a web page, keep proportions, silhouette and colours, run strict quality, do not advance a pass until the side-by-side review passes, and report inferred regions with per-region confidence. State a triangle budget so the spec's `performanceBudget.targetTriangles` selects a tessellation tier (up to 6,000 low, up to 60,000 standard, otherwise hero). Behind the scenes the agent initialises the local state and asks it for the next command:
 
 ```bash
-python3 forge/state.py init --state .img2threejs/state.json --reference <image> --profile generic --spec object-sculpt-spec.json
+python3 forge/state.py init --state .img2threejs/state.json --reference <image> --profile procedural-generic --spec object-sculpt-spec.json
 python3 forge/next.py --state .img2threejs/state.json
 ```
 
-Use `generic` for objects; `character` is for humanoids. Exit code 3 or `status=stopped` is a hard stop: report and ask (`img2threejs:SKILL.md`).
+Use `procedural-generic` for objects built in code; a plain request can select the paid textured route when an image-to-3D generator is configured (`img2threejs:SKILL.md`). Humanoids use the `character` domain. Exit code 3 or `status=stopped` is a hard stop: report and ask (`img2threejs:SKILL.md`).
 
 **4. Let the staged pipeline run.** The README quick start gives the script order (quoted, `img2threejs:README.md`):
 
@@ -62,7 +62,7 @@ python3 forge/stage3_build/generate_threejs_factory.py spec.json --out src/creat
 - The generator emits only the currently unlocked pass and refuses to write a file when strict quality fails. Never use `--allow-nonstrict`.
 - Each of the eight passes repeats: generate the pass, render and capture the fixed review view plus orbit views, run `diagnose_render.py` and `diagnose_render_multi_angle.py`, `orchestrate_passes.py check`, package one comparison sheet with `make_comparison_sheet.py`, inspect it with agent vision, record exactly one action with `append_review.py` (continue, refine-spec, refine-code, request-input or stop), then `orchestrate_passes.py sync`. Corrections are capped at 3 per pass and 6 total. Finish with `check_part_coverage.py`.
 
-**5. Give the review loop a deterministic preview.** The review route can be a page in your R3F app. The docs require a fixed named camera, controls disabled during capture, the reference viewport, and a framing close to the reference (`img2threejs:grimoire/feedback/render_capture.md`). Their showcase route also sets `window.__IMG2THREEJS_READY__` when assets are ready, and the Playwright adapter expects a capture contract on the page; whether your own route satisfies a given capture tool is not covered by the docs, so the agent has to adapt. Original sketch of the readiness flag:
+**5. Give the review loop a deterministic preview.** The review route can be a page in your R3F app. The docs require a fixed named camera, controls disabled during capture, the reference viewport, and a framing close to the reference (`img2threejs:grimoire/feedback/render_capture.md`). Their mesh exporter waits for `window.__IMG2THREEJS_READY__` (`img2threejs:runtime/scripts/mesh_export.mjs`), and the Playwright adapter expects a capture contract on the page; whether your own route satisfies a given capture tool is not covered by the docs, so the agent has to adapt. Original sketch of the readiness flag:
 
 ```tsx
 function ReadyFlag() {

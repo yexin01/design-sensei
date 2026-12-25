@@ -21,12 +21,15 @@ APACHE = "Apache License\nVersion 2.0, January 2004\nhttp://www.apache.org/licen
 COMMONS = MIT_TEXT + "\nCommons Clause License Condition v1.0\nThe Software may not be sold.\n"
 BSD3 = "Copyright (c) 2020 Foo\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n * this list of conditions\n * Neither the name of Foo nor the names of its contributors may be used\n"
 ISC = "Copyright (c) 2019 Bar\n\nPermission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted\n"
+ZLIB = ("Copyright (c) 2015 Foo\n\nThis software is provided 'as-is', without any express or implied warranty.\n\n"
+        "Permission is granted to anyone to use this software for any purpose, including\ncommercial applications, and to alter it and redistribute it freely, subject to\nthe following restrictions:\n\n"
+        "3. This notice may not be removed or altered from any source distribution.\n")
 CUSTOM = "You may look at this code. Do not use it for anything else.\nAll rights reserved.\n"
 
 
 class DetectionTests(unittest.TestCase):
     def test_known_licenses(self):
-        cases = {"MIT": MIT_TEXT, "Apache-2.0": APACHE, "BSD-3-Clause": BSD3, "ISC": ISC, "LicenseRef-MIT-Commons-Clause": COMMONS}
+        cases = {"MIT": MIT_TEXT, "Apache-2.0": APACHE, "BSD-3-Clause": BSD3, "ISC": ISC, "Zlib": ZLIB, "LicenseRef-MIT-Commons-Clause": COMMONS}
         for expected, text in cases.items():
             with self.subTest(expected):
                 self.assertEqual(cl.detect_spdx(text)[0], expected)
@@ -41,6 +44,9 @@ class DetectionTests(unittest.TestCase):
     def test_restriction_hints(self):
         self.assertTrue(any("Commons Clause" in h for h in cl.detect_spdx(COMMONS)[1]))
         self.assertTrue(any("non-commercial" in h for h in cl.detect_spdx("Creative Commons NonCommercial 4.0")[1]))
+
+    def test_zlib_needs_the_full_grant_not_just_as_is(self):
+        self.assertEqual(cl.detect_spdx("This software is provided 'as-is', for evaluation only.")[0], "LicenseRef-Custom")
 
     def test_copyright_lines_skip_boilerplate(self):
         self.assertEqual(cl.copyright_lines(MIT_TEXT), ["Copyright (c) 2024 Jane Doe"])

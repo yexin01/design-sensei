@@ -299,5 +299,5 @@ class RealSkillTests(unittest.TestCase):
         self.assertEqual(refs, sorted(["art-direction.md", "design-principles.md", "typography.md", "color-systems.md", "layout-composition.md",
                                        "component-selection.md", "motion-design.md", "shaders-and-webgl.md", "three-dimensional-design.md",
                                        "responsive-design.md", "accessibility.md", "performance.md", "design-qa.md", "source-usage.md",
-                                       "anti-slop.md", "critique-loop.md", "redesign.md"]))
+                                       "anti-slop.md", "critique-loop.md", "redesign.md", "modern-css.md"]))
         self.assertEqual(len(list((skill.parent / "patterns").glob("*.md"))), 25)

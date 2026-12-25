@@ -53,6 +53,7 @@ SIGNATURES = [
     ("BSD-3-Clause", ["redistribution and use in source and binary forms", "neither the name of"], []),
     ("BSD-2-Clause", ["redistribution and use in source and binary forms", "this list of conditions"], ["neither the name of"]),
     ("ISC", ["permission to use, copy, modify, and/or distribute this software for any purpose with or without fee"], []),
+    ("Zlib", ["this software is provided 'as-is'", "permission is granted to anyone to use this software for any purpose", "this notice may not be removed or altered from any source distribution"], []),
     ("Unlicense", ["this is free and unencumbered software released into the public domain"], []),
     ("CC0-1.0", ["creative commons", "cc0"], []),
     ("CC-BY-NC-4.0", ["creative commons", "noncommercial"], []),

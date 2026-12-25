@@ -7,6 +7,7 @@ Build glass-style surfaces (cards, nav pills, buttons, hero panels) that stay re
 - Use for overlays, nav, media controls, hero cards and widgets over a rich backdrop (gradient, mesh, photo) where something worth blurring sits behind the panel.
 - Do not use for text-heavy pages, data tables, long forms, flat or white backdrops (nothing to blur), content that moves behind the glass, or on every component at once. Two or three glass layers at most.
 - "Liquid glass" claimed for plain blur is the common generic tell. Plain CSS blurs and tints but cannot refract; say which one you built.
+- 2026 reality: bending the live page behind a panel (SVG `url()` in `backdrop-filter`) works in Chromium only; elsewhere refraction needs a copy of the backdrop, the element's own content or a WebGL snapshot. Design the frost-only look first.
 - Dials: `motion_intensity` <= 3 or `visual_density` >= 8: CSS glass on one or two surfaces, or skip. `webgl_enabled: false` or `allowed_dependencies` none/existing: CSS only. `design_variance` >= 8 may justify one WebGL showpiece. `reduced_motion: static_first`: glass has no required motion; remove hover scale and parallax under `reduce`.
 
 ## Pick the approach
@@ -16,6 +17,8 @@ Build glass-style surfaces (cards, nav pills, buttons, hero panels) that stay re
 | Default for every glass surface: card, nav pill, toolbar, button | [[liquid-glass-css-fallback]] | copy_with_attribution (MIT; recipe code is original) | Blur + saturate, tint, scrim, lit rim, `@supports` solid fallback, forced-colors, increased-contrast. Ship this. |
 | Style direction and what to avoid | [[style-glassmorphism]] | license_review_required (guidance; mixed sources) | Alpha, blur and scrim token ranges; mistakes list. |
 | One showpiece panel with real refraction, desktop, static page | [[liquid-glass-container]] | copy_with_attribution (MIT) | WebGL canvas over a one-time html2canvas snapshot; one context per element; no destroy method. Keep the CSS surface as the fallback. |
+| Lens that bends its own content or a backdrop copy, React | [[dom-refraction-liquid-glass]] | copy_with_attribution (MIT) | Upstream reports Chromium and WebKit tests; live backdrop bending is Chromium only. No reduced-motion or transparency handling. |
+| Lens over video or canvas (player controls) | [[canvas-refraction-liquid-glass-video]] | copy_with_attribution (MIT) | GPU sampling; test contrast over moving frames. |
 | Glass button with WebGL | [[liquid-glass-button]] | copy_with_attribution (MIT) | `div` with no keyboard support or focus style: wrap or replace with a real `button`. |
 | SVG displacement or shader-rim glass in React | [[react-bits-glass-surfaces]] | license_review_required (MIT plus Commons Clause) | GlassSurface has feature detection and fallbacks; FluidGlass needs 3D assets. Dependency only, never republish. |
 | Floating dock or expanding glass navigation | [[vengeance-ui-floating-dock-navigation]] | copy_with_attribution (MIT) | See [navigation](navigation.md). |
@@ -29,7 +32,6 @@ Defaults: always CSS (`liquid-glass-css-fallback`). Add `liquid-glass-container`
 ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "glass" --category liquid-glass
 ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "frosted glass backdrop blur" --scope all --limit 5
 ${CLAUDE_SKILL_DIR}/scripts/design-sensei search "glass" --no-webgl --reduced-motion-safe
-${CLAUDE_SKILL_DIR}/scripts/design-sensei sources show liquid-glass-js
 ```
 
 ## Original example to start from
