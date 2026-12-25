@@ -83,6 +83,12 @@ _RUNNING_LOCK = threading.RLock()
 _INTERRUPTED_CODES = frozenset([-2, -15, 130, 143, 0xC000013A])
 
 
+def _written(stream) -> str:
+    """What git wrote to ``stream``: UTF-8 whatever the platform's locale, with plain line ends."""
+    stream.seek(0)
+    return stream.read().decode("utf-8", "replace").replace("\r\n", "\n").replace("\r", "\n")
+
+
 def stop_if_cancelled() -> None:
     """For a worker that is waiting: raise the "interrupted" error once Ctrl-C has happened."""
     if CANCELLED.is_set():
@@ -349,29 +355,25 @@ def run_git(args: Sequence[str], cwd: Optional[str] = None, timeout: Optional[in
             raise GitError("git is not run in %s: %s" % (cwd, problem), 2, "", "policy")
         env.update({"GIT_DIR": os.path.join(os.path.abspath(cwd), ".git"), "GIT_WORK_TREE": os.path.abspath(cwd)})
     try:
-        with _RUNNING_LOCK:  # either cancel() sees this process or this sees CANCELLED
-            if CANCELLED.is_set():
-                raise _interrupted()
-            child = subprocess.Popen(
-                cmd,
-                cwd=cwd,
-                env=env,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                encoding="utf-8",  # what git writes, whatever the platform's locale
-                errors="replace",
-            )
-            _RUNNING.add(child)
-        try:
-            with child:
-                try:
-                    out, err = child.communicate(timeout=timeout or DEFAULT_TIMEOUT)
-                except BaseException:
-                    child.kill()
-                    raise
-        finally:
-            with _RUNNING_LOCK:
-                _RUNNING.discard(child)
+        # Files, not pipes: a transport helper git started (git-remote-https) outlives a stopped or timed-out git with
+        # its output still open, and reading a pipe would wait for the helper.
+        with tempfile.TemporaryFile() as out_file, tempfile.TemporaryFile() as err_file:
+            with _RUNNING_LOCK:  # either cancel() sees this process or this sees CANCELLED
+                if CANCELLED.is_set():
+                    raise _interrupted()
+                child = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=out_file, stderr=err_file)
+                _RUNNING.add(child)
+            try:
+                with child:
+                    try:
+                        child.wait(timeout=timeout or DEFAULT_TIMEOUT)
+                    except BaseException:
+                        child.kill()
+                        raise
+            finally:
+                with _RUNNING_LOCK:
+                    _RUNNING.discard(child)
+            out, err = _written(out_file), _written(err_file)
     except subprocess.TimeoutExpired as exc:
         raise GitError("git %s timed out after %ss" % (args[0], exc.timeout), 124, "", "timeout") from exc
     except OSError as exc:
