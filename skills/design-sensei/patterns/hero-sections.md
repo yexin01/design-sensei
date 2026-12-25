@@ -1,6 +1,6 @@
 # Hero sections playbook
 
-Pick, build and verify the first screen of a landing page: promise, proof, one background tier and optional headline motion, with fallbacks.
+Pick, build and verify the first screen of a landing page: promise, real proof, an opening that fits the subject, optionally one background tier and headline motion, with fallbacks.
 
 In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 
@@ -9,6 +9,20 @@ In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 - Use for a landing, product, portfolio or campaign first screen. Read [art direction](../references/art-direction.md) first so the hero follows a written direction.
 - Not for app dashboards (use [navigation](navigation.md) and [cards and grids](cards-and-grids.md)) or long-form article openers (see [[style-editorial]]).
 - The catalog has one `hero` pattern. Most heroes are a composition of a style, a background tier and a headline treatment from the rows below.
+
+## Choose the opening first
+
+What can the first screen show that only this subject has? Pick one archetype from the material that exists, then choose effects (often none).
+
+| Archetype | When | Watch for |
+| --- | --- | --- |
+| Product doing its job | real interface exists | real screenshot, legible at 375 px |
+| Real artefact (schedule, menu, map, spec sheet) | the subject has one | invented data presented as real |
+| Image-led with text panel | strong owned photography | contrast over the worst region |
+| Type-led | the words are specific and short | generic claim set very large |
+| Data-led or object-led | a real figure or 3D asset | static fallback and source |
+
+A centred headline, grey subline and two buttons over a gradient is the default, not an archetype ([anti-slop](../references/anti-slop.md)).
 
 ## Pick the approach
 
@@ -41,7 +55,7 @@ The `reduced-motion alt` flag in search output means the notes define an alterna
 
 ## Implementation steps
 
-1. Write the one-sentence promise, the primary action, and the proof (a number, a logo set, a screenshot). Decide the LCP element: the headline text or the product image, never the animated background.
+1. Write the one-sentence promise and the primary action. List the proof that exists (real number, real customer, real screenshot); if there is none, leave proof out. Never invent figures, quotes or logos. Decide the LCP element: the headline text or the product image, never the animated background.
 2. Build the static hero first: semantic `h1`, lede, actions, visual, then tokens (type scale, colour, one radius). Copy the structure of the [glass-hero example](../../../examples/glass-hero/index.html) when glass fits: skip link, landmarks, 44 px (2.75 rem) buttons, visible focus.
 3. Choose one background tier: solid or CSS gradient, then SVG or canvas 2D, then WebGL. Go up a tier only if the design needs it and `performance_budget` allows.
 4. Give every layer a fallback: a CSS gradient that matches the effect's resting state, a poster for WebGL, a solid colour where `backdrop-filter` is missing.
@@ -60,7 +74,8 @@ The `reduced-motion alt` flag in search output means the notes define an alterna
 
 ## Common mistakes
 
-- Centred headline over a violet gradient with three identical cards below (the generic tell).
+- Centred headline over a violet gradient with three identical cards below, or the newer set: tracked eyebrow above the `h1`, one accented word, middle-dot meta line, arrow glyphs on buttons.
+- Placeholder logos or "10,000+ users" filling a trust strip.
 - Backdrop effect mounted before the poster and text have painted; animated layer used as the LCP element.
 - Glass on a flat backdrop, or blur above about 40 px, or animating `backdrop-filter`.
 - Aurora title drawn with blend modes with no contrast check; `showSwitch` on `AuroraHero` is declared but unused.

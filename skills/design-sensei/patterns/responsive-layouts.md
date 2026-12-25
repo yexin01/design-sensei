@@ -2,7 +2,7 @@
 
 Pick a layout approach for each page region, write it mobile-first, and verify from 320 to 1920 px, including the heavy effects that must degrade on small devices.
 
-The rules and values live in the [responsive design reference](../references/responsive-design.md); this playbook maps situations to patterns and steps. Only one catalog pattern is in the `responsive-layout` category (Astryx), so most guidance here is original CSS practice plus the neighbouring patterns below.
+The rules and values live in the [responsive design reference](../references/responsive-design.md); this playbook maps situations to patterns and steps. The catalog has few patterns in the `responsive-layout` category, so most guidance here is platform CSS practice plus the neighbouring patterns below.
 
 ## When to use / when not
 
@@ -22,6 +22,8 @@ The rules and values live in the [responsive design reference](../references/res
 | Type scale and spacing | `clamp()` with a `rem` term for display; fixed `rem` for body | [[astryx-typography-scale]] (copy_with_attribution), [[astryx-theme-token-system]] | See [typography](../references/typography.md). |
 | Scroll effects by viewport | `gsap.matchMedia()`: pinned only for wide + fine pointer; stacked reveals below | [[gsap-match-media-reduced-motion]], [[gsap-scrolltrigger-pin-scrub]] (license_review_required) | See [scroll storytelling](scroll-storytelling.md). |
 | WebGL/R3F on phones | Static layer, lower `dpr`, lazy mount | [[r3f-lazy-canvas-webgl-fallback]], [[r3f-adaptive-resolution-performance]], [[webgl-effect-fallback-and-reduced-motion]] | See [3D scenes](three-dimensional-scenes.md), [background shaders](background-shaders.md). |
+| Data table on a phone | Scroll region with sticky first column, or labelled cards | original | See [tables and data density](tables-and-data-density.md). |
+| Form on a phone | One column, correct `inputmode` and `autocomplete`, actions above the keyboard | original | See [forms](forms-and-inputs.md). |
 | Glass surfaces on small devices | Plain CSS glass; no WebGL refraction | [[liquid-glass-css-fallback]] | See [liquid glass](liquid-glass.md). |
 | Hover-driven effects | Mount only under `(hover: hover) and (pointer: fine)` | [[fancy-cursor-proximity-text]] | See [cursor interactions](cursor-interactions.md). |
 
@@ -40,7 +42,7 @@ ${CLAUDE_SKILL_DIR}/scripts/design-sensei eval .     # RESP-001..003, A11Y-005, 
 ## Implementation steps
 
 1. Inventory the existing breakpoints, spacing tokens, container widths and layout components; reuse them.
-2. Write the 375 px layout first: single column, readable measure (about 45-75 characters, `max-width: 65ch`, heuristic), `gap` for spacing, logical properties (`margin-inline`, `padding-block`) so RTL works.
+2. Write the narrow layout first (check it at 320 and 375 px): single column, readable measure (about 45-75 characters, `max-width: 65ch`, heuristic), `gap` for spacing, logical properties (`margin-inline`, `padding-block`) so RTL works.
 3. Add a breakpoint only where the layout breaks (content-driven), named as a token. Check the awkward 768 px state: no orphan cards or over-wide text.
 4. Fluid type: `clamp(min, rem + vw term, max)` always keeping a `rem` part so browser zoom works; keep the largest within roughly 2.5 times the smallest (heuristic). Body stays fixed `rem`.
 5. Heights: `svh` when content must always fit (pinned stages, full-screen heroes), `dvh` to track the visible area, with a `vh` fallback line before. Avoid `100vw` for full-width elements when a scrollbar exists.
@@ -71,6 +73,6 @@ ${CLAUDE_SKILL_DIR}/scripts/design-sensei eval .     # RESP-001..003, A11Y-005, 
 
 ## Where to read more
 
-- [Responsive design reference](../references/responsive-design.md), [layout composition](../references/layout-composition.md), [performance](../references/performance.md), [accessibility](../references/accessibility.md), [design QA](../references/design-qa.md)
+- [Responsive design reference](../references/responsive-design.md), [tables and data density](tables-and-data-density.md), [internationalization](internationalization-rtl-cjk.md), [layout composition](../references/layout-composition.md), [performance](../references/performance.md), [accessibility](../references/accessibility.md), [design QA](../references/design-qa.md)
 - [Astryx note](../../../knowledge/components/astryx.md), [Bento layouts](../../../knowledge/design-styles/bento-layouts.md), [Swiss style](../../../knowledge/design-styles/swiss-international-typographic.md), [scroll storytelling mobile strategy](../../../knowledge/animations/scroll-storytelling.md), [heavy background budget](../../../knowledge/implementation-recipes/react-bits-heavy-background-budget.md)
 - Related playbooks: [cards and grids](cards-and-grids.md), [navigation](navigation.md), [hero sections](hero-sections.md)

@@ -94,5 +94,69 @@
   {
     "query": "rewrite the headline and subhead on the pricing page, they sound too corporate: 'Enterprise-grade solutions for modern teams'. give me 5 options in a friendlier tone, plain text only",
     "should_trigger": false
+  },
+  {
+    "query": "starting a new side project, a booking page for my friend's tattoo studio. before writing any code, help me figure out what it should look and feel like, i have zero design sense",
+    "should_trigger": true
+  },
+  {
+    "query": "the settings screens in our electron app are a wall of grey inputs all the same size. tidy them up so people can actually find things. react, we use radix primitives",
+    "should_trigger": true
+  },
+  {
+    "query": "honestly the output of the last session looks like it was made by an AI, purple gradient, three cards, emoji icons. make it not look like that",
+    "should_trigger": true
+  },
+  {
+    "query": "we need a dark theme for the docs site and right now colours are hardcoded hex all over the css. set up proper tokens and both themes",
+    "should_trigger": true
+  },
+  {
+    "query": "take screenshots of our checkout flow and tell me what's wrong visually before we ship. don't change any code yet",
+    "should_trigger": true
+  },
+  {
+    "query": "the empty state on the projects list is just the words 'No data'. make the empty, loading and failed states feel like part of the product (svelte)",
+    "should_trigger": true
+  },
+  {
+    "query": "our pricing table is unreadable on phones and nobody can tell which plan is which. fix the layout and hierarchy",
+    "should_trigger": true
+  },
+  {
+    "query": "pick a type pairing and colour palette for a regional food bank's website, then apply them to the css variables in styles/theme.css",
+    "should_trigger": true
+  },
+  {
+    "query": "polish the admin dashboard a bit, it works but the client says it feels cheap and cluttered",
+    "should_trigger": true
+  },
+  {
+    "query": "add some life to the onboarding flow, the screens just snap between each other and the buttons feel dead when you tap them",
+    "should_trigger": true
+  },
+  {
+    "query": "our figma plugin crashes with 'cannot read properties of undefined' when exporting styles. here's the stack trace, please fix the export function in src/plugin/export.ts",
+    "should_trigger": false
+  },
+  {
+    "query": "set up eslint and prettier for this react monorepo and make CI fail on lint errors",
+    "should_trigger": false
+  },
+  {
+    "query": "write the SQL for a weekly cohort retention report and give me the numbers as a csv, no charts needed",
+    "should_trigger": false
+  },
+  {
+    "query": "the dark mode toggle stopped persisting after we upgraded next: localStorage throws during SSR in useTheme.ts. just fix the error",
+    "should_trigger": false
+  },
+  {
+    "query": "translate locales/en/common.json into german, keep keys and placeholders unchanged",
+    "should_trigger": false
+  },
+  {
+    "query": "what's the difference between css grid and flexbox? asking for a study group, no code changes",
+    "should_trigger": false
   }
 ]
