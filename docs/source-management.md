@@ -38,16 +38,17 @@ Anything not verified is marked `pending_verification`, `unknown` or `not_found`
 ## Commands
 
 ```bash
-design-sensei sources list [--category C] [--present|--missing]
+design-sensei sources list [--category C] [--method M] [--present|--missing]
 design-sensei sources show <id>                 # catalog facts, license review, local state, patterns using it
 design-sensei sources status [--check-upstream] # local commit vs pin (vs upstream tip)
+design-sensei sources status --markdown [--fail-on-drift]   # drift report, as the weekly workflow runs it
 design-sensei sources sync <id...> | --all      # download or update to the pinned commit
 design-sensei sources sync <id> --update --write-pins   # move the pin to the upstream branch tip
 design-sensei sources sync --all --offline      # report what is present, use no network
 design-sensei sources sync --all --dry-run
 ```
 
-Options: `--jobs N` (parallel downloads, default 4), `--retries N` (transient network failures, default 3), `--min-free-mb MB` (refuse to start below this free space, default 1024).
+Options: `--jobs N` (parallel downloads, default 4), `--retries N` (transient network failures, default 3), `--min-free-mb MB` (refuse to start below this free space, default 1024). `sources sync` needs ids or `--all`; without either it exits 2 and downloads nothing.
 
 ### Exit codes
 
@@ -64,7 +65,7 @@ Options: `--jobs N` (parallel downloads, default 4), `--retries N` (transient ne
 * **Pinned and reproducible.** A fresh download checks out `pinned_commit` (fetched by hash, depth 1). Without a pin it resolves the default branch tip. `--update` moves to the tip; `--write-pins` records the new hash and today's date in `sources.yaml` by editing only those lines (comments and layout are preserved).
 * **Non-destructive.** A checkout with modified tracked files, a directory that is not a git checkout, or a clone whose `origin` differs from the catalog is reported as `blocked` and left exactly as it is. Untracked files you add survive updates. There is no `--force`.
 * **Atomic.** Downloads go to a hidden temporary directory and are renamed into place only on success, so an interrupted sync leaves no half-initialised source.
-* **Safe.** Only `https://` URLs are cloned. No hook, install script, submodule or LFS download from an upstream repository is ever run. Symlinks in sources are never followed by the indexer.
+* **Safe.** Catalog URLs are `https://` (git may use ssh only if your own `url.insteadOf` setting rewrites them). No hook, install script, submodule or LFS download from an upstream repository is ever run, and downloaded code is never executed. Symlinks in sources are never followed by the indexer. See [SECURITY.md](../SECURITY.md).
 * **Resilient.** Transient network errors are retried with back-off; permission, not-found and policy failures are not. Missing git, offline mode, no disk space and unreachable remotes each give a specific message and exit code. One failing source never stops the others.
 * **Honest about state.** `.state/lock.json` (in the library home, never committed) records what was downloaded and when.
 
@@ -89,6 +90,10 @@ design-sensei catalog validate --strict --require-sources   # every cited file s
 
 If validation reports a missing file, update the pattern or note that cited it. A scheduled workflow (`.github/workflows/drift.yml`) runs this check against the pinned commits.
 
-## Sizes (measured on 2026-10-09)
+### Upgrading an existing library
 
-The 15 downloadable sources need about 300 MB: astryx 43 MB (sparse; the full repository is about 1.2 GB), shadergradient 88 MB, react-bits 33 MB (sparse), vengeance-ui 46 MB, the rest under 25 MB each. Download time with `--jobs 4` was about 16 seconds on a fast connection.
+A new toolkit version may move pins. Run `design-sensei sources sync --all` (or name the sources you use): clean checkouts move to the new commit, modified ones are reported as `blocked` and left alone, and with `--offline` they are only reported. Until then, file citations in notes may not resolve.
+
+## Sizes (measured on 2026-12-25)
+
+All 55 downloadable sources together take about 0.9 GB. The largest are astryx 174 MB (sparse), shadergradient 89 MB, vengeance-ui 69 MB, react-bits 58 MB (sparse), drei 49 MB and ogl 47 MB; the others are under 35 MB each. Sizes change when pins move. Most work needs only a few sources, which is why on-demand sync is the default.

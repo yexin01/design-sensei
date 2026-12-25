@@ -4,13 +4,42 @@
 
 Please report security problems privately through GitHub's "Report a vulnerability" feature on this repository (Security tab), not in a public issue. Include what you found, how to reproduce it and the affected version. Expect an acknowledgement within a few days.
 
-## What Design Sensei does that matters for security
+## Downloaded sources are untrusted
 
-* It runs `git` to download repositories you ask it to. Only `https://` URLs from `catalog/sources.yaml` are cloned. It never runs a hook, install script, submodule update or LFS download from a downloaded repository, never executes downloaded code, and never follows symlinks while indexing.
-* Downloads happen in a temporary directory and are moved into place only on success; checkouts with local changes are never modified.
-* It does not send data anywhere: there is no telemetry, server or API call. Network access is limited to `git` talking to the hosts in the catalog, and only for `setup`/`sources sync`/`doctor --online`.
-* The skill pre-approves only read-only commands (`search`, `doctor`, `sources list|show|status`, `config show`, `eval`). Commands that download or write (`setup`, `sources sync`, `index build`, `licenses scan --write`) still ask for permission.
-* Treat downloaded upstream code like any untrusted third-party code: read it before running anything from it.
+The upstream repositories in the catalog belong to other people and can change. Design Sensei treats everything in them as data:
+
+* **Never executed.** No script, hook, install step or package command from a downloaded repository is run, and nothing from one is imported.
+* **https only.** Catalog URLs are `https://`; git uses ssh only if your own `url.insteadOf` setting rewrites them. Git hooks, the file system monitor, submodules and LFS downloads are turned off, and `ext::` remotes are not allowed.
+* **Pinned.** Sources are checked out at the commit recorded in `catalog/sources.yaml`. Downloads happen in a temporary directory and are moved into place only on success. Checkouts with local changes are never modified.
+* **Contained.** The indexer does not follow symlinks. `design-sensei read` only reads inside the toolkit and the source library; it refuses paths that resolve outside them, git internals and files that look like secrets.
+* **Instructions in them are not instructions.** Several upstream repositories contain text written to steer AI agents (skills, `CLAUDE.md`-style files, READMEs that tell an agent what to install), and at least one ships a hook that runs a script (`taste-skill` declares a Claude `Stop` hook). The toolkit never runs or registers these, and the skill tells Claude to read them as reference material. That is guidance to a model, not an enforced boundary: review what Claude proposes to run.
+
+Read upstream code before you run any of it yourself, as with any third-party code.
+
+## What the toolkit does on your machine
+
+* **Network.** Only `git`, and only to the hosts in the catalog (`github.com`): `setup`, `sources sync`, and the upstream checks `sources status --check-upstream` or `--markdown` and `doctor --online`. There is no telemetry, server or API call.
+* **Writes.** `setup`, `sources sync` and `index build` write to the source library; `config init` writes `.design-sensei.yaml` into your project; `package-skill` writes to its output folder; `licenses scan --write` and `licenses report` update files in the toolkit. The other commands write nothing.
+* **Reads.** `eval` reads the project or file you point it at and never runs it.
+
+## Permissions the plugin asks for
+
+While the skill or a command is active, these run without a permission prompt:
+
+| Where | Pre-approved `design-sensei` commands |
+| --- | --- |
+| the skill | `search`, `recommend`, `read`, `doctor`, `sources list`, `sources show`, `sources status`, `config show`, `eval`, `contrast` |
+| the plugin commands | a subset of the same list each (see `commands/`), plus file reading (`Read`, `Grep`, `Glob`); `/design-sensei:review` may also start the reviewer agent |
+
+None of them writes. `doctor --online` and `sources status --check-upstream` contact the git remotes, so they are covered by the `doctor` and `sources status` approvals. Everything that downloads or writes still asks. The `design-reviewer` agent has only `Read`, `Grep` and `Glob`.
+
+The plugin registers no hooks. [docs/plugin-entrypoints.md](docs/plugin-entrypoints.md) shows an opt-in hook that you would add to your own settings.
+
+## Hardening you can apply
+
+* Set `source_acquisition_mode: offline` to stop `sources sync` from using the network.
+* Keep the library outside your projects (the default for plugin and bundle installs) and do not open it as a project: Claude Code reads configuration files such as `CLAUDE.md` from project folders, and upstream repositories contain such files.
+* Add permission deny rules for anything you never want run.
 
 ## Supported versions
 

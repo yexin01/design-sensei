@@ -30,7 +30,14 @@ patterns:
       - lenis:packages/core/src/lenis.ts
     knowledge_doc: knowledge/animations/lenis.md
     recipe: knowledge/implementation-recipes/lenis-smooth-scroll-setup.md
+    fit:                                    # what `recommend` reads; best fits first
+      surfaces: [marketing, editorial]
+      avoid_for: [dashboard, form]
 ```
+
+### `fit` metadata
+
+`recommend` ranks by intent, not only by words. `fit` records the curator's judgement, grounded in the pattern's note: `surfaces` (where it belongs), `domains`, `moods`, `audiences`, `avoid_for`, `names` (words that ask for the style by name) and, mainly for design styles, `variance`, `density` and `motion` ranges that the project dials are compared with. The allowed terms are enumerated in `catalog/schemas/patterns.schema.json`. Give every implementation pattern at least `surfaces`; add `avoid_for` when using it in the wrong place would hurt. Check the effect with `design-sensei recommend "<a brief that should find it>" --explain`, and with a brief that should not.
 
 Do not add `license_status`; it is derived from the sources (and validated if present).
 `implementation_status` values: `reference_only` (pointer to upstream), `recipe_available` (a recipe in this repository), `verified_example` (a recipe that was built and checked as an example under `examples/`).
@@ -61,8 +68,9 @@ A recipe (`kind: recipe`) is original step-by-step guidance: goal, when to use, 
 ## 4. Verify
 
 ```bash
-./bin/design-sensei catalog validate --strict --require-sources   # needs `setup --full`
-python3 -m unittest discover -s tests -t .
+make check                                                        # tests, strict validation, freshness, token budgets
+make lint                                                         # ruff and mypy, if you changed Python
+./bin/design-sensei catalog validate --strict --require-sources   # needs `setup --full` (about 0.9 GB) or the cited sources
 ./bin/design-sensei index build --docs-only                       # regenerate knowledge/pattern-index/
 ./bin/design-sensei search "<words from your pattern>"            # does it come up?
 ```
