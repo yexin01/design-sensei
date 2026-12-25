@@ -58,9 +58,6 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Unit, integration and design-evaluation tests (no network)
         run: python -m unittest discover -s tests -t . -v
-        env:
-          # Some test fixtures are read without naming an encoding. The next step runs the CLI without this.
-          PYTHONUTF8: "1"
       - name: Command line with the default Windows pipe encoding
         run: |
           bin\design-sensei.cmd doctor
