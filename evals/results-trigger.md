@@ -1,5 +1,25 @@
 # Trigger eval results
 
+## 0.2.0, measured 2026-12-25
+
+Method: the plugin loaded with `--plugin-dir` in headless Claude Code 2.1.358, one run per query, no budget cap, at most three
+turns (two for negatives). A run counts when the skill is called. "In a project" means a small web project holding the files
+the queries mention.
+
+| Set | Earlier 0.2.0 text | Current text |
+| --- | --- | --- |
+| 22 should-trigger queries, in a project | 19/22 | 21/22 |
+| 22 should-trigger queries, empty directory | 21/22 | not re-run without a cap |
+| 5 plain build requests ("make a website for ..."), in a project | 3/5 | 5/5 |
+| 5 plain build requests, empty directory | 4/5 | not re-run without a cap |
+| 27 should-not-trigger prompts, in a project | not measured without a cap | 0 false triggers |
+
+The current text loaded the skill before reading project files in 20 of its 21 hits (earlier text: 15 of 19). Limits: one
+run per query, no competing design skills installed, interactive sessions not tested, and the current text was written after
+seeing all queries.
+
+The measurements below are from 0.1.0 with a different harness and are not comparable.
+
 Measured 2026-10-09 with skill-creator's description-optimization loop (`run_loop.py`), Claude Code 2.1.295,
 model `claude-sonnet-5-5`. Queries are in `trigger-queries.json` (12 should trigger, 12 near-misses that should not).
 How to re-run: `README.md`.
