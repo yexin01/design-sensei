@@ -96,6 +96,15 @@ class Layout(object):
         return self.skill_dir / "config" / "defaults.yaml"
 
     # library (writable) ------------------------------------------------------
+    def home_problem(self) -> Optional[str]:
+        """Why the library home can never work (it, or a parent of it, is a file), else None."""
+        probe = self.home
+        while probe.parent != probe and not os.path.lexists(str(probe)):
+            probe = probe.parent
+        if probe.exists() and not probe.is_dir():
+            return "library home %s (%s): %s is not a directory" % (self.home, self.home_reason, probe)
+        return None
+
     @property
     def sources_dir(self) -> Path:
         return self.home / SOURCES_DIRNAME
@@ -164,7 +173,11 @@ def find_project_config(start: Optional[Path] = None) -> Optional[Path]:
     current = Path(start or Path.cwd()).resolve()
     for directory in [current] + list(current.parents):
         candidate = directory / ".design-sensei.yaml"
-        if candidate.is_file():
+        try:
+            found = candidate.is_file()
+        except OSError:  # an unreadable parent directory is not a project
+            found = False
+        if found:
             return candidate
         if directory == Path.home():
             break

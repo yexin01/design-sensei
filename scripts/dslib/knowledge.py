@@ -58,8 +58,10 @@ def iter_docs(layout: Layout) -> List[Doc]:
         rel_parts = path.relative_to(root).parts
         if path.name in SKIP_NAMES or (rel_parts and rel_parts[0] in SKIP_DIRS):
             continue
-        text = path.read_text(encoding="utf-8")
-        meta, body, error = parse_frontmatter(text)
+        try:
+            meta, body, error = parse_frontmatter(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError) as exc:
+            meta, body, error = None, "", "cannot read as UTF-8 text: %s" % exc
         docs.append(Doc(path, "knowledge/" + "/".join(rel_parts), meta, body, error))
     return docs
 

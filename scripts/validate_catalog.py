@@ -331,7 +331,11 @@ def validate_skill_docs(report: Report, layout: Layout, sources: Dict[str, Dict[
         for path in sorted(folder.glob("*.md")):
             count += 1
             rel = path.relative_to(base if layout.is_bundle() else layout.root).as_posix()  # a bundle's skill folder is outside its toolkit root
-            text = path.read_text(encoding="utf-8")
+            try:
+                text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError as exc:
+                report.error(rel, "not valid UTF-8: %s" % exc)
+                continue
             for pid in re.findall(r"\[\[([a-z0-9-]+)\]\]", text):
                 if pid not in patterns:
                     report.error(rel, "[[%s]] is not a pattern id" % pid)

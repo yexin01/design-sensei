@@ -34,6 +34,9 @@ def load_layers(layout: Layout, project_dir: Optional[Path] = None) -> Tuple[Dic
         except CatalogError as exc:
             problems.append(str(exc))
             continue
+        except OSError as exc:
+            problems.append("cannot read %s: %s" % (path, exc.strerror or exc))
+            continue
         if not isinstance(data, dict):
             problems.append("%s must be a mapping" % path)
             continue

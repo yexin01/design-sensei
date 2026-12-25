@@ -77,7 +77,10 @@ def check_layout(layout: Layout) -> List[Check]:
     probe = layout.home if layout.home.exists() else layout.home.parent
     while not probe.exists() and probe.parent != probe:
         probe = probe.parent
-    if not os.access(str(probe), os.W_OK):
+    broken = layout.home_problem()
+    if broken:
+        out.append(Check(FAIL, "library", broken, "point --home or DESIGN_SENSEI_HOME at a directory"))
+    elif not os.access(str(probe), os.W_OK):
         out.append(Check(FAIL, "library", "%s is not writable" % probe, "set DESIGN_SENSEI_HOME to a writable directory"))
     else:
         free = sync_sources.free_mb(layout.home)
@@ -286,7 +289,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--brief", action="store_true", help="short summary (used by the skill)")
     parser.add_argument("--json", action="store_true")
     add_global_options(parser)
-    parser.set_defaults(func=lambda a: run_with_layout(a, cmd_doctor))
+    parser.set_defaults(func=lambda a: run_with_layout(a, cmd_doctor), accepts_broken_home=True)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
