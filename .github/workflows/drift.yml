@@ -1,7 +1,8 @@
 name: Upstream drift check
 
 # Downloads every upstream source at its pinned commit and verifies every file
-# citation and license. Catches upstreams that were rewritten or deleted.
+# citation and license. Catches upstreams that were rewritten or deleted, and keeps
+# one tracking issue listing the sources that moved past their pin.
 on:
   schedule:
     - cron: "17 4 * * 1"
@@ -10,13 +11,22 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: drift
+  cancel-in-progress: false
+
 jobs:
   drift:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      state: ${{ steps.report.outputs.state }}
+      report: ${{ steps.report.outputs.report }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Download all sources at their pinned commits
@@ -26,4 +36,59 @@ jobs:
       - name: Licenses still match the catalog and the recorded review
         run: ./bin/design-sensei licenses check
       - name: Report upstreams that moved past their pin
-        run: ./bin/design-sensei sources status --check-upstream
+        id: report
+        # Also after a failed download: a deleted or rewritten upstream is what this report names.
+        if: ${{ !cancelled() }}
+        run: |
+          code=0
+          ./bin/design-sensei sources status --markdown --fail-on-drift > "$RUNNER_TEMP/drift.md" || code=$?
+          cat "$RUNNER_TEMP/drift.md" >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in
+            0) state=current ;;
+            1) state=drift ;;
+            3|4) state=unknown ;;
+            *) exit "$code" ;;
+          esac
+          {
+            echo "state=$state"
+            echo "report<<END_OF_DRIFT_REPORT"
+            cat "$RUNNER_TEMP/drift.md"
+            echo "END_OF_DRIFT_REPORT"
+          } >> "$GITHUB_OUTPUT"
+
+  issue:
+    needs: drift
+    # Only the job that writes gets a write permission, and it runs no repository code. Forks are skipped.
+    if: ${{ !cancelled() && !github.event.repository.fork && needs.drift.outputs.state != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/github-script@v9
+        env:
+          STATE: ${{ needs.drift.outputs.state }}
+          REPORT: ${{ needs.drift.outputs.report }}
+        with:
+          script: |
+            const title = "Upstream sources moved past their pins";
+            const { owner, repo } = context.repo;
+            const run = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const body = `${process.env.REPORT}\n\n[Workflow run](${run})\n`;
+            try {
+              const open = await github.paginate(github.rest.issues.listForRepo,
+                { owner, repo, state: "open", creator: "github-actions[bot]", per_page: 100 });
+              const existing = open.find((issue) => issue.title === title && !issue.pull_request);
+              if (process.env.STATE === "drift") {
+                if (existing) {
+                  await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
+                } else {
+                  await github.rest.issues.create({ owner, repo, title, body });
+                }
+              } else if (process.env.STATE === "current" && existing) {
+                await github.rest.issues.update({ owner, repo, issue_number: existing.number, state: "closed", body });
+              }
+            } catch (error) {
+              // For example when issues are disabled; the job summary still has the report.
+              core.warning(`tracking issue not updated: ${error.message}`);
+            }
