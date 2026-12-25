@@ -81,6 +81,14 @@ class ScanTests(helpers.TempDirTest):
             (root / rel).write_text(text, encoding="utf-8")
         return root
 
+    def test_copyright_lines_without_a_year_are_kept_and_templates_are_not(self):
+        for line in ("Copyright (c) Magic UI", "Copyright (c) Tailwind Labs, Inc.", "Copyright © Example Authors"):
+            self.assertEqual(cl.copyright_lines("MIT License\n\n%s\n" % line), [line])
+        for boilerplate in ("Copyright (C) <year>  <name of author>", "Copyright (c) [yyyy] [name of copyright owner]", "Copyright (c) {{year}} {{author}}",
+                            "copyright notice and this permission notice shall be included", "Copyright and related rights are waived.",
+                            "(c) You must retain, in the Source form of any Derivative Works", "Copyright (c)"):
+            self.assertEqual(cl.copyright_lines(boilerplate), [], boilerplate)
+
     def test_scan_collects_files_copyright_and_manifest_license(self):
         layout = helpers.make_toolkit(self.tmp)
         self.make_clone(layout, files={"LICENSE": MIT_TEXT, "NOTICE": "notice text", "package.json": json.dumps({"name": "a", "license": "MIT"}),
