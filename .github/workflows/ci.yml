@@ -9,10 +9,11 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request replaces its running checks; every commit on main is still checked.
+# A new push to a pull request replaces its running checks. Other runs get their own group, so every
+# commit on main is checked.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   test:
