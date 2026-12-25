@@ -9,6 +9,8 @@ In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 - Use for hero statements, section openers, short labels, stats and brand moments. Do the static type system first ([typography reference](../references/typography.md)).
 - Not for body copy, forms, errors, legal text or anything read under time pressure. Per-letter spans break kerning, ligatures and selection.
 - Limit any animated unit to about twelve words ([kinetic typography note](../../../knowledge/design-styles/kinetic-typography.md)). One kinetic element per viewport.
+- Effects do not rescue weak type or weak words. One accented headline word in a different colour or face is a common generated tell ([anti-slop](../references/anti-slop.md)).
+- Plain CSS can do a lot: `text-wrap: balance` for headings and a variable-font axis transition on hover (check Baseline), with no library.
 
 ## Pick the approach
 
@@ -16,6 +18,7 @@ In this file `design-sensei` means `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 | --- | --- | --- | --- |
 | Type scale and semantic roles | [[astryx-typography-scale]] | copy_with_attribution | Base size plus ratio generate sizes and leading. Use even if you do not adopt the components: the method transfers. |
 | Style direction for moving type | [[style-kinetic-typography]] | copy_with_attribution | Rules: real text, short units, a reason, a static state. |
+| Scroll-linked line reveal, no library | CSS `animation-timeline: view()` inside `@supports` and `no-preference` | original | Static text is the default. Check Baseline. See [motion design](../references/motion-design.md). |
 | Masked slide-up reveal, no GSAP | [[fancy-vertical-cut-reveal]] | copy_with_attribution | Motion library. Reduced motion: `transition={{ duration: 0 }}` and `staggerDuration={0}`. |
 | Masked line reveal with re-split on resize | [[gsap-split-text-reveal]] | license_review_required | GSAP terms; SplitText `autoSplit` handles resize and fonts. Recipe included. |
 | Line-by-line blur-to-sharp headline | [[vengeance-ui-gooey-text-reveal]] | copy_with_attribution | Skips itself under reduced motion. Depends on GSAP. Safari untested, one filter layer per line: one or two headings only. |
@@ -73,5 +76,5 @@ design-sensei search "kinetic typography" --scope docs
 
 - Notes: [Fancy components](../../../knowledge/components/fancy.md), [GSAP](../../../knowledge/animations/gsap.md), [motion principles](../../../knowledge/animations/motion-principles-for-ui.md), [kinetic typography](../../../knowledge/design-styles/kinetic-typography.md), [Astryx themes and tokens](../../../knowledge/components/astryx-themes-and-tokens.md).
 - Recipes: [GSAP text reveal and stagger](../../../knowledge/implementation-recipes/gsap-text-reveal-and-stagger.md), [letter swap](../../../knowledge/implementation-recipes/fancy-letter-swap-text.md), [cursor proximity text](../../../knowledge/implementation-recipes/fancy-cursor-proximity-text.md), [gooey text hero](../../../knowledge/implementation-recipes/vengeance-ui-gooey-text-hero-nextjs.md), [React Bits install](../../../knowledge/implementation-recipes/react-bits-choose-variant-and-install.md).
-- Related playbooks: [hero sections](hero-sections.md), [navigation](navigation.md), [cursor interactions](cursor-interactions.md), [scroll storytelling](scroll-storytelling.md).
+- Related playbooks: [internationalization](internationalization-rtl-cjk.md), [hero sections](hero-sections.md), [navigation](navigation.md), [cursor interactions](cursor-interactions.md), [scroll storytelling](scroll-storytelling.md).
 - References: [typography](../references/typography.md), [motion design](../references/motion-design.md), [accessibility](../references/accessibility.md).
