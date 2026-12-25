@@ -135,11 +135,18 @@ Add one or more React Bits components to an existing React app as source code yo
    }
    ```
 
-   Both snippets type-check under TypeScript 5.9 strict mode against React 19 types with stub components; they were not run in a browser.
+   Both snippets type-check under TypeScript 5.9 strict mode against React 19 types with stub components. With those
+   stubs they were also run in headless Chromium 159 (server render, hydration, live setting changes, touch
+   emulation); no React Bits component was run. `SplitText` renders its text hidden until its script has run and fonts
+   have loaded (read from the upstream file), and the server renders this branch for everyone, so do not use it on the
+   heading that should paint first, as `HeroTitle` would on many landing pages.
 
 6. **Replace baked-in defaults.** Swap remote placeholder images (15 files use Unsplash, picsum or pravatar), supply your own logo to StaggeredMenu, host fonts yourself (TextPressure loads a Google font by default), and keep the native cursor unless you offer a fallback. Record the upstream commit or date you copied from next to each file.
 
 ## Verification checklist
+
+With the stand-ins above, the reduced-motion line (also with the page already open) and the touch line behaved as
+written. Everything else depends on the real components and is not verified.
 
 - [ ] Build passes and the import list of each file matches `package.json`; no unused packages were added.
 - [ ] No console errors in development with React Strict Mode on (effects run twice; cleanup must work).

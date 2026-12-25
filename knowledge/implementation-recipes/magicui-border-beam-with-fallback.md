@@ -4,7 +4,7 @@ kind: recipe
 summary: "Add the Magic UI border beam through the shadcn registry to one highlighted card, keep a visible border when motion is reduced and mount the beam only near the viewport."
 source_ids: [magicui]
 pattern_ids: [magicui-border-beam]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: border beam with a static fallback
@@ -54,9 +54,15 @@ meaning does not depend on the animation.
 
 ## Verification checklist
 
-- [ ] With reduced motion the card is still visibly highlighted.
-- [ ] The beam unmounts when scrolled far away.
-- [ ] The card radius matches the beam.
+The wrapper in step 2 was run on 2026-12-25 in headless Chromium 159 with `motion` 12.43, React 19.3 and Tailwind 4.3
+against a small stand-in for `BorderBeam` with the same two props. The Magic UI component itself and the `shadcn`
+commands were not run.
+
+- [ ] With reduced motion, also switched on while the page is open, the card keeps its solid border and label and the
+      moving part is hidden (run with the stand-in; the upstream class is in the source).
+- [ ] The beam unmounts when scrolled far away and mounts again on return (run).
+- [ ] The card radius matches the beam (upstream uses `rounded-[inherit]`; check it on screen, not verified with the real
+      component).
 
 ## Upstream references
 

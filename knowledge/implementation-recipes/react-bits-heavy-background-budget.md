@@ -63,7 +63,7 @@ Upstream's own advice (`react-bits:src/docs/Introduction.jsx`): two or three ani
 | Touch and narrow screens | static layer below 768 px or without a fine pointer (policy choice, not an upstream rule) |
 | Reduced motion, data-saver | static layer, no GPU work |
 | No WebGL or WebGPU, or a thrown error | static layer |
-| LCP | the static layer is the LCP candidate; load the effect after it |
+| LCP | make real content (a heading or poster image) the largest paint; a CSS gradient and a canvas do not count |
 
 ## Steps
 
@@ -161,6 +161,10 @@ Upstream's own advice (`react-bits:src/docs/Introduction.jsx`): two or three ani
      rootMargin?: string;
      /** Unmount the effect again when the slot leaves the viewport, which frees its GPU memory. */
      releaseWhenFar?: boolean;
+     /** Below this viewport width (px) the effect stays static. */
+     minWidth?: number;
+     /** Keep the static layer on touch devices, tablets included. */
+     requireFinePointer?: boolean;
      /** Must size and position the slot, for example "absolute inset-0 -z-10". */
      className?: string;
    }
@@ -171,9 +175,11 @@ Upstream's own advice (`react-bits:src/docs/Introduction.jsx`): two or three ani
      api = 'webgl',
      rootMargin = '200px',
      releaseWhenFar = true,
+     minWidth = 768,
+     requireFinePointer = true,
      className = 'relative h-full w-full',
    }: GpuSlotProps) {
-     const mode = useEffectMode();
+     const mode = useEffectMode({ minWidth, requireFinePointer });
      const hostRef = useRef<HTMLDivElement>(null);
      const [near, setNear] = useState(false);
      const [supported, setSupported] = useState(false);
@@ -263,13 +269,17 @@ Upstream's own advice (`react-bits:src/docs/Introduction.jsx`): two or three ani
 
 ## Verification checklist
 
-- [ ] Reduced motion emulated in DevTools: no canvas element in the DOM, static layer visible.
-- [ ] Scroll the hero out of view by more than the root margin: the canvas element disappears and the Performance panel shows no animation-frame callbacks from it.
-- [ ] Narrow window (below 768 px) and touch emulation: static layer only.
-- [ ] Force `canUseWebGL` to return false (or `'gpu' in navigator` to be false) in a dev build: the page still looks designed.
-- [ ] Throw inside the effect once: the error boundary swaps in the static layer and the rest of the page survives.
-- [ ] Performance panel with 4x CPU throttling: no long tasks from the effect during scroll; LCP is the static layer or real content, not the canvas.
-- [ ] No more than two GPU canvases are mounted at once (Elements panel).
+The hook and slot were run in headless Chromium 159 with React 19.3 (Strict Mode, server render and hydration) on
+2026-12-25, with stand-in components that draw nothing on the GPU. No React Bits component was run. Lines marked (run)
+held there.
+
+- [ ] Reduced motion emulated in DevTools, also with the page already open: no canvas element in the DOM, static layer visible (run).
+- [ ] Scroll the hero out of view by more than the root margin: the canvas element disappears and animation-frame callbacks stop (run).
+- [ ] Narrow window (below 768 px) and touch emulation, tablet widths included: static layer only (run).
+- [ ] WebGL unavailable (`getContext` returns null) or no `navigator.gpu`: static layer only (run). The page still looks designed: judge by eye.
+- [ ] Throw inside the effect once: the error boundary swaps in the static layer and the rest of the page survives (run). An `onError` call does the same (run).
+- [ ] Performance panel with 4x CPU throttling: no long tasks from the effect during scroll (not verified). LCP is real content, not the background (run: it was the heading).
+- [ ] No more than two GPU canvases are mounted at once (Elements panel). The slot does not enforce this; space the slots apart.
 
 ## Upstream references
 

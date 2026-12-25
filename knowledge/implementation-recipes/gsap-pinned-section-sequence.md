@@ -4,7 +4,7 @@ kind: recipe
 summary: "Build a pinned, scroll-scrubbed section whose beats cross-fade on one timeline, with gsap.matchMedia branches for wide screens, compact screens and reduced motion, plus clean teardown."
 source_ids: [gsap, lenis]
 pattern_ids: [gsap-scrolltrigger-pin-scrub, gsap-match-media-reduced-motion]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: GSAP pinned section sequence
@@ -25,9 +25,12 @@ need to read at their own pace, for forms, or for anything long. Keep total pinn
 
 - `gsap` 3.15.1 (`gsap:package.json`) with ScrollTrigger (`gsap/ScrollTrigger`). GSAP's licence is custom: see
   `knowledge/animations/gsap.md` and https://gsap.com/standard-license.
-- The shared registration module `lib/gsap` from `gsap-text-reveal-and-stagger`, with ScrollTrigger registered.
+- The shared registration module `lib/gsap` from `gsap-text-reveal-and-stagger`, with ScrollTrigger registered and its
+  `reachableStart` helper.
 - Optional Lenis smoothing. Lenis keeps native scroll, so pinning works unchanged once the sync from
   `lenis-gsap-scrolltrigger-sync` is in place (`lenis:README.md`).
+- Status: the code below was run in headless Chromium 159 with `gsap` 3.15.1 and React 19.3 (Strict Mode) on
+  2026-12-25, without Lenis. Not run in Safari, Firefox or on a physical touch device.
 
 ## Steps
 
@@ -65,7 +68,7 @@ need to read at their own pace, for forms, or for anything long. Keep total pinn
 
 ```js
 // story.js
-import { gsap, ScrollTrigger } from './lib/gsap'
+import { gsap, ScrollTrigger, reachableStart } from './lib/gsap'
 
 const HOLD = 1 // timeline units a beat stays readable
 const SWAP = 0.5 // timeline units for a cross-fade
@@ -126,7 +129,11 @@ function buildPinned(section, stage, visual, beats) {
     tl.to({}, { duration: HOLD }) // hold: an empty tween that only takes time
   })
 
-  return () => section.classList.remove('is-pinned')
+  return () => {
+    section.classList.remove('is-pinned')
+    // revert() can leave `transform: translate(0, 0)` and `opacity` on the first beat
+    gsap.set(beats, { clearProps: 'transform,translate,rotate,scale,opacity' })
+  }
 }
 ```
 
@@ -144,13 +151,15 @@ What the options do, from `gsap:types/scroll-trigger.d.ts` and `gsap:src/ScrollT
 
 ```js
 function revealStacked(beats) {
-  gsap.set(beats, { autoAlpha: 0, y: 24 })
+  gsap.set(beats, { opacity: 0, y: 24 })
   ScrollTrigger.batch(beats, {
-    start: 'top 85%',
+    start: reachableStart(0.85), // a plain 'top 85%' never fires for a section at the end of the page
     once: true,
     onEnter: (batch) =>
-      gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out', stagger: 0.1, overwrite: true }),
+      gsap.to(batch, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out', stagger: 0.1, overwrite: true }),
   })
+  // tweens started later from callbacks are not reverted by matchMedia: stop them when the mode changes
+  return () => gsap.killTweensOf(beats)
 }
 ```
 
@@ -181,7 +190,8 @@ export function Story({ children }: { children: React.ReactNode }) {
 
 In plain JavaScript call `initStory(document.querySelector('[data-story]'))` after load and `mm.revert()` on teardown.
 `revert()` restores inline styles, kills the ScrollTriggers, removes the pin spacer and calls the returned cleanup, so the
-`is-pinned` class disappears too.
+`is-pinned` class disappears too. The cleanups above also clear the transform and opacity properties on the beats, so do
+not put those two in a beat's own `style` attribute.
 
 ## Failure modes
 
@@ -196,14 +206,21 @@ In plain JavaScript call `initStory(document.querySelector('[data-story]'))` aft
 
 ## Verification checklist
 
-- [ ] Wide window, mouse, motion allowed: the stage pins, beats cross-fade in order, scrolling back reverses cleanly.
-- [ ] No jump on pin or unpin; no blank gap below the section; markers (development only) match the visual start and end.
-- [ ] Narrow window or a touch device: no pin, no `.pin-spacer` in the DOM, beats reveal once.
-- [ ] `prefers-reduced-motion: reduce` emulated at both sizes: static stacked content, nothing hidden; live toggling switches modes without reload.
-- [ ] Resize across 900 px and short heights: `is-pinned` toggles, `ScrollTrigger.getAll()` shows no stale triggers.
-- [ ] Keyboard: Tab never focuses something invisible; Space and PageDown move through the sequence.
-- [ ] Performance panel at 4x CPU throttle: no long tasks while scrubbing; only `transform` and `opacity` change.
-- [ ] After `revert()`: original inline styles, no `pin-spacer`, trigger count 0.
+Lines marked (run) behaved as written in the Chromium run above; repeat them in your app.
+
+- [ ] Wide window, mouse, motion allowed: the stage pins, beats cross-fade in order, scrolling back reverses (run).
+- [ ] No jump on pin or unpin and no blank gap below the section (run). Markers match the visual start and end (not
+      verified).
+- [ ] Narrow window or emulated touch: no pin, no `.pin-spacer` in the DOM, beats reveal once (run).
+- [ ] Emulate `prefers-reduced-motion: reduce` at both sizes, also with the page already open and mid-sequence: static
+      stacked content, nothing hidden; switching back restores the mode without reload (run).
+- [ ] Resize across 900 px and short heights: `is-pinned` toggles, `ScrollTrigger.getAll()` shows no stale triggers (run).
+- [ ] Keyboard: Space and PageDown move through the sequence (run). Tab never focuses something invisible, which holds
+      only while beats contain nothing focusable (check your content).
+- [ ] Your beats fit the stage at the smallest pinned size (900 by 640): long copy overlaps or clips (not verified).
+- [ ] Performance panel at 4x CPU throttle: no long tasks while scrubbing (not verified). The beats get only transform
+      and opacity properties (run).
+- [ ] After `revert()` or unmount: no inline styles left on the beats, no `pin-spacer`, trigger count 0 (run).
 
 ## Upstream references
 

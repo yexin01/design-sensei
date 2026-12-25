@@ -4,7 +4,7 @@ kind: recipe
 summary: "Put looping, scroll-driven or WebGL Vengeance UI components behind a small hook and wrapper that honours prefers-reduced-motion, skips heavy scenes on low-power devices or without WebGL, and renders a static fallback. Original code, per-family examples and a verification list."
 source_ids: [vengeance-ui]
 pattern_ids: [vengeance-ui-animated-cta-buttons, vengeance-ui-liquid-metal-button, vengeance-ui-kinetic-text-effects, vengeance-ui-bento-grids, vengeance-ui-3d-image-carousels, vengeance-ui-three-js-scenes, vengeance-ui-cursor-image-trails, vengeance-ui-aurora-hero-backgrounds]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Motion-safe wrapper for Vengeance UI components
@@ -17,7 +17,8 @@ Most Vengeance UI components animate without regard to the visitor's settings: o
 
 - Looping CTAs, rotating word effects, carousels, hero backgrounds, canvas and WebGL scenes, pointer-driven trails.
 - Not needed for components that already handle it: `gooey-text-reveal`, `research-bento-grid`, `share-sheet`, `line-hover-link` (see the gooey recipe for the first).
-- Not a substitute for testing: the code below was reviewed but not run in a browser.
+- Not a substitute for testing: the hook and wrapper were run in headless Chromium 159 (React 19.3 Strict Mode) on
+  2026-12-25 against stand-in components, not against Vengeance UI's.
 
 ## The policy
 
@@ -152,6 +153,9 @@ The first client render always shows the fallback, so server and client markup m
    </MotionSafe>;
    ```
 
+   Give both buttons the same handler (the snippet omits it). A swap replaces the element, so if it had keyboard focus,
+   focus is lost at that moment.
+
 2. **WebGL or canvas background** (`wave-grid-background`, `liquid-text`, `twisting-ribbon`). Their render loops run continuously, so also use `whileVisible`. `liquid-ocean` already stops rendering offscreen but still benefits from `heavy`:
 
    ```tsx
@@ -190,7 +194,7 @@ The first client render always shows the fallback, so server and client markup m
    <MotionSafe
      className="block"
      fallback={
-       <ul className="flex snap-x snap-mandatory gap-4 overflow-x-auto p-4">
+       <ul tabIndex={0} aria-label="Gallery" className="flex snap-x snap-mandatory gap-4 overflow-x-auto p-4">
          {items.map((item) => (
            <li key={item.src} className="shrink-0 snap-center">
              <img src={item.src} alt={item.title} className="h-72 w-52 rounded-lg object-cover" />
@@ -227,7 +231,9 @@ For one-shot reveals driven by framer-motion's initial hidden style (`stagger-te
 <h1 data-reveal><TextAnimation divideBy="word">{title}</TextAnimation></h1>
 ```
 
-Use it only on text wrappers, since `transform: none` would also remove layout transforms. Optionally wrap a whole framer-motion tree in framer-motion's `MotionConfig` with `reducedMotion="user"` (the newer pricing components do this, `vengeance-ui:src/components/ui/pricing-tiers.tsx`); check the installed framer-motion version's docs, and remember it affects framer-motion only, not GSAP, CSS or WebGL.
+Use it only on text wrappers, since `transform: none` would also remove layout transforms. Optionally wrap a whole framer-motion tree in framer-motion's `MotionConfig` with `reducedMotion="user"` (the newer pricing components do this, `vengeance-ui:src/components/ui/pricing-tiers.tsx`); check the installed framer-motion version's docs, and remember it affects framer-motion only, not GSAP, CSS or WebGL. In
+`motion` 12.43 each element reads the preference when it mounts, so this does not follow a change made while the page
+is open.
 
 ## Pausing CSS loops offscreen
 
@@ -235,13 +241,16 @@ The upstream has the idea but does not apply it: a wrapper that toggles a `pause
 
 ## Verification checklist
 
-- [ ] With `prefers-reduced-motion: reduce` emulated, every wrapped component shows its static fallback and nothing keeps animating.
-- [ ] Toggle the setting while the page is open: the swap happens without a reload.
-- [ ] No hydration warning in development; the fallback and the animated version have the same box size (no layout shift).
-- [ ] Throttle to 4x CPU and 3G, scroll past a `whileVisible` scene: the canvas unmounts and the render loop stops (Performance panel shows no frames from it).
-- [ ] A browser or profile with WebGL disabled shows the fallback and no console error.
-- [ ] Keyboard: fallback controls (the plain button, the scroll row) are reachable and show focus.
-- [ ] The static fallback meets contrast requirements in light and dark.
+Lines marked (run) held in the stand-in run; repeat every line with the real components.
+
+- [ ] With `prefers-reduced-motion: reduce` emulated, every wrapped component shows its static fallback and nothing keeps animating (run).
+- [ ] Toggle the setting while the page is open: the swap happens without a reload (run, both ways).
+- [ ] No hydration warning in development (run against server-rendered markup).
+- [ ] The fallback and the animated version have the same box size (no layout shift) (not verified).
+- [ ] Scroll well past a `whileVisible` scene: the canvas unmounts and the render loop stops; scroll back and it mounts again (run). With 4x CPU and 3G throttling, not verified.
+- [ ] A browser or profile with WebGL disabled shows the fallback and no console error (run by making `getContext` return null).
+- [ ] Keyboard: fallback controls (the plain button, the scroll row) are reachable and show focus (run in Chromium with default focus styles).
+- [ ] The static fallback meets contrast requirements in light and dark (not verified).
 
 ## Upstream references
 
