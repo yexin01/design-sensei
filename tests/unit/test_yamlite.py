@@ -1,3 +1,6 @@
+import importlib.util
+import random
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -139,6 +142,258 @@ class CompatibilityTests(unittest.TestCase):
         for path in files:
             with self.subTest(path=path.name):
                 self.assertEqual(yamlite.load(path), yaml.safe_load(path.read_text(encoding="utf-8")))
+
+
+class SilentMisParseTests(unittest.TestCase):
+    """Inputs that used to load as something PyYAML (the reference) would not produce."""
+
+    def assert_rejected(self, text, line=None):
+        with self.assertRaises(YamlError) as ctx:
+            yamlite.loads(text)
+        if line is not None:
+            self.assertEqual(ctx.exception.line, line, str(ctx.exception))
+
+    def test_block_scalar_line_less_indented_than_the_content_is_an_error(self):
+        self.assert_rejected("a: |\n    deep\n  shallow\n", line=3)  # used to give 'deep\nallow\n'
+
+    def test_leading_blank_line_wider_than_the_block_content_is_an_error(self):
+        self.assert_rejected("a: |\n      \n  x\n")
+
+    def test_less_indented_comment_ends_a_block_scalar(self):
+        self.assertEqual(yamlite.loads("a: |\n    x\n  # c\nb: 1\n"), {"a": "x\n", "b": 1})
+
+    def test_whitespace_only_lines_inside_a_block_scalar_keep_their_extra_spaces(self):
+        self.assertEqual(yamlite.loads("a: |\n  x\n      \n  y\n"), {"a": "x\n    \ny\n"})
+
+    def test_folded_scalar_keeps_leading_blank_lines(self):
+        self.assertEqual(yamlite.loads("a: >\n\n  x\n  y\n"), {"a": "\nx y\n"})
+
+    def test_block_scalar_without_a_final_newline(self):
+        self.assertEqual(yamlite.loads("a: |\n  x"), {"a": "x"})
+
+    def test_keep_chomping_counts_only_real_blank_lines(self):
+        self.assertEqual(yamlite.loads("a: |+\n  y\n"), {"a": "y\n"})
+        self.assertEqual(yamlite.loads("a: |+\n  y\n\n"), {"a": "y\n\n"})
+
+    def test_unterminated_last_line_adds_no_line_break(self):
+        self.assertEqual(yamlite.loads("a: |+\n\n  "), {"a": "\n"})
+        self.assertEqual(yamlite.loads("a: >+\n "), {"a": ""})
+
+    def test_top_level_block_scalar_content_must_be_indented(self):
+        self.assert_rejected("|\nfoo\n")
+        self.assertEqual(yamlite.loads("|\n  foo\n"), "foo\n")
+
+    def test_block_header_on_its_own_line_is_indented_against_the_parent_key(self):
+        self.assertEqual(yamlite.loads("a:\n    |\n   # c\nb: 1\n"), {"a": "# c\n", "b": 1})
+
+    def test_tabs_are_content_inside_a_block_scalar(self):
+        self.assertEqual(yamlite.loads("a: |\n  \tx\n  y\tz\n"), {"a": "\tx\ny\tz\n"})
+
+    def test_flow_collections_in_block_position_are_not_read_as_mappings(self):
+        self.assertEqual(yamlite.loads("- {a: b}\n"), [{"a": "b"}])  # used to give [{'{a': 'b}'}]
+        self.assertEqual(yamlite.loads('{"a": 1}'), {"a": 1})
+        self.assertEqual(yamlite.loads("a:\n  {b: 1}\n"), {"a": {"b": 1}})
+        self.assertEqual(yamlite.loads("- [1, 2]\n- {}\n"), [[1, 2], {}])
+
+    def test_loudly_rejected(self):
+        cases = {
+            "flow key line": "x: 1\n{y}: 2\n",
+            "flow sequence as key": "[a]: 1\n",
+            "flow mapping int key": "a: {1: x}\n",
+            "flow mapping bool key": "a: {true: x}\n",
+            "flow mapping empty key": "a: {: x}\n",
+            "flow plain containing brace": "a: [b{c]\n",
+            "stray closing brace": "a: }\n",
+            "value indicator": "a: =\n",
+            "merge indicator": "a: <<\n",
+            "unsigned exponent": "a: 1.5e3\n",
+            "quoted key without space": "a: 1\n\"b\":c\n",
+            "marker with content": "--- a: 1\n",
+            "end marker": "...\n",
+            "tab in plain scalar": "a: b\tc\n",
+            "trailing tab": "a: b\t\n",
+            "tab before comment": "a: 1\t# c\n",
+            "question mark in flow": "- [a?, b]\n",
+            "comment sign starting a flow item": "- [#a, b]\n",
+            "control character": "a: b\x01c\n",
+        }
+        for name, text in cases.items():
+            with self.subTest(name):
+                self.assert_rejected(text)
+
+    def test_apostrophes_in_plain_scalars_do_not_hide_comments(self):
+        self.assertEqual(yamlite.loads("a: it - 's # c\n"), {"a": "it - 's"})
+        self.assertEqual(yamlite.loads("a: hello, 'w # c\n"), {"a": "hello, 'w"})
+        self.assertEqual(yamlite.loads("a: ['x # y', \"# z\"] # c\n"), {"a": ["x # y", "# z"]})
+        self.assertEqual(yamlite.loads("- - 'x # y' # c\n"), [["x # y"]])
+
+    def test_non_breaking_space_is_part_of_the_value(self):
+        self.assertEqual(yamlite.loads("a: x\u00a0\n"), {"a": "x\u00a0"})
+
+    def test_canonical_exponent_and_special_floats(self):
+        doc = yamlite.loads("a: 1.0e+20\nb: -2.5E-3\nc: .inf\nd: -.Inf\ne: .nan\n")
+        self.assertEqual((doc["a"], doc["b"], doc["c"], doc["d"]), (1e20, -0.0025, float("inf"), float("-inf")))
+        self.assertNotEqual(doc["e"], doc["e"])
+
+
+class HostileInputTests(unittest.TestCase):
+    """Malformed input must raise YamlError with a location, never another exception."""
+
+    def assert_yaml_error(self, text, line=None):
+        with self.assertRaises(YamlError) as ctx:
+            yamlite.loads(text, source="bad.yaml")
+        self.assertIn("bad.yaml", str(ctx.exception))
+        if line is not None:
+            self.assertEqual(ctx.exception.line, line, str(ctx.exception))
+        return str(ctx.exception)
+
+    def test_escape_outside_unicode_range(self):
+        self.assert_yaml_error('a: 1\nb: "\\U00110000"\n', line=2)  # used to raise ValueError from chr()
+
+    def test_lone_surrogate_escape(self):
+        self.assert_yaml_error('a: "\\ud800"\n', line=1)
+
+    def test_deep_nesting_is_an_error_not_a_recursion_crash(self):
+        for name, text in (("flow", "a: " + "[" * 5000 + "]" * 5000), ("block map", "".join(" " * i + "k:\n" for i in range(2000))),
+                           ("block seq", "- " * 3000 + "x\n"), ("flow map", "a: " + "{a: " * 5000 + "}" * 5000)):
+            with self.subTest(name):
+                self.assertIn("nest", self.assert_yaml_error(text))
+
+    def test_reasonable_nesting_is_still_accepted(self):
+        self.assertEqual(yamlite.loads("a: " + "[" * 40 + "]" * 40)["a"][0][0], yamlite.loads("[" * 38 + "]" * 38))
+
+    def test_huge_integer(self):
+        self.assert_yaml_error("a: " + "1" * 5000, line=1)
+
+    def test_non_utf8_file(self):
+        with tempfile.TemporaryDirectory(prefix="ds test ") as tmp:
+            path = Path(tmp) / "latin1.yaml"
+            path.write_bytes(b"a: 1\nb: \xe9\n")
+            with self.assertRaises(YamlError) as ctx:
+                yamlite.load(path)
+            self.assertIn("UTF-8", str(ctx.exception))
+            self.assertIn("latin1.yaml", str(ctx.exception))
+
+    def test_random_garbage_only_raises_yaml_error(self):
+        rng = random.Random(1234)
+        alphabet = ["a", "b", ":", " ", "  ", "-", "[", "]", "{", "}", ",", "|", ">", "+", "'", '"', "#", "\n", "\n", "\t", "\\", "U0", "1", ".", "e",
+                    "&", "*", "!", "?", "%", "@", "~", "yes", "---", "...", "\r", "\u00a0", "\u2028", "\x00", "\ud800"]
+        for case in range(6000):
+            text = "".join(rng.choice(alphabet) for _ in range(rng.randint(1, 30)))
+            try:
+                yamlite.loads(text)
+            except YamlError:
+                pass
+            except Exception as exc:  # pragma: no cover - the failure message
+                self.fail("case %d %r raised %r" % (case, text, exc))
+
+
+def _random_string(rng):
+    pieces = ["a", "B", "é", "日本", " ", "  ", "\n", "\n", "\r\n", "\r", "\t", ":", ": ", " #", "#", "-", "- ", "?", "[", "]", "{", "}", ",", "&", "*", "!",
+              "|", ">", "'", '"', "\\", "%", "@", "`", "~", "=", "<<", "yes", "no", "on", "null", "true", "1", "0", ".", "e", "+", "inf", ".inf",
+              "---", "...", "2026-01-02", "1:30", "\x00", "\x1b", "\x7f", "\x85", "\u2028", "\u2029", "\ufeff", "\u00a0", "😀"]
+    return "".join(rng.choice(pieces) for _ in range(rng.choice((0, 1, 1, 2, 2, 3, 5, 8, 12))))
+
+
+def _random_value(rng, depth=0):
+    kinds = ["str"] * 6 + ["int", "float", "bool", "none"]
+    if depth < 3:
+        kinds += ["dict", "dict", "list", "list"]
+    kind = rng.choice(kinds)
+    if kind == "str":
+        return _random_string(rng)
+    if kind == "int":
+        return rng.choice((0, 1, -1, 10 ** 30, -12345, rng.randint(-10 ** 9, 10 ** 9)))
+    if kind == "float":
+        return rng.choice((0.0, -0.0, 1.5, 1e20, -1e20, 1e-7, 1.7976931348623157e308, 5e-324, float("inf"), float("-inf"), float("nan"),
+                           rng.uniform(-1e6, 1e6), rng.random() * 10 ** rng.randint(-30, 30)))
+    if kind == "bool":
+        return rng.random() < 0.5
+    if kind == "none":
+        return None
+    if kind == "list":
+        return [_random_value(rng, depth + 1) for _ in range(rng.randint(0, 4))]
+    return {_random_string(rng): _random_value(rng, depth + 1) for _ in range(rng.randint(0, 4))}
+
+
+def _canonical(value):
+    """Comparable form that distinguishes types (1 / 1.0 / True) and treats NaN as equal to NaN."""
+    if isinstance(value, dict):
+        return ("dict", [(k, _canonical(v)) for k, v in value.items()])
+    if isinstance(value, list):
+        return ("list", [_canonical(v) for v in value])
+    return (type(value).__name__, repr(value))
+
+
+class PropertyRoundTripTests(unittest.TestCase):
+    """Seeded and deterministic: loads(dumps(x)) == x for arbitrary JSON-like data."""
+
+    EDGE = [1e20, float("inf"), float("-inf"), float("nan"), 1e-7, "a\r\nb", "a\rb", "a\r\n", "x\n\n", "a\n\n\n", "\tx\ny", "x\n\tb\n",
+            "---", "...", "--- a", "... b", "=", "<<", ",x", "]x", "}x", "a\tb", "a\x85b", "a\u2028b", "\x7f", {}, [], {"a\n": 1}, {"": []}, "  x\ny\n",
+            "x\n  \n", "\n x", "x \n", "- a\nb", "# c\nd", "a: b\nc", "\ufeffa"]
+
+    def check(self, value):
+        text = yamlite.dumps(value)
+        self.assertEqual(_canonical(yamlite.loads(text)), _canonical(value), "dumped as %r" % text)
+        return text
+
+    def test_edge_values(self):
+        for value in self.EDGE:
+            with self.subTest(value=value):
+                self.check(value)
+                self.check({"k": value})
+                self.check([value, 1])
+                self.check({"k": [{"j": value}]})
+
+    def test_random_values(self):
+        rng = random.Random(20260101)
+        for case in range(1500):
+            value = _random_value(rng)
+            with self.subTest(case=case):
+                self.check(value)
+
+    def test_unserialisable_values_raise_clearly(self):
+        for value in ({1: "a"}, {"a": "\ud800"}, {"a": (1,)}):
+            with self.subTest(value=repr(value)):
+                self.assertRaises((TypeError, ValueError), yamlite.dumps, value)
+        loop = []
+        loop.append(loop)
+        self.assertRaises(ValueError, yamlite.dumps, loop)
+
+
+@unittest.skipUnless(importlib.util.find_spec("yaml"), "PyYAML not installed (optional differential tests)")
+class DifferentialTests(unittest.TestCase):
+    def test_pyyaml_loads_what_we_dump(self):
+        import yaml
+
+        rng = random.Random(7)
+        for case in range(1500):
+            value = _random_value(rng)
+            text = yamlite.dumps(value)
+            with self.subTest(case=case, text=text):
+                self.assertEqual(_canonical(yaml.safe_load(text)), _canonical(value))
+
+    def test_everything_we_accept_loads_identically_in_pyyaml(self):
+        import yaml
+
+        rng = random.Random(99)
+        pieces = ["a", "b", "k", ": ", ": ", ":", " ", "  ", "- ", "-", "[", "]", "{", "}", ", ", ",", "|", ">", "-", "+", "'", '"', "#", " #", "\n", "\n",
+                  "\n", "\n  ", "\n  ", "\n    ", "\t", "\\", "\\n", "1", "0", ".", "e", "E", "?", "~", "=", "<", "&", "*", "!", "%", "@", "`", "yes",
+                  "null", "true", "---", "...", "\u00a0", ".inf", "+1", "_"]
+        accepted = 0
+        for case in range(60000):
+            text = "".join(rng.choice(pieces) for _ in range(rng.randint(1, 14)))
+            try:
+                ours = yamlite.loads(text)
+            except YamlError:
+                continue
+            accepted += 1
+            try:
+                theirs = yaml.safe_load(text)
+            except Exception as exc:
+                self.fail("case %d: %r -> %r, but PyYAML rejects it: %s" % (case, text, ours, str(exc).split("\n")[0]))
+            self.assertEqual(_canonical(ours), _canonical(theirs), "case %d: %r" % (case, text))
+        self.assertGreater(accepted, 2000)
 
 
 if __name__ == "__main__":
