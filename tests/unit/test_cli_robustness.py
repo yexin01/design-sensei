@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
@@ -44,10 +45,11 @@ class EncodingTests(helpers.TempDirTest):
 
     def test_legacy_encodings_never_crash(self):
         env = {"DESIGN_SENSEI_HOME": str(self.tmp / "lib")}
-        for encoding in ("ascii", "cp1252", "cp437"):
-            for argv in self.COMMANDS:
+        cases = [(encoding, argv) for encoding in ("ascii", "cp1252", "cp437") for argv in self.COMMANDS]
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = pool.map(lambda case: run_bytes(case[1], case[0], env), cases)
+            for (encoding, argv), (code, out, err) in zip(cases, results):
                 with self.subTest(encoding=encoding, argv=argv):
-                    code, out, err = run_bytes(argv, encoding, env)
                     self.assertEqual(code, 0, err)
                     self.assertNotIn("Traceback", err)
                     out.decode(encoding)  # valid in the declared encoding
