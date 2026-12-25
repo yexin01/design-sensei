@@ -245,6 +245,31 @@ class UnknownBackgrounds(Base):
                 messages, _ = self.contrast_of(files, "beside%d" % number)
                 self.assertEqual(len(messages), 1, messages)
 
+    def test_a_layer_that_is_not_shown_or_only_dims_the_page_hides_no_text_from_the_check(self):
+        text = '<p className="text-slate-300">Hi</p></div>'
+        beside = {
+            "hidden utility": '<div className="absolute inset-0 hidden bg-black" />',
+            "invisible utility": '<div className="absolute inset-0 invisible bg-black" />',
+            "hidden attribute": '<div hidden className="absolute inset-0 bg-black" />',
+            "modal backdrop": '{open && <div className="fixed inset-0 bg-black/40" />}',
+            "older backdrop utilities": '<div className="fixed inset-0 bg-gray-900 bg-opacity-50" />',
+            "inline backdrop": "<div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)' }} />",
+        }
+        for number, (name, layer) in enumerate(sorted(beside.items())):
+            with self.subTest(name):
+                messages, unverified = self.contrast_of(self.jsx('<div className="bg-white">' + layer + text), "shown%d" % number)
+                self.assertEqual((len(messages), unverified), (1, 0), messages)
+        behind = {
+            "hidden only on small screens": '<img className="absolute inset-0 hidden md:block" alt="" />',
+            "invisible until a state": '<div className="absolute inset-0 invisible group-hover:visible bg-black" />',
+            "conditional picture": '{src && <img className="absolute inset-0" alt="" />}',
+            "fixed picture": '<img className="fixed inset-0" alt="" />',
+            "translucent scrim in the section": '<div className="absolute inset-0 bg-black/40" />',
+        }
+        for number, (name, layer) in enumerate(sorted(behind.items())):
+            with self.subTest(name):
+                self.assertEqual(self.contrast_of(self.jsx('<div className="bg-white">' + layer + text), "behind%d" % number), ([], 1))
+
     def test_a_colour_only_a_browser_can_compute_is_counted_in_a_lone_stylesheet_too(self):
         _, unverified = self.contrast_of({"a.css": "p { color: color-mix(in srgb, #fff 90%, #000); background: #fff }\n"
                                                    "q { color: rgb(from #fff r g b) } s { color: inherit }"}, "mix")
