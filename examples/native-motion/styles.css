@@ -73,6 +73,7 @@ h2 {
   line-height: 1.05;
   letter-spacing: -0.02em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 p {
@@ -192,7 +193,10 @@ pre {
 
 .scheme {
   display: flex;
+  flex-wrap: wrap;
   align-self: flex-start;
+  min-width: 0;
+  max-width: 100%;
   margin: 0;
   background: var(--raised);
   color: var(--ink);
@@ -469,20 +473,25 @@ h2 {
   margin: 1.5rem 0 0;
 }
 
+/* The value moves under its term when large text leaves too little room beside it. */
 .facts div {
-  display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr);
-  gap: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1rem;
   padding-block: 0.625rem;
   border-top: 1px solid var(--rule);
 }
 
 .facts dt {
+  flex: 0 0 6.5rem;
   font-weight: 700;
 }
 
 .facts dd {
+  flex: 1 1 8rem;
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
   color: var(--muted);
 }
 
@@ -520,10 +529,14 @@ pre {
 /* 1. Scroll-driven bars: full by default, filled by the timeline where possible. */
 .ranges li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 9.5rem;
+  grid-template-columns: minmax(0, 1fr) min(9.5rem, 65%);
   align-items: center;
   gap: 1rem;
   min-height: 3rem;
+}
+
+.ranges code {
+  overflow-wrap: anywhere;
 }
 
 .track {
@@ -573,6 +586,8 @@ pre {
 .tiles li {
   display: flex;
   align-items: flex-end;
+  min-width: 0;
+  overflow-wrap: anywhere;
   min-height: 6rem;
   padding: 0.75rem 1rem;
   border-radius: var(--radius-control);
@@ -613,7 +628,7 @@ pre {
 /* 4. Container query card */
 .box {
   container-type: inline-size;
-  min-width: 12rem;
+  min-width: min(12rem, 100%);
   max-width: 100%;
   overflow: auto;
   resize: horizontal;
@@ -672,10 +687,15 @@ pre {
 
 .swatches li {
   display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  grid-template-columns: 2.5rem minmax(0, 1fr) minmax(0, auto);
   align-items: center;
   gap: 0.75rem;
   padding: 0.625rem 0.875rem;
+}
+
+.swatches li > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .swatches li + li {
@@ -698,13 +718,15 @@ pre {
 /* 6. Balance comparison */
 .compare {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
   gap: 0.75rem;
 }
 
 .compare figure {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 1rem;
   margin: 0;
   padding: 1rem 1.25rem;
