@@ -245,7 +245,7 @@ class InterruptTests(unittest.TestCase):
         sources = [make_source("s%d" % i) for i in range(10)]
         with mock.patch.object(ss, "sync_one", fake):
             with self.assertRaises(KeyboardInterrupt):
-                ss.sync_many(None, sources, ss.SyncOptions(), jobs=2, record=False)
+                ss.sync_many(None, sources, ss.SyncOptions(), jobs=2)
         self.assertLessEqual(len(started), 3, started)
 
     def test_running_workers_may_not_start_further_git_commands(self):
@@ -266,14 +266,12 @@ class InterruptTests(unittest.TestCase):
 
         with mock.patch.object(ss, "sync_one", fake):
             with self.assertRaises(KeyboardInterrupt):
-                ss.sync_many(None, [make_source("s0"), make_source("s1")], ss.SyncOptions(), jobs=2, record=False)
+                ss.sync_many(None, [make_source("s0"), make_source("s1")], ss.SyncOptions(), jobs=2)
         self.assertEqual(seen, ["interrupted"])
         self.assertFalse(gitops.CANCELLED.is_set())
 
 
-@NEEDS_GIT
-@unittest.skipUnless(os.name == "posix", "sends a terminal-style SIGINT to a process group")
-class CtrlCTests(SyncBase):
+class FakeGitBase(SyncBase):
     def fake_git(self, on_verb, verb="fetch"):
         """A git on PATH that runs ``on_verb`` when asked to ``verb`` and is the real git otherwise."""
         fake = self.tmp / "bin" / "git"
@@ -315,6 +313,10 @@ class CtrlCTests(SyncBase):
         left = self.layout.sources_dir
         self.assertEqual([p.name for p in left.iterdir()] if left.is_dir() else [], [])
 
+
+@NEEDS_GIT
+@unittest.skipUnless(os.name == "posix", "sends a terminal-style SIGINT to a process group")
+class CtrlCTests(FakeGitBase):
     def test_ctrl_c_during_parallel_downloads_exits_promptly_and_leaves_nothing(self):
         self.interrupt(lambda pid: os.killpg(pid, signal.SIGINT))  # what a terminal does
 
@@ -329,7 +331,7 @@ class CtrlCTests(SyncBase):
 
         with mock.patch.object(ss.ThreadPoolExecutor, "submit", submit), mock.patch.object(gitops, "cancel") as cancel:
             with self.assertRaises(RuntimeError):
-                ss._run_parallel(str, [1, 2], 2)
+                ss.run_parallel(str, [1, 2], 2)
         cancel.assert_called_once_with()
 
     def test_ctrl_c_stops_an_upstream_check(self):
@@ -466,10 +468,6 @@ class DriftReportTests(SyncBase):
         self.assertEqual(ss.compare_url(src["url"], "a" * 40, "b" * 40), "https://github.com/o/r/compare/%s...%s" % ("a" * 40, "b" * 40))
         self.assertIsNone(ss.compare_url("https://example.com/o/r", "a" * 40, "b" * 40))
         self.assertIsNone(ss.compare_url("https://github.com/o/r", None, "b" * 40))
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 @NEEDS_GIT
@@ -630,4 +628,8 @@ class HostileCheckoutTests(SyncBase):
         with mock.patch.object(gitops, "run_git", side_effect=AssertionError("git was started")):
             self.assertEqual(gitops.head_commit(str(self.dest())), self.c1)
         git("pack-refs", "--all", cwd=str(self.dest()))
-        self.assertEqual(gitops.checked_out_commit(str(self.dest())), self.c1)
+        self.assertEqual(gitops.head_commit(str(self.dest())), self.c1)
+
+
+if __name__ == "__main__":
+    unittest.main()

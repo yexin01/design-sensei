@@ -44,7 +44,7 @@ design-sensei sources status [--check-upstream] # local commit vs pin (vs upstre
 design-sensei sources status --markdown [--fail-on-drift]   # drift report, as the weekly workflow runs it
 design-sensei sources sync <id...> | --all      # download or update to the pinned commit
 design-sensei sources sync <id> --update --write-pins   # move the pin to the upstream branch tip
-design-sensei sources sync --all --offline      # report what is present, use no network
+design-sensei sources sync --all --offline      # report what is present, use no network (--online: the settings say offline, download anyway)
 design-sensei sources sync --all --dry-run
 ```
 
@@ -55,18 +55,45 @@ Options: `--jobs N` (parallel downloads, default 4), `--retries N` (transient ne
 | Code | Meaning |
 | --- | --- |
 | 0 | everything requested succeeded (including "already up to date" and reference-only) |
-| 1 | the operation failed |
+| 1 | the operation failed or was refused |
 | 2 | usage error (unknown id, bad flag combination) |
 | 3 | partial: some sources succeeded, others failed or were skipped |
-| 4 | a required tool or the network was unavailable (git missing, offline with missing sources) |
+| 4 | nothing succeeded because git or the network was unavailable (git missing, no connection, a certificate that is not trusted, offline with missing sources) |
+| 130 | stopped with Ctrl-C or by a termination request |
+
+### Local states
+
+`sources status`, `sources list --json` and `doctor` use these names:
+
+| State | Meaning | What to do |
+| --- | --- | --- |
+| `at_pin` | the files are those of the pinned commit | nothing |
+| `off_pin`, `other_folders` | the catalog has another commit, or another choice of `sparse_paths`, than the download | `sources sync <id>` |
+| `interrupted` | an update was stopped half-way (a kill, a crash, a full disk) | `sources sync <id>` finishes it; files you edited since are named and kept |
+| `dirty` | tracked files were changed | save what you need elsewhere, then discard the changes or delete the folder, and sync |
+| `custom_config` | `.git` holds settings or links that sync does not create; exit code 1, the reason is in `problem` | move the folder away or delete it, and sync |
+| `not_git`, `remote_mismatch`, `unreadable` | not a checkout made by sync, a clone of something else, or damaged; exit code 1 | as above |
+| `unpinned` | the catalog names no commit | set one: `sources sync <id> --update --write-pins` |
+| `missing`, `reference_only` | not downloaded, or never downloaded | |
+
+### Environment variables
+
+| Variable | Effect |
+| --- | --- |
+| `DESIGN_SENSEI_HOME` | the library to use, see [installation.md](installation.md#the-source-library) |
+| `DESIGN_SENSEI_OFFLINE=1` | no command uses the network unless it is given `--online` |
+| `DESIGN_SENSEI_GIT_TIMEOUT` | seconds one git command may take (default 900); raise it for a very slow connection |
 
 ## What sync guarantees
 
 * **Pinned and reproducible.** A fresh download checks out `pinned_commit` (fetched by hash, depth 1). Without a pin it resolves the default branch tip. `--update` moves to the tip; `--write-pins` records the new hash and today's date in `sources.yaml` by editing only those lines (comments and layout are preserved).
-* **Non-destructive.** A checkout with modified tracked files, a directory that is not a git checkout, or a clone whose `origin` differs from the catalog, or one whose `.git` holds settings or links that sync does not create, is reported as `blocked` and left exactly as it is. Untracked files you add survive updates. There is no `--force`.
-* **Atomic.** Downloads go to a hidden temporary directory and are renamed into place only on success, so an interrupted sync leaves no half-initialised source.
+* **Non-destructive.** A checkout with modified tracked files or with commits of yours that are on no branch, a directory that is not a git checkout, a clone whose `origin` differs from the catalog, one whose `.git` holds settings or links that sync does not create, and one reached through a link that leaves the library are reported as `blocked` and left exactly as they are. Untracked files you add survive updates. There is no `--force`.
+* **Whole or not at all.** Downloads go to a hidden temporary directory and are renamed into place only on success. An update writes into the checkout, so a kill or a crash can stop it half-way; it leaves a note in `.git`, `status` reports `interrupted`, and the next sync finishes it or goes back to the old commit.
+* **Safe to run twice at once.** Runs in several terminals share one library: one works on a source while the others wait for it and say so, and none loses what another has recorded.
+* **The same for everybody.** Files keep the bytes of the commit whatever your own git settings are (line endings, attributes, templates, hash and index formats).
 * **Safe.** Catalog URLs are `https://` (git may use ssh only if your own `url.insteadOf` setting rewrites them). No hook, install script, submodule or LFS download from an upstream repository is ever run, and downloaded code is never executed. Symlinks in sources are never followed by the indexer. See [SECURITY.md](../SECURITY.md).
-* **Resilient.** Transient network errors are retried with back-off; permission, not-found and policy failures are not. Missing git, offline mode, no disk space and unreachable remotes each give a specific message and exit code. One failing source never stops the others.
+* **Resilient.** Transient network errors are retried with back-off; permission, not-found, certificate and policy failures are not. Missing git, offline mode, no disk space and unreachable remotes each give a specific message. One failing source never stops the others, and each result is printed and recorded as soon as it is there.
+* **Searchable at once.** `sync` and `setup` bring the file index for `search --scope files` in step with the downloads, also with those of a run that was stopped before it got there.
 * **A checkout's settings are never run.** `status` and `list` read commits and remotes from the files and list changes with the
   checkout's and your git settings turned off. A checkout with settings sync did not write is reported as `custom_config` (exit
   code 1; `--json` gives the reason in `problem`). `sources list --json` includes `pattern_count`, the catalog patterns citing each source.
@@ -95,7 +122,7 @@ If validation reports a missing file, update the pattern or note that cited it. 
 
 ### Upgrading an existing library
 
-A new toolkit version may move pins. Run `design-sensei sources sync --all` (or name the sources you use): clean checkouts move to the new commit, modified ones are reported as `blocked` and left alone, and with `--offline` they are only reported. Until then, file citations in notes may not resolve.
+A new toolkit version may move pins or choose other folders of a source. Run `design-sensei sources sync --all` (or name the sources you use): clean checkouts move to the new commit, modified ones are reported as `blocked` and left alone, and with `--offline` they are only reported. Until then, file citations in notes may not resolve. `doctor` names folders in the library that no catalog source uses any more; they are yours to delete.
 
 ## Sizes (measured on 2026-12-25)
 

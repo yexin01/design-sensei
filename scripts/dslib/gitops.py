@@ -18,6 +18,7 @@ Safety properties relied on by the sync tool:
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import shutil
@@ -26,29 +27,37 @@ import subprocess
 import tempfile
 import threading
 import time
-from typing import Callable, Dict, List, Optional, Sequence, Tuple, TypeVar
+from pathlib import Path
+from typing import Callable, Dict, Iterator, List, Optional, Sequence, Set, Tuple, TypeVar
+
+from . import filelock
 
 T = TypeVar("T")
 
 _timeout = os.environ.get("DESIGN_SENSEI_GIT_TIMEOUT", "").strip()
 DEFAULT_TIMEOUT = int(_timeout) if _timeout.isdigit() and int(_timeout) > 0 else 900
 
-_COMMIT_RE = re.compile(r"^[0-9a-f]{40}(?:[0-9a-f]{24})?\Z")
+_COMMIT_RE = re.compile(r"^[0-9a-f]{40}\Z")
 # A conservative reading of `git check-ref-format`; a leading "-" would be an option.
 _BAD_REF_RE = re.compile(r"^-|\.\.|@\{|[\x00-\x20\x7f~^:?*\[\\]")
 _BAD_URL_RE = re.compile(r"[\x00-\x20\x7f]")
 _PROTOCOLS = ("https", "ssh")
 _SAFE_CONFIG = (
-    "core.hooksPath=/dev/null", "core.fsmonitor=false", "advice.detachedHead=false", "gc.auto=0", "init.defaultRefFormat=files",
+    "core.hooksPath=/dev/null", "core.fsmonitor=false", "advice.detachedHead=false", "gc.auto=0",
     "submodule.recurse=false", "fetch.recurseSubmodules=false", "protocol.ext.allow=never",
     "filter.lfs.smudge=", "filter.lfs.process=", "filter.lfs.required=false",
+    # preferences of the user that would give a download another content or layout than everybody else's
+    "core.attributesFile=/dev/null", "core.sharedRepository=false", "core.splitIndex=false", "core.quotePath=false",
 )
 # Variables that would point git at another repository than the one it was given.
 _REPOSITORY_ENV = (
     "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-    "GIT_COMMON_DIR", "GIT_NAMESPACE", "GIT_PREFIX",
+    "GIT_COMMON_DIR", "GIT_NAMESPACE", "GIT_PREFIX", "GIT_SHALLOW_FILE", "GIT_GRAFT_FILE",
 )
 
+# "The requested URL returned error: 403": says more than the "unable to access" in front of it
+_HTTP_ERROR_RE = re.compile(r"returned error: (\d{3})")
+_HTTP_KINDS = {"401": "auth", "403": "auth", "407": "auth", "404": "not_found", "410": "not_found", "451": "not_found"}
 _TRANSIENT_MARKERS = (
     "could not resolve host",
     "connection reset",
@@ -58,6 +67,7 @@ _TRANSIENT_MARKERS = (
     "early eof",
     "rpc failed",
     "the remote end hung up",
+    "unexpected disconnect",
     "unable to access",
     "tls",
     "ssl",
@@ -65,13 +75,12 @@ _TRANSIENT_MARKERS = (
     "http 502",
     "http 503",
     "http 504",
-    "returned error: 5",
     "temporary failure",
     "network is unreachable",
     "failed to connect",
 )
 _NOT_FOUND_MARKERS = ("repository not found", "not found", "does not appear to be a git repository", "could not read from remote")
-_AUTH_MARKERS = ("authentication failed", "terminal prompts disabled", "permission denied", "could not read username")
+_AUTH_MARKERS = ("authentication failed", "terminal prompts disabled", "permission denied (", "could not read username")
 
 
 # Set once work is interrupted: no further git command may start (after Ctrl-C has killed the running
@@ -116,6 +125,15 @@ def kill_running() -> None:
                 pass
 
 
+def _stop(child: "subprocess.Popen[bytes]") -> None:
+    """End one git process: asked first, so that it can remove its lock files, then killed."""
+    child.terminate()
+    try:
+        child.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        child.kill()
+
+
 def _interrupted() -> "GitError":
     return GitError("interrupted", 130, "", "interrupted")
 
@@ -125,7 +143,7 @@ class GitError(RuntimeError):
         super().__init__(message)
         self.returncode = returncode
         self.stderr = stderr
-        self.kind = kind  # network | not_found | auth | timeout | git_error | missing_git | policy | interrupted
+        self.kind = kind  # network | certificate | not_found | auth | timeout | disk | git_error | missing_git | policy | interrupted
 
 
 def git_executable() -> Optional[str]:
@@ -158,6 +176,13 @@ def git_version() -> Optional[str]:
 
 def classify_error(stderr: str) -> str:
     low = stderr.lower()
+    if "no space left on device" in low:
+        return "disk"
+    if "certificate" in low:  # trying again will not change it
+        return "certificate"
+    status = _HTTP_ERROR_RE.search(low)
+    if status and status.group(1)[0] == "4" and status.group(1) not in ("408", "429"):
+        return _HTTP_KINDS.get(status.group(1), "git_error")
     if any(m in low for m in _AUTH_MARKERS):
         return "auth"
     if any(m in low for m in _TRANSIENT_MARKERS):
@@ -167,8 +192,19 @@ def classify_error(stderr: str) -> str:
     return "git_error"
 
 
+def _reason(stderr: str) -> str:
+    """The line in which git says what went wrong, with the first of the names it may list below. The last line is
+    often advice ("and the repository exists.") or just "Aborting"."""
+    lines = stderr.splitlines()
+    for number, line in enumerate(lines):
+        if line.startswith(("fatal: ", "error: ")):
+            listed = [name.strip() for name in lines[number + 1:number + 4] if name.startswith("\t")]
+            return " ".join([line.partition(": ")[2]] + listed)
+    return lines[-1] if lines else ""
+
+
 def is_commit_id(value: str) -> bool:
-    """A full (SHA-1 or SHA-256) commit id."""
+    """A full commit id."""
     return bool(_COMMIT_RE.match(value))
 
 
@@ -201,6 +237,9 @@ def _env(cwd: Optional[str], allow_local: bool) -> Dict[str, str]:
         "GIT_LFS_SKIP_SMUDGE": "1",
         "GIT_ASKPASS": "true",
         "GCM_INTERACTIVE": "never",
+        "GIT_ATTR_NOSYSTEM": "1",
+        "GIT_DEFAULT_HASH": "sha1",  # the upstreams' format, whatever this user or a later git prefers for new repositories
+        "GIT_DEFAULT_REF_FORMAT": "files",
         "LC_ALL": "C",
     })
     return env
@@ -391,7 +430,7 @@ def run_git(args: Sequence[str], cwd: Optional[str] = None, timeout: Optional[in
                     try:
                         child.wait(timeout=timeout or DEFAULT_TIMEOUT)
                     except BaseException:
-                        child.kill()
+                        _stop(child)
                         raise
             finally:
                 with _RUNNING_LOCK:
@@ -406,8 +445,8 @@ def run_git(args: Sequence[str], cwd: Optional[str] = None, timeout: Optional[in
         cancel()
         raise _interrupted()
     if check and proc.returncode != 0:
-        stderr = (proc.stderr or "").strip()
-        raise GitError("git %s failed: %s" % (args[0], stderr.splitlines()[-1] if stderr else "exit %d" % proc.returncode), proc.returncode, stderr, classify_error(stderr))
+        stderr = err.strip()
+        raise GitError("git %s failed: %s" % (args[0], _reason(stderr) or "exit %d" % proc.returncode), proc.returncode, stderr, classify_error(stderr))
     return proc
 
 
@@ -438,8 +477,8 @@ def ls_remote(url: str, ref: str = "HEAD", attempts: int = 3) -> Optional[str]:
         with tempfile.TemporaryDirectory(prefix="ds-ls-remote-") as neutral:
             out = run_git(["ls-remote", "--", url, ref], cwd=neutral, timeout=120, allow_local=url.startswith("file://")).stdout
         for line in out.splitlines():
-            sha, _, name = line.partition("\t")
-            if re.match(r"^[0-9a-f]{40}$", sha):
+            sha = line.partition("\t")[0]
+            if is_commit_id(sha):
                 return sha
         return None
     return with_retries(op, attempts=attempts)
@@ -466,9 +505,6 @@ def head_commit(path: str) -> Optional[str]:
     return value if is_commit_id(value) else None
 
 
-checked_out_commit = head_commit
-
-
 def remote_url(path: str) -> Optional[str]:
     git = _git_dir(path)
     if git is None:
@@ -481,57 +517,166 @@ def remote_url(path: str) -> Optional[str]:
     return (urls[-1].strip() or None) if urls else None
 
 
-def tracked_changes(path: str) -> List[str]:
-    """Modified/deleted/staged tracked files (untracked files are never a problem for sync).
+@contextlib.contextmanager
+def _beside(path: str, commit: str) -> Iterator[Callable[[Sequence[str]], str]]:
+    """Run git on the checkout at ``path`` without its settings: yields a function that runs one command.
 
-    ``git status`` in the checkout would run the filters and monitors its settings name, so git gets a repository
-    made here instead: the checkout's objects, a copy of its index and settings of our own. Submodules are not
-    entered and the checkout's index is not rewritten.
+    ``git status`` in the checkout would run the filters and monitors its settings name, and could fetch what a partial
+    clone lacks. So git gets a repository made here, with ``commit`` checked out: the checkout's objects and files, and
+    settings and an index of our own. Submodules are not entered and nothing in the checkout is written.
     """
-    git, head = _git_dir(path), head_commit(path)
-    if git is None or head is None:
-        raise GitError("cannot read the checked-out commit of %s" % path, 128, "", "git_error")
-    index, objects = os.path.join(git, "index"), os.path.join(git, "objects")
-    if os.path.islink(index) or not os.path.isfile(index) or os.path.islink(objects):
-        raise GitError("cannot read the index of %s" % path, 128, "", "git_error")
+    git = _git_dir(path)
+    objects = os.path.join(git or "", "objects")
+    if git is None or os.path.islink(objects):
+        raise GitError("cannot read the objects of %s" % path, 128, "", "git_error")
     try:
         theirs = {key: value for section, _, key, value in _config_settings(git, "config") if section == "core"}
     except ValueError:
         theirs = {}
-    core = ["repositoryformatversion = %d" % (len(head) == 64), "bare = false", "autocrlf = false", "eol = lf"]
+    # Sync turns the conversion of line ends off in every checkout it makes; those of version 0.1.0 followed the user's
+    # settings. "input" sees no difference between a line end and its converted form.
+    core = ["repositoryformatversion = 0", "bare = false", "eol = lf",
+            "autocrlf = %s" % ("false" if theirs.get("autocrlf") == "false" else "input")]
     core += ["%s = %s" % (key, theirs[key]) for key in ("filemode", "symlinks", "ignorecase", "precomposeunicode")
              if theirs.get(key) in ("true", "false")]  # what the file system holding the checkout can do
-    config = "[core]\n" + "".join("\t%s\n" % line for line in core)
-    if len(head) == 64:
-        config += "[extensions]\n\tobjectformat = sha256\n"
     with tempfile.TemporaryDirectory(prefix="ds-status-") as tmp:
         ours = os.path.join(tmp, "repo")
         os.makedirs(os.path.join(ours, "refs"))
-        for name, text in (("HEAD", head + "\n"), ("config", config)):
+        for name, text in (("HEAD", commit + "\n"), ("config", "[core]\n" + "".join("\t%s\n" % line for line in core))):
             with open(os.path.join(ours, name), "w", encoding="utf-8") as handle:
                 handle.write(text)
-        shutil.copy2(index, os.path.join(ours, "index"))  # keeping its time: git trusts file times relative to it
-        shallow = os.path.join(git, "shallow")
-        if os.path.isfile(shallow) and not os.path.islink(shallow):
-            shutil.copy(shallow, os.path.join(ours, "shallow"))
+        for name in os.listdir(git):  # an index can be split over more than one file
+            source = os.path.join(git, name)
+            if (name in ("index", "shallow") or name.startswith("sharedindex.")) and os.path.isfile(source) and not os.path.islink(source):
+                shutil.copy2(source, os.path.join(ours, name))  # keeping its time: git trusts file times relative to it
         isolated = {
             "GIT_DIR": ours, "GIT_WORK_TREE": os.path.abspath(path), "GIT_OBJECT_DIRECTORY": os.path.abspath(objects),
-            "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_ATTR_NOSYSTEM": "1",
+            "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
             "HOME": tmp, "XDG_CONFIG_HOME": tmp,  # git before 2.32 has no GIT_CONFIG_GLOBAL
         }
-        out = run_git(["status", "--porcelain", "--untracked-files=no", "--ignore-submodules=all", "--no-renames"],
-                      cwd=tmp, timeout=300, isolated=isolated).stdout
-    return [line for line in out.splitlines() if line.strip()]
+        yield lambda args: run_git(args, cwd=tmp, timeout=300, isolated=isolated).stdout
 
 
 def has_commit(path: str, sha: str) -> bool:
-    proc = run_git(["cat-file", "-e", "%s^{commit}" % sha], cwd=path, timeout=60, check=False)
-    return proc.returncode == 0
+    """Whether the checkout's own store holds the commit."""
+    with _beside(path, sha) as run:
+        try:
+            run(["cat-file", "-e", sha + "^{commit}"])
+        except GitError as exc:
+            if exc.kind in ("interrupted", "timeout", "missing_git"):
+                raise
+            return False
+    return True
+
+
+_STATUS = ("status", "--porcelain", "-z", "--untracked-files=no", "--ignore-submodules=all", "--no-renames")
+
+
+def tracked_changes(path: str) -> List[str]:
+    """Modified, deleted and staged tracked files (untracked files are never a problem for sync)."""
+    git, head = _git_dir(path), head_commit(path)
+    if git is None or head is None:
+        raise GitError("cannot read the checked-out commit of %s" % path, 128, "", "git_error")
+    index = os.path.join(git, "index")
+    if os.path.islink(index) or not os.path.isfile(index):
+        raise GitError("cannot read the index of %s" % path, 128, "", "git_error")
+    with _beside(path, head) as run:
+        return [entry[3:] for entry in run(_STATUS).split("\0") if entry]
+
+
+def own_commits(path: str) -> bool:
+    """Whether HEAD holds commits that were made in the checkout and are on no branch: moving it would lose them.
+
+    What sync fetched is a single commit whose parents are not there, or part of a branch of the remote."""
+    found = run_git(["rev-list", "-n", "1", "--min-parents=1", "HEAD", "--not", "--branches", "--tags", "--remotes"], cwd=path, timeout=60)
+    return bool(found.stdout.strip())
+
+
+# ---------------------------------------------------------------------------
+# updates that were stopped half-way
+# ---------------------------------------------------------------------------
+
+_UPDATING = "design-sensei-updating"  # in .git: the commits between which sync is moving the checkout
+
+
+def interrupted_update(path: str) -> Optional[Tuple[str, str]]:
+    """(from, to) of an update that was stopped (Ctrl-C, a timeout, a crash, a full disk), else None."""
+    git = _git_dir(path)
+    commits = (_read_git_file(os.path.join(git, _UPDATING)) or "").split() if git else []
+    return (commits[0], commits[1]) if len(commits) == 2 and all(is_commit_id(commit) for commit in commits) else None
+
+
+@contextlib.contextmanager
+def updating(path: str, old: str, new: str) -> Iterator[None]:
+    """Leave a note in the checkout while it moves between two commits. Stopped half-way it holds files of both, and
+    without the note the next sync could not tell those from files somebody edited."""
+    note = Path(path) / ".git" / _UPDATING
+    filelock.replace_text(note, "%s %s\n" % (old, new))
+    try:
+        yield
+    except GitError as exc:
+        if exc.kind == "timeout":
+            _clean_up_after_git(path)  # it was killed
+        if exc.kind != "interrupted":
+            with contextlib.suppress(GitError):
+                if head_commit(path) == old and not tracked_changes(path):
+                    note.unlink()  # git gave up before it changed anything
+        raise
+    note.unlink()
+
+
+def finish_interrupted(path: str, allow_local: bool = False) -> List[str]:
+    """Bring a checkout that :func:`updating` left half-way to one whole commit: the new one if it has arrived.
+
+    Returns the files somebody edited since; nothing is changed then. The caller makes sure that nobody else is at work
+    in the checkout."""
+    started = interrupted_update(path)
+    if started is None:
+        return []
+    if head_commit(path) not in started:
+        return [".git/HEAD"]
+    _clean_up_after_git(path)
+    commits = [commit for commit in reversed(started) if has_commit(path, commit)]
+    edited = _edited_files(path, commits)
+    if not edited:
+        if commits:
+            run_git(["checkout", "-q", "--force", "--detach", commits[0], "--"], cwd=path, allow_local=allow_local)
+        os.unlink(os.path.join(path, ".git", _UPDATING))
+    return edited
+
+
+def _edited_files(path: str, commits: Sequence[str]) -> List[str]:
+    """Files that are tracked by one of ``commits`` but are as in none of them. Missing and empty ones do not count:
+    git was stopped before it wrote those."""
+    as_committed: Set[str] = set()
+    different: Set[str] = set()
+    for commit in commits:
+        with _beside(path, commit) as run:
+            run(["read-tree", commit])
+            tracked = {name for name in run(["ls-files", "-z"]).split("\0") if name}
+            changed = {entry[3:]: entry[1] for entry in run(_STATUS).split("\0") if entry}
+        as_committed |= tracked - set(changed)
+        different |= {name for name, code in changed.items() if code != "D" and os.lstat(os.path.join(path, name)).st_size}
+    return sorted(different - as_committed)
+
+
+def _clean_up_after_git(path: str) -> None:
+    """Remove the lock files and unfinished objects of a git that was killed in the checkout."""
+    git = os.path.join(path, ".git")
+    for folder, _, names in os.walk(git):
+        in_objects = os.path.relpath(folder, git).split(os.sep)[0] == "objects"
+        for name in names:
+            if name.endswith(".lock") or (in_objects and name.startswith("tmp_")):  # no branch can be called *.lock
+                with contextlib.suppress(FileNotFoundError):
+                    os.unlink(os.path.join(folder, name))
 
 
 def sparse_list(path: str) -> List[str]:
-    proc = run_git(["sparse-checkout", "list"], cwd=path, timeout=60, check=False)
-    return sorted(line.strip() for line in proc.stdout.splitlines() if line.strip()) if proc.returncode == 0 else []
+    """The folders a sparse checkout is limited to; empty for a full one. For a checkout without a :func:`checkout_problem`."""
+    settings = [setting for name in ("config", "config.worktree") for setting in _config_settings(os.path.join(path, ".git"), name)]
+    if [value for section, _, key, value in settings if (section, key) == ("core", "sparsecheckout")][-1:] != ["true"]:
+        return []  # git before 2.35 would still list the folders of a checkout that is no longer sparse
+    return sorted(line.strip() for line in run_git(["sparse-checkout", "list"], cwd=path, timeout=60).stdout.splitlines() if line.strip())
 
 
 def normalize_url(url: str) -> str:

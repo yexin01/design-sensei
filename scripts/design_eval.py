@@ -35,7 +35,6 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from pathlib import Path
 from typing import Optional, Sequence, Set
 
 if __package__ in (None, ""):
@@ -49,7 +48,7 @@ from dslib.evaluation import CATEGORIES, MAX_BYTES, MAX_FILES, RULES, Finding, e
 from dslib.evaluation import report
 from dslib.evaluation.project import EXTS, is_supported
 from dslib.evaluation.report import summarize
-from dslib.paths import Layout
+from dslib.paths import Layout, expand
 
 __all__ = ["CATEGORIES", "MAX_BYTES", "MAX_FILES", "RULES", "Finding", "evaluate", "load_project", "summarize", "add_arguments", "main"]
 
@@ -91,7 +90,7 @@ def cmd_eval(layout: Layout, args: argparse.Namespace) -> int:
         selected -= _rule_ids(args.ignore) if args.ignore else set()
     except ValueError as exc:
         return fail(str(exc), EXIT_USAGE)
-    target = Path(args.path).expanduser()
+    target = expand(args.path)
     if not target.exists():
         return fail("path does not exist: %s" % target, EXIT_USAGE)
     if target.is_file():

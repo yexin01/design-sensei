@@ -34,11 +34,12 @@ def _unlock(handle: IO[bytes]) -> None:
 
 
 @contextlib.contextmanager
-def locked(path: Path, check: Optional[Callable[[], None]] = None) -> Iterator[None]:
+def locked(path: Path, check: Optional[Callable[[], None]] = None) -> Iterator[bool]:
     """Hold the lock file at ``path`` while the block runs; other processes and threads wait.
 
     The system releases the lock when its holder dies, so none is ever left behind. ``check`` runs
-    while waiting and may raise to give up. A file system without locking is used unlocked.
+    while waiting and may raise to give up. A file system without locking is used unlocked: the value
+    is then False.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(str(path), "a+b") as handle:
@@ -54,7 +55,7 @@ def locked(path: Path, check: Optional[Callable[[], None]] = None) -> Iterator[N
                     check()
                 time.sleep(0.05)
         try:
-            yield
+            yield held
         finally:
             if held:
                 _unlock(handle)

@@ -184,54 +184,52 @@ def check_plugin(layout: Layout) -> List[Check]:
     return out
 
 
+# state of a download (sync_sources.source_status) -> level, message, hint
+_SOURCE_STATES = {
+    "not_git": (FAIL, "{path} is not a git checkout", "move it away, then: design-sensei sources sync {id}"),
+    "remote_mismatch": (FAIL, "the checkout has another remote than the catalog", "delete {path}, then: design-sensei sources sync {id}"),
+    "custom_config": (FAIL, "{problem}; sync will not touch it", "move {path} away, then: design-sensei sources sync {id}"),
+    "unreadable": (FAIL, "cannot be read: {problem}", "delete {path}, then: design-sensei sources sync {id}"),
+    "interrupted": (WARN, "an update was stopped half-way", "design-sensei sources sync {id}"),
+    "dirty": (WARN, "{dirty_files} locally modified file(s); sync will not touch it", ""),
+    "off_pin": (WARN, "stale checkout: at {commit:.7} but catalog pins {pinned:.7}", "design-sensei sources sync {id}"),
+    "other_folders": (WARN, "the catalog lists other folders of it now", "design-sensei sources sync {id}"),
+    "unpinned": (WARN, "no pinned commit in the catalog", ""),
+}
+
+
 def check_sources(layout: Layout) -> Tuple[List[Check], int, int]:
-    sources = catalog.load_sources(layout)
-    out = []  # type: List[Check]
-    present = 0
-    downloadable = 0
-    for s in sources:
-        if s["acquisition_method"] == "reference_only":
-            continue
-        downloadable += 1
-        info = sync_sources.source_status(layout, s)
-        state = info["state"]
-        if state == "missing":
-            continue
-        present += 1
-        if state == "not_git":
-            out.append(Check(FAIL, "source:%s" % s["id"], "%s exists but is not a git checkout" % info["path"], "move it away, then: design-sensei sources sync %s" % s["id"]))
-        elif state == "remote_mismatch":
-            out.append(Check(FAIL, "source:%s" % s["id"], "checkout has a different remote than the catalog", "remove it and sync again"))
-        elif state == "dirty":
-            out.append(Check(WARN, "source:%s" % s["id"], "%d locally modified file(s); sync will not touch it" % info["dirty_files"]))
-        elif state == "off_pin":
-            out.append(Check(WARN, "source:%s" % s["id"], "stale checkout: at %s but catalog pins %s" % (info["commit"][:7], str(info["pinned"])[:7]),
-                             "design-sensei sources sync %s" % s["id"]))
-        elif state == "unpinned":
-            out.append(Check(WARN, "source:%s" % s["id"], "no pinned commit in the catalog"))
-    mode = "none" if present == 0 else ("all" if present == downloadable else "partial")
-    level = OK if present else INFO
-    hint = "" if present == downloadable else "download more with: design-sensei sources sync <id>  (or setup --full)"
-    out.insert(0, Check(level, "sources", "%d of %d downloadable sources present (%s)" % (present, downloadable, mode), hint))
-    return out, present, downloadable
+    downloadable = [s for s in catalog.load_sources(layout) if s["acquisition_method"] != "reference_only"]
+    infos = [i for i in sync_sources.run_parallel(lambda s: sync_sources.source_status(layout, s), downloadable, 4) if i["state"] != "missing"]
+    mode = "none" if not infos else ("all" if len(infos) == len(downloadable) else "partial")
+    hint = "" if mode == "all" else "download more with: design-sensei sources sync <id>  (or setup --full)"
+    level = OK if infos else INFO
+    if mode != "all" and effective_config(layout)[0].get("source_acquisition_mode") == "full":  # the settings ask for all of them
+        level = WARN
+    out = [Check(level, "sources", "%d of %d downloadable sources present (%s)" % (len(infos), len(downloadable), mode), hint)]
+    for info in infos:
+        if info["state"] in _SOURCE_STATES:
+            level, message, hint = _SOURCE_STATES[info["state"]]
+            if info.get("problem") and "{problem}" not in message:
+                message += " ({problem})"
+            out.append(Check(level, "source:%s" % info["id"], message.format(**info), hint.format(**info)))
+    known = {str(s.get("local_path") or s["id"]).split("/")[0] for s in downloadable}
+    folders = sorted(f.name for f in layout.sources_dir.iterdir() if f.is_dir()) if layout.sources_dir.is_dir() else []
+    others = [name for name in folders if name not in known]
+    if others:
+        out.append(Check(INFO, "sources", "in %s but not in the catalog: %s (delete what you do not need)" % (layout.sources_dir, compact.capped(others, 6))))
+    return out, len(infos), len(downloadable)
 
 
 def check_index(layout: Layout, present: int) -> List[Check]:
-    index = index_sources.load_index(layout)
     if present == 0:
         return [Check(INFO, "index", "no sources present, nothing to index")]
+    index = index_sources.load_index(layout)
     if index is None:
         return [Check(WARN, "index", "source index not built yet", "design-sensei index build")]
-    stale = []
-    for s in catalog.load_sources(layout):
-        root = layout.source_path(s)
-        if s["acquisition_method"] != "reference_only" and root.is_dir() and gitops.is_repo(str(root)):
-            entry = index["sources"].get(s["id"])
-            head = gitops.checked_out_commit(str(root))
-            if entry is None or entry.get("commit") != head:
-                stale.append(s["id"])
-    if stale:
-        return [Check(WARN, "index", "stale or missing for %d source(s): %s" % (len(stale), compact.capped(stale, 6)), "design-sensei index build")]
+    behind = index_sources.out_of_step(layout, catalog.load_sources(layout), index)
+    if behind:
+        return [Check(WARN, "index", "stale or missing for %d source(s): %s" % (len(behind), compact.capped(behind, 6)), "design-sensei index build")]
     return [Check(OK, "index", "source index current (%d source(s))" % len(index["sources"]))]
 
 

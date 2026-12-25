@@ -75,6 +75,19 @@ class FlowTests(helpers.TempDirTest):
         self.assertEqual(code, 4)
         self.assertIn("skipped_offline", out)
 
+    def test_setup_stays_off_the_network_when_the_settings_or_the_environment_say_so(self):
+        setup = ["setup", "--sources", "lenis"]
+        code, out, _ = run_cli(setup, dict(self.env(), DESIGN_SENSEI_OFFLINE="1"))
+        self.assertEqual((code, "skipped_offline" in out), (4, True), out)
+        (self.tmp / "lib home" / "config.yaml").write_text("source_acquisition_mode: offline\n", encoding="utf-8")
+        code, out, _ = run_cli(setup, self.env())
+        self.assertEqual((code, "skipped_offline" in out), (4, True), out)
+
+    def test_setup_usage_errors(self):
+        for extra in (["--sources", ""], ["--sources", " , "], ["--full", "--offline", "--online"]):
+            with self.subTest(extra=extra):
+                self.assertEqual(run_cli(["setup"] + extra, self.env())[0], 2)
+
     def test_search_finds_real_catalog_content(self):
         code, out, _ = run_cli(["search", "smooth scroll", "--json", "--limit", "3"], self.env())
         self.assertEqual(code, 0)

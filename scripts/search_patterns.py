@@ -174,8 +174,8 @@ def doc_entries(layout: Layout, sources: Mapping[str, Mapping[str, Any]]) -> Lis
     return entries
 
 
-def file_entries(layout: Layout, sources: Mapping[str, Mapping[str, Any]], index: Mapping[str, Any], outdated: Sequence[str] = ()) -> List[Entry]:
-    """Entries for indexed files; in an ``outdated`` source only those that are still there."""
+def file_entries(layout: Layout, sources: Mapping[str, Mapping[str, Any]], index: Mapping[str, Any], behind: Sequence[str] = ()) -> List[Entry]:
+    """Entries for indexed files; for a source whose index is ``behind`` its download only those that are still there."""
     entries = []
     for sid, sdata in sorted(index.get("sources", {}).items()):
         if sid not in sources:
@@ -183,7 +183,7 @@ def file_entries(layout: Layout, sources: Mapping[str, Mapping[str, Any]], index
         info = _license_info([sid], sources)
         base = layout.source_path(sources[sid])
         for f in sdata.get("files", []):
-            if f["kind"] in ("test", "license", "data", "package") or (sid in outdated and not (base / f["path"]).is_file()):
+            if f["kind"] in ("test", "license", "data", "package") or (sid in behind and not (base / f["path"]).is_file()):
                 continue
             fields = {
                 "path": tokenize(f["path"]), "title": tokenize(str(f.get("title", ""))), "exports": [t for e in f.get("exports", []) for t in tokenize(e)],
@@ -419,15 +419,15 @@ def run_search(layout: Layout, args: argparse.Namespace) -> Tuple[List[Dict[str,
     if "docs" in scopes:
         entries.extend(doc_entries(layout, sources))
     if "files" in scopes:
-        from index_sources import load_index, outdated_sources  # local import: only needed for file search
+        from index_sources import load_index, out_of_step  # local import: only needed for file search
         index = load_index(layout)
-        if index is None:
+        if index is None or not index["sources"]:
             notes.append("no source index yet: run `design-sensei index build` after syncing sources to search files")
         else:
-            outdated = outdated_sources(layout, sources, index)
-            if outdated:
-                notes.append("the file index is older than the download of %s: run `design-sensei index build`" % compact.capped(outdated, 5))
-            entries.extend(file_entries(layout, sources, index, outdated))
+            behind = out_of_step(layout, sources.values(), index)
+            if behind:
+                notes.append("the file index does not match the download of %s: run `design-sensei index build`" % compact.capped(behind, 5))
+            entries.extend(file_entries(layout, sources, index, behind))
     query = args.query or ""
     words = query.strip()
     qtokens = content_tokens(query)
@@ -519,10 +519,10 @@ def _content_hits(layout: Layout, sources: Mapping[str, Mapping[str, Any]], args
             continue
         hits = []  # type: List[Dict[str, Any]]
         for dirpath, dirnames, filenames in os.walk(str(root), followlinks=False):
-            dirnames[:] = sorted(d for d in dirnames if d not in (".git", "node_modules", "dist", "build", ".next"))
+            dirnames[:] = sorted(d for d in dirnames if d.isprintable() and d not in (".git", "node_modules", "dist", "build", ".next"))
             for name in sorted(filenames):
                 full = Path(dirpath) / name
-                if full.is_symlink() or full.suffix.lower() in (".png", ".jpg", ".gif", ".webp", ".mp4", ".woff", ".woff2", ".map", ".glb", ".lock"):
+                if not name.isprintable() or full.is_symlink() or full.suffix.lower() in (".png", ".jpg", ".gif", ".webp", ".mp4", ".woff", ".woff2", ".map", ".glb", ".lock"):
                     continue
                 try:
                     if full.stat().st_size > 400000:

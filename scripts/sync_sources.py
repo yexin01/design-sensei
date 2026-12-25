@@ -12,10 +12,10 @@ Safety rules enforced here:
   * nothing is downloaded unless sources are named or --all is given
   * only https URLs are cloned (file:// only with --allow-local-urls, for tests)
   * pins, branch names and sparse paths are validated before git sees them
-  * a checkout with local modifications, an unrelated directory or a different
-    remote is reported and never touched
+  * a checkout with local modifications or commits, an unrelated directory or a
+    different remote is reported and never touched
   * downloads happen in a temporary directory and are renamed into place only on
-    success, so an interrupted sync never leaves a half-initialized source behind
+    success; an update that was stopped half-way is finished by the next sync
   * no script from an upstream repository is ever executed
 """
 
@@ -26,6 +26,7 @@ import contextlib
 import datetime
 import json
 import os
+import posixpath
 import re
 import shutil
 import signal
@@ -42,8 +43,8 @@ if __package__ in (None, ""):
 
 from dslib import (EXIT_ENVIRONMENT, EXIT_FAILURE, EXIT_OK, EXIT_PARTIAL, EXIT_USAGE)
 from dslib import catalog, filelock, gitops
-from dslib.cli import (add_global_options, eprint, fail, format_table, print_json, printable, run_with_layout, short)
-from dslib.config import effective_config
+from dslib.cli import (add_global_options, add_network_options, eprint, fail, format_table, print_json, printable, run_with_layout, short, table_row)
+from dslib.config import offline_mode
 from dslib.paths import Layout
 
 T = TypeVar("T")
@@ -60,7 +61,6 @@ WOULD_ACQUIRE = "would_acquire"
 WOULD_UPDATE = "would_update"
 
 OK_STATUSES = (ACQUIRED, UPDATED, UP_TO_DATE, REFERENCE_ONLY, WOULD_ACQUIRE, WOULD_UPDATE)
-PROBLEM_STATUSES = (BLOCKED, FAILED)
 
 
 class SyncOptions(object):
@@ -89,7 +89,7 @@ class SyncResult(object):
         self.status = status
         self.message = message
         self.commit = commit
-        self.kind = kind  # failure kind: network | not_found | auth | timeout | disk | missing_git | git_error | policy
+        self.kind = kind  # one of those of a GitError, or "offline"
         self.path = path
 
     def as_dict(self) -> Dict[str, Any]:
@@ -105,8 +105,8 @@ def read_lock(layout: Layout) -> Dict[str, Any]:
         with open(str(layout.lock_path), encoding="utf-8") as handle:
             data = json.load(handle)
         if isinstance(data, dict) and isinstance(data.get("sources"), dict):
-            return data
-    except (OSError, ValueError):
+            return {"version": 1, "sources": {sid: entry for sid, entry in data["sources"].items() if isinstance(entry, dict)}}
+    except (OSError, ValueError, RecursionError):
         pass
     return {"version": 1, "sources": {}}
 
@@ -154,7 +154,7 @@ def _policy_problem(src: Dict[str, Any], opts: SyncOptions) -> Optional[str]:
     branch = src.get("default_branch")
     if branch is not None and gitops.ref_problem(str(branch)):
         return "default_branch: %s" % gitops.ref_problem(str(branch))
-    for rel in _sparse_paths(src):
+    for rel in src.get("sparse_paths") or []:
         reason = catalog.unsafe_relative_path(rel) or ("must not start with '-'" if rel.startswith("-") else None)
         if reason:
             return "invalid sparse path %r: %s" % (rel, reason)
@@ -177,9 +177,11 @@ def _rmtree(path: str) -> None:
 
 
 def _sparse_paths(src: Dict[str, Any]) -> List[str]:
+    """The folders to check out the way ``git sparse-checkout list`` names them: plain, and none inside another."""
     if src.get("acquisition_method") != "git_sparse":
         return []
-    return list(src.get("sparse_paths") or [])
+    paths = sorted({posixpath.normpath(rel) for rel in src.get("sparse_paths") or []})
+    return [rel for rel in paths if not any(rel.startswith(other + "/") for other in paths)]
 
 
 def _fetch(tmp_or_dest: str, src: Dict[str, Any], ref: str, opts: SyncOptions, depth: int = 1) -> None:
@@ -197,7 +199,7 @@ def _fetch_commit(path: str, src: Dict[str, Any], sha: str, opts: SyncOptions) -
         _fetch(path, src, sha, opts)
         return
     except gitops.GitError as exc:
-        if exc.kind in ("network", "timeout", "auth", "missing_git", "interrupted"):
+        if exc.kind not in ("git_error", "not_found"):  # only a server that does not serve commits by hash is worth it
             raise
     branch = src.get("default_branch") or "HEAD"
     _fetch(path, src, branch, opts, depth=1)
@@ -219,10 +221,9 @@ def resolve_target(src: Dict[str, Any], opts: SyncOptions) -> str:
     branch = src.get("default_branch")
     ref = "refs/heads/%s" % branch if branch else "HEAD"
     sha = gitops.ls_remote(src["url"], ref, attempts=opts.retries)
-    if not sha and branch:
-        sha = gitops.ls_remote(src["url"], "HEAD", attempts=opts.retries)
-    if not sha:
-        raise gitops.GitError("could not resolve %s on %s" % (ref, src["url"]), 1, "", "not_found")
+    if not sha:  # taking the remote's present default branch instead could switch to unrelated code unnoticed
+        hint = "; correct default_branch in catalog/sources.yaml" if branch else ""
+        raise gitops.GitError("%s has no %s%s" % (src["url"], ref, hint), 1, "", "not_found")
     return sha
 
 
@@ -230,11 +231,34 @@ def _apply_sparse(path: str, src: Dict[str, Any], opts: SyncOptions) -> None:
     paths = _sparse_paths(src)
     if paths:  # a partial clone fetches missing blobs here, hence the transport option
         gitops.run_git(["sparse-checkout", "init", "--cone"], cwd=path, allow_local=opts.allow_local_urls)
-        gitops.run_git(["sparse-checkout", "set", "--cone", "--"] + paths, cwd=path, allow_local=opts.allow_local_urls)
+        gitops.run_git(["sparse-checkout", "set", "--"] + paths, cwd=path, allow_local=opts.allow_local_urls)  # git before 2.35 takes a "--cone" here for a folder
 
 
 def _checkout(path: str, sha: str, opts: SyncOptions) -> None:
     gitops.run_git(["checkout", "-q", "--detach", sha, "--"], cwd=path, allow_local=opts.allow_local_urls)
+
+
+def _remove_partial_downloads(dest: Path) -> None:
+    """Delete the temporary folders of downloads that were killed. The caller holds this source's lock: nobody is using them."""
+    prefix = ".%s.partial-" % dest.name
+    names = os.listdir(str(dest.parent)) if dest.parent.is_dir() else []
+    for path in [dest.parent / name for name in names if name.startswith(prefix)]:
+        if path.is_symlink():
+            path.unlink()
+        else:
+            _rmtree(str(path))
+
+
+def _waiting(sid: str) -> Callable[[], None]:
+    """What to do while another run holds the lock of a source: say so once, and give up on Ctrl-C."""
+    said = []  # type: List[bool]
+
+    def check() -> None:
+        gitops.stop_if_cancelled()
+        if not said:
+            said.append(True)
+            eprint("%s: another design-sensei run is at work on it, waiting" % sid)
+    return check
 
 
 # ---------------------------------------------------------------------------
@@ -250,22 +274,28 @@ def sync_one(layout: Layout, src: Dict[str, Any], opts: SyncOptions) -> SyncResu
     refused = _policy_problem(src, opts)
     if refused:
         return SyncResult(sid, FAILED, refused, kind="policy")
+    if catalog.checkout_dir(layout, src) is None:
+        return SyncResult(sid, BLOCKED, "%s is reached through a link that leaves the library, so nothing would read it; "
+                                        "remove the link, or set DESIGN_SENSEI_HOME to the real library" % dest, kind="policy", path=dest)
     try:
         if gitops.git_executable() is None and not (opts.offline and not dest.exists()):
             return SyncResult(sid, FAILED, "git is not installed or not on PATH", kind="missing_git")
         changes = not (opts.dry_run or opts.offline)
         lock = layout.state_dir / "locks" / ("%s.lock" % re.sub(r"[^\w.-]", "_", sid))
-        with filelock.locked(lock, gitops.stop_if_cancelled) if changes else contextlib.nullcontext():  # one run per source at a time
+        with filelock.locked(lock, _waiting(sid)) if changes else contextlib.nullcontext(False) as alone:  # one run per source at a time
+            if alone:
+                _remove_partial_downloads(dest)
             if dest.exists() or dest.is_symlink():
-                return _sync_existing(layout, src, dest, opts)
-            return _acquire_fresh(layout, src, dest, opts)
+                return _sync_existing(src, dest, opts, alone)
+            return _acquire_fresh(src, dest, opts)
     except gitops.GitError as exc:
-        return SyncResult(sid, FAILED, str(exc), kind=exc.kind, path=dest)
+        hint = "; if this stays, delete %s (it is a cache) and sync again" % dest if exc.kind == "git_error" and dest.exists() else ""
+        return SyncResult(sid, FAILED, str(exc) + hint, kind=exc.kind, path=dest)
     except OSError as exc:
         return SyncResult(sid, FAILED, "filesystem error: %s" % exc, kind="git_error", path=dest)
 
 
-def _acquire_fresh(layout: Layout, src: Dict[str, Any], dest: Path, opts: SyncOptions) -> SyncResult:
+def _acquire_fresh(src: Dict[str, Any], dest: Path, opts: SyncOptions) -> SyncResult:
     sid = src["id"]
     if opts.offline:
         return SyncResult(sid, SKIPPED_OFFLINE, "not present locally and offline mode is on", kind="offline", path=dest)
@@ -274,17 +304,14 @@ def _acquire_fresh(layout: Layout, src: Dict[str, Any], dest: Path, opts: SyncOp
     free = free_mb(dest.parent)
     if free < opts.min_free_mb:
         return SyncResult(sid, FAILED, "only %d MB free in %s (need %d MB); free space or lower --min-free-mb" % (free, dest.parent, opts.min_free_mb), kind="disk", path=dest)
+    tmp = dest.parent / (".%s.partial-%d" % (dest.name, os.getpid()))
+    if os.path.lexists(str(tmp)):  # never initialise a repository in, or through a link to, something that is there
+        return SyncResult(sid, FAILED, "%s is in the way; remove it" % tmp, kind="policy", path=dest)
     sha = resolve_target(src, opts)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dest.parent / (".%s.partial-%d" % (dest.name, os.getpid()))
-    if tmp.is_symlink():  # never initialise a repository through a link someone left here
-        tmp.unlink()
-    elif tmp.exists():
-        _rmtree(str(tmp))
-    if os.path.lexists(str(tmp)):
-        return SyncResult(sid, FAILED, "%s is in the way; remove it" % tmp, kind="policy", path=dest)
     try:
-        gitops.run_git(["init", "-q", str(tmp)])
+        gitops.run_git(["init", "-q", "--template=", str(tmp)])  # nothing from the user's own template folder
+        (tmp / ".git" / "info").mkdir()  # git before 2.36 expects it for a sparse checkout
         # Keep upstream bytes as committed, so licence checksums match on every platform.
         gitops.run_git(["config", "core.autocrlf", "false"], cwd=str(tmp))
         gitops.run_git(["config", "core.eol", "lf"], cwd=str(tmp))
@@ -303,49 +330,106 @@ def _acquire_fresh(layout: Layout, src: Dict[str, Any], dest: Path, opts: SyncOp
     return SyncResult(sid, ACQUIRED, "%s at %s (%s)" % (src["url"], short(sha), note), commit=sha, path=dest)
 
 
-def _sync_existing(layout: Layout, src: Dict[str, Any], dest: Path, opts: SyncOptions) -> SyncResult:
-    sid = src["id"]
-    if not dest.is_dir() or not gitops.is_repo(str(dest)):
-        return SyncResult(sid, BLOCKED, "%s exists but is not a git checkout; move it away or change local_path (left untouched)" % dest, kind="policy", path=dest)
-    problem = gitops.checkout_problem(str(dest))  # before any git command: the settings in there could run one of theirs
+def _some(names: Sequence[str]) -> str:
+    return ", ".join(names[:3]) + (" and %d more" % (len(names) - 3) if len(names) > 3 else "")
+
+
+def _sync_existing(src: Dict[str, Any], dest: Path, opts: SyncOptions, alone: bool) -> SyncResult:
+    """Move a checkout to the wanted commit. ``alone``: this run holds the source's lock."""
+    sid, path = src["id"], str(dest)
+
+    def blocked(reason: str) -> SyncResult:
+        return SyncResult(sid, BLOCKED, "%s (left untouched)" % reason, commit=gitops.head_commit(path), kind="policy", path=dest)
+
+    if not dest.is_dir() or not gitops.is_repo(path):
+        return blocked("%s exists but is not a git checkout; move it away or change local_path" % dest)
+    problem = gitops.checkout_problem(path)  # before any git command: the settings in there could run one of theirs
     if problem:
-        message = "%s: %s, so git is not run there; move it away and sync again (left untouched)" % (dest, problem)
-        return SyncResult(sid, BLOCKED, message, kind="policy", path=dest)
-    remote = gitops.remote_url(str(dest))
+        return blocked("%s: %s, so git is not run there; move it away and sync again" % (dest, problem))
+    remote = gitops.remote_url(path)
     if remote is None or gitops.normalize_url(remote) != gitops.normalize_url(src["url"]):
-        return SyncResult(sid, BLOCKED, "%s has remote %s, expected %s (left untouched)" % (dest, remote or "<none>", src["url"]), kind="policy", path=dest)
-    changes = gitops.tracked_changes(str(dest))
-    head = gitops.head_commit(str(dest))
+        return blocked("%s has remote %s, expected %s" % (dest, remote or "<none>", src["url"]))
+    finished = False
+    if gitops.interrupted_update(path):
+        if opts.offline:
+            return SyncResult(sid, SKIPPED_OFFLINE, "an update was stopped half-way; sync without offline mode to finish it", commit=gitops.head_commit(path), kind="offline", path=dest)
+        if opts.dry_run:
+            return SyncResult(sid, WOULD_UPDATE, "would finish an update that was stopped half-way", commit=gitops.head_commit(path), path=dest)
+        if not alone:
+            return blocked("an update of %s was stopped half-way, or another run is at work on it; when none is, delete the folder and sync again" % dest)
+        edited = gitops.finish_interrupted(path, opts.allow_local_urls)
+        if edited:
+            return blocked("an update of %s was stopped half-way and %s changed since; save what you need elsewhere, delete the folder and sync again" % (dest, _some(edited)))
+        finished = True
+    changes = gitops.tracked_changes(path)
     if changes:
-        return SyncResult(sid, BLOCKED, "%d locally modified file(s) in %s; commit or discard them yourself (left untouched)" % (len(changes), dest), commit=head, kind="policy", path=dest)
+        return blocked("%d locally modified file(s) in %s: %s; save what you need elsewhere, then discard the changes or delete the folder, and sync again" % (len(changes), dest, _some(changes)))
+    head = gitops.head_commit(path)
     wanted_pin = src.get("pinned_commit")
+    same_folders = _sparse_paths(src) == gitops.sparse_list(path)
     if opts.offline:
-        if wanted_pin and head != wanted_pin:
-            return SyncResult(sid, SKIPPED_OFFLINE, "local checkout is at %s, pin is %s; offline mode so not updated" % (short(head), short(wanted_pin)), commit=head, kind="offline", path=dest)
+        if (wanted_pin and head != wanted_pin) or not same_folders:
+            what = "local checkout is at %s, pin is %s" % (short(head), short(wanted_pin)) if head != wanted_pin else "the catalog lists other folders of it now"
+            return SyncResult(sid, SKIPPED_OFFLINE, "%s; offline mode so not updated" % what, commit=head, kind="offline", path=dest)
         return SyncResult(sid, UP_TO_DATE, "present at %s (offline, not checked against upstream)" % short(head), commit=head, path=dest)
     sha = resolve_target(src, opts)
-    sparse_ok = sorted(_sparse_paths(src)) == gitops.sparse_list(str(dest))
-    if head == sha and sparse_ok:
+    if head == sha and same_folders:
+        if finished:
+            return SyncResult(sid, UPDATED, "finished the interrupted update to %s" % short(sha), commit=sha, path=dest)
         return SyncResult(sid, UP_TO_DATE, "already at %s" % short(sha), commit=sha, path=dest)
+    change = "%s -> %s" % (short(head), short(sha)) if head != sha else "folders: %s" % (", ".join(_sparse_paths(src)) or "all")
     if opts.dry_run:
-        return SyncResult(sid, WOULD_UPDATE, "would move %s -> %s" % (short(head), short(sha)), commit=head, path=dest)
-    if not sparse_ok:
-        if _sparse_paths(src):
-            _apply_sparse(str(dest), src, opts)
-        else:
-            gitops.run_git(["sparse-checkout", "disable"], cwd=str(dest), check=False, allow_local=opts.allow_local_urls)
-    if head != sha:
-        _fetch_commit(str(dest), src, sha, opts)
-        _checkout(str(dest), sha, opts)
-    new_head = gitops.head_commit(str(dest))
-    if new_head != sha:
-        raise gitops.GitError("checked out %s but expected %s" % (short(new_head), short(sha)), 1, "", "git_error")
-    return SyncResult(sid, UPDATED, "%s -> %s" % (short(head), short(sha)), commit=sha, path=dest)
+        return SyncResult(sid, WOULD_UPDATE, "would update, " + change, commit=head, path=dest)
+    if head != sha and gitops.own_commits(path):
+        return blocked("%s has commits that are on no branch; put them on one (git branch NAME) or delete the folder, and sync again" % dest)
+    with gitops.updating(path, str(head), sha):
+        if not same_folders:
+            if _sparse_paths(src):
+                _apply_sparse(path, src, opts)
+            else:
+                gitops.run_git(["sparse-checkout", "disable"], cwd=path, allow_local=opts.allow_local_urls)
+        if head != sha:
+            _fetch_commit(path, src, sha, opts)
+            _checkout(path, sha, opts)
+        new_head = gitops.head_commit(path)
+        if new_head != sha:
+            raise gitops.GitError("checked out %s but expected %s" % (short(new_head), short(sha)), 1, "", "git_error")
+    return SyncResult(sid, UPDATED, change, commit=sha, path=dest)
 
 
 # ---------------------------------------------------------------------------
 # status
 # ---------------------------------------------------------------------------
+
+def _local_state(src: Dict[str, Any], path: str) -> Dict[str, Any]:
+    """``commit``, ``state``, ``dirty_files`` and ``problem`` of an existing download. Nothing in it is run or changed."""
+    if not gitops.is_repo(path):
+        return {"state": "not_git"}
+    problem = gitops.checkout_problem(path)
+    if problem == ".git is not a folder":  # nothing is read through it
+        return {"state": "not_git", "problem": problem}
+    out = {"commit": gitops.head_commit(path)}  # type: Dict[str, Any]
+    if problem:  # sync will not touch it
+        return dict(out, state="custom_config", problem=problem)
+    remote = gitops.remote_url(path)
+    if remote is None or gitops.normalize_url(remote) != gitops.normalize_url(src["url"]):
+        return dict(out, state="remote_mismatch")
+    if gitops.interrupted_update(path):
+        return dict(out, state="interrupted")
+    same_folders = True
+    if gitops.git_executable():  # without git the commit is still known, only not whether files were changed
+        try:
+            out["dirty_files"] = len(gitops.tracked_changes(path))
+            same_folders = _sparse_paths(src) == gitops.sparse_list(path)
+        except gitops.GitError as exc:
+            return dict(out, state="unreadable", problem=str(exc))
+        if out["dirty_files"]:
+            return dict(out, state="dirty")
+    pin = src.get("pinned_commit")
+    if not pin:
+        return dict(out, state="unpinned")
+    return dict(out, state="off_pin" if out["commit"] != pin else ("at_pin" if same_folders else "other_folders"))
+
 
 def source_status(layout: Layout, src: Dict[str, Any], check_upstream: bool = False, retries: int = 2) -> Dict[str, Any]:
     dest = layout.source_path(src)
@@ -360,34 +444,8 @@ def source_status(layout: Layout, src: Dict[str, Any], check_upstream: bool = Fa
         info["state"] = "reference_only"
         return info
     if dest.exists():
-        if not gitops.is_repo(str(dest)):
-            info["state"] = "not_git"
-            return info
-        problem = gitops.checkout_problem(str(dest))
-        if problem:
-            info["problem"] = problem
-            if problem == ".git is not a folder":  # nothing is read through it
-                info["state"] = "not_git"
-                return info
-        head = gitops.checked_out_commit(str(dest))
-        info["commit"] = head
-        try:
-            info["dirty_files"] = len(gitops.tracked_changes(str(dest)))
-        except gitops.GitError:
-            info["dirty_files"] = -1
-        if info["dirty_files"]:
-            info["state"] = "dirty"
-        elif not src.get("pinned_commit"):
-            info["state"] = "unpinned"
-        elif head == src.get("pinned_commit"):
-            info["state"] = "at_pin"
-        else:
-            info["state"] = "off_pin"
-        remote = gitops.remote_url(str(dest))
-        if remote and gitops.normalize_url(remote) != gitops.normalize_url(src["url"]):
-            info["state"] = "remote_mismatch"
-        if problem:  # sync will not touch it
-            info["state"] = "custom_config"
+        linked = catalog.checkout_dir(layout, src) is None
+        info.update({"state": "not_git", "problem": "reached through a link that leaves the library"} if linked else _local_state(src, str(dest)))
     if check_upstream and gitops.git_executable():
         branch = src.get("default_branch")
         try:
@@ -463,39 +521,38 @@ def select_sources(all_sources: List[Dict[str, Any]], ids: Sequence[str], select
     unknown = [i for i in ids if i not in index]
     if unknown:
         raise KeyError("unknown source id(s): %s (see: design-sensei sources list)" % ", ".join(unknown))
-    return [index[i] for i in ids]  # type: ignore[misc]
+    return [index[i] for i in dict.fromkeys(ids)]  # type: ignore[misc]
 
 
 def exit_code_for(results: Sequence[SyncResult]) -> int:
-    ok = [r for r in results if r.status in OK_STATUSES]
-    problems = [r for r in results if r.status in PROBLEM_STATUSES]
-    offline = [r for r in results if r.status == SKIPPED_OFFLINE]
-    if not problems and not offline:
+    undone = [r for r in results if r.status not in OK_STATUSES]
+    if not undone:
         return EXIT_OK
-    if not problems and offline:
-        return EXIT_PARTIAL if ok else EXIT_ENVIRONMENT
-    if all(r.kind in ("missing_git",) for r in problems) and not ok:
-        return EXIT_ENVIRONMENT
-    return EXIT_PARTIAL if ok else EXIT_FAILURE
+    if len(undone) < len(results):
+        return EXIT_PARTIAL
+    return EXIT_ENVIRONMENT if all(r.kind in ("missing_git", "network", "certificate", "timeout", "offline") for r in undone) else EXIT_FAILURE
 
 
-def _run_parallel(fn: Callable[[T], R], items: Sequence[T], jobs: int) -> List[R]:
-    """``[fn(item) for item in items]`` on ``jobs`` threads; Ctrl-C stops them all, then raises KeyboardInterrupt.
+def run_parallel(fn: Callable[[T], R], items: Sequence[T], jobs: int, report: Optional[Callable[[R], None]] = None) -> List[R]:
+    """``[fn(item) for item in items]`` on ``jobs`` threads; ``report`` gets each result as soon as it is there.
 
-    Ctrl-C is only noted until the threads have finished. Raised inside concurrent.futures.wait() it can leave a
-    future locked, so that its worker blocks for good; raised while joining the threads it lets them carry on."""
+    Ctrl-C (and the SIGTERM a timeout sends) stops all of them, then raises KeyboardInterrupt. It is only noted until
+    the threads have finished. Raised inside concurrent.futures.wait() it can leave a future locked, so that its worker
+    blocks for good; raised while joining the threads it lets them carry on."""
     asked = []  # type: List[float]
-    previous = None  # type: Any
+    previous: Dict[signal.Signals, Any] = {}
 
     def note(_number: int, _frame: Any) -> None:
         asked.append(time.monotonic())
         if asked[-1] - asked[0] > 1:  # pressed again, not just a double tap: something has not stopped
             gitops.kill_running()
 
-    if threading.current_thread() is threading.main_thread() and signal.getsignal(signal.SIGINT) is signal.default_int_handler:
-        previous = signal.signal(signal.SIGINT, note)
+    if threading.current_thread() is threading.main_thread():
+        for asking, default in ((signal.SIGINT, signal.default_int_handler), (signal.SIGTERM, signal.SIG_DFL)):
+            if signal.getsignal(asking) == default:
+                previous[asking] = signal.signal(asking, note)
     try:
-        with ThreadPoolExecutor(max_workers=jobs) as pool:
+        with ThreadPoolExecutor(max_workers=max(1, min(jobs, len(items)))) as pool:
             futures = []  # type: List[Any]
             try:
                 for item in items:
@@ -504,7 +561,9 @@ def _run_parallel(fn: Callable[[T], R], items: Sequence[T], jobs: int) -> List[R
                 while pending and not asked:  # the timeout also lets Ctrl-C through on Windows
                     done, pending = wait(pending, timeout=0.2, return_when=FIRST_EXCEPTION)
                     for future in done:
-                        future.result()  # a failure in any worker surfaces at once
+                        result = future.result()  # a failure in any worker surfaces at once
+                        if report is not None:
+                            report(result)
                 if asked:
                     raise KeyboardInterrupt
             except BaseException:  # start nothing new, neither downloads nor git commands
@@ -516,85 +575,68 @@ def _run_parallel(fn: Callable[[T], R], items: Sequence[T], jobs: int) -> List[R
             raise KeyboardInterrupt
         return [future.result() for future in futures]
     finally:  # reached after the workers have stopped
-        if previous is not None:
-            signal.signal(signal.SIGINT, previous)
+        for asking, handler in previous.items():
+            signal.signal(asking, handler)
         gitops.CANCELLED.clear()
 
 
-def sync_many(layout: Layout, sources: List[Dict[str, Any]], opts: SyncOptions, jobs: int = 4, record: bool = True) -> List[SyncResult]:
-    jobs = max(1, min(jobs, len(sources) or 1))
-    if jobs > 1:
-        results = _run_parallel(lambda s: sync_one(layout, s, opts), sources, jobs)
-    else:
-        try:
-            results = [sync_one(layout, s, opts) for s in sources]
-        finally:
-            gitops.CANCELLED.clear()
-    if record and not opts.dry_run:
-        by_source = catalog.by_id(sources)  # type: ignore[arg-type]  # by_id only reads the list
-        for res in results:
-            if res.status in (ACQUIRED, UPDATED, UP_TO_DATE) and res.commit:
-                record_lock(layout, by_source[res.id], res)  # type: ignore[arg-type]
-    return results
+def sync_many(layout: Layout, sources: List[Dict[str, Any]], opts: SyncOptions, jobs: int = 4,
+              report: Optional[Callable[[SyncResult], None]] = None) -> List[SyncResult]:
+    def one(src: Dict[str, Any]) -> SyncResult:
+        result = sync_one(layout, src, opts)
+        if result.status in (ACQUIRED, UPDATED, UP_TO_DATE) and result.commit and not (opts.dry_run or opts.offline):
+            with contextlib.suppress(OSError):  # the record only informs
+                record_lock(layout, src, result)
+        return result
+
+    return run_parallel(one, sources, jobs, report)
 
 
 # ---------------------------------------------------------------------------
 # commands
 # ---------------------------------------------------------------------------
 
-def _offline_requested(layout: Layout, args: argparse.Namespace) -> bool:
-    if getattr(args, "online", False):
-        return False
-    if getattr(args, "offline", False) or os.environ.get("DESIGN_SENSEI_OFFLINE") == "1":
-        return True
-    try:
-        values, _, _ = effective_config(layout)
-    except Exception:  # config problems must not block syncing
-        return False
-    return values.get("source_acquisition_mode") == "offline"
-
-
 def cmd_list(layout: Layout, args: argparse.Namespace) -> int:
-    sources = catalog.load_sources(layout)
-    cited = {}  # type: Dict[str, int]
+    chosen = [s for s in catalog.load_sources(layout)
+              if args.category in (None, s["category"]) and args.method in (None, s["acquisition_method"])]
+    present = {s["id"]: gitops.head_commit(str(layout.source_path(s))) is not None for s in chosen if s["acquisition_method"] != "reference_only"}
+    if args.present or args.missing:
+        chosen = [s for s in chosen if present.get(s["id"]) is bool(args.present)]
     if args.json:
+        cited = {}  # type: Dict[str, int]
         for pattern in catalog.load_patterns(layout):
             for sid in set(pattern.get("source_ids") or []):
                 cited[sid] = cited.get(sid, 0) + 1
-    rows = []
-    out = []
-    for s in sources:
-        if args.category and s["category"] != args.category:
-            continue
-        if args.method and s["acquisition_method"] != args.method:
-            continue
-        status = source_status(layout, s)
-        present = "-" if status["state"] == "reference_only" else ("yes" if status["commit"] else "no")
-        if args.present and present != "yes":
-            continue
-        if args.missing and present != "no":
-            continue
-        out.append(dict(s, local_state=status["state"], local_commit=status["commit"], pattern_count=cited.get(s["id"], 0)))
-        rows.append([s["id"], s["category"], s["acquisition_method"], s["license"], s["license_status"], s["redistribution_status"], present, s["name"]])
-    if args.json:
-        print_json(out)
-    else:
-        print(format_table(rows, ["ID", "CATEGORY", "METHOD", "LICENSE", "LICENSE STATUS", "REDISTRIBUTION", "LOCAL", "NAME"]))
-        print("\n%d source(s). Library: %s" % (len(rows), layout.sources_dir))
+        infos = run_parallel(lambda s: source_status(layout, s), chosen, 4)
+        print_json([dict(s, local_state=info["state"], local_commit=info["commit"], pattern_count=cited.get(s["id"], 0)) for s, info in zip(chosen, infos)])
+        return EXIT_OK
+    rows = [[s["id"], s["category"], s["acquisition_method"], s["license"], s["license_status"], s["redistribution_status"],
+             {True: "yes", False: "no", None: "-"}[present.get(s["id"])], s["name"]] for s in chosen]
+    print(format_table(rows, ["ID", "CATEGORY", "METHOD", "LICENSE", "LICENSE STATUS", "REDISTRIBUTION", "LOCAL", "NAME"]))
+    print("\n%d source(s). Library: %s" % (len(rows), layout.sources_dir))
     return EXIT_OK
 
 
-def refresh_index(layout: Layout, changed: Sequence[str]) -> None:
-    """Keep an existing file index in step with the sources a sync changed (no index yet: `setup` or `index build` makes it)."""
-    import index_sources  # local import: only needed after a sync changed something
+def refresh_index(layout: Layout) -> None:
+    """Bring the file index in step with the downloads, those of an earlier run that was stopped included."""
+    import index_sources  # local import: only needed after a sync
 
-    if not changed or index_sources.load_index(layout) is None:
-        return
     try:
-        with filelock.locked(layout.state_dir / "source-index.json.lock"):  # read, merge and write as one step
-            index_sources.write_index(layout, index_sources.update_index(layout, changed))
+        index_sources.refresh(layout)
     except OSError as exc:
         eprint("the file index could not be refreshed (%s): run design-sensei index build" % exc)
+
+
+def result_table(sources: Sequence[Dict[str, Any]]) -> Callable[[SyncResult], None]:
+    """Print the head of a table for these sources; returns what prints the row of one result. A long sync shows what
+    is done, and what was done stays on the screen when it is stopped."""
+    widths = (max([len(s["id"]) for s in sources] + [2]), len(SKIPPED_OFFLINE), 7, 0)
+
+    def show(*cells: Any) -> None:
+        print(table_row(cells, widths), flush=True)
+
+    show("ID", "RESULT", "COMMIT", "DETAIL")
+    return lambda result: show(result.id, result.status, short(result.commit), result.message)
 
 
 def cmd_sync(layout: Layout, args: argparse.Namespace) -> int:
@@ -615,13 +657,12 @@ def cmd_sync(layout: Layout, args: argparse.Namespace) -> int:
     if args.update and args.offline:
         return fail("--update needs the network; drop --offline", EXIT_USAGE)
     opts = SyncOptions(
-        update=args.update, offline=_offline_requested(layout, args), dry_run=args.dry_run,
+        update=args.update, offline=offline_mode(layout, args.offline, args.online), dry_run=args.dry_run,
         allow_local_urls=args.allow_local_urls, min_free_mb=args.min_free_mb, retries=args.retries,
     )
     if opts.offline:
         eprint("offline mode: the network will not be used")
-    results = sync_many(layout, selected, opts, jobs=args.jobs)
-    refresh_index(layout, [r.id for r in results if r.status in (ACQUIRED, UPDATED)])
+    results = sync_many(layout, selected, opts, jobs=args.jobs, report=None if args.json else result_table(selected))
     pins_written = []  # type: List[str]
     if args.write_pins and not args.dry_run:
         today = datetime.date.today().isoformat()
@@ -631,11 +672,11 @@ def cmd_sync(layout: Layout, args: argparse.Namespace) -> int:
             if res.status in (ACQUIRED, UPDATED, UP_TO_DATE) and res.commit and src.get("pinned_commit") != res.commit:
                 catalog.update_source_fields(layout.sources_yaml, res.id, {"pinned_commit": res.commit, "last_checked": today})
                 pins_written.append(res.id)
+    if not (opts.dry_run or opts.offline):
+        refresh_index(layout)
     if args.json:
         print_json({"results": [r.as_dict() for r in results], "pins_written": pins_written})
     else:
-        rows = [[r.id, r.status, short(r.commit), r.message] for r in results]
-        print(format_table(rows, ["ID", "RESULT", "COMMIT", "DETAIL"]))
         counts = {}  # type: Dict[str, int]
         for r in results:
             counts[r.status] = counts.get(r.status, 0) + 1
@@ -643,7 +684,7 @@ def cmd_sync(layout: Layout, args: argparse.Namespace) -> int:
         if pins_written:
             print("pins written to %s: %s" % (layout.sources_yaml.name, ", ".join(pins_written)))
         for r in results:
-            if r.status in PROBLEM_STATUSES or r.status == SKIPPED_OFFLINE:
+            if r.status not in OK_STATUSES:
                 eprint("%s: %s" % (r.id, r.message))
     return exit_code_for(results)
 
@@ -655,8 +696,8 @@ def cmd_status(layout: Layout, args: argparse.Namespace) -> int:
     except KeyError as exc:
         return fail(str(exc.args[0]), EXIT_USAGE)
     wants_upstream = args.check_upstream or args.fail_on_drift or args.markdown
-    check = wants_upstream and not _offline_requested(layout, args)
-    infos = _run_parallel(lambda s: source_status(layout, s, check_upstream=check), selected, 4)
+    check = wants_upstream and not offline_mode(layout, args.offline, args.online)
+    infos = run_parallel(lambda s: source_status(layout, s, check_upstream=check), selected, 4)
     if args.json:
         print_json(infos)
     elif args.markdown:
@@ -666,7 +707,7 @@ def cmd_status(layout: Layout, args: argparse.Namespace) -> int:
         for i in infos:
             detail = i["state"]
             if i["dirty_files"]:
-                detail += " (%d modified)" % i["dirty_files"] if i["dirty_files"] > 0 else " (changes could not be read)"
+                detail += " (%d modified)" % i["dirty_files"]
             if i.get("problem"):
                 detail += " (%s)" % printable(i["problem"])
             if i["upstream"]:
@@ -680,7 +721,7 @@ def cmd_status(layout: Layout, args: argparse.Namespace) -> int:
         print("\n%d of %d downloadable source(s) present in %s" % (present, clonable, layout.sources_dir))
         if not check and wants_upstream:
             print("(offline: upstream not checked)")
-    bad = [i for i in infos if i["state"] in ("not_git", "remote_mismatch", "custom_config")]
+    bad = [i for i in infos if i["state"] in ("not_git", "remote_mismatch", "custom_config", "unreadable")]
     if bad:
         return EXIT_FAILURE
     return drift_exit_code(infos) if args.fail_on_drift else EXIT_OK
@@ -760,8 +801,7 @@ def add_subcommands(subparsers: "argparse._SubParsersAction") -> None:
     p.add_argument("--all", action="store_true", help="sync every source (about 0.9 GB)")
     p.add_argument("--update", action="store_true", help="move to the tip of the upstream default branch instead of the pin")
     p.add_argument("--write-pins", action="store_true", help="write the resolved commit and today's date back to catalog/sources.yaml")
-    p.add_argument("--offline", action="store_true", help="never use the network; only report what is present")
-    p.add_argument("--online", action="store_true", help="override source_acquisition_mode: offline from the config")
+    add_network_options(p, "never use the network; only report what is present")
     p.add_argument("--dry-run", action="store_true", help="show what would happen without changing anything")
     p.add_argument("--jobs", type=int, default=4, metavar="N", help="parallel downloads (default 4)")
     p.add_argument("--retries", type=int, default=3, metavar="N", help="attempts for transient network failures (default 3)")
@@ -778,8 +818,7 @@ def add_subcommands(subparsers: "argparse._SubParsersAction") -> None:
     fmt = p.add_mutually_exclusive_group()
     fmt.add_argument("--json", action="store_true", help="machine-readable output")
     fmt.add_argument("--markdown", action="store_true", help="print a Markdown drift report; implies --check-upstream")
-    p.add_argument("--offline", action="store_true")
-    p.add_argument("--online", action="store_true", help=argparse.SUPPRESS)
+    add_network_options(p, "do not check upstream, whatever else is asked")
     add_global_options(p)
     p.set_defaults(func=lambda a: run_with_layout(a, cmd_status))
 

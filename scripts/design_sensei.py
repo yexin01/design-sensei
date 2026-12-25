@@ -33,6 +33,7 @@ import check_licenses
 import contrast
 import design_eval
 import doctor
+import index_sources
 import read_doc
 import recommend
 import search_patterns
@@ -41,7 +42,7 @@ import token_report
 import validate_catalog
 from dslib import (EXIT_ENVIRONMENT, EXIT_FAILURE, EXIT_OK, EXIT_USAGE, __version__)
 from dslib import catalog, config as ds_config, gitops
-from dslib.cli import add_global_options, configure_output, csv_list, debug_requested, eprint, fail, guard, print_json, printable, run_with_layout
+from dslib.cli import add_global_options, add_network_options, configure_output, csv_list, debug_requested, eprint, fail, guard, print_json, printable, run_with_layout
 from dslib.paths import Layout, project_scope, user_home
 
 
@@ -61,25 +62,21 @@ def cmd_setup(layout: Layout, args: argparse.Namespace) -> int:
     except OSError as exc:
         return fail("cannot create the library at %s: %s (set DESIGN_SENSEI_HOME to a writable directory)" % (layout.home, exc), EXIT_ENVIRONMENT)
     all_sources = catalog.load_sources(layout)
-    if args.sources:
+    selected = all_sources if args.full else []
+    if args.sources is not None:
         wanted = csv_list(args.sources)
-        unknown = [w for w in wanted if w not in {s["id"] for s in all_sources}]
-        if unknown:
-            return fail("unknown source id(s): %s" % ", ".join(unknown), EXIT_USAGE)
-        selected = [s for s in all_sources if s["id"] in wanted]
-    elif args.full:
-        selected = all_sources
-    else:
-        selected = []
+        if not wanted:
+            return fail("--sources needs at least one source id (see: design-sensei sources list)", EXIT_USAGE)
+        try:
+            selected = sync_sources.select_sources(all_sources, wanted, False)
+        except KeyError as exc:
+            return fail(str(exc.args[0]), EXIT_USAGE)
     code = EXIT_OK
     if selected:
         if gitops.git_executable() is None:
             return fail("git is required to download sources but was not found on PATH", EXIT_ENVIRONMENT)
-        opts = sync_sources.SyncOptions(offline=args.offline, min_free_mb=args.min_free_mb)
-        results = sync_sources.sync_many(layout, selected, opts, jobs=args.jobs)
-        for r in results:
-            print("  %-26s %-15s %s" % (r.id, r.status, r.message))
-        code = sync_sources.exit_code_for(results)
+        opts = sync_sources.SyncOptions(offline=ds_config.offline_mode(layout, args.offline, args.online), min_free_mb=args.min_free_mb)
+        code = sync_sources.exit_code_for(sync_sources.sync_many(layout, selected, opts, jobs=args.jobs, report=sync_sources.result_table(selected)))
     else:
         print("sources: light setup, nothing downloaded. Sources are fetched on demand:")
         print("         design-sensei sources sync <id>      (design-sensei sources list)")
@@ -92,11 +89,8 @@ def cmd_setup(layout: Layout, args: argparse.Namespace) -> int:
                 eprint("ERROR " + line)
             eprint("the catalog cites files that are not in the downloaded sources (%d error(s)); run: design-sensei catalog validate" % len(cited.errors))
             code = code or EXIT_FAILURE
-    import index_sources
-    index = index_sources.build_index(layout)
-    index_sources.write_index(layout, index)
-    total = sum(e["file_count"] for e in index["sources"].values())
-    print("index: %d source(s), %d file(s) indexed" % (len(index["sources"]), total))
+    index = index_sources.refresh(layout)
+    print("index: %d source(s), %d file(s) indexed" % (len(index["sources"]), sum(len(e["files"]) for e in index["sources"].values())))
     print("\nNext:")
     print("  design-sensei doctor")
     print("  design-sensei search \"liquid glass button\"")
@@ -164,7 +158,7 @@ def build_parser() -> argparse.ArgumentParser:
     group = p.add_mutually_exclusive_group()
     group.add_argument("--full", action="store_true", help="download every downloadable source (about 0.9 GB)")
     group.add_argument("--sources", metavar="ID,ID", help="download only these sources")
-    p.add_argument("--offline", action="store_true", help="never use the network")
+    add_network_options(p, "never use the network")
     p.add_argument("--jobs", type=int, default=4, metavar="N")
     p.add_argument("--min-free-mb", type=int, default=1024, metavar="MB")
     add_global_options(p)

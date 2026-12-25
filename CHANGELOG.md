@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Every command keeps to offline mode in the same way: `--offline`, then `--online`, then `DESIGN_SENSEI_OFFLINE`, then the settings. `setup` used to ignore the settings. A project's file can turn offline mode on, not off, and a settings file with a mistake stops the command instead of counting as "online".
+- `sources sync` exits 4 when nothing could be downloaded because of the network, and prints each result when it is there instead of all at the end. `setup` and `sync` create the file index themselves.
+- An unexpected exception exits with 5, so that a script does not take it for findings of `eval`.
+- `sources status` and `doctor` know two more states, `interrupted` and `other_folders`, and give the reason for the others.
+
+### Fixed
+
+- An update that was killed half-way left the checkout "locally modified" or locked for good. The next sync now finishes it or goes back, and keeps files you edited since.
+- `sync` could move a checkout away from your own commits that were on no branch. It leaves them alone now and says how to keep them.
+- Git settings of the user (split index, shared repositories, template folder, attributes, SHA-256 or reftable by default) broke downloads or made them look modified; so did checkouts of 0.1.0 made with `core.autocrlf=true`, the default of Git for Windows.
+- Sparse sources whose folders are listed with a slash at the end, twice or inside each other, or that were downloaded with git before 2.35, were updated on every sync. A sparse checkout that could not be completed was reported as updated.
+- A source whose default branch is gone took the remote's present default branch without saying so.
+- After Ctrl-C the finished downloads were neither recorded nor indexed; a termination request (`timeout`, a closed session) left temporary folders behind.
+- Two runs that built the file index at the same time lost each other's entries. File names that are not UTF-8 stopped the index; so did a damaged index.
+- Error messages quote the line in which git says what went wrong, with the files it names, instead of its last line. HTTP 403 and 404 and certificate errors are not retried.
+- A library whose `sources` folder is a link to another disk works when it is your own; behind `--home` every command refuses it, not only `read`.
+- Commands stopped with an exception for accounts without a home directory.
+- With a full library `sources list` and `index build` are several times faster.
+
 ## [0.2.0] - 2026-12-25
 
 ### Upgrade notes

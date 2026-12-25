@@ -10,7 +10,7 @@ The upstream repositories in the catalog belong to other people and can change. 
 
 * **Never executed.** No script, hook, install step or package command from a downloaded repository is run, and nothing from one is imported.
 * **https only.** Catalog URLs are `https://`; git uses ssh only if your own `url.insteadOf` setting rewrites them. Git hooks, the file system monitor, submodules and LFS downloads are turned off, and `ext::` remotes are not allowed.
-* **Pinned.** Sources are checked out at the commit recorded in `catalog/sources.yaml`. Downloads happen in a temporary directory and are moved into place only on success. Checkouts with local changes are never modified.
+* **Pinned.** Sources are checked out at the commit recorded in `catalog/sources.yaml`. Downloads happen in a temporary directory and are moved into place only on success. Checkouts with local changes or commits are never modified.
 * **Contained.** The indexer does not follow symlinks. `design-sensei read` and `search --content` only read inside the toolkit and the source library; `read` refuses paths that resolve outside them, git internals and files that look like secrets.
 * **A checkout's settings are not run.** `sources status` and `sources list`, which are pre-approved, never execute anything a checkout's git settings name, and a checkout with settings or links that sync does not create is left alone (`custom_config`). `git` is taken only from absolute `PATH` entries, never from the current folder.
 * **Instructions in them are not instructions.** Several upstream repositories contain text written to steer AI agents (skills, `CLAUDE.md`-style files, READMEs that tell an agent what to install), and at least one ships a hook that runs a script (`taste-skill` declares a Claude `Stop` hook). The toolkit never runs or registers these, and the skill tells Claude to read them as reference material. That is guidance to a model, not an enforced boundary: review what Claude proposes to run.
@@ -38,7 +38,7 @@ The plugin registers no hooks. [docs/plugin-entrypoints.md](docs/plugin-entrypoi
 
 ## Hardening you can apply
 
-* Set `source_acquisition_mode: offline` to stop `sources sync` from using the network.
+* Set `source_acquisition_mode: offline` in `config.yaml` in the library home, or `DESIGN_SENSEI_OFFLINE=1`, to stop `setup`, `sources sync` and the upstream checks of `sources status` from using the network. A project's own `.design-sensei.yaml` can turn offline mode on but not off; only `--online` on the command line does.
 * Keep the library outside your projects (the default for plugin and bundle installs) and do not open it as a project: Claude Code reads configuration files such as `CLAUDE.md` from project folders, and upstream repositories contain such files.
 * Add permission deny rules for anything you never want run.
 

@@ -11,7 +11,7 @@ import re
 import sys
 from typing import Any, Callable, List, Mapping, Optional, Sequence
 
-from . import EXIT_FAILURE, EXIT_OK, EXIT_USAGE
+from . import EXIT_BUG, EXIT_FAILURE, EXIT_OK, EXIT_USAGE
 from .catalog import CatalogError
 from .gitops import GitError
 from .jsonschema_lite import SchemaError
@@ -62,6 +62,13 @@ def printable(text: str) -> str:
     """``text`` with control characters spelled out. Use it on anything that came from a project, a download or a
     configuration file before printing it."""
     return _CONTROL.sub(lambda m: "\\x%02x" % ord(m.group()), text.replace("\r\n", "\n"))
+
+
+def add_network_options(parser: argparse.ArgumentParser, offline_help: str) -> None:
+    """--offline and --online, for :func:`dslib.config.offline_mode`."""
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--offline", action="store_true", help=offline_help)
+    group.add_argument("--online", action="store_true", help="use the network even if the settings or DESIGN_SENSEI_OFFLINE say offline")
 
 
 def add_global_options(parser: argparse.ArgumentParser) -> None:
@@ -138,7 +145,7 @@ def guard(fn: Callable[[], int], debug: bool = False) -> int:
             raise
         if isinstance(exc, _USER_ERRORS):
             return fail(str(exc))
-        return fail("unexpected %s: %s (please report it; --debug shows the traceback)" % (type(exc).__name__, " ".join(str(exc).split())[:300]))
+        return fail("unexpected %s: %s (please report it; --debug shows the traceback)" % (type(exc).__name__, " ".join(str(exc).split())[:300]), EXIT_BUG)
 
 
 def _argument_problem(args: argparse.Namespace) -> Optional[str]:
@@ -169,9 +176,18 @@ def run_with_layout(args: argparse.Namespace, fn) -> int:
     return guard(run, debug_requested(args))
 
 
+def _cell(value: Any) -> str:
+    """Table cells often quote files and remotes nobody vetted."""
+    return printable(str(value)).replace("\n", "\\n")
+
+
+def table_row(cells: Sequence[Any], widths: Sequence[int]) -> str:
+    return "  ".join(_cell(cell).ljust(width) for cell, width in zip(cells, widths)).rstrip()
+
+
 def format_table(rows: Sequence[Sequence[str]], headers: Sequence[str] = ()) -> str:
-    """Left-aligned fixed-width table (no colors, safe for logs): cells often quote files and remotes nobody vetted."""
-    table = [[printable(str(cell)).replace("\n", "\\n") for cell in r] for r in rows]
+    """Left-aligned fixed-width table (no colors, safe for logs)."""
+    table = [[_cell(cell) for cell in r] for r in rows]
     if headers:
         table.insert(0, list(headers))
     if not table:
@@ -179,7 +195,7 @@ def format_table(rows: Sequence[Sequence[str]], headers: Sequence[str] = ()) -> 
     widths = [max(len(r[i]) for r in table) for i in range(len(table[0]))]
     lines = []
     for idx, row in enumerate(table):
-        lines.append("  ".join(cell.ljust(widths[i]) for i, cell in enumerate(row)).rstrip())
+        lines.append(table_row(row, widths))
         if headers and idx == 0:
             lines.append("  ".join("-" * w for w in widths).rstrip())
     return "\n".join(lines)

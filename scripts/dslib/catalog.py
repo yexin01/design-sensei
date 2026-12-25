@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
-from . import gitops, yamlite
+from . import filelock, gitops, yamlite
 from .paths import SOURCES_DIRNAME, Layout
 
 # Ordered from least to most restrictive; used to derive a pattern's status from its sources.
@@ -69,19 +69,21 @@ def _load_toolkit_yaml(layout: Layout, path: Path) -> Any:
 
 
 def library_dir(layout: Layout) -> Optional[Path]:
-    """The real ``sources/`` folder of the library. None when it is a link: --home can name a folder that came with
-    an untrusted project, and a link there could point anywhere."""
+    """The real ``sources/`` folder of the library. The user may have moved it to another disk and left a link; None
+    when --home named the library, which can be a folder that came with an untrusted project: a link there could point
+    anywhere."""
     path = layout.home.resolve() / SOURCES_DIRNAME
-    return None if path.is_symlink() else path
+    if path.is_symlink() and not layout.home_is_the_users_own():
+        return None
+    return path.resolve()
 
 
 def checkout_dir(layout: Layout, source: Mapping[str, Any]) -> Optional[Path]:
     """Where a source's download really is, or None unless that is inside the library's ``sources/`` folder."""
-    library = library_dir(layout)
-    if library is None or unsafe_relative_path(str(source.get("local_path") or source["id"])):
+    if unsafe_relative_path(str(source.get("local_path") or source["id"])):
         return None
     try:
-        real = layout.source_path(source).resolve()
+        library, real = library_dir(layout), layout.source_path(source).resolve()
     except (OSError, RuntimeError):
         return None
     return real if library in real.parents else None
@@ -165,7 +167,7 @@ def stale_checkout(root: Path, src: Mapping[str, Any]) -> Optional[Tuple[str, st
     pin = src.get("pinned_commit")
     if not pin or src.get("acquisition_method") == "reference_only" or not gitops.is_repo(str(root)):
         return None
-    head = gitops.checked_out_commit(str(root))
+    head = gitops.head_commit(str(root))
     return (head, str(pin)) if head and head != str(pin) else None
 
 
@@ -204,4 +206,4 @@ def update_source_fields(sources_yaml: Path, source_id: str, fields: Mapping[str
                 break
         else:
             raise CatalogError("field %r not found in the block of source %r" % (key, source_id))
-    sources_yaml.write_text("\n".join(lines), encoding="utf-8")
+    filelock.replace_text(sources_yaml, "\n".join(lines))

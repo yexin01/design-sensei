@@ -79,7 +79,7 @@ design-sensei licenses check | scan | report
 design-sensei package-skill [--out DIR] [--zip]               self-contained skill folder
 ```
 
-`design-sensei <command> --help` documents every option. Exit codes: `0` ok, `1` failure or findings at the failing level, `2` usage error, `3` partial success, `4` a required tool or the network is unavailable.
+`design-sensei <command> --help` documents every option. Exit codes: `0` ok, `1` failure or findings at the failing level, `2` usage error, `3` partial success, `4` a required tool or the network is unavailable, `5` a bug in the tool (please report it).
 
 Search filters include `--framework`, `--max-gpu`, `--reduced-motion-safe`, `--no-webgl`, `--category` and `--source`; `search --facets` lists the values. Browsable views of the catalog: [knowledge/pattern-index/](knowledge/pattern-index/README.md).
 
