@@ -4,7 +4,7 @@ kind: guide
 summary: "Cross-source guide to what currently reads as AI-made or template UI: the classic tells and the second-generation looks that replace them, each with detection, reason, fix and the sources that agree, plus disagreements and a short audit."
 source_ids: [impeccable, hallmark, anthropic-frontend-design, taste-skill, taste-skill-classics, refero-skill, open-design, ibelick-skills, unslop, emil-skills]
 pattern_ids: [generic-ui-tell-audit, tiered-design-gates, mirror-test-divergence, material-inventory, triage-before-redesign, surface-mode-ambition, colour-strategy-first]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Anti-slop field guide
@@ -64,10 +64,10 @@ The counter-moves before and after building are in `knowledge/design-intelligenc
 
 | Tell | Detect | Why generic | Do instead | Agree |
 | --- | --- | --- | --- | --- |
-| Icon tile + heading + text, times three | three equal columns, icon in a rounded square | the template feature section | vary sizes; show the feature working; a list or table for comparisons | IC; IR `icon-tile-stack`; HG 3; RF |
+| Icon tile + heading + text, times three | three equal columns, icon in a soft-cornered tile | the template feature section | vary sizes; show the feature working; a list or table for comparisons | IC; IR `icon-tile-stack`; HG 3; RF |
 | Nested cards | a card inside a card | containment noise | one containment layer; use space and hairlines | IC; IR `nested-cards`; HG 4 |
 | Side-stripe card | thick `border-left` accent on a rounded box | stock "callout" styling | a full border, a tint, or a leading label or icon | IC; IR `side-tab`; HG 3; OD; RF |
-| Hero-metric block | giant number, small label, three stats, gradient accent | the default dashboard-landing hero | lead with the most characteristic thing in the subject's world | IC; AF; HG 46b |
+| Hero-metric block | giant number, small label, three stats, gradient accent | the default dashboard-landing hero | open on something only this subject could show | IC; AF; HG 46b |
 | Stock page order | hero, three features, testimonials, pricing, FAQ, CTA | the model's first answer for any brief | plan from the content and the visitor's next decision | HG 8; OD |
 | Centred everything | badge, heading, lede, two buttons, all on one axis | no point of view | an asymmetric or material-led composition, unless the brief is ceremonial | HG 6b; TC; US |
 
@@ -99,7 +99,7 @@ Told to avoid purple gradients, models converge on a new set. Change **one axis 
 | Cluster | Detect | Why it is now a default | Do instead | Agree |
 | --- | --- | --- | --- | --- |
 | Warm paper, high-contrast serif, terracotta | cream near `#F4F1EA`, serif display, clay or brass accent | the standard "tasteful" answer; AF notes one such accent is Anthropic's own | a paper and accent taken from the product's material; or a saturated or cool scheme with a reason | AF; IN; HG 65; TC; RF |
-| Near-black with one acid accent | `#0b0b0b`, neon green or vermilion, glow | the "developer" default | decide light or dark from the physical scene of use | AF; IN; RF; IR `dark-glow` |
+| Near-black with one acid accent | `#0b0b0b`, neon green or vermilion, glow | the "developer" default | let the physical setting of use settle the theme, light or dark | AF; IN; RF; IR `dark-glow` |
 | Broadsheet | hairlines, zero radius, dense columns, italic serif, mono labels | editorial costume on non-editorial content | use editorial structure only for real articles and data | AF; IN |
 | Template chrome | tracked eyebrow, middle-dot meta, `WORD - fragment`, mono captions, arrow links | looks designed, says nothing | remove; keep only information | AF; HG 63, 67 |
 | Flat ink and hard shadows | saturated blocks, black borders, `4px 4px 0` | neobrutalism as a reflex | only when the brand truly wants it | IN; IC |
@@ -128,7 +128,7 @@ the obvious" is still guessable (`impeccable:skill/reference/new-work.md`).
 3. **Count:** eyebrows, accented words, arrows, middle dots, identical cards, accent uses per viewport.
 4. **Verify claims:** every number, quote and logo traces to the user.
 5. **Stress:** long, empty and translated data (`knowledge/implementation-recipes/worst-case-data-stress-test.md`).
-6. **Report** as blocking, needs-a-reason or note, with file and line; change nothing the user did not ask to change.
+6. **Report** as blocking, needs-a-reason or note, with file and line; leave everything outside the request as it was.
 
 ## Limits
 

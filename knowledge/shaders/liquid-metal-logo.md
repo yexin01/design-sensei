@@ -4,14 +4,14 @@ kind: shader
 summary: "How liquid-logo animates a transparent-background logo as liquid metal: an alpha mask and edge detection feeding a plasma-style WebGL fragment shader, with its uniforms, presets, render loop, PNG and MP4 export, and the performance, fallback and accessibility gaps to close before embedding it in a site."
 source_ids: [liquid-logo]
 pattern_ids: [liquid-metal-logo, image-background-removal-for-logos, logo-video-export]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Liquid metal logo (liquid-logo)
 
 ## Concept
 
-Liquid Logo is a client-side browser tool by collidingScopes (MIT; the copyright line in `liquid-logo:LICENSE.txt` names Alan Ang). You give it a logo image and it renders the logo as a flowing, chrome-like surface in a WebGL canvas, with PNG and MP4 export. It is a single page of plain scripts, not a library: nothing is exported and there is no package to install. What is reusable is the technique and the shader.
+Liquid Logo is a client-side browser tool by collidingScopes (MIT; the copyright line in `liquid-logo:LICENSE.txt` names Alan Ang). You give it a logo image and it renders the logo as a flowing, chrome-like surface in a WebGL canvas, with PNG and MP4 export. It is a single page of plain scripts, not a library: nothing is exported and no package is published to install. What is reusable is the technique and the shader.
 
 Read the shader before trusting the README. The README talks about edge detection, vector fields and fluid dynamics, but the code contains no distance transform, normal map or fluid simulation. The look is a procedural plasma pattern (the README credits XorDev's "Plasma" shader as the starting point) evaluated only inside the logo's alpha mask, with the logo's edges used to bend and brighten the pattern.
 

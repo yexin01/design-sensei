@@ -4,7 +4,7 @@ kind: design-style
 summary: "Visuals produced by rules, parameters and seeded randomness: noise fields, contours, cells, particles, dithering and procedural geometry. Covers authoring the system (palette, constraints, seed), reproducibility, performance limits and static fallbacks, with verified local references."
 source_ids: [fancy, img2threejs, liquid-logo, react-bits]
 pattern_ids: [style-generative-design]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Generative design
@@ -36,7 +36,7 @@ In generative design the designer authors a system (a palette, a set of constrai
 - Ordered dithering hides banding in gradients; the local Dither background exposes `colorNum` (default 4) and `pixelSize` (default 2).
 
 ## Composition and layout
-- Treat the piece as an object with a frame: a full-bleed background behind a calm text panel, or a "specimen" tile in a grid.
+- Treat the piece as a framed object: a full-bleed background behind a calm text panel, or a "specimen" tile in a grid.
 - Seed everything. The same seed must give the same output, so URLs, screenshots and server rendering agree. Derive the seed from the item id.
 - Reserve the box with `aspect-ratio`; the canvas fills it and never decides the layout.
 - Ship a pre-rendered SVG or PNG of a fixed seed as the poster and no-JavaScript fallback.

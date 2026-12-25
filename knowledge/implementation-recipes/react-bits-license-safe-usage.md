@@ -20,7 +20,7 @@ pattern_ids:
   - react-bits-3d-image-galleries
   - react-bits-glass-surfaces
   - react-bits-micro-spring-controls
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Use React Bits within its licence
@@ -50,7 +50,7 @@ Source: `react-bits:LICENSE.md` at the pinned commit (a custom "MIT + Commons Cl
 4. Output from the tools (code, stills, video, sound) can go into your work. It cannot become a product by itself, for
    instance a pack of backgrounds, textures, sounds or templates.
 5. The software comes with no warranty.
-6. The README calls it free for personal and commercial use, says some components draw on public code examples (credit requests go through an issue) and that some Texture Lab effects and Shape Magic materials are adapted from third-party libraries listed in `react-bits:src/tools/texture-lab/THIRD_PARTY_NOTICES.md` and `react-bits:src/tools/shape-magic/THIRD_PARTY_NOTICES.md`.
+6. The README offers it at no cost, commercial projects included, says some components draw on public code examples (credit requests go through an issue) and that parts of the Texture Lab effects and Shape Magic materials derive from the third-party libraries named in `react-bits:src/tools/texture-lab/THIRD_PARTY_NOTICES.md` and `react-bits:src/tools/shape-magic/THIRD_PARTY_NOTICES.md`.
 7. Community contributions of new components are not accepted (`react-bits:CONTRIBUTING.md`), so the maintainer is the sole upstream.
 
 Design Sensei's own ledger records the licence as needing human review and as not detected by GitHub (`catalog/licenses.yaml`, `catalog/sources.yaml`).
@@ -69,7 +69,7 @@ Design Sensei's own ledger records the licence as needing human review and as no
 | Ship them inside a product whose main deliverable is the code itself, such as a boilerplate | Grey area: ask |
 | Use an image, video, audio file or code exported from a tool inside your site or product | Allowed by the export clause |
 | Sell or redistribute such an export on its own, or as a background, texture, sound or template pack | Not allowed |
-| Host the tools, or a close copy of them, as a service | Not allowed |
+| Host the tools, or a close clone, offered as a service | Not allowed |
 | Reimplement an effect from its public behaviour without reading its code | Not covered by this licence; document that you worked independently |
 | Reimplement by closely following the source | Risky: may count as a port or derivative |
 | Use React Bits Pro, logos or sponsor media | Separate terms or not granted here; do not assume |

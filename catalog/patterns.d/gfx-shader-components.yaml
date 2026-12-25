@@ -243,7 +243,7 @@ patterns:
   - id: smaa-pass
     title: SMAA anti-aliasing in the effect chain
     category: three-scene
-    summary: Replace multisampled buffers with an SMAA effect at the end of the chain when MSAA is too costly or unavailable.
+    summary: Replace multisampled buffers with an SMAA effect as the last pass of the chain when MSAA is too costly or unavailable.
     provenance: mixed
     tags: [smaa, anti-aliasing, postprocessing, r3f]
     source_ids: [react-postprocessing, postprocessing]
@@ -270,7 +270,7 @@ patterns:
     related: [merged-effect-pass]
 
   - id: dom-refraction-liquid-glass
-    title: Liquid glass lens that refracts live DOM
+    title: Liquid glass lens refracting live DOM
     category: liquid-glass
     summary: "A headless React lens that frosts any surface and bends its own children or a copy of the backdrop with an SVG displacement filter, keeping text selectable."
     provenance: upstream

@@ -166,7 +166,7 @@ How it behaves, from `gsap:src/SplitText.ts` and `gsap:types/split-text.d.ts`:
 - Accessibility: with `aria: 'auto'` (the default) the container receives an `aria-label` with the full text and each
   generated wrapper gets `aria-hidden="true"`. That is dependable on headings (`h1` to `h6`); on paragraphs a screen
   reader may ignore the label, so verify, and avoid splitting paragraph text.
-- Do not split text that contains a link or a button: in the Chromium run below, a link inside a split headline
+- Do not split text with links or buttons inside: in the Chromium run below, a link inside a split headline
   disappeared from the accessibility tree (it sat in an `aria-hidden` wrapper) while staying focusable.
 
 ### 5. Part C: hero intro timeline
@@ -215,7 +215,7 @@ export function heroIntro(root = document) {
 ```
 
 Position strings, as parsed by `_parsePosition` in `gsap:src/gsap-core.js`: `'<0.1'` is 0.1 s after the previous child
-starts; `'title'` is a label; `'title+=0.2'` is 0.2 s after that label; `'>-0.3'` is 0.3 s before the end of the previously
+starts; `'title'` is a label; `'title+=0.2'` is 0.2 s after that label; `'>-0.3'` is 0.3 s ahead of where the previously
 added child. Resulting starts: eyebrow 0, title 0.1, media 0.2, copy 0.3, actions about 0.6; the timeline lasts about
 1.3 s, which is `motion_intensity` 5 to 6. Shorten durations for lower levels. Steps overlap on purpose.
 `defaults` set shared duration and ease so each line only states what differs. `autoAlpha` also toggles `visibility`, which is
@@ -242,7 +242,7 @@ Lines marked (run) behaved as written in the Chromium run above; repeat them in 
       reload (run).
 - [ ] Resize the headline's box: lines re-split with no duplicate text and nothing overflows the masks (run). Font swap
       and how descenders look in your font: not verified.
-- [ ] Cards and headlines at the very end of the page, or on a page that does not scroll, still appear (run).
+- [ ] Cards and headlines that close a page, or on a page that does not scroll, still appear (run).
 - [ ] Keyboard: Tab reaches links in cards that have not been revealed, and the focused card becomes visible (run).
 - [ ] After `revert()` the headline markup equals the original and `ScrollTrigger.getAll().length` is 0 (run).
 - [ ] The accessibility tree holds the split headline once and selecting it returns the text once (run). Screen reader

@@ -203,4 +203,4 @@ pair logs a `THREE.Clock` deprecation warning.
 
 ## Licence notes
 
-The code above is original and covered by this repository's MIT licence; it calls public APIs of React Three Fiber (MIT, Copyright (c) 2019-2025 Poimandres) and three.js. Do not reuse the example app's models (`react-three-fiber:example/public/`): their licences are not stated. Use models you have the right to publish.
+The code above is original and covered by this repository's MIT licence; it calls public APIs of React Three Fiber (MIT, Copyright (c) 2019-2025 Poimandres) and three.js. Do not reuse the example app's models (`react-three-fiber:example/public/`): their licences are not stated. Use models you may lawfully publish.

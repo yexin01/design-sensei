@@ -20,7 +20,7 @@ pattern_ids:
   - react-bits-3d-image-galleries
   - react-bits-glass-surfaces
   - react-bits-micro-spring-controls
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # React Bits
@@ -38,7 +38,7 @@ Much of the library has been rebuilt since the previous pin of this note (commit
 
 ## The official agent skill
 
-`react-bits:skills/react-bits/SKILL.md` (frontmatter name `react-bits`) tells an agent how to choose and verify free components. In summary: start from the task and the project's own tokens, give motion one job per region, keep backgrounds inside a positioned section rather than fixed to the viewport, confirm the exact case-sensitive item name in the registry before installing, never invent a prop, and test reduced motion, keyboard and touch. It links four guides: `react-bits:skills/react-bits/references/art-direction.md`, `react-bits:skills/react-bits/references/backgrounds.md`, `react-bits:skills/react-bits/references/interactions.md` and `react-bits:skills/react-bits/references/installation.md`. The documented install command is `npx skills add DavidHDev/react-bits --skill react-bits` (`react-bits:src/constants/skill.js`); it was not run here. The skill is part of the repository and carries the same licence.
+`react-bits:skills/react-bits/SKILL.md` (frontmatter name `react-bits`) tells an agent how to choose and verify free components. In summary: start from the task and the project's own tokens, give motion one job per region, put each background in its own positioned section rather than fixed to the viewport, check the item name, capitals included, in the registry before installing, never invent a prop, and test reduced motion, keyboard and touch. It links four guides: `react-bits:skills/react-bits/references/art-direction.md`, `react-bits:skills/react-bits/references/backgrounds.md`, `react-bits:skills/react-bits/references/interactions.md` and `react-bits:skills/react-bits/references/installation.md`. The documented install command is `npx skills add DavidHDev/react-bits --skill react-bits` (`react-bits:src/constants/skill.js`); it was not run here. The skill is part of the repository and carries the same licence.
 
 ## Repository map
 
@@ -106,10 +106,10 @@ Not verified from this checkout: the generated registry JSON (`public/` is not c
 ## Performance observations
 
 - Cost is dominated by GPU components. Of the 67 GPU-driven backgrounds the scan found an IntersectionObserver in 66, a `visibilitychange` listener in 59, a capped device pixel ratio or pixel budget in 65, a `prefers-reduced-motion` check in 65 and a context-loss handler in 21. Only `react-bits:src/ts-tailwind/Backgrounds/EvilEye/EvilEye.tsx` has neither an observer nor a tab listener.
-- Many components add a `paused` prop (51 files), for example `react-bits:src/ts-tailwind/Backgrounds/Plasma/Plasma.tsx` (with `quality` and `dpr`), `react-bits:src/ts-tailwind/Backgrounds/AeroShards/AeroShards.tsx` and `react-bits:src/ts-tailwind/Backgrounds/ShapeWaves/ShapeWaves.tsx` (WebGPU, `onError`).
+- 45 of the 242 declare a `paused` prop (38 backgrounds, 6 animations, 1 micro component), for example `react-bits:src/ts-tailwind/Backgrounds/Plasma/Plasma.tsx` (with `quality` and `dpr`), `react-bits:src/ts-tailwind/Backgrounds/AeroShards/AeroShards.tsx` and `react-bits:src/ts-tailwind/Backgrounds/ShapeWaves/ShapeWaves.tsx` (WebGPU, `onError`).
 - Failure without WebGL is usually silent: the component renders nothing where a canvas should be, so keep a designed static layer underneath.
 - Size matters. Several files are very large (`react-bits:src/ts-tailwind/Components/GlassSurface/GlassSurface.tsx` is over 4,000 lines and repaints the DOM behind it into a WebGL2 canvas; AeroShards over 2,000), and you own the code you install.
-- Upstream's own advice (`react-bits:src/docs/Introduction.jsx`): two or three animated components per page, lighter versions or static images on small screens, test on real devices. The docs site gates previews with `react-bits:src/hooks/usePreviewMediaAllowed.js` and `react-bits:src/utils/renderGate.js`.
+- The upstream introduction also gives performance advice (`react-bits:src/docs/Introduction.jsx`). In our words: keep to a few animated pieces on any one page, give phones something cheaper (a light variant or a still), and check on physical hardware. The docs site gates previews with `react-bits:src/hooks/usePreviewMediaAllowed.js` and `react-bits:src/utils/renderGate.js`.
 - 15 files default to remote placeholder images (Unsplash, picsum or pravatar), for example CircularGallery, DomeGallery and MorphSlider. Replace them and size real images.
 - Budgeting and fallbacks: `knowledge/implementation-recipes/react-bits-heavy-background-budget.md`.
 

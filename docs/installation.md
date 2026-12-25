@@ -20,7 +20,7 @@ What has actually been tested:
 * **0.1.0:** macOS on Apple silicon with Python 3.9.6 and 3.13, and in CI on Ubuntu and macOS with Python 3.9 to 3.13. `marketplace add` and `install` were run in an isolated configuration directory with Claude Code 2.1.295.
 * **Windows** is untested. `bin/design-sensei.cmd` is a launcher for it that has never been run.
 
-## Option A - install as a Claude Code plugin (recommended)
+## Option A - plugin install (recommended)
 
 From a clone of this repository:
 
@@ -39,7 +39,7 @@ The claude.ai web app and Cowork do not install plugins that have a `bin/` direc
 
 What you get:
 
-* the **skill** `design-sensei` (Claude uses it automatically for UI design work, or run `/design-sensei:design-sensei`),
+* the **skill** `design-sensei` (Claude may load it on its own for UI work; to be sure, run `/design-sensei:design-sensei`),
 * the commands `/design-sensei:brief`, `style`, `audit`, `design-system`, `review` and `sources`, and a read-only `design-reviewer` agent ([plugin-entrypoints.md](plugin-entrypoints.md)),
 * the command **`design-sensei`** on the Bash tool's `PATH` while the plugin is enabled (`bin/`),
 * nothing is copied into your application. You never copy this repository into a project.
@@ -96,7 +96,7 @@ How it works:
 
 Verify a copy: `design-sensei doctor --brief`, `design-sensei catalog validate --strict` and `design-sensei search "liquid glass"` all work from the installed folder with `DESIGN_SENSEI_ROOT` unset.
 
-Limits: a bundle is a skill, not a plugin. It does not put `design-sensei` on the Bash tool's `PATH` (the skill calls `${CLAUDE_SKILL_DIR}/scripts/design-sensei`) and carries none of the plugin's other components. It is a snapshot: update it by building or downloading a newer bundle and replacing the folder (your library in `~/.design-sensei/` is untouched). The bundle's documentation folder includes `examples/glass-hero/` only; the other example is in the repository. Tools that unpack zips without Unix permissions (some GUI archivers, Python's `zipfile.extractall`) drop the launcher's executable bit; `doctor` reports it, and `chmod +x ~/.claude/skills/design-sensei/scripts/design-sensei` fixes it. Untested on Windows, like the rest of the project.
+Limits: a bundle is a skill, not a plugin. It does not put `design-sensei` on the Bash tool's `PATH` (the skill calls `${CLAUDE_SKILL_DIR}/scripts/design-sensei`) and carries none of the plugin's other components. It is a snapshot: update it by building or downloading a newer bundle and replacing the folder (your library in `~/.design-sensei/` is untouched). The bundle's documentation folder includes `examples/glass-hero/` only; the other example is in the repository. Tools that unpack zips without Unix permissions (some GUI archivers, Python's `zipfile.extractall`) drop the launcher's executable bit; `doctor` reports it, and `chmod +x ~/.claude/skills/design-sensei/scripts/design-sensei` fixes it. Untested on Windows, as is the whole project.
 
 ## Option C - command line only
 
@@ -149,7 +149,7 @@ Set `source_acquisition_mode` in `config.yaml` in the library home (all projects
 ## Using it in another application
 
 1. Open Claude Code in your application. Nothing needs to be copied or installed into it.
-2. Optional: `design-sensei config init` writes a commented `.design-sensei.yaml` (design variance, motion intensity, visual density, allowed dependencies, performance budget, WebGL on/off, reduced-motion policy). Settings are read from the working directory up to the directory that contains `.git`, never from above your home directory.
+2. Optional: `design-sensei config init` writes a commented `.design-sensei.yaml` (design variance, motion intensity, visual density, allowed dependencies, performance budget, WebGL on/off, reduced-motion policy). Settings are read from the working directory up to the first directory holding `.git`, never from above your home directory.
 3. Ask for UI work ("redesign the landing page hero with a liquid glass look"). The skill inspects the project, writes down the art direction, searches the catalog, implements, and verifies what it can.
 
 ## Removing everything

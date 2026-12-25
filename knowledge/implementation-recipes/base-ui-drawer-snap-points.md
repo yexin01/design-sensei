@@ -4,14 +4,14 @@ kind: recipe
 summary: "A swipeable Base UI drawer with a peek snap point and full height, styled with the swipe CSS variables, with a close button and a reduced-motion version."
 source_ids: [base-ui]
 pattern_ids: [base-swipe-drawer]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: Base UI bottom sheet with snap points
 
 ## Goal
 
-A sheet that opens at a small height, drags to full height and can be swiped away.
+A sheet that opens at a small height, drags to full height and closes with a swipe.
 
 ## When to use, and when not
 

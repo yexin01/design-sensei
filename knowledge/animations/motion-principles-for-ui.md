@@ -4,7 +4,7 @@ kind: guide
 summary: "Original, concise guide to interface motion: duration and easing bands by interaction, hierarchy and choreography, stagger rules, restraint with overshoot, performance, reduced-motion policy, and a motion_intensity 1 to 10 budget table."
 source_ids: []
 pattern_ids: [motion-principles]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Motion principles for interfaces
@@ -29,7 +29,7 @@ between two on-screen positions, linear suits continuous values such as progress
 | Interaction | Duration | Easing | GSAP ease |
 |---|---|---|---|
 | Hover, focus colour or opacity | 80 to 150 ms | linear or ease-out | `power1.out` |
-| Press (scale 0.97 to 0.99) | 80 to 120 ms in, 120 to 200 ms out | ease-out | `power2.out` |
+| Press (scale 0.97-0.99) | 80 to 120 ms in, 120 to 200 ms out | ease-out | `power2.out` |
 | Tooltip, popover enter | 120 to 200 ms | ease-out | `power2.out` |
 | Tooltip, popover exit | 80 to 140 ms | ease-in | `power2.in` |
 | Dropdown, accordion | 180 to 280 ms | in-out | `power2.inOut` |
@@ -133,7 +133,7 @@ Table A, time-based:
 |---|---|---|---|---|---|---|---|
 | 1 | static | 0 to 100 ms | none | none | none | none | 0 to 2 |
 | 2 | minimal | 80 to 150 ms | fade 200 ms or less, no travel | none | none | none | 2 |
-| 3 | restrained | 100 to 150 ms | 300 ms or less, 12 px or less | none | none | 200 ms fade | 4 |
+| 3 | restrained | 100 to 150 ms | fade 300 ms or less, no travel | none | none | 200 ms fade | 4 |
 | 4 | calm | 100 to 200 ms | 400 ms or less, 20 px or less | 0.8 s | 40 to 60 ms x 6 | 300 ms | 6 |
 | 5 | balanced | 120 to 200 ms | 600 ms or less, 32 px or less | 1.2 s | 50 to 80 ms x 8 | 400 ms | 10 |
 | 6 | expressive | 120 to 220 ms | 700 ms or less, 40 px or less | 1.6 s | 50 to 90 ms x 10 | 500 ms | 14 |

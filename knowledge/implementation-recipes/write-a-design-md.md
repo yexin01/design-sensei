@@ -18,7 +18,7 @@ validates without errors. Format background: `knowledge/design-intelligence/desi
 
 Use it when a project has no written design system, when tokens are scattered across config and CSS, before a redesign, or when
 several agents or sessions must produce consistent UI. Do not use it for a one-off page. If another system (Figma variables,
-Style Dictionary) is the single source of truth for tokens, write the prose sections only and list the skipped groups under
+Style Dictionary) is already authoritative for tokens, write the prose sections only and list the skipped groups under
 `omitted`, saying where the tokens live.
 
 ## Prerequisites

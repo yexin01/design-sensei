@@ -4,7 +4,7 @@ kind: recipe
 summary: "Original recipe that turns Design Sensei's three 1-10 dials (design_variance, motion_intensity, visual_density) into concrete typography, colour, layout, spacing, surface and motion decisions, with one decision table per band and tested token code."
 source_ids: [taste-skill-classics, taste-skill]
 pattern_ids: [taste-skill-three-dials]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Art-direction brief from the three dials
@@ -81,12 +81,12 @@ Each table gives the decision a dial drives in each area; "-" means that dial do
 
 | Area | design_variance | motion_intensity | visual_density |
 | --- | --- | --- | --- |
-| Typography | display plus text family (or one variable family with strong weight contrast); ratio 1.333; one expressive moment | hero headline may fade and rise 12-24 px; no per-letter animation elsewhere | body 16 px, leading 1.6; tabular numerals in tables; 3-4 sizes per viewport |
+| Typography | display plus text family (or one variable family with strong weight contrast); ratio 1.333; one expressive moment | hero headline may fade and rise 12-20 px; no per-letter animation elsewhere | body 16 px, leading 1.6; tabular numerals in tables; 3-4 sizes per viewport |
 | Colour | neutrals tinted toward the accent; one accent plus one supporting tone; gradient only as low-contrast atmosphere | colour transitions on hover only | status colours always paired with text or an icon |
 | Layout | asymmetric split (about 7/5), offset headings, mixed image ratios; 3-4 section layouts per 8 sections | - | 2-3 columns; up to 4 items per row; one dense section allowed |
 | Spacing | modular rhythm with deliberate breaks; overlaps about 24 px | - | section padding 64-96 px, gaps 24 px |
 | Surfaces | two levels (page, raised); radius scale of 2-3 steps with a written rule | raised surfaces lift 2-4 px on hover | cards for related groups; sparing hairlines between rows |
-| Motion | one easing family and one timing scale for everything | entrance reveals 300-600 ms, 40-80 ms stagger, once per element; at most one scroll-linked or pinned moment | - |
+| Motion | one easing family and one timing scale for everything | entrance reveals 300-600 ms (400 ms at level 4), 40-80 ms stagger, once per element; level 4 adds only a passive progress indicator, levels 5-6 light scrubbed accents and at most one pinned sequence of 3-4 beats, level 7 two or three | - |
 
 **Band 8-10 (high)**
 

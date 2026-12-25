@@ -1014,7 +1014,7 @@
     "base-ui:packages/react/src/internals/useTransitionStatus.ts",
     "base-ui:packages/react/src/internals/useAnimationsFinished.ts"
    ],
-   "summary": "Animate dialogs, popovers and menus without a JavaScript library by styling data-starting-style and data-ending-style; Base UI keeps the popup mounted until the transition finishes.",
+   "summary": "Animate dialogs, popovers and menus without a JavaScript library by styling data-starting-style and data-ending-style; the popup stays mounted in Base UI until the transition finishes.",
    "tags": [
     "css-transitions",
     "enter-exit",
@@ -1235,7 +1235,7 @@
    "source_paths": [
     "open-design:craft/typography.md"
    ],
-   "summary": "Use a font drawn for the script with the right lang, more line height than Latin, no negative tracking or fake italics, keep-all line breaking for Korean and strict line breaking for Japanese and Chinese.",
+   "summary": "Use a font designed for that script and set the right lang; give more line height than Latin, no negative tracking or fake italics, keep-all line breaking for Korean and strict line breaking for Japanese and Chinese.",
    "tags": [
     "cjk",
     "korean",
@@ -1628,7 +1628,7 @@
     "design-md:examples/atmospheric-glass/DESIGN.md",
     "design-md:examples/paws-and-paths/DESIGN.md"
    ],
-   "summary": "A plain-text design system for coding agents that pairs YAML design tokens (colors, typography, rounded, spacing, motion, components) with ten ordered prose sections, so agents get exact values and the intent behind them.",
+   "summary": "A design system, written as plain text for coding agents, that pairs YAML design tokens (colors, typography, rounded, spacing, motion, components) with ten ordered prose sections, so agents get exact values and the intent behind them.",
    "tags": [
     "design-md",
     "design-tokens",
@@ -1781,7 +1781,7 @@
     "react",
     "dom"
    ],
-   "title": "Liquid glass lens that refracts live DOM"
+   "title": "Liquid glass lens refracting live DOM"
   },
   {
    "category": "hero",
@@ -1811,7 +1811,7 @@
     "dotlottie-web:packages/web/src/dotlottie.ts",
     "dotlottie-web:packages/react/src/base-dotlottie-react.tsx"
    ],
-   "summary": "Load a .lottie animation only when needed, let the default offscreen freeze stop rendering, show a still frame under reduced motion and destroy the player on unmount.",
+   "summary": "Load a .lottie animation only when needed, let the default offscreen freeze stop rendering, give reduced-motion visitors a still frame, and destroy the player on unmount.",
    "tags": [
     "lottie",
     "dotlottie",
@@ -2562,7 +2562,7 @@
     "fancy:src/content/docs/components/text/vertical-cut-reveal.mdx",
     "fancy:src/fancy/examples/text/vertical-cut-reveal-scroll-demo.tsx"
    ],
-   "summary": "Text split into words, characters or lines that slide up from beneath an overflow-hidden mask, with a stagger origin of first, last, centre, random or a chosen index, and ref methods to start and reset the reveal.",
+   "summary": "Text broken into lines, words or characters that slide up from beneath an overflow-hidden mask, with a stagger origin of first, last, centre, random or a chosen index, and ref methods to start and reset the reveal.",
    "tags": [
     "text-reveal",
     "mask",
@@ -2598,7 +2598,7 @@
     "open-design:craft/state-coverage.md",
     "open-design:craft/form-validation.md"
    ],
-   "summary": "Validate on blur and submit, keep what was typed, focus the first invalid field, say what happened and how to fix it, disable submit only while pending and report success only when the server confirms.",
+   "summary": "Validate on blur and submit, keep what was typed, move focus to the first field in error, explain the problem and the remedy, disable submit only while pending and report success only when the server confirms.",
    "tags": [
     "forms",
     "validation",
@@ -3839,7 +3839,7 @@
    "source_paths": [
     "magicui:apps/www/registry/magicui/animated-list.tsx"
    ],
-   "summary": "Items appear one at a time with a spring and layout shift, like incoming notifications; suited to product demos, not to real event logs.",
+   "summary": "Items appear one after another with a spring and layout shift, like incoming notifications; suited to product demos, not to real event logs.",
    "tags": [
     "notifications",
     "feed",
@@ -3874,7 +3874,7 @@
     "magicui:apps/www/registry/magicui/marquee.tsx",
     "magicui:apps/www/registry/registry-ui.ts"
    ],
-   "summary": "A CSS keyframe marquee that repeats its children, hides the copies from assistive technology, can pause on hover or focus and stops under reduced motion.",
+   "summary": "A CSS keyframe marquee that repeats its children, hides the copies from assistive technology, can pause while hovered or focused, and stays still for reduced motion.",
    "tags": [
     "marquee",
     "logo-wall",
@@ -3918,7 +3918,7 @@
     "number-animation",
     "in-view"
    ],
-   "title": "Count up numbers when they scroll into view"
+   "title": "Count numbers up as they come on screen"
   },
   {
    "category": "scroll",
@@ -3946,7 +3946,7 @@
    "source_paths": [
     "magicui:apps/www/registry/magicui/scroll-progress.tsx"
    ],
-   "summary": "A fixed hairline at the top of the page whose horizontal scale follows document scroll through Motion useScroll.",
+   "summary": "A fixed hairline along the top edge whose horizontal scale follows document scroll through Motion useScroll.",
    "tags": [
     "scroll-progress",
     "reading-progress",
@@ -4652,7 +4652,7 @@
     "motion:packages/motion-dom/src/view/index.ts",
     "motion:packages/framer-motion/src/components/AnimateView/index.tsx"
    ],
-   "summary": "Wrap a DOM update in animateView() to run the browser View Transition API with Motion timing, or use AnimateView with React 19.3; unsupported browsers need a plain update.",
+   "summary": "Run a DOM update through animateView() and chain a target such as .layout() or .add() to get a View Transition with Motion timing, or use AnimateView with React 19.3; unsupported browsers need a plain update.",
    "tags": [
     "view-transitions",
     "page-transition",
@@ -4762,7 +4762,7 @@
     "number-flow:packages/react/src/NumberFlow.tsx",
     "number-flow:packages/number-flow/src/lite.ts"
    ],
-   "summary": "Dashboard figures roll from the old value to the new one with Intl.NumberFormat formatting, prefix and suffix, and no animation when reduced motion is requested.",
+   "summary": "Dashboard figures roll between old and new values with Intl.NumberFormat formatting, prefix and suffix, and no animation when reduced motion is requested.",
    "tags": [
     "kpi",
     "metrics",
@@ -5379,7 +5379,7 @@
    "source_paths": [
     "stitch-skills:plugins/stitch-utilities/skills/enhance-prompt/SKILL.md"
    ],
-   "summary": "Before generating a screen, name the platform and page type, list components and a short mood, lay out numbered sections, give colours by name, hex and role, and change one thing at a time when editing.",
+   "summary": "Before generating a screen, name the platform and page type, list components and a short mood, lay out numbered sections, give colours by name, hex and role, and alter a single thing per edit.",
    "tags": [
     "prompting",
     "generation",
@@ -6103,7 +6103,7 @@
     "react-bits:src/ts-tailwind/TextAnimations/ScrollFloat/ScrollFloat.tsx",
     "react-bits:src/ts-tailwind/TextAnimations/Shuffle/Shuffle.tsx"
    ],
-   "summary": "Scroll-triggered text reveals built on GSAP ScrollTrigger and SplitText (SplitText, ScrollReveal, ScrollFloat, Shuffle): staggered characters, words or lines entering once as the block scrolls into view.",
+   "summary": "Scroll-triggered text reveals built on GSAP ScrollTrigger and SplitText (SplitText, ScrollReveal, ScrollFloat, Shuffle): staggered characters, words or lines entering once as the block is scrolled to.",
    "tags": [
     "text",
     "gsap",
@@ -6989,7 +6989,7 @@
     "cli",
     "agent-workflow"
    ],
-   "title": "Install components with the shadcn CLI, MCP server and skill"
+   "title": "shadcn registry installs: CLI, MCP server and skill"
   },
   {
    "category": "data-visualization",
@@ -7386,7 +7386,7 @@
     "skiper-ui:src/componets/ui/skiper-card.tsx",
     "skiper-ui:src/componets/homeCards/SpecialCard.tsx"
    ],
-   "summary": "Idea reference only. A dark feature card whose stacked screenshots cross-fade between four states on a timer or on click, with a three-item progress list. Pointer position is tracked into CSS variables that nothing consumes yet. Rights are unresolved.",
+   "summary": "Idea reference only. A dark feature card whose stacked screenshots cross-fade between four states by timer or click, with a three-item progress list. Pointer position is tracked into CSS variables that nothing consumes yet. Rights are unresolved.",
    "tags": [
     "feature-card",
     "step-cycler",
@@ -7466,7 +7466,7 @@
     "react-postprocessing:src/effects/SMAA.tsx",
     "postprocessing:README.md"
    ],
-   "summary": "Replace multisampled buffers with an SMAA effect at the end of the chain when MSAA is too costly or unavailable.",
+   "summary": "Replace multisampled buffers with an SMAA effect as the last pass of the chain when MSAA is too costly or unavailable.",
    "tags": [
     "smaa",
     "anti-aliasing",
@@ -9198,7 +9198,7 @@
     "astryx:docs/design/typography-hierarchy.md",
     "taste-skill-classics:skills/brutalist-skill/SKILL.md"
    ],
-   "summary": "Grid-governed layout with one neo-grotesque, flush-left ragged-right text, objective imagery and a single signal colour. Hierarchy comes from scale and alignment, not decoration; built with CSS Grid and subgrid.",
+   "summary": "Grid-governed layout with one neo-grotesque, flush-left ragged-right text, objective imagery and a single signal colour. Scale and alignment, not decoration, set the hierarchy; built with CSS Grid and subgrid.",
    "tags": [
     "swiss",
     "grid",
@@ -9732,7 +9732,7 @@
     "hallmark:skills/hallmark/references/redesign.md",
     "impeccable:skill/SKILL.src.md"
    ],
-   "summary": "Decide first whether a screen needs nothing, targeted polish, a restyle or a full redesign, and leave a good screen alone instead of changing it just to make it different.",
+   "summary": "Decide first whether a screen needs nothing, targeted polish, a restyle or a full redesign, and leave a good screen alone instead of changing it for novelty alone.",
    "tags": [
     "triage",
     "redesign",

@@ -4,12 +4,12 @@ kind: design-style
 summary: "Translucent, blurred panels over rich backdrops to create depth and hierarchy, from plain CSS frosted glass to SVG-displacement and WebGL refraction. Covers contrast against the worst backdrop region, fallbacks, cost limits and three verified local implementations."
 source_ids: [design-md, liquid-glass-js, react-bits, vengeance-ui]
 pattern_ids: [style-glassmorphism]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Glassmorphism
 
-Glassmorphism stacks translucent, blurred panels over a colourful backdrop so that panels read as sheets of frosted glass. The effect needs something worth blurring behind the panel and a deliberate answer to the question of text contrast. Three implementation families exist: CSS frosted glass (`backdrop-filter`), glass that also bends what is behind it (SVG displacement or WebGL refraction, the "liquid glass" look), and transmission materials inside a 3D scene.
+Glassmorphism stacks translucent, blurred panels over a colourful backdrop so that panels read as sheets of frosted glass. The effect needs something worth blurring behind the panel and a deliberate answer to the question of text contrast. Three implementation families exist: CSS frosted glass (`backdrop-filter`), glass that also refracts its backdrop (SVG displacement or WebGL refraction, the "liquid glass" look), and transmission materials inside a 3D scene.
 
 ## Visual characteristics
 - Panels filled with white at 8-25% alpha on dark (or a tint on light), with 12-32 px background blur and often a saturation boost.

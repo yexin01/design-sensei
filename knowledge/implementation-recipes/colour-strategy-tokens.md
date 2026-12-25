@@ -4,7 +4,7 @@ kind: recipe
 summary: "Original recipe that picks a colour strategy (restrained, committed, full palette or drenched) before values, writes OKLCH tokens with light and dark roles, and checks contrast with a small dependency-free script."
 source_ids: [impeccable, hallmark]
 pattern_ids: [colour-strategy-first]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Colour strategy and tokens
@@ -35,7 +35,7 @@ or newer for the check script. No packages.
 | full palette | three or four roles, each with a job | data, editorial |
 | drenched | the surface is the colour | campaigns, posters |
 
-State it in one line with the reason. Decide light or dark from the viewing scene, not the category.
+State it in one line with the reason. Let the viewing situation, not the product category, settle light or dark.
 
 ### 2. Choose an anchor hue from the product's world
 

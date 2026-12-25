@@ -39,7 +39,7 @@ unrelated package until it is (`astryx:packages/core/docs.mjs`). A repo-level `"
    between the markers (`astryx:packages/cli/foundation/agent-docs/agent-docs.mjs`,
    `astryx:docs/architecture/cli-surface.md`, INV13), so keep your own rules outside them. With a half-written block (a start
    marker with no end) 0.7.35 left the file alone, printed `Could not install agent docs` and still exited 0: remove the stray
-   marker yourself and run it again. Nothing runs at install time any more; the CLI itself nudges a project that has not run
+   marker yourself and run it again. Nothing runs at install time any more; the CLI itself nudges a project still missing
    `init`.
 2. Make the agent bootstrap on every branch, as `astryx:AGENTS.md` does for the Astryx repo: `astryx help`, `astryx docs`,
    `astryx docs principles --dense`, `astryx docs tokens`, `astryx docs theme --dense`, `astryx component --list`,

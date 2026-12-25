@@ -4,7 +4,7 @@ kind: design-style
 summary: "Marketing and product sites where the real product interface is the hero: a clear value proposition, restrained polish, hairline structure, proof and a short path to trying it. Includes page anatomy, tokens, and how to avoid the generic AI-landing-page look."
 source_ids: [design-md, taste-skill-classics, vengeance-ui]
 pattern_ids: [style-product-led-saas]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Product-led SaaS
@@ -62,7 +62,7 @@ Product-led SaaS design lets the product speak. The page states one clear promis
 
 ## How to build it
 - Pattern: `style-product-led-saas`. Write the one-sentence promise and gather real proof before designing; then tokens, hero, anatomy.
-- `vengeance-ui:src/components/landing/hero.tsx`, `vengeance-ui:src/components/landing/features.tsx` and `vengeance-ui:src/components/landing/cta.tsx` form a hairline-divided landing skeleton: a two-column hero with a primary and a secondary action, alternating two-column feature rows and a closing call to action, with a border-beam accent on one element.
+- `vengeance-ui:src/components/landing/hero.tsx`, `vengeance-ui:src/components/landing/features.tsx` and `vengeance-ui:src/components/landing/cta.tsx` form a hairline-divided landing skeleton: a two-column hero with a primary and a secondary action, alternating two-column feature rows then a last call to action, with a border-beam accent on one element.
 - A consumer-service counterpart with ambient shadows, tonal layers and an 8 px rhythm is described as a DESIGN.md in `design-md:examples/paws-and-paths/DESIGN.md`.
 - Anti-generic checklist: `taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md` section 9 (AI tells) and section 11 (redesign protocol). Treat their numeric rules as one opinion.
 

@@ -4,7 +4,7 @@ kind: component-library
 summary: "@base-ui/react 1.10.0 unstyled accessible primitives: parts and render props, CSS enter and exit with data-starting-style, Drawer with snap points, Toast with a live region and F6, async Combobox, Preview Card limits and Motion integration."
 source_ids: [base-ui]
 pattern_ids: [base-css-enter-exit, base-swipe-drawer, base-stacked-toasts, base-async-combobox, base-preview-card, base-form-field-validation]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Base UI
@@ -44,13 +44,13 @@ Base UI can tell when it has finished (same handbook page).
 
 ## Reduced motion
 
-Base UI ships no animations of its own, so there is nothing to disable inside it; your transitions need a
+Base UI ships no animations of its own, so nothing inside it needs switching off; your transitions need a
 `prefers-reduced-motion` rule. The only check found in the library is for the drawer's virtual-keyboard scrolling
 (`base-ui:packages/react/src/drawer/virtual-keyboard-provider/DrawerVirtualKeyboardProvider.tsx`).
 
 ## Pitfalls
 
-- A closing popup stays in the DOM until every finite animation on it finishes (infinite ones are ignored;
+- A closing popup remains mounted until every finite animation on it finishes (infinite ones are ignored;
   `base-ui:packages/react/src/internals/useAnimationsFinished.ts`), so keep exits short.
 - `transform` utilities on a positioned popup can fight the positioner; scale the `Popup`, not the `Positioner`.
 - The drawer needs your styles to use the swipe variables, or swiping will not move it.

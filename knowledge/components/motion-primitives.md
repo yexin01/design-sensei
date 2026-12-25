@@ -4,7 +4,7 @@ kind: component-library
 summary: "Motion-Primitives (MIT, beta): copy-in Motion components for React; verified behaviour and limits of morphing dialog, progressive blur, transition panel, text effect, in-view and text shimmer, including missing ARIA targets and no reduced-motion handling."
 source_ids: [motion-primitives]
 pattern_ids: [primitives-morphing-dialog, primitives-progressive-blur, primitives-direction-aware-panel, primitives-text-effect-presets, primitives-in-view-reveal, primitives-expandable-toolbar, primitives-text-shimmer]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Motion-Primitives
@@ -19,7 +19,7 @@ and React 18 (`motion-primitives:package.json`); imports are from `motion/react`
 `<MotionConfig reducedMotion="user">` (which covers transforms and layout, not every effect) and add your own check for
 loops, blur and text effects.
 
-Alternatives to write when the user asks for less motion (branch on a live `matchMedia` value; `useReducedMotion()` reads the setting once at mount):
+Alternatives to write for visitors who ask for less motion (branch on a live `matchMedia` value; `useReducedMotion()` reads the setting once at mount):
 
 | Component | Alternative |
 |---|---|
@@ -35,7 +35,7 @@ Alternatives to write when the user asks for less motion (branch on a live `matc
 | `morphing-dialog` | card morphs into a modal with shared `layoutId`; portal, Escape, Tab wrap, click outside, body scroll lock | see below |
 | `progressive-blur` | 8 stacked layers (default) with `backdrop-filter` and gradient masks | each layer is a backdrop filter; keep the area small |
 | `transition-panel` | `AnimatePresence mode="popLayout"` keyed by `activeIndex` with `enter`, `center`, `exit` variants | pass the direction through `custom` yourself for direction-aware slides |
-| `text-effect` | presets `blur`, `fade-in-blur`, `scale`, `fade`, `slide`, per `word`, `char` or `line`; adds an `sr-only` copy and hides the fragments for word and char | children must be a string |
+| `text-effect` | presets `blur`, `fade-in-blur`, `scale`, `fade`, `slide`, per `word`, `char` or `line`; adds an `sr-only` copy and hides the fragments for word and char | `children` has to be a string |
 | `in-view` | `useInView` with `variants` and `viewOptions`; `once` keeps it visible | content starts hidden until JavaScript runs |
 | `toolbar-expandable` | spring height animation from measured content | ships hard-coded demo items; treat as a template |
 | `text-shimmer` | infinite `backgroundPosition` loop over clipped gradient text | repaints continuously; text is transparent if the gradient fails |

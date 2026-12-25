@@ -4,7 +4,7 @@ kind: design-style
 summary: "Dark-first, dense, keyboard-centric interfaces for developers and operators: cool near-black surfaces, alpha borders, monospace for code and identifiers, syntax colours and fast, quiet motion. Includes dark-mode contrast numbers and the traps of grey-on-black."
 source_ids: [astryx, taste-skill-classics, vengeance-ui]
 pattern_ids: [style-dark-technical-developer-tools]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Dark technical / developer tools
@@ -28,7 +28,7 @@ This is the visual language of terminals, editors, observability dashboards and 
 - Do not set paragraphs in monospace. Use mono for data and the technical voice only.
 
 ## Colour
-- Surfaces such as #0D1117 for the page with the next step up for panels. Primary text near #E6EDF3 (16.0:1), muted text #8B949E (6.15:1). Grey #666 on #0A0A0A is only 3.45:1 and fails.
+- Surfaces such as #0D1117 for the page, a shade lighter for panels. Primary text near #E6EDF3 (16.0:1), muted text #8B949E (6.15:1). Grey #666 on #0A0A0A is only 3.45:1 and fails.
 - Avoid maximum-white text on pure black; the glare and halation tire eyes over long sessions.
 - Alpha borders: white at 12% on #0D1117 is about 1.4:1. That is fine for separators and wrong for the edge of an input or button, which needs 3:1 (WCAG 1.4.11).
 - Accent: #58A6FF is 7.5:1 on that surface. White on #1F6FEB is 4.63:1 for filled buttons.
@@ -44,7 +44,7 @@ This is the visual language of terminals, editors, observability dashboards and 
 ## Interaction and motion
 - Fast and quiet: 80-160 ms transitions, no entrance choreography in product screens. Skeletons for loading.
 - Keyboard first: visible shortcuts (`kbd` chips), command palette, focus management, a focus ring that is visible on dark (2 px, accent or white).
-- Terminal typing demos are pausable and finite; blinking carets blink at about 1 Hz and stop under reduced motion.
+- Terminal typing demos are pausable and finite; blinking carets blink at about 1 Hz and hold still for reduced motion.
 - Reduced motion: remove typing animation and show the final output; keep state changes instant.
 
 ## Accessibility cautions

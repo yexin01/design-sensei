@@ -4,7 +4,7 @@ kind: guide
 summary: "Guide to pbakaus/impeccable: its four surface modes, commands, direction and colour strategy steps, craft floor, the two-assessor critique with a finish reviewer, its detector rule set, hooks, limits, and what Design Sensei takes from it."
 source_ids: [impeccable]
 pattern_ids: [isolated-dual-critique, fresh-context-review-verdict, surface-mode-ambition, colour-strategy-first, tiered-design-gates]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Impeccable
@@ -36,10 +36,10 @@ redesign replaces.
 For new surfaces (`impeccable:skill/reference/new-work.md`):
 
 - Ask two or three questions that match the mode; generate several structurally different options before choosing.
-- Choose a **colour strategy before colours**: restrained (tinted neutrals and one accent), committed (one saturated colour
+- Choose a **colour strategy before colours**: restrained (neutrals with a slight tint, a single accent), committed (one saturated colour
   across 30 to 60 percent), full palette (three or four named roles) or drenched (the surface is the colour).
 - Decide light or dark from one sentence of physical scene (who is looking, where, in what light), not from the category.
-- Name the faces and looks that have become reflexes (for example warm cream with a high-contrast serif and terracotta, or
+- Name the faces and looks that have become reflexes (for example warm cream paired with a serif of strong thick-thin contrast and terracotta, or
   near-black with one neon accent) and rework if the look could be guessed from the category, or from the category plus
   "avoid the obvious".
 - Write a short direction contract (thesis, its own visual world, story, first viewport, form, finish) and prove claims with
@@ -91,4 +91,4 @@ NOTICE and stating changes. This note paraphrases.
 
 Borrow the mode split, colour strategy first, the two-assessor critique and fresh-context verdicts (see
 `knowledge/implementation-recipes/isolated-critique-and-fresh-review.md`). Use detector rule names as a vocabulary, never
-as a gate the user did not ask for.
+as a gate nobody requested.

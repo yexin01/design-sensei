@@ -309,7 +309,7 @@ upstream license text before copying any code or assets.
 - License: `NOASSERTION` (status: custom_terms)
 - Redistribution: reference_only - Link and describe only: do not copy or redistribute any of its content.
 - Acquisition: reference_only
-- Notes: No licence file at commit e72fb1f; the README says using the server and these skills means agreeing to the Figma Developer Terms. Link only: install it from Figma if wanted. Needs a Figma account; rate limits depend on the plan.
+- Notes: No licence file at commit e72fb1f; the README says using the server and these skills means accepting Figma's developer terms. Link only: install it from Figma if wanted. Needs a Figma account; rate limits depend on the plan.
 
 ### UI UX Pro Max skill (`ui-ux-pro-max`)
 
@@ -341,8 +341,8 @@ upstream license text before copying any code or assets.
 - Acquisition: git_shallow
 - License files at the pinned commit: none found
 - Review status: needs human review
-- Review notes: No license anywhere. README says the repository is an educational frontend clone of the original Skiper UI design (https://skiper-ui.com/), so the design rights are likely held by someone else. Reference only; do not copy code or assets.
-- Notes: No license: no LICENSE file at the root and no license field in package.json (checked at the pinned commit). The README states "This project is for educational purposes and is a clone of the original Skiper UI design" and credits the original site https://skiper-ui.com/ , so this repository is an unofficial frontend clone whose design and component rights belong to someone else. Treat it as all rights reserved: read it for ideas, never copy code or assets, and look at the original project for its real terms.
+- Review notes: No license anywhere. The README describes the repository as a learning exercise that copies the look of Skiper UI (https://skiper-ui.com/), so the design rights are likely held by someone else. Reference only; do not copy code or assets.
+- Notes: No license: no LICENSE file at the root and no license field in package.json (checked at the pinned commit). The README describes the project as a learning exercise that copies the look of Skiper UI and credits the original site https://skiper-ui.com/ , so this repository is an unofficial frontend clone whose design and component rights belong to someone else. Treat it as all rights reserved: read it for ideas, never copy code or assets, and look at the original project for its real terms.
 
 ### Vengeance UI (`vengeance-ui`)
 
@@ -381,8 +381,8 @@ upstream license text before copying any code or assets.
 - Restriction noted: The React Bits tools and sounds may not be sold, sublicensed or redistributed, nor offered as a hosted service
 - Restriction noted: Exports made with the tools may be used in products but not sold or redistributed on their own
 - Review status: needs human review
-- Review notes: LICENSE.md reads "MIT + Commons Clause License Condition v1.0": use in applications, websites and products is allowed, including commercial use, but selling, sublicensing or redistributing the components themselves (alone, in a bundle or as a port) is not; the same covers the tools and sounds, and tool exports may not be sold on their own. Design Sensei links to react-bits and describes it but never bundles or republishes its components, tools or sounds.
-- Notes: LICENSE.md is "MIT + Commons Clause License Condition v1.0": free to use in an application, website or product, but not to sell, sublicense or redistribute the components themselves, alone, in a bundle or as a ported version. Since the previous review the same restriction also covers the React Bits tools and sounds, and exports made with the tools may not be sold on their own. GitHub reports NOASSERTION. Never bundle or republish its components, tools or sounds; sparse checkout skips public/ and worker/.
+- Review notes: LICENSE.md reads "MIT + Commons Clause License Condition v1.0": use in applications, websites and products is allowed, including commercial use, but you may not sell them, relicense them or pass them on by themselves, whether singly, bundled or ported; the same covers the tools and sounds, and tool exports may not be sold on their own. Design Sensei links to react-bits and describes it but never bundles or republishes its components, tools or sounds.
+- Notes: LICENSE.md is "MIT + Commons Clause License Condition v1.0": you may build with it in your own apps and sites, commercial ones included, but you may not sell, relicense or pass on the components by themselves, bundled or ported. Since the previous review that limit applies to React Bits' tools and sounds as well, and exports made with the tools may not be sold on their own. GitHub reports NOASSERTION. Never bundle or republish its components, tools or sounds; sparse checkout skips public/ and worker/.
 
 ### Animmaster Lib (`animmaster-lib`)
 
@@ -496,7 +496,7 @@ upstream license text before copying any code or assets.
 - License: `LicenseRef-MIT-Commons-Clause` (status: custom_terms)
 - Redistribution: reference_only - Link and describe only: do not copy or redistribute any of its content.
 - Acquisition: reference_only
-- Notes: Animated drop-in primitives for Radix UI, Base UI and React Aria built with Motion (from its README). LICENSE.md read on 2026-12-24 is MIT plus the Commons Clause, so Design Sensei only links to it and describes it; it is never cloned or copied.
+- Notes: Motion-animated replacements for primitives of the React Aria, Base UI and Radix libraries (summarised from its README). LICENSE.md read on 2026-12-24 is MIT plus the Commons Clause, so Design Sensei only links to it and describes it; it is never cloned or copied.
 
 ### Canvas UI (`canvas-ui`)
 
@@ -505,7 +505,7 @@ upstream license text before copying any code or assets.
 - License: `LicenseRef-MIT-Commons-Clause` (status: custom_terms)
 - Redistribution: reference_only - Link and describe only: do not copy or redistribute any of its content.
 - Acquisition: reference_only
-- Notes: Canvas effects (WebGL or WebGPU) over live HTML using the HTML-in-Canvas API, plus stand-alone GPU scenes (from its README). LICENSE.md read on 2026-12-24 is MIT plus the Commons Clause, so it is link only and never cloned or copied.
+- Notes: WebGL or WebGPU effects that draw over real HTML through HTML-in-Canvas, and some GPU scenes of their own (summarised from its README). LICENSE.md read on 2026-12-24 is MIT plus the Commons Clause, so it is link only and never cloned or copied.
 
 ### transitions.dev (`transitions-dev`)
 
@@ -606,8 +606,9 @@ upstream license text before copying any code or assets.
 - Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
 - Acquisition: git_shallow
 - License files at the pinned commit: `LICENSE`, `NOTICE`
+- Copyright notice: Copyright 2026 Paper
 - Review status: auto checked
-- Review notes: NOTICE must travel with distributed copies: "Powered by Paper Shaders: https://shaders.paper.design".
+- Review notes: NOTICE must travel with distributed copies: "Powered by Paper Shaders: https://shaders.paper.design". The NOTICE files (root, packages/shaders, packages/shaders-react) carry the copyright line "Copyright 2026 Paper"; the scan does not read NOTICE files, so check the line above again after `licenses scan --write`.
 - Notes: 0.0.84; zero-dependency canvas shaders for React and vanilla. Pin exact versions (breaking changes under 0.0.x). Apache-2.0 with a NOTICE file that must travel with copies.
 
 ### Shaders (shaders.com) (`shaders-com`)
@@ -668,7 +669,7 @@ upstream license text before copying any code or assets.
 - Acquisition: git_sparse (sparse: packages/model-viewer/src)
 - License files at the pinned commit: `LICENSE`
 - Review status: auto checked
-- Notes: @google/model-viewer 4.4.0 web component; module build expects three ^0.183.0, the dist bundle carries its own. No prefers-reduced-motion handling in the source.
+- Notes: @google/model-viewer 4.4.0 web component; module build expects three ^0.183.0, the dist bundle carries its own. The source does not handle prefers-reduced-motion.
 
 ### OGL (minimal WebGL library) (`ogl`)
 
@@ -821,7 +822,9 @@ upstream license text before copying any code or assets.
 - Acquisition: git_sparse (sparse: packages/framer-motion, packages/motion-dom, packages/motion-utils, packages/motion)
 - License files at the pinned commit: `LICENSE.md`
 - Copyright notice: Copyright (c) 2024 [Motion](https://motion.dev) B.V.
+- Copyright notice: Copyright (c) 2018 Framer B.V.
 - Review status: auto checked
+- Review notes: packages/framer-motion/LICENSE.md is MIT with its own line, "Copyright (c) 2018 Framer B.V."; keep it with code from that package, which motion/react is built from. The scan reads only the root licence file, so check the list above again after `licenses scan --write`.
 - Notes: Animation library for React and plain JavaScript (formerly Framer Motion). Sparse checkout covers the framer-motion, motion-dom, motion-utils and motion packages; the dev apps and plans are skipped.
 
 ### Anime.js (`animejs`)

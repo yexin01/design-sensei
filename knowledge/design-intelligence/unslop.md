@@ -4,7 +4,7 @@ kind: guide
 summary: "Attributed summary of heydamir/unslop (CC BY 4.0): audit and triage before changing anything, the five-line direction, ordered repair passes, right-to-left and CJK rules, where it conflicts with other sources, and how to reuse it."
 source_ids: [unslop]
 pattern_ids: [triage-before-redesign, rtl-logical-properties, cjk-typography-basics]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Unslop
@@ -26,13 +26,13 @@ It turns an AI-looking screen into a designed one while keeping the product and 
 2. Audit it against a list of signs
    ([signs.md](https://github.com/heydamir/unslop/blob/7b01aa91a3f0074dadc00d6d4b3d098ab12dcbfd/skills/unslop/references/signs.md)).
 3. **Triage.** Heavy slop gets the full process; light slop gets polish that keeps the palette, type and layout; a screen with
-   no slop is left alone with a few small suggestions. A good screen is never changed only to make it different.
+   no slop is left alone with a few small suggestions. A good screen is never changed only for the sake of change.
 4. Write a **five-line direction** (product, character, world, moments, signature) and wait for approval. Words such as
-   clean, modern, minimal and premium are rejected because they describe every template.
-5. Repair in nine passes, in order: spacing, colour, icons, copy, type, layout, details, visuals, motion.
-6. Re-render, compare with the audit list and report.
+   clean, modern, minimal and premium are refused: any template could claim them.
+5. Fix in nine ordered passes: spacing, colour, icons, wording, typography, layout, finishing, imagery, movement.
+6. Re-render, check it against the earlier findings and report.
 
-Its quality picture is one bright element per screen (the object, scene or chart that only this product could show), quiet
+Its quality picture is a single vivid focal element on each screen (the object, scene or chart no other product would have), quiet
 chrome and real material. Placeholders are written visibly, for example `[clinic count]`, rather than invented.
 
 ## Right-to-left and CJK
@@ -42,7 +42,7 @@ The references
 [cjk.md](https://github.com/heydamir/unslop/blob/7b01aa91a3f0074dadc00d6d4b3d098ab12dcbfd/skills/unslop/references/cjk.md))
 give concrete rules: set `dir` and `lang`, use logical properties, flip only directional icons, isolate mixed-direction
 runs, keep email and URL fields left-to-right, use one digit system, and for Arabic use no letter spacing or italics and a
-looser leading. For Korean, Japanese and Chinese use a script-drawn font, the right `lang`, no italics, zero tracking,
+looser leading. In Chinese, Japanese or Korean text, use a script-drawn font, the right `lang`, no italics, zero tracking,
 heavier leading, `word-break: keep-all` for Korean and strict line breaking for Japanese and Chinese. A native reader should
 still review the result.
 

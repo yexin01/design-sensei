@@ -41,7 +41,7 @@ patterns:
   - id: style-swiss-international-typographic
     title: "Swiss / International Typographic Style"
     category: design-style
-    summary: "Grid-governed layout with one neo-grotesque, flush-left ragged-right text, objective imagery and a single signal colour. Hierarchy comes from scale and alignment, not decoration; built with CSS Grid and subgrid."
+    summary: "Grid-governed layout with one neo-grotesque, flush-left ragged-right text, objective imagery and a single signal colour. Scale and alignment, not decoration, set the hierarchy; built with CSS Grid and subgrid."
     provenance: mixed
     tags: [swiss, grid, international-style, neo-grotesque, typography, modular, baseline]
     source_ids: [astryx, taste-skill-classics]
@@ -565,7 +565,7 @@ patterns:
     accessibility:
       motion: moderate
       reduced_motion_alternative: true
-      notes: "Render one fixed-time frame under reduced motion and disable pointer influence. Output must be seeded to avoid hydration mismatches."
+      notes: "Render one fixed-time frame for reduced motion, with pointer influence off. Output must be seeded to avoid hydration mismatches."
     source_paths:
       - liquid-logo:fragment-shader.glsl
       - liquid-logo:presets.js

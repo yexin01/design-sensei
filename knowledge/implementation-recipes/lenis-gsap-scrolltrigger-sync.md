@@ -241,7 +241,7 @@ Lines marked (run) behaved as written in the Chromium run above; repeat them in 
 - [ ] With `markers: true` on one trigger, markers stay fixed to the page while flicking and while scrollbar-dragging
       (not verified).
 - [ ] A pinned section does not move inside its range at slow, medium and fast wheel speeds (run: its top stayed at 0).
-- [ ] Reload in the middle of the page and resize the window: the pinned position recovers (run). Device rotation: not
+- [ ] Reload part-way down the page and resize the window: the pinned position recovers (run). Device rotation: not
       verified.
 - [ ] Emulate `prefers-reduced-motion: reduce` while the page is open: scroll-linked motion reverts and content is
       visible; switching back restores it (run).

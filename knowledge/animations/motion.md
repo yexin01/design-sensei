@@ -4,7 +4,7 @@ kind: animation
 summary: "Motion 15.0.3 for React and plain JavaScript: entry points, lazy layout and drag code, AnimatePresence, layout and layoutId, Reorder keyboard support, scroll APIs, springs and what reduced motion does by default, read from source."
 source_ids: [motion]
 pattern_ids: [motion-presence-exit, motion-shared-layout-indicator, motion-layout-animation, motion-drag-reorder, motion-scroll-linked-progress, motion-in-view-reveal, motion-spring-presets, motion-gesture-feedback, motion-view-transition, motion-reduced-motion-policy]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Motion (motion, framer-motion)
@@ -23,7 +23,7 @@ dependencies are React and React DOM 18 or 19 (optional for the vanilla API). Th
 | `motion/react` | `motion` components, `AnimatePresence`, `LayoutGroup`, `MotionConfig`, `Reorder`, hooks. Layout and drag code is fetched when first needed (`motion:packages/motion/src/react.ts`). |
 | `motion/react-sync` | The same API with every feature bundled and nothing fetched, for single-file builds (`motion:packages/motion/src/react-sync.ts`). |
 | `motion/react-m` | The lighter `m` components, used with `LazyMotion` and `domAnimation` or `domMax`. |
-| `motion/react-animate-view` | `AnimateView`, which needs React 19.3 or later (`motion:packages/framer-motion/src/components/AnimateView/index.tsx`). |
+| `motion/react-animate-view` | `AnimateView`, for React 19.3 and up (`motion:packages/framer-motion/src/components/AnimateView/index.tsx`). |
 
 15.0.0 moved `layout` and `drag` to on-demand loading; its changelog says this makes the initial bundle about 30% smaller
 (`motion:CHANGELOG.md`, their figure). The cost: the first layout change or drag can happen before the code arrives. Call
@@ -32,10 +32,10 @@ dependencies are React and React DOM 18 or 19 (optional for the vanilla API). Th
 
 ## Reduced motion: off by default
 
-This is the most important fact about Motion in a design review.
+No other fact about Motion matters more in a design review.
 
 - `MotionConfigContext` defaults to `reducedMotion: "never"` (`motion:packages/framer-motion/src/context/MotionConfigContext.tsx`),
-  so `motion` components animate fully even when the OS asks for less motion.
+  so `motion` components animate fully even if the operating system requests less motion.
 - Wrap the app in `<MotionConfig reducedMotion="user">`. Then transform, size and position values (`x`, `y`, `scale`,
   `rotate`, `width`, `height`, `top`, `left`, ...) and layout animations jump to their end value, while opacity and
   colour still animate (`motion:packages/motion-dom/src/animation/interfaces/visual-element-target.ts`,
@@ -51,8 +51,12 @@ This is the most important fact about Motion in a design review.
   `matchMedia` check (`motion:packages/motion-dom/src/animation/animate/effects.ts`). Read from source, not run.
 
 Alternative for view transitions, which `MotionConfig` does not cover: skip the transition
-(`if (matchMedia('(prefers-reduced-motion: reduce)').matches) update(); else animateView(update)`), or keep it and set
-`::view-transition-group(*) { animation: none; }` under the same media query so content swaps without movement.
+(`if (matchMedia('(prefers-reduced-motion: reduce)').matches) update(); else animateView(update).layout()`), or keep it
+and set `::view-transition-group(*) { animation: none; }` under the same media query so content swaps without movement.
+Keep the chained call: a bare `animateView(update)` applies the update with no transition, because Motion switches the
+page's own layer off until `.layout()`, `.enter()`, `.add()` or another builder method asks for one
+(`motion:packages/motion-dom/src/view/start.ts`; run in headless Chromium 159 with `motion` 15.0.3 for `.layout()` and
+`.enter().exit()`).
 
 ## Core React APIs
 

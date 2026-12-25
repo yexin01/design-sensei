@@ -12,7 +12,7 @@ pattern_ids:
   - react-bits-webgl-cursor-trails
   - react-bits-3d-image-galleries
   - react-bits-glass-surfaces
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Budget and fall back for heavy React Bits backgrounds
@@ -28,7 +28,7 @@ Use a shader or WebGL React Bits component as a hero or section backdrop without
 - Do not use it for DOM-only components (text, menus, cards); `knowledge/implementation-recipes/react-bits-choose-variant-and-install.md` covers their reduced-motion gate.
 - Do not add a GPU background behind dense reading text or inside a modal that mounts and unmounts constantly.
 
-## What the source gives you (and what it does not)
+## What the source provides, and what it leaves out
 
 A regular-expression scan of the 67 GPU-driven backgrounds (TS + Tailwind files, approximate):
 
@@ -50,7 +50,7 @@ Components that are easy to budget:
 - `react-bits:src/ts-tailwind/Backgrounds/LightPillar/LightPillar.tsx`: `quality` of `low`, `medium` or `high` (default `high`) and a `paused` prop.
 - Read before use: `react-bits:src/ts-tailwind/Backgrounds/GridScan/GridScan.tsx` loads face-detection code from a CDN and asks for the camera when `enableWebcam` is set.
 
-Upstream's own advice (`react-bits:src/docs/Introduction.jsx`): two or three animated components per page, lighter versions or static images on small screens, test on real devices. The docs site gates its previews the same way (`react-bits:src/hooks/usePreviewMediaAllowed.js`, `react-bits:src/utils/renderGate.js`).
+The upstream introduction also gives performance advice (`react-bits:src/docs/Introduction.jsx`). In our words: keep to a few animated pieces on any one page, give phones something cheaper (a light variant or a still), and check on physical hardware. The docs site gates its previews the same way (`react-bits:src/hooks/usePreviewMediaAllowed.js`, `react-bits:src/utils/renderGate.js`).
 
 ## Budget rules (original guidance, adjust per project)
 
@@ -59,7 +59,7 @@ Upstream's own advice (`react-bits:src/docs/Introduction.jsx`): two or three ani
 | Count | one live GPU canvas in view, two mounted at most |
 | Resolution | cap pixel ratio at 1.5 for full-viewport raymarch or fluid shaders, 2 for the rest; use the component's own scale prop when it has one |
 | Frame rate | 30 fps is enough for slow ambient motion where an `fps` prop exists (CRTWarp has one) |
-| Offscreen and hidden tab | pause, or better unmount; do not rely on the component |
+| Offscreen and hidden tab | pause, or better unmount; never leave it to the component |
 | Touch and narrow screens | static layer below 768 px or without a fine pointer (policy choice, not an upstream rule) |
 | Reduced motion, data-saver | static layer, no GPU work |
 | No WebGL or WebGPU, or a thrown error | static layer |
@@ -263,7 +263,7 @@ Upstream's own advice (`react-bits:src/docs/Introduction.jsx`): two or three ani
    }
    ```
 
-   Put the slot in a `relative isolate overflow-hidden` section and the page content in a `relative z-10` sibling. Backgrounds fill 100 percent of their parent, so the parent needs a real height. In Next.js the file is already a client component; keep the lazy import inside it.
+   Put the slot in a `relative isolate overflow-hidden` section with a `relative z-10` sibling holding the content. Backgrounds fill 100 percent of their parent, so the parent needs a real height. In Next.js the file is already a client component; keep the lazy import inside it.
 
 6. **Tune.** If frames still drop on a throttled CPU, lower the component's scale or quality prop, raise `minWidth`, or switch to the static layer for that route. For components without a resolution prop, wrap them in the slot and accept all-or-nothing.
 
@@ -277,7 +277,7 @@ held there.
 - [ ] Scroll the hero out of view by more than the root margin: the canvas element disappears and animation-frame callbacks stop (run).
 - [ ] Narrow window (below 768 px) and touch emulation, tablet widths included: static layer only (run).
 - [ ] WebGL unavailable (`getContext` returns null) or no `navigator.gpu`: static layer only (run). The page still looks designed: judge by eye.
-- [ ] Throw inside the effect once: the error boundary swaps in the static layer and the rest of the page survives (run). An `onError` call does the same (run).
+- [ ] Throw inside the effect once: the error boundary swaps in the static layer so nothing else on the page is lost (run). An `onError` call does the same (run).
 - [ ] Performance panel with 4x CPU throttling: no long tasks from the effect during scroll (not verified). LCP is real content, not the background (run: it was the heading).
 - [ ] No more than two GPU canvases are mounted at once (Elements panel). The slot does not enforce this; space the slots apart.
 

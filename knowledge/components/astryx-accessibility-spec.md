@@ -4,7 +4,7 @@ kind: guide
 summary: "What the internal a11y-spec package encodes (30 ARIA and WCAG patterns, 29 completeness dimensions, evidence layers), which keyboard, focus, motion, IME and RTL rules Astryx components implement, the recorded gaps, and a checklist for any custom component."
 source_ids: [astryx]
 pattern_ids: [astryx-accessibility-spec-contracts, astryx-button-family]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Astryx accessibility spec
@@ -84,7 +84,7 @@ Storybook (`astryx:playwright.config.ts`).
 | Pointer cancellation | A press slid off and released elsewhere leaves state unchanged (`*.survives-an-aborted-press` in the patterns, WCAG 2.5.2). |
 | Disabled and busy | A disabled member never invokes its action; `Button` uses `aria-disabled` rather than the native attribute for disabled and pending states, so it stays focusable (`astryx:packages/core/src/Button/Button.doc.mjs`). Disabled controls must not paint hover or an interactive cursor (`astryx:CONTRIBUTING.md`, guards plus lint rules). |
 | Focus ring | One ring from `--focus-outline-*` tokens, shown only under `:focus-visible`; a theme can restyle it but not show it to pointer users (`astryx:packages/core/src/utils/focusOutline.stylex.ts`). Last-input modality decides visibility of programmatic focus (`astryx:docs/architecture/interaction-modality.md`, current). |
-| Modal dialog | Native `<dialog>` shown with `showModal()`; focus enters visible content after the modal state exists; Tab and Shift+Tab wrap inside the modal; closing returns focus to the connected invoker; inline preview never steals focus (`astryx:docs/specs/components/Dialog/Dialog.spec.md`, FR1 to FR7). |
+| Modal dialog | Native `<dialog>` shown with `showModal()`; focus enters visible content after the modal state exists; Tab and Shift+Tab cycle within the modal; closing returns focus to the connected invoker; inline preview never steals focus (`astryx:docs/specs/components/Dialog/Dialog.spec.md`, FR1 to FR7). |
 | Escape stack | One Escape closes only the topmost registered surface; content may claim Escape first (`astryx:docs/families/overlay-dismissal.md`, current). |
 | Page shell | AppShell renders the skip link, banner and main landmarks (the main one is a `div` with `role="main"`); give every nav slot a `label`; the first heading in content is the page h1 (`astryx:packages/core/src/AppShell/AppShell.doc.mjs`). Layout regions assign no landmark role unless the caller supplies role and label (`astryx:docs/families/layout-regions.md`). |
 | Navigation | `isSelected` sets `aria-current="page"`; blocked URL schemes do not navigate through the member components (`astryx:docs/families/navigation-destinations.md`). |

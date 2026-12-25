@@ -79,7 +79,7 @@ export function useCalm() {
 
 export function updateView(update: () => void) {
   if (window.matchMedia(QUERY).matches || !document.startViewTransition) return update()
-  animateView(update)
+  animateView(update).layout() // without .layout(), .add() or .enter(), nothing animates
 }
 ```
 
@@ -87,6 +87,10 @@ export function updateView(update: () => void) {
 so a layout animation kept running after the preference was switched on an open page (Chromium, `motion` 15.0.3). It also
 leaves opacity, colour and gradient animations running. Pass the live values as props, and gate text effects, shimmer and
 marquees.
+
+`animateView(update)` with nothing chained applies the update with no transition at all, for everyone: Motion switches the
+page's own transition layer off until a target asks for it (`motion:packages/motion-dom/src/view/start.ts`). `.layout()`
+on the builder asks for the whole-page cross-fade.
 
 ### 2. Anime.js: decide inside the handler, end state in CSS
 
@@ -156,7 +160,7 @@ export function gatedAutoAnimate(list) {
 
 `motionGate` from step 3 takes three functions. For a video lens: `start` plays the video and runs the frame loop, `stop`
 pauses both, `still` draws once. Do not put `autoplay` on the video. For a splat reveal: `still` sets the progress value to 1
-and renders once. For TSL, advance your own uniform instead of the built-in `time` node, which never stops:
+and renders once. For TSL, advance your own uniform rather than use the built-in `time` node, which never stops:
 
 ```js
 import * as THREE from 'three/webgpu'
@@ -188,7 +192,8 @@ locations or controls is a failure.
 - [ ] Every still version shows the same content and controls.
 
 The gate, `useCalm` (layout, position and height), `updateView`, the four Anime.js functions, the AutoAnimate gate, the video loop gate and the TSL mesh
-were run in Chromium with the preference switched on an open page. The Magic UI, Motion Primitives, dotLottie state machine
+were run in Chromium with the preference switched on an open page. For `updateView` that run also counted the transition
+animations: root cross-fade with motion allowed, none with reduced motion (headless Chromium 159, `motion` 15.0.3). The Magic UI, Motion Primitives, dotLottie state machine
 and Spark effects themselves were not run: their rows rely on the gate not mounting them, or on a progress value you control.
 
 ## Upstream references

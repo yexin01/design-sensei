@@ -4,7 +4,7 @@ kind: recipe
 summary: "Original recipe for reviewing a UI in three tiers (floor, reflex, finish): a dependency-free scanner for a few mechanical tells, a finding format, waiver rules and a verification checklist."
 source_ids: [hallmark, impeccable]
 pattern_ids: [tiered-design-gates, generic-ui-tell-audit, rendered-page-verification]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Tiered design review
@@ -24,7 +24,7 @@ opinions on a screen the user likes, and do not treat a clean scan as proof of q
 
 | Tier | Rule | Examples |
 | --- | --- | --- |
-| Floor | fix before shipping | missing focus style, motion without a reduced-motion path, content invisible without script, invented numbers or quotes, horizontal scroll at 320px |
+| Floor | fix before shipping | missing focus style, movement that ignores reduced motion, content invisible without script, invented numbers or quotes, horizontal scroll at 320px |
 | Reflex | fix, or waive with a page-specific reason | framework default gradient, thick side stripe, gradient text, eyebrow on every section, identical card trio |
 | Finish | report only | straight quotes, three dots for an ellipsis, unbalanced headings |
 

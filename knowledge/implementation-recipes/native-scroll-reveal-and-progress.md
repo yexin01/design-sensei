@@ -4,7 +4,7 @@ kind: recipe
 summary: "Reveal cards as they enter the viewport and show a reading progress bar using animation-timeline view() and scroll(), with no JavaScript, an @supports guard and a reduced-motion path."
 source_ids: [web-features]
 pattern_ids: [css-scroll-reveal-view-timeline, css-scroll-progress-bar]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Scroll reveal and reading progress bar with CSS scroll timelines
@@ -28,6 +28,9 @@ Cards fade and slide in as they enter the viewport, and a thin bar at the top tr
 1. Put all motion inside `@supports (animation-timeline: view())` and `@media (prefers-reduced-motion: no-preference)`. The default styles are the finished state, so no content is ever hidden by a failed animation.
 2. Declare `animation-timeline` after the `animation` shorthand, because the shorthand resets it.
 3. Give the bar `animation-timeline: scroll(root block)` so it follows the document.
+4. End the reveal inside the `entry` range. A range such as `entry 0% cover 30%` needs the card to travel well past the
+   bottom edge, which the last cards of a page cannot do, so they stay faded for good (the last card stopped between 0.37
+   and 0.65 opacity here, depending on the window height). `entry 100%` is reached once the whole card is in view.
 
 ```html
 <!doctype html>
@@ -48,7 +51,7 @@ Cards fade and slide in as they enter the viewport, and a thin bar at the top tr
       @keyframes grow { from { scale: 0 1; } to { scale: 1 1; } }
     }
     @supports (animation-timeline: view()) {
-      .card { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+      .card { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
       @keyframes reveal { from { opacity: 0; translate: 0 2.5rem; } to { opacity: 1; translate: 0 0; } }
     }
   }
@@ -74,7 +77,7 @@ Cards fade and slide in as they enter the viewport, and a thin bar at the top tr
 </html>
 ```
 
-The progress bar is hidden where the feature is missing. It is decorative and hidden from assistive technology, so nothing is lost; if progress must be visible everywhere, set the scale from a passive scroll listener instead.
+The progress bar is hidden where the feature is missing. Being decoration, it is kept out of the accessibility tree, so nothing is lost; if progress must be visible everywhere, set the scale from a passive scroll listener instead.
 
 ## Reduced-motion path
 
@@ -82,9 +85,13 @@ The reveal and the progress bar live inside `prefers-reduced-motion: no-preferen
 
 ## Verification checklist
 
+Lines marked (run) behaved as written when the page above ran in headless Chromium 159 on 2026-12-25; not run in Firefox
+or Safari.
+
 - [ ] With the feature disabled, every card is fully visible.
 - [ ] With reduced motion on, cards are fully visible and do not move.
-- [ ] A card halfway into the viewport is partly revealed, and scrolling back up reverses it.
+- [ ] A card halfway into the viewport is partly revealed, and scrolling back up reverses it (run).
+- [ ] Scrolled to the very bottom, every card is at full opacity, at several window heights (run, 300 to 2000 px).
 - [ ] No content depends on the reveal to be reachable or focusable.
 
 ## Upstream references

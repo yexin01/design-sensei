@@ -100,6 +100,9 @@ export function GravityPile({ items, className, itemClassName, gravityY = 1 }: G
   const itemRefs = useRef<(HTMLSpanElement | null)[]>([])
   const reduced = useReducedMotion()
   const width = useSettledWidth(hostRef)
+  // The labels themselves, not their number: new labels are new spans, which need new bodies. A string, so that
+  // an array literal with the same content does not restart the pile.
+  const labels = JSON.stringify(items)
 
   useEffect(() => {
     const host = hostRef.current
@@ -222,7 +225,7 @@ export function GravityPile({ items, className, itemClassName, gravityY = 1 }: G
       cancelled = true
       teardown()
     }
-  }, [items.length, reduced, width, gravityY])
+  }, [labels, items.length, reduced, width, gravityY])
 
   return (
     <div
@@ -249,7 +252,7 @@ export function GravityPile({ items, className, itemClassName, gravityY = 1 }: G
 ```
 
 3. Use it. The container needs a minimum height; use `min-h-*`, not `h-*`, so that a list that does not fit on a narrow
-   screen makes the box taller instead of being cut off:
+   screen grows the box rather than clipping the list:
 
 ```tsx
 <GravityPile
@@ -267,7 +270,7 @@ export function GravityPile({ items, className, itemClassName, gravityY = 1 }: G
 2. In an effect, after `document.fonts.ready`, each item's rectangle is read once and turned into a body at the same position, plus a floor and two side walls sized from the container. Bodies start inside the box because the static layout fits it.
 3. The box height and each item size are pinned, the items are taken out of flow and a frame loop writes `translate` and `rotate` from each body. Cached sizes mean no layout reads per frame.
 4. An `IntersectionObserver` starts and stops the Matter runner and the frame loop together; a `running` flag prevents a second runner from starting.
-5. A debounced `ResizeObserver` updates the width, which re-runs the effect and rebuilds the world, like upstream's reset on resize. Teardown stops everything, clears the world and engine and restores the inline styles.
+5. A debounced `ResizeObserver` updates the width, which re-runs the effect and rebuilds the world, like upstream's reset on resize. So does a change to the labels, including a new set of the same size. Teardown stops everything, clears the world and engine and restores the inline styles.
 
 ## Verification checklist
 
@@ -277,6 +280,8 @@ Lines marked (run) behaved as written in the Chromium run above; repeat them in 
   box (run with 8 and 40 labels; in a pile of 80 one label sank up to 11 px into the floor).
 - Scroll away: frame requests stop. Scroll back: they resume at the same rate, so one runner is active (run).
 - Resize the window: the world rebuilds inside the new width, with no duplicated items (run, 1280 to 600 px).
+- Replace the labels with others of the same count, and reorder them: the new spans fall and settle like the first
+  ones; passing an equal array again does not restart the pile (run).
 - Emulate `prefers-reduced-motion: reduce`, also with the page already open: the labels become a static list (run).
 - Forty labels on a 390 px screen, and a single label wider than the box, stay visible: the box grows and the long label
   wraps (run).

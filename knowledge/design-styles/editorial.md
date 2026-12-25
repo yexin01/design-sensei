@@ -4,7 +4,7 @@ kind: design-style
 summary: "Magazine and long-form publishing aesthetics for the web: a strong typographic hierarchy, deliberate image crops, hairline rules and asymmetric column grids that let copy and photography carry the page without app-style chrome."
 source_ids: [astryx, fancy, taste-skill-classics]
 pattern_ids: [style-editorial]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Editorial design
@@ -38,7 +38,7 @@ Editorial design takes its structure from magazines, newspapers and long-form jo
 - Dark variant: warm near-black (#14110F) with ivory text (#F5F0E6, about 16.6:1); keep body weight at 400 or above to limit halation.
 
 ## Composition and layout
-- A 12-column grid with asymmetric spans (7/5, 8/4). Body copy in 6-7 columns, with a margin column for captions, notes or pull quotes.
+- Asymmetric spans on twelve columns (7/5, 8/4). Body copy in 6-7 columns, with a margin column for captions, notes or pull quotes.
 - Section padding 96-160 px on desktop; vertical rhythm set by multiples of the body line-height.
 - Use `<figure>` and `<figcaption>` with fixed `aspect-ratio` boxes so late-loading images do not shift the text.
 - Break long text with a full-bleed image or colour block every three to five screens.

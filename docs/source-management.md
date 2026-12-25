@@ -72,7 +72,7 @@ Options: `--jobs N` (parallel downloads, default 4), `--retries N` (transient ne
 ## Adding a source
 
 1. Inspect it first: read the README, find the license file at the commit you will pin, check how big it is.
-2. Add an entry to `catalog/sources.yaml` with `pinned_commit: null`, `license_status: pending_verification`, `redistribution_status: pending_verification`, `inspection_status: pending`.
+2. Register it in `catalog/sources.yaml` with `pinned_commit: null`, `license_status: pending_verification`, `redistribution_status: pending_verification`, `inspection_status: pending`.
 3. `design-sensei sources sync <id> --update --write-pins` (pins the current tip).
 4. `design-sensei licenses scan <id> --write` records the license files, hashes and copyright lines in `catalog/licenses.yaml`; read the license text yourself and then set `license`, `license_status` and `redistribution_status` accordingly.
 5. For big repositories choose `git_sparse` and list only the directories that matter.

@@ -4,7 +4,7 @@ kind: recipe
 summary: "Original recipe for a two-assessor design critique run in separate contexts, followed by a fresh-context reviewer that sees only screenshots and facts and returns recapture, rebuild, fix or ship."
 source_ids: [impeccable, hallmark]
 pattern_ids: [isolated-dual-critique, fresh-context-review-verdict]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Isolated critique and fresh-context review
@@ -18,7 +18,7 @@ and `hallmark:skills/hallmark/references/review-finish.md`; the prompts and rule
 ## When to use, when not to
 
 Use it for a new page, a redesign or before a release. Skip it for a one-line fix. It costs two or three extra agent runs, so
-say so and ask before doing it in a metered setting.
+mention that and get agreement before doing it in a metered setting.
 
 ## Prerequisites
 

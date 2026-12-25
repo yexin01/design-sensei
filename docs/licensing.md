@@ -44,7 +44,7 @@ The other 21:
 
 | Sources | Situation | Handling |
 | --- | --- | --- |
-| `react-bits` | MIT plus the Commons Clause. Building it into your own application or site is allowed, commercial use included. Passing the components on to others as components is not, paid or free, alone, in a bundle or rewritten for another framework. The same limit covers its tools and sounds, and files exported from the tools may be used in your work but not sold or handed out by themselves | `license_review_required`; use it as upstream intends and do not republish |
+| `react-bits` | MIT plus the Commons Clause. Building it into your own application or site is allowed, commercial use included. Passing the components on to others as components is not, paid or free, whether singly, bundled or rewritten for another framework. The same limit covers its tools and sounds, and files exported from the tools may be used in your work but not sold or handed out by themselves | `license_review_required`; use it as upstream intends and do not republish |
 | `gsap` | GSAP's own "Standard 'no charge' license" on gsap.com, not a file in the repository (read 2026-10-09; the site could not be re-read on 2026-12-24). The pinned README says the whole toolset is free, commercial use included, while the summary recorded from the licence page set a condition about charging end users. Read the licence before relying on either | `license_review_required`; use the npm package |
 | `design-tokens` | W3C licences assigned by link; neither text was read | `license_review_required`; link to designtokens.org |
 | `anthropic-frontend-design` | the skill folder has its own Apache-2.0 file; the repository has no root licence and other folders differ | `license_review_required` until a person confirms the scope |
@@ -58,7 +58,7 @@ The other 21:
 | `unslop` | CC BY 4.0; the detector reads it wrongly, so it is not downloaded | `reference_only`; credit the author if you reuse anything |
 | `refero-styles`, `uxplanet-50-design-styles`, `aceternity-ui`, `spline`, `unicorn-studio` | websites or an article whose terms were not read, blocked, or disallow AI crawlers | `reference_only`: not fetched by this project |
 
-Items that still need a person are marked `needs_human_review` in `catalog/licenses.yaml`: `react-bits`, `gsap`, `design-tokens`, `anthropic-frontend-design`, `shadergradient`, `ogl`, `skiper-ui`.
+Items that still need a person are marked `needs_human_review` in `catalog/licenses.yaml`: `react-bits`, `gsap`, `design-tokens`, `shadergradient`, `ogl`, `skiper-ui`. `anthropic-frontend-design` is one more, although the ledger shows `auto_checked` for it: the scan read an Apache-2.0 folder licence, but the source's licence status stays `unknown` until a person confirms what that licence covers.
 
 ## Rules the tooling enforces
 

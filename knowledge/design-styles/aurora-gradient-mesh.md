@@ -4,7 +4,7 @@ kind: design-style
 summary: "Soft multi-colour gradients that drift like light: blurred colour blobs, mesh gradients and shader-driven aurora backgrounds. Covers three implementation tiers from static CSS to WebGL, palette discipline, banding, text contrast over the worst region and freeze-frame fallbacks."
 source_ids: [fancy, react-bits, shadergradient, vengeance-ui]
 pattern_ids: [style-aurora-gradient-mesh]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Aurora and gradient mesh
@@ -40,7 +40,7 @@ Aurora and gradient-mesh backgrounds fill a hero or section with soft colour tha
 
 ## Interaction and motion
 - Drift speed low enough to be felt rather than seen. Optional pointer influence at 5% or less.
-- Pause when off-screen or the tab is hidden; cap the pixel ratio; one WebGL canvas per page.
+- Stop the loop while the canvas is out of view or the tab is in the background; cap the pixel ratio; one WebGL canvas per page.
 - Reduced motion: freeze the animation at a good frame (or swap in the static CSS gradient) and disable pointer influence.
 - Animating `filter: blur()` on large layers is expensive; blur once and animate position or opacity.
 

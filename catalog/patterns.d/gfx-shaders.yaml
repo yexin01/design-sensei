@@ -36,7 +36,7 @@ patterns:
     knowledge_doc: knowledge/shaders/liquid-metal-logo.md
     recipe: knowledge/implementation-recipes/liquid-metal-logo-integration.md
     related: [image-background-removal-for-logos, logo-video-export, webgl-effect-fallback-and-reduced-motion, glsl-background-fundamentals]
-    notes: "Upstream is an MIT browser tool, not a library. The recipe uses a different, simpler original technique (blurred alpha height map, normals, fake environment reflection) and explains how to wire upstream's uniforms if its plasma look is wanted. The demo logos upstream are third-party marks."
+    notes: "Upstream is an MIT browser tool, not a library. The recipe takes another, simpler technique of our own (blurred alpha height map, normals, fake environment reflection) and explains how to wire upstream's uniforms if its plasma look is wanted. The demo logos upstream are third-party marks."
 
   - id: image-background-removal-for-logos
     title: "Logo background removal for mask-based shaders"
@@ -279,7 +279,7 @@ patterns:
       - shadergradient:packages/shadergradient-vue/src/ShaderGradientSource.ts
     knowledge_doc: knowledge/shaders/shadergradient.md
     related: [shader-gradient-react, webgl-effect-fallback-and-reduced-motion]
-    notes: "At the pinned commit CONTRIBUTING-VUE.md and the examples README say the package is not published yet (starters use a local tarball), so verify it on npm before depending on it. Requires Vue 3.5, TresJS 5 and three 0.180 or newer per its README."
+    notes: "At the pinned commit CONTRIBUTING-VUE.md and the examples README say the package has no release yet (starters use a local tarball), so verify it on npm before depending on it. Minimums per its README: Vue 3.5, TresJS 5, three 0.180."
 
   - id: shader-gradient-url-config
     title: "ShaderGradient settings from a customizer URL"
@@ -310,7 +310,7 @@ patterns:
       - shadergradient:packages/shadergradient-vue/src/ShaderGradient.ts
     knowledge_doc: knowledge/shaders/shadergradient.md
     related: [shader-gradient-react, shader-gradient-vue]
-    notes: "From reading the code (not run): the React component strips known customizer host prefixes, parses numbers and booleans with query-string and then uses only the parsed values, so a missing type or shader would fail at shader lookup. The Vue component ignores unknown keys, invalid enum values and non-finite numbers."
+    notes: "From reading the code (not run): the React component strips known customizer host prefixes, parses numbers and booleans with query-string and then uses only the parsed values, so a missing type or shader would fail at shader lookup. The Vue component ignores unknown keys, invalid enum values and numbers that are not finite."
 
   - id: glsl-background-fundamentals
     title: "GLSL background fundamentals for UI"

@@ -210,7 +210,7 @@ The first client render always shows the fallback, so server and client markup m
    ```
 
 5. **Pointer trail** (`image-trail`): it already has a `disabled` prop, so use the hook directly: `disabled={!ready || !motionOk}`.
-6. **Rotating words** (`flip-fade-text`, `morph-text`): fall back to the first word as plain text. Do not rely on a blanket CSS kill switch for these. By reading `morph-text`, every word starts at opacity 0 and its last keyframe is also transparent, so forcing one short iteration would leave it blank.
+6. **Rotating words** (`flip-fade-text`, `morph-text`): fall back to the first word as plain text. A blanket CSS kill switch is not enough for these. By reading `morph-text`, every word starts at opacity 0 and its last keyframe is also transparent, so forcing one short iteration would leave it blank.
 7. **Aurora and gradient backgrounds** (`aurora-hero`, `animated-rays`, `fluid-morph-bg`): fall back to a static gradient. These loop for tens of seconds and are decoration only.
 
 ## Entrance reveals without a flash

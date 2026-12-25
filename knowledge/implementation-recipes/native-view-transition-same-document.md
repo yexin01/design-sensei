@@ -4,20 +4,20 @@ kind: recipe
 summary: "Morph a list thumbnail into a detail view with document.startViewTransition and view-transition-name, with an instant swap for unsupported browsers and reduced motion, and focus moved to the new view."
 source_ids: [web-features]
 pattern_ids: [same-document-view-transition, shared-element-morph-view-transition-name]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Same-document view transition with a shared element
 
 ## Goal
 
-A card's title block grows into the detail heading while the rest of the page cross-fades. The DOM update is ordinary code; the browser animates between the before and after states.
+A card's title block grows into the detail heading as everything else cross-fades. The DOM update is ordinary code; the browser animates from one state to the other.
 
 ## When to use
 
 - Single-page apps and vanilla pages that swap views in one document.
 - Not for separate HTML documents: see `knowledge/implementation-recipes/native-cross-document-view-transition.md`.
-- Not when the old and new states are both interactive during the animation; the page is a snapshot while the transition runs.
+- Not if old and new states must are both interactive during the animation; the page is a snapshot while the transition runs.
 
 ## Prerequisites
 
@@ -27,7 +27,7 @@ A card's title block grows into the detail heading while the rest of the page cr
 
 1. Wrap the DOM update in `document.startViewTransition()` behind a feature check and a reduced-motion check; otherwise just run the update.
 2. Give the element that should morph a `view-transition-name` on both sides. A name must be unique among rendered elements when the snapshot is taken, so set it on the clicked card only and remove it again afterwards.
-3. Move focus to the new heading after the update so keyboard and screen reader users follow the change.
+3. Move focus to the new heading after the update so that people using a keyboard or screen reader keep their place.
 
 ```html
 <!doctype html>

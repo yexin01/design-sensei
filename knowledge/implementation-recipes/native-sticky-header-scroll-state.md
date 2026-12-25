@@ -4,7 +4,7 @@ kind: recipe
 summary: "Add a shadow and compact spacing to a sticky header with a scroll-state container query, with an IntersectionObserver fallback for engines without it."
 source_ids: [web-features]
 pattern_ids: [sticky-header-scroll-state]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Sticky header that reacts when it sticks
@@ -70,7 +70,7 @@ The shadow and spacing change still happen, without the transition.
 
 ## Verification checklist
 
-- [ ] At the top of the page there is no shadow; after scrolling past the header there is.
+- [ ] Unscrolled, the header has no shadow; after scrolling past the header there is.
 - [ ] Forcing the fallback branch gives the same result.
 - [ ] The compact header does not shift content enough to cause a scroll jump.
 - [ ] Anchor targets are not hidden under the header (`scroll-margin-top`).

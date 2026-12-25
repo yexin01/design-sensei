@@ -4,7 +4,7 @@ kind: guide
 summary: "Original design guidance for scroll-led storytelling: beats and pacing, trigger versus scrub, pinning rules, mobile and reduced-motion strategy, performance and a test protocol, plus the verified Lenis to ScrollTrigger sync approach."
 source_ids: [lenis, gsap]
 pattern_ids: [lenis-gsap-scrolltrigger-sync, gsap-scrolltrigger-pin-scrub]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Scroll storytelling with Lenis and ScrollTrigger
@@ -79,14 +79,14 @@ A beat is one idea, one visual change and one or two sentences. Budget scroll di
 
 ## Pinning rules
 
-- Pin one thing at a time; do not nest pins.
+- Only one element is pinned at any moment; never nest pins.
 - The pinned stage must fit the smallest supported viewport height (use `svh` units), or content clips while pinned.
 - Give about one viewport of travel per beat plus a hold: `end: "+=100%"` per beat is a start.
 - Set `invalidateOnRefresh: true` when values depend on layout, and `anticipatePin: 1` to hide the lag on fast flicks
   (the code pins slightly early based on scroll velocity).
 - Keep interactive elements out of cross-fading beats and keep DOM order equal to reading order.
 - Use `opacity`, not `autoAlpha`, for stacked beats: `autoAlpha` also sets `visibility`, which hides inactive beats from
-  screen readers. Content that is merely transparent stays in the accessibility tree.
+  screen readers. Content that is only transparent is still read out by assistive technology.
 - Do not enable both ScrollTrigger `snap` and Lenis `lenis/snap` over the same range. Both move the scroll position and
   their interaction is not verified here.
 - Create triggers before wiring anchors, then refresh, so `lenis.scrollTo` measures with pin spacers in place.
@@ -152,9 +152,9 @@ A beat is one idea, one visual change and one or two sentences. Budget scroll di
 ## Config mapping
 
 `motion_intensity` budgets (maximum pinned sequences, beats and scrubbed effects) are in `motion-principles-for-ui`.
-In short: levels 1 to 3 use no scroll-linked motion, level 4 one passive indicator, level 5 light scrubbed accents and at
-most one three-beat pinned sequence, levels 6 to 8 one to three pinned sequences on desktop, levels 9 to 10 more with full
-fallbacks. `reduced_motion: static_first` means build the stacked, static page first and add the motion branch on top.
+In short: levels 1 to 3 use no scroll-linked motion; level 4 one passive indicator and no pin; levels 5 and 6 light
+scrubbed accents and at most one pinned sequence of three or four beats; levels 7 and 8 two or three pinned sequences on
+desktop; levels 9 and 10 four to six, with full fallbacks. Phones and coarse pointers count two levels lower. `reduced_motion: static_first` means build the stacked, static page first and add the motion branch on top.
 
 ## Related
 

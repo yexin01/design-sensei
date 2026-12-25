@@ -4,12 +4,12 @@ kind: design-style
 summary: "Exclusivity through restraint, slowness and image quality: art-directed full-bleed photography, high-contrast serifs or light grotesques, widely tracked small caps, muted metallic accents and unhurried motion. Warns against the black-and-gold cliche and contrast traps."
 source_ids: [lenis, taste-skill-classics]
 pattern_ids: [style-high-fashion-luxury]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # High-fashion and luxury
 
-Luxury and high-fashion sites signal exclusivity by getting out of the way. The interface recedes; photography, film and typography carry the brand; interactions are slow and sure; nothing looks like a discount. It is not "black and gold". The quality bar is the imagery: with weak photography the style collapses.
+Luxury and high-fashion sites signal exclusivity by stepping aside. The interface recedes; photography, film and typography carry the brand; interactions are slow and sure; nothing looks like a discount. It is not "black and gold". The quality bar is the imagery: with weak photography the style collapses.
 
 ## Visual characteristics
 - Large, full-bleed, art-directed photography or film with generous negative space.
@@ -39,7 +39,7 @@ Luxury and high-fashion sites signal exclusivity by getting out of the way. The 
 - A full-bleed hero (image or looped film with a poster frame), a minimal fixed header (logo centred, navigation at the sides), margins of 6-10vw, one idea per screen, asymmetric text placement.
 - Collection grids of two or three columns with 32-64 px gutters and one aspect ratio (for example 4:5); minimal captions.
 - Product pages are image-led with a sticky text column and zoom.
-- On phones use single-column image stacks and keep the header minimal; do not rely on a hamburger alone on desktop.
+- On phones use single-column image stacks and keep the header minimal; avoid a lone hamburger on desktop.
 
 ## Interaction and motion
 - Slow and damped: 600-1200 ms ease-out (for example `cubic-bezier(0.22, 1, 0.36, 1)`), image reveals from scale 1.04 to 1, hover cross-fade to an alternate product image.

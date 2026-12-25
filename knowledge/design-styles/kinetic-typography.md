@@ -4,12 +4,12 @@ kind: design-style
 summary: "Type as moving material: staggered reveals, variable-font morphing, scramble and decode, cursor proximity, scroll-linked and path-bound text. Rules for keeping text real, short and accessible, with a required static reduced-motion state and verified Motion and GSAP building blocks."
 source_ids: [fancy, gsap, react-bits, vengeance-ui]
 pattern_ids: [style-kinetic-typography]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Kinetic typography
 
-Kinetic typography makes letterforms the moving subject: reveals by character, word or line, weight and width changing along variable-font axes, scramble and decode effects, letters reacting to the cursor, text scrolling as bands or running along a path. One animated statement can make a page feel physical. Animated everywhere, it makes text unreadable, slow and inaccessible. Four rules hold throughout: keep the text real, keep the animated unit short, animate for a reason, and always ship a static state.
+Kinetic typography makes letterforms the moving subject: letter, word or line reveals, weight and width changing along variable-font axes, scramble and decode effects, letters reacting to the cursor, text scrolling as bands or running along a path. One animated statement can make a page feel physical. Animated everywhere, it makes text unreadable, slow and inaccessible. Four rules hold throughout: keep the text real, keep the animated unit short, animate for a reason, and always ship a static state.
 
 ## Visual characteristics
 - Display type at 8-20vw as the main visual, often with one or two typefaces and a monochrome or two-colour scheme so motion is what you notice.
@@ -29,14 +29,14 @@ Kinetic typography makes letterforms the moving subject: reveals by character, w
 
 ## Colour
 - Motion lowers legibility, so exceed the minimum: aim for 7:1 on animated text, never below 3:1 for large text.
-- Use colour to mark state sparingly (outline to fill, one accent on the letters near the cursor). Do not animate the colour of long strings.
+- Use colour to mark state sparingly (outline to fill, one accent on glyphs close to the pointer). Do not animate the colour of long strings.
 - Text with `mix-blend-mode: difference` over video has unpredictable contrast; provide a solid fallback.
 
 ## Composition and layout
 - One kinetic element per viewport and a static surround.
 - Reserve space (`min-height`, fixed `ch` widths) so scramble and swap effects cause no layout shift.
 - Reveal masks need extra line padding so descenders are not clipped, and must survive user text-spacing overrides (WCAG 1.4.12).
-- Tickers: duplicate copies are `aria-hidden`, and the band pauses on hover and focus.
+- Tickers: duplicate copies are `aria-hidden`, and the band stops while hovered or focused.
 - Touch screens have no hover. Cursor-proximity effects need a scroll-driven alternative or must simply not exist on touch.
 
 ## Interaction and motion

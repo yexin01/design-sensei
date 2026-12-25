@@ -39,7 +39,7 @@ patterns:
   - id: fancy-vertical-cut-reveal
     title: "Vertical cut text reveal (Fancy)"
     category: typography
-    summary: "Text split into words, characters or lines that slide up from beneath an overflow-hidden mask, with a stagger origin of first, last, centre, random or a chosen index, and ref methods to start and reset the reveal."
+    summary: "Text broken into lines, words or characters that slide up from beneath an overflow-hidden mask, with a stagger origin of first, last, centre, random or a chosen index, and ref methods to start and reset the reveal."
     provenance: upstream
     tags: [text-reveal, mask, stagger, split-text, headline]
     source_ids: [fancy]
@@ -311,7 +311,7 @@ patterns:
     performance:
       gpu_intensity: low
       fallback_required: false
-      notes: "Transform-only scaling driven by motion values, with no per-frame React renders. Sticky fails under any ancestor with overflow other than visible."
+      notes: "Transform-only scaling run by motion values, so React does not re-render per frame. Sticky fails under any ancestor with overflow other than visible."
     accessibility:
       motion: subtle
       reduced_motion_alternative: true
@@ -340,7 +340,7 @@ patterns:
     performance:
       gpu_intensity: low
       fallback_required: false
-      notes: "A useAnimationFrame loop runs for as long as the component is mounted and the repeat copies multiply DOM nodes. The path version slows with path length and item count (docs) and calls hooks inside a loop."
+      notes: "A useAnimationFrame loop runs while the component is mounted and the repeat copies multiply DOM nodes. The path version slows with path length and item count (docs) and calls hooks inside a loop."
     accessibility:
       motion: moderate
       reduced_motion_alternative: true
@@ -456,7 +456,7 @@ patterns:
     performance:
       gpu_intensity: unknown
       fallback_required: true
-      notes: "Not measured. Browsers without the View Transitions API need an instant switch. The clone loads GIF masks from third-party URLs."
+      notes: "Not measured. With no View Transitions API, switch instantly. The clone loads GIF masks from third-party URLs."
     accessibility:
       motion: moderate
       reduced_motion_alternative: true
@@ -488,7 +488,7 @@ patterns:
     accessibility:
       motion: moderate
       reduced_motion_alternative: true
-      notes: "The clone autoplays every 1.5 seconds by default with no pause control and no reduced-motion check. Guidance in knowledge/components/skiper-ui.md: no autoplay under reduced motion, and a visible pause control otherwise."
+      notes: "The clone autoplays every 1.5 seconds by default with no pause control and no reduced-motion check. Guidance in knowledge/components/skiper-ui.md: no autoplay for reduced motion, and give a pause button otherwise."
     source_paths:
       - "skiper-ui:src/componets/ui/card-carousel.tsx"
       - "skiper-ui:src/componets/homeCards/CardCarouselParent.tsx"
@@ -499,7 +499,7 @@ patterns:
   - id: skiper-ui-stepped-feature-card
     title: "Stepped feature card with timed cross-fades (Skiper UI clone, reference only)"
     category: card-grid
-    summary: "Idea reference only. A dark feature card whose stacked screenshots cross-fade between four states on a timer or on click, with a three-item progress list. Pointer position is tracked into CSS variables that nothing consumes yet. Rights are unresolved."
+    summary: "Idea reference only. A dark feature card whose stacked screenshots cross-fade between four states by timer or click, with a three-item progress list. Pointer position is tracked into CSS variables that nothing consumes yet. Rights are unresolved."
     provenance: upstream
     tags: [feature-card, step-cycler, cross-fade, progress-steps, screenshots]
     source_ids: [skiper-ui]

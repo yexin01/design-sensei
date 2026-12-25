@@ -83,7 +83,7 @@ patterns:
     accessibility:
       motion: moderate
       reduced_motion_alternative: true
-      notes: "These reference prefers-reduced-motion, with differing behaviour; still use the budget recipe static layer. Hyperspeed speeds up while the pointer is held."
+      notes: "These reference prefers-reduced-motion, with differing behaviour; still use the budget recipe static layer. Hyperspeed speeds up while you press and hold."
     source_paths:
       - react-bits:src/ts-tailwind/Backgrounds/Beams/Beams.tsx
       - react-bits:src/ts-tailwind/Backgrounds/Silk/Silk.tsx
@@ -157,7 +157,7 @@ patterns:
   - id: react-bits-gsap-text-reveals
     title: "React Bits GSAP text reveals"
     category: typography
-    summary: "Scroll-triggered text reveals built on GSAP ScrollTrigger and SplitText (SplitText, ScrollReveal, ScrollFloat, Shuffle): staggered characters, words or lines entering once as the block scrolls into view."
+    summary: "Scroll-triggered text reveals built on GSAP ScrollTrigger and SplitText (SplitText, ScrollReveal, ScrollFloat, Shuffle): staggered characters, words or lines entering once as the block is scrolled to."
     provenance: upstream
     tags: [text, gsap, scroll, reveal, split-text]
     source_ids: [react-bits]

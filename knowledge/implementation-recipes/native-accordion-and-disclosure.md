@@ -4,7 +4,7 @@ kind: recipe
 summary: "An exclusive accordion built from details elements that animates height where interpolate-size is supported and snaps open elsewhere, plus a grid-rows technique for custom disclosure widgets that must animate everywhere."
 source_ids: [web-features]
 pattern_ids: [accordion-interpolate-size]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Animated accordion
@@ -81,7 +81,7 @@ The media query removes both transitions, so panels open and close instantly.
 - [ ] Opening one `details` in the group closes the others.
 - [ ] Keyboard: the summary and the button toggle with Enter and Space.
 - [ ] The closed custom panel's link cannot be reached with Tab.
-- [ ] Find-in-page opens a closed `details` in browsers that support it.
+- [ ] A find-in-page match expands a closed `details` in browsers that support it.
 
 ## Upstream references
 

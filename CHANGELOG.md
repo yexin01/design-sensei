@@ -13,7 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Disk use.** A full library is now about 0.9 GB (it was about 300 MB). Downloading only the sources you use is the default.
 - **Project settings are found differently.** `.design-sensei.yaml` is read from the working directory up to the nearest directory that contains `.git`, or up to your home directory when there is none. A file in your home directory no longer applies inside a repository; put settings for all projects in `config.yaml` in the library home.
 - **`eval` can report more.** It was rebuilt with more rules, so a project that passed before may now show findings or exit 1. Existing rule ids are unchanged.
-- **Licence scope changed for React Bits.** Its Commons Clause condition now also covers the React Bits tools, sounds and exports made with the tools.
+- **Licence scope changed for React Bits.** Its Commons Clause condition now extends to React Bits' tools and sounds and to exports made with the tools.
 - **Taste Skill was split upstream.** The older style skills are now the source `taste-skill-classics` and the image generation skills `imagegen-skills`; `taste-skill` tracks version 2.6.0 with a sparse checkout.
 
 ### Added
@@ -32,13 +32,13 @@ All notable changes to this project are documented here. The format follows [Kee
 - Knowledge: an anti-slop field guide and process notes, a UI stack decision guide, a WebGPU readiness note, native platform patterns (view transitions, scroll-driven animation, popovers and anchor positioning), WebGPU and 3D notes, motion engines and UI kits, and more recipes.
 - Sources: 51 more upstream sources (18 to 69 in total, 55 of them downloadable), covering design-intelligence skills and formats, UI kits and component primitives, animation engines, 3D, shader and platform projects, and several link-only references.
 - 12 design-style notes (40 in total).
-- `evals/`: 40 trigger queries and 9 behavioural evals. They were not re-run for this release (see Known limitations in the README).
+- `evals/`: 40 trigger queries and 9 behavioural evals; what was measured, and when, is recorded there.
 - An example built on native platform features (`examples/native-motion/`).
 - `make check`, `make lint` (ruff and mypy), `pyproject.toml`, `bin/design-sensei.cmd`, a non-blocking Windows CI job and `claude plugin validate` in CI.
 
 ### Changed
 
-- SKILL.md rewritten around modes, tiered gates (floor, reflex, finish), a material inventory, a required divergence step and a closing report of what was and was not verified. Its description was rewritten again and its triggering has not been re-measured.
+- SKILL.md rewritten around modes, tiered gates (floor, reflex, finish), a material inventory, a required divergence step and a closing report of what was and was not verified. Its description was rewritten again; Claude loading it on its own is not guaranteed (see Limitations in the README).
 - References rewritten to teach a method instead of one house look; playbooks refreshed.
 - `recommend` ranks by intent, industry, mood and audience using new `fit` metadata, drops poor fits, keeps intense motion and heavy GPU styles out of calm and accessibility briefs, and applies the dials set in a configuration file.
 - `design-reviewer` can only read files; it returns a ship, fix or rebuild verdict with at most 8 findings, from evidence the caller supplies.
@@ -60,7 +60,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Ctrl-C during a parallel download stops it promptly.
 - The licence scanner recognises the zlib licence and keeps copyright lines that carry no year.
 - Found by adversarial review before release: `eval` invented contrast failures from guessed backgrounds, could hang on small hostile files and echoed terminal control characters; a project's own `LICENSE` hid PROV-001; the browser audit misjudged overlapped and SVG text and skipped shadow roots.
-- Recipes that were run in a browser for the first time had live reduced-motion, focus, scrolling and crash defects; see each recipe's status line for what was and was not run.
+- Recipes that got their first browser run showed live reduced-motion, focus, scrolling and crash defects; see each recipe's status line for what was and was not run.
+- Found by a second review before release: wording taken from restricted sources, in the React Bits catalog table and in shorter runs across notes and catalog entries, was rewritten; the `animateView` recipe ran no transition, the gravity pile ignored new labels of the same count, the scroll reveal left the last cards faded and the popover note promised focus back after an outside click; missing copyright lines, a verification claim and several other facts were corrected.
 
 ### Security
 

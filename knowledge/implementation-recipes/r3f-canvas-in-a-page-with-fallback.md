@@ -11,7 +11,7 @@ updated: "2026-12-25"
 
 ## Goal
 
-A 3D section that costs almost nothing until it is needed: the three.js and R3F code is a separate chunk fetched only when the section is near the viewport and the browser can create a WebGL context; rendering idles when the section is off-screen or the user prefers reduced motion; and a static poster covers every failure path.
+A 3D section that costs almost nothing until it is needed: the three.js and R3F code is a separate chunk fetched only when the section is near the viewport and the browser can create a WebGL context; rendering idles for an out-of-view section or a reduced-motion preference; and a static poster covers every failure path.
 
 ## When to use
 
@@ -32,7 +32,7 @@ A 3D section that costs almost nothing until it is needed: the three.js and R3F 
 
 ## Steps
 
-**1. Guards** (no three.js import, so they stay in the page bundle). Original code:
+**1. Guards** (no three.js import, so these ship with the page bundle). Original code:
 
 ```ts
 import { useEffect, useState } from 'react'
@@ -84,7 +84,7 @@ export class SceneBoundary extends Component<{ fallback: ReactNode; children: Re
 }
 ```
 
-**3. The scene (lazy chunk).** This is the only file that imports three.js and R3F. `frameloop` is toggled from props; the docs state that prop changes apply (`canvas.mdx`, "Updating configuration"). The spin uses `delta` because changing `frameloop` resets `clock.elapsedTime` (`react-three-fiber:packages/fiber/src/core/store.ts`), and clamps it because on-demand frames can follow a long idle period.
+**3. The scene (lazy chunk).** No other file imports three.js and R3F. `frameloop` is toggled from props; the docs state that prop changes apply (`canvas.mdx`, "Updating configuration"). The spin uses `delta` because changing `frameloop` resets `clock.elapsedTime` (`react-three-fiber:packages/fiber/src/core/store.ts`), and clamps it because on-demand frames can follow a long idle period.
 
 ```tsx
 import { useRef } from 'react'

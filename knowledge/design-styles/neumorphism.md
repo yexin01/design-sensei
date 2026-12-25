@@ -4,12 +4,12 @@ kind: design-style
 summary: "Soft UI in which controls are extruded from a single-colour surface by paired light and dark shadows. Honest guidance: it fails non-text contrast by default, so use it for a few hardware-like controls with explicit borders and state indicators, not for whole apps."
 source_ids: [astryx]
 pattern_ids: [style-neumorphism]
-updated: "2026-10-09"
+updated: "2026-12-25"
 ---
 
 # Neumorphism
 
-Neumorphism, or soft UI, makes elements look pressed out of (or into) a single-colour surface. A light shadow falls toward the top-left, a dark shadow toward the bottom-right, and the pressed state swaps them for inset shadows. It looks calm and tactile in a screenshot. Because shapes are defined only by low-contrast shadow, a naive implementation fails boundary contrast, hides disabled states and disappears in forced-colors mode. The honest use is a handful of dial-like or toggle-like controls with explicit indicators, not a whole product.
+Neumorphism, or soft UI, makes elements look pressed out of (or into) a single-colour surface. A light shadow falls toward the top-left, a dark shadow toward the lower right; a pressed state swaps them for inset shadows. It looks calm and tactile in a screenshot. Because shapes are defined only by low-contrast shadow, a naive implementation fails boundary contrast, hides disabled states and disappears in forced-colors mode. The honest use is a handful of dial-like or toggle-like controls with explicit indicators, not a whole product.
 
 ## Visual characteristics
 - One mid-light surface colour shared by page and components (for example #E0E5EC).

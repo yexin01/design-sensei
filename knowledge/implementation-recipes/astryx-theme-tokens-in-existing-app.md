@@ -141,7 +141,7 @@ Run on 2026-12-25 with `@astryxdesign/core`, `theme-neutral` and `cli` 0.7.35 an
 a bundle with server rendering and hydration (provider without the Next.js `Link`), and a Next.js 16 static export. In
 those apps, the console, `<html>`, layer, mode, focus, reduced motion, font request and compiled brand theme lines below
 behaved as written, `npm ls` reported no peer problem and a small page did not scroll sideways at 320 px. Not verified:
-contrast of your own text, 1440 px, a forced dark mode on the server, and the Tailwind bridge.
+contrast of your own text, 1440 px, a forced dark mode applied server-side, plus the Tailwind bridge.
 
 - Console: no hydration warning and no missing-peer warning. The runtime-injection hint is development-only, so in a production
   build check `<head>` instead: with a built theme there should be no `<style data-astryx-theme>` element.
