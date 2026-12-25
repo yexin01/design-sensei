@@ -6,7 +6,7 @@ Load this before opening upstream source files, before copying or adapting any c
 
 ## What exists
 
-- `catalog/sources.yaml` lists 18 upstream sources: 15 downloadable (git) and 3 reference sites. `catalog/licenses.yaml` holds the licence policy and the review ledger (files found, hashes, copyright lines, restrictions, review status). Field meanings: [source management](../../../docs/source-management.md).
+- `catalog/sources.yaml` lists the upstream sources, downloadable (git) and reference-only; `design-sensei sources list` is the current count. `catalog/licenses.yaml` holds the licence policy and the review ledger (files found, hashes, copyright lines, restrictions, review status). Field meanings: [source management](../../../docs/source-management.md).
 - The repository contains no upstream code. Clones live in the local source library (`sources/` in a checkout, `~/.design-sensei/sources/` otherwise); `design-sensei doctor --brief` reports where.
 - Knowledge notes describe upstream in their own words and cite files as `source-id:path`; recipes hold original code that calls public APIs.
 
@@ -59,7 +59,8 @@ Where you recommend copying code from a source, name its class in your summary.
 
 ## Per-source handling
 
-Verified against `catalog/licenses.yaml` and [licensing.md](../../../docs/licensing.md), reviewed 2026-10-09. Items marked "needs human review" are unfinished in the ledger.
+Verified against `catalog/licenses.yaml` and [licensing.md](../../../docs/licensing.md), reviewed 2026-10-09. Items marked "needs human review" are unfinished in the ledger. Sources added or re-pinned after that date are not listed here: trust `design-sensei sources show <id>`.
+<!-- INTEGRATE: add rows for newly added or re-pinned sources (react-bits licence change, new restrictive sources) after the source agent's work merges -->
 
 | Source | Situation | What to do |
 | --- | --- | --- |

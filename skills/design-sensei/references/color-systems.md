@@ -1,152 +1,177 @@
 # Colour systems
 
-Build a token-based palette with measured contrast, light and dark themes, safe gradients and glass, and semantic state colours.
+A palette as a system: strategy first, then ramps in OKLCH, semantic tokens, contrast proven on the real surfaces, and light and
+dark designed together.
 
 ## When to load this
 
-Load it when choosing the palette (step 2), when writing colour tokens, and whenever text sits on gradients, images, glass or texture. Contrast numbers in this file
-were computed from the exact hex values shown (WCAG relative luminance); re-measure after changing any value. Standards: WCAG 2.2 AA needs 4.5:1 for body text,
-3:1 for large text (24 px, or about 18.7 px bold) and 3:1 for UI component boundaries, focus indicators and meaningful graphics. Everything else is a heuristic.
+Load it at step 2 (choosing colour) and when writing tokens, theming, or putting text on anything that is not flat. A project with
+a token system keeps it; add roles, not parallel values. Contrast numbers below were computed from the hex values shown (WCAG
+relative luminance); re-measure after any change. Standards are WCAG 2.2 AA; everything else is a starting point.
 
-## Decisions to make
+## Strategy before colours
 
-| Decision | Options | Dial influence |
+Decide how much of the screen colour owns (restrained, committed, full palette, drenched; see [art direction](art-direction.md))
+and whether the use scene forces light or dark. Then ask what colour this subject already has: its materials, signage, packaging,
+data conventions. A palette taken from the category ("fintech is navy") is the thing to avoid.
+
+| Decision | Options |
+| --- | --- |
+| Neutral temperature | tint toward the accent hue at very low chroma, or keep truly neutral on purpose |
+| Accent roles | one action colour (default); a second only when it means something different |
+| Colour as data | none, status only, or series with a legend (at most about 6 categorical hues) |
+| Scheme | light, dark, or both designed together |
+
+## Token layers
+
+Three layers: **primitives** (ramp steps), **semantic** roles, and, only where needed, **component** tokens. Components read
+semantic tokens, never primitives or raw hex.
+
+| Semantic token | Role | Rule |
 | --- | --- | --- |
-| Neutral temperature | warm, cool, pure neutral; tint toward the accent hue slightly | brand and mood; `design_variance` high allows tinted or coloured grounds |
-| Accent count | one accent role (default), one supporting tone (mid), bold limited palette still with one action colour (high) | `design_variance` |
-| Theme strategy | light only, dark only, both designed together | audience and context; dark-first for [[style-dark-technical-developer-tools]] |
-| Gradients | none, low-contrast atmosphere, shader/mesh field | `design_variance`, `motion_intensity`, `performance_budget`, `webgl_enabled` |
-| Colour as data | never (low density), status only (mid), series and status with legend, at most 6 categorical hues (high) | `visual_density` |
+| `--bg`, `--surface`, `--raised` | page, grouped areas, popovers | steps of one neutral ramp |
+| `--text`, `--text-muted` | primary, secondary | 4.5:1 on every surface it meets; muted differs from disabled |
+| `--border` | decorative divider | may be faint |
+| `--border-control` | input and button edges | 3:1 against the surface |
+| `--accent`, `--on-accent` | action, link, focus; text on it | both pairs 4.5:1 |
+| `--danger`, `--warning`, `--success`, `--info` | state | each with icon or text; 4.5:1 as text where used |
 
-## Token structure
+## OKLCH workflow
 
-Name tokens by role. Components read roles, never raw hex or palette steps. Define light and dark together so neither is an afterthought.
+OKLCH separates lightness, chroma and hue, so equal lightness steps look even and a hue change keeps contrast roughly stable.
 
-| Token | Role | Rule |
-| --- | --- | --- |
-| `--bg` | page background | the calmest, largest area |
-| `--surface` | cards, panels, inputs | one or two steps from `--bg` |
-| `--text` | primary text | 7:1 or better on `--bg` and `--surface` is comfortable |
-| `--text-muted` | secondary text, captions | at least 4.5:1 on both; must still look different from disabled |
-| `--border` | decorative dividers | may be low contrast (decoration only) |
-| `--border-strong` | input, button and control edges | at least 3:1 against the surface (WCAG 1.4.11) |
-| `--accent` | primary action, links, focus | one role; 4.5:1 as text on `--bg` and `--surface`, or use `--accent-strong` for text |
-| `--on-accent` | text on filled accent | 4.5:1 against `--accent` |
-| `--success` `--warning` `--danger` `--info` | state | each paired with icon or text; each 4.5:1 as text on `--bg` |
-| `--overlay`, `--scrim` | hover tint, text-over-image protection | alpha-based so they combine with the surface beneath |
+1. Pick an anchor hue and chroma from the subject.
+2. Build an 11-step ramp by fixed lightness and tapered chroma. Starting values, with `C` the anchor chroma (try 0.14):
 
-Astryx structures its tokens the same way (semantic `surface`, `text-primary`, `text-secondary`, `on-accent`, `border`, `border-emphasized`, mode-dependent values held as
-one `light-dark()` token) and shows how a theme is generated from an accent seed; see [[astryx-theme-token-system]] and
-[themes and tokens](../../../knowledge/components/astryx-themes-and-tokens.md). For copy-paste component sets, a two-layer token approach is described in
-[[vengeance-ui-theme-token-layer]].
+| Step | 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 950 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| L | .975 | .945 | .89 | .81 | .72 | .63 | .55 | .47 | .39 | .31 | .23 |
+| C × | .12 | .25 | .45 | .70 | .90 | 1.0 | .95 | .85 | .70 | .55 | .40 |
 
-## A worked, measured palette (warm paper, orange accent)
-
-Use it as a starting point for warm editorial or craft briefs, or as a pattern for your own values. Ratios in brackets are text on `--bg` / `--surface`.
-
-| Token | Light | Dark |
-| --- | --- | --- |
-| `--bg` | `#FAF8F4` | `#14130F` |
-| `--surface` | `#F1EEE7` | `#1E1C17` |
-| `--text` | `#1B1A17` (16.4 / 15.0) | `#ECE9E2` (15.3 / 14.0) |
-| `--text-muted` | `#5F5B53` (6.4 / 5.8) | `#A8A398` (7.4 / 6.8) |
-| `--border` | `#D8D3C8` (1.4, decorative) | a step above `--surface`, decorative |
-| `--border-strong` | `#857F72` (3.8 / 3.4) | `#857F72` (4.7 / 4.3) |
-| `--accent` | `#C2410C` (4.9 / 4.5 borderline) | `#FB923C` (8.2 / 7.5) |
-| `--accent-strong` (text on surfaces) | `#9A3412` (6.9 / 6.3) | `#FB923C` |
-| `--on-accent` | `#FFFFFF` on `#C2410C` = 5.2 | `#14130F` on `#FB923C` = 8.2 |
-| `--success` / `--danger` / `--warning` / `--info` | `#15803D` 4.7, `#B91C1C` 6.1, `#B45309` 4.7, `#1D4ED8` 6.3 | `#4ADE80` 10.7, `#F87171` 6.7, `#FBBF24` 11.1, `#60A5FA` 7.3 |
-
-The lesson in the accent row: `#C2410C` passes on the page colour (4.88) but misses 4.5 on the surface (4.47), so link text inside cards uses `--accent-strong`.
-Always measure a colour on each surface it will meet.
+With these steps, 600 on white measured 4.59 to 5.23:1 for hues 30, 100, 150, 215, 265 and 350; 500 failed. Measure your own.
+Chroma near the ends must fall or the colour leaves the sRGB gamut and clips.
+3. Make neutrals the same way with `C` about 0.008 to 0.025.
+4. Map steps to semantic roles per scheme, then verify every pair.
 
 ```css
 :root {
-  color-scheme: light dark;
-  --bg: #FAF8F4; --surface: #F1EEE7; --text: #1B1A17; --text-muted: #5F5B53;
-  --border: #D8D3C8; --border-strong: #857F72;
-  --accent: #C2410C; --accent-strong: #9A3412; --on-accent: #FFFFFF;
+  color-scheme: light dark;                       /* also themes form controls and scrollbars */
+  --bg: light-dark(oklch(0.985 0.004 230), oklch(0.180 0.014 240));
+  --surface: light-dark(oklch(0.960 0.008 230), oklch(0.225 0.017 240));
+  --text: light-dark(oklch(0.240 0.025 240), oklch(0.930 0.008 230));
+  --text-muted: light-dark(oklch(0.470 0.025 240), oklch(0.730 0.018 235));
+  --border-control: light-dark(oklch(0.620 0.025 235), oklch(0.570 0.022 237));
+  --accent: light-dark(oklch(0.480 0.085 215), oklch(0.780 0.095 210));
+  --on-accent: light-dark(oklch(0.985 0.004 230), oklch(0.180 0.014 240));
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #14130F; --surface: #1E1C17; --text: #ECE9E2; --text-muted: #A8A398;
-    --border-strong: #857F72; --accent: #FB923C; --accent-strong: #FB923C; --on-accent: #14130F;
-  }
-}
-:root[data-theme="dark"] { /* same dark values: keep both blocks in sync, or generate them from one source */ }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
 ```
 
-Offer a manual theme switch in addition to `prefers-color-scheme`, and set `data-theme` before first paint to avoid a flash. `light-dark()` can replace the duplicated blocks where
-browser support is acceptable for the project; Astryx uses it with `color-scheme`.
+`light-dark()` and `oklch()` are recent platform features: check Baseline against the project's support list and provide a
+`@media (prefers-color-scheme: dark)` block if older browsers matter. Theme switching: [dark mode playbook](../patterns/dark-mode-and-theming.md).
 
-## Palette construction method
+## Three divergent palettes, measured
 
-1. Anchor: take the brand colour, or choose one hue from the mood words and the style note ([[style-editorial]] paper and ink; [[style-swiss-international-typographic]] black, white and one signal colour).
-2. Neutrals: build a 9 to 11 step ramp from near-white to near-black with low chroma, tinted slightly toward the accent hue. Avoid pure `#000` and `#FFF` for large areas.
-3. Roles: assign ramp steps to `--bg`, `--surface`, borders, text and muted text. Never pick colours per component.
-4. Measure every text/surface pair and every control boundary. Adjust lightness, not hue, until it passes.
-5. States: pick success, warning, danger and info hues, then match their lightness to the accent so they have equal visual weight; give each a text/icon cue.
-6. Dark theme: derive it, do not invert. Surfaces get lighter as they rise; raise lightness and reduce saturation of accents; recheck every pair.
-7. Stress test: grayscale screenshot (hierarchy survives), colour-blindness emulation, forced-colors mode, text at 200% zoom over its real background.
+Examples of method, not defaults. Each answers a different scene.
 
-Astryx generates scales from an accent seed with a perceptual model and asserts 4.5:1 text and 3:1 emphasised borders in tests
-(`astryx:packages/core/src/theme/expandColorScale.ts`), which is the same loop automated. For hand-built palettes a lint pass on a `DESIGN.md`
-checks component contrast ([[design-md-lint-and-export]]).
+| Role | Restrained tool (light) | Drenched campaign | Night reading (dark) |
+| --- | --- | --- | --- |
+| `bg` | `#F7FBFC` | `#1D44B9` | `#1D1120` |
+| `text` | `#14212A` (15.74) | `#F3F7FE` (7.58) | `#EFE9F0` (15.25) |
+| `muted` | `#4E5D68` (6.52) | `#C1D1F3` (5.30) | `#B6A9B9` (8.12) |
+| `accent` | `#00697B` (6.10) | `#F5E05D` (6.09) | `#7EC8F2` (9.91) |
+| `on-accent` | `#F7FBFC` (6.10) | `#0E1E47` (12.12) | `#1D1120` (9.91) |
+| `control edge` | `#788993` (3.48) | `#86A4E4` (3.27) | `#89708F` (4.14) |
 
-## Contrast pairs to remember
+Ratios are against `bg`, except `on-accent`, which is against `accent`.
 
-- Common greys: `#767676` on white is 4.5:1 (the lowest pass); `#9CA3AF` on white is 2.5:1 and fails; `#6B7280` on white is 4.8:1 (see [minimalism](../../../knowledge/design-styles/minimalism.md)).
-- Muted text on near-black: `#8B949E` on `#0D1117` is 6.2:1; `#666` on `#0A0A0A` is 3.5:1 and fails ([dark technical](../../../knowledge/design-styles/dark-technical-developer-tools.md)).
-- Alpha borders at 8-12% white are about 1.2-1.4:1: fine as separators, wrong as an input edge.
-- Disabled text is exempt from WCAG contrast but must still read differently from muted text.
+## Contrast verification
+
+| Pair | Minimum |
+| --- | --- |
+| Body text | 4.5:1 |
+| Large text (24 px, or 18.66 px bold) | 3:1 |
+| Control edges, meaningful icons, chart marks, focus indicator | 3:1 |
+
+Check every pair that actually renders: text on surface, raised, hover and selected fills, in both schemes; the focus ring against
+both the control and the page. Run `design-sensei contrast <fg> <bg>` for token pairs, then measure computed styles in the browser.
+<!-- INTEGRATE: confirm the contrast command name, accepted colour formats and exit codes -->
+Disabled controls are exempt from the ratios but must stay distinguishable from muted text. Useful anchors: `#767676` on white is
+4.54:1; `#9CA3AF` on white is 2.54:1 and fails.
+
+## States and coloured surfaces
+
+- Never put grey text on a coloured surface: it looks dirty and often fails (`#9CA3AF` on `#1D44B9` is 3.21:1). Tint secondary text
+  from the surface hue or lower the foreground's lightness toward it.
+- Derive hover and pressed from the base, not new hues: `color-mix(in oklab, var(--accent) 90%, var(--text))` (check Baseline).
+  Recheck text contrast on the mixed result.
+- Selected, current and error states need a second cue (weight, icon, border, position), never hue alone (WCAG 1.4.1).
+- Focus: opaque outline, 2 px, offset 2 px, outside any blur or glass.
+- Theme `::selection`, `caret-color`, `accent-color` and scrollbar colours so browser defaults do not fight the palette.
+
+## Wide gamut
+
+Ship a colour that works in sRGB, then raise chroma for P3 screens. Do not rely on the browser to map out-of-gamut colours the way
+you expect.
+
+```css
+:root { --accent: oklch(0.62 0.15 150); }        /* inside sRGB */
+@media (color-gamut: p3) { :root { --accent: oklch(0.65 0.22 150); } }
+```
+
+Re-check contrast for the P3 value too.
+
+## Token files and frameworks
+
+For exchange between tools, use the Design Tokens Community Group format (stable version 2025.10): colour values are objects with
+`colorSpace`, `components` and optional `hex` fallback, for example `{"colorSpace":"oklch","components":[0.48,0.085,215],"hex":"#00697B"}`.
+A `DESIGN.md` is the agent-readable alternative ([[design-md-spec]], linted by [[design-md-lint-and-export]]).
+
+In Tailwind v4, expose semantic variables to utilities with `@theme inline` so `bg-surface` and `text-muted` follow the theme:
+
+```css
+@theme inline {
+  --color-surface: var(--surface);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent);
+}
+```
+
+Check the installed Tailwind version before using it; v3 uses `tailwind.config`.
+
+## Data colour
+
+Categorical series need distinct lightness as well as hue, direct labels where possible, and at most about six; ordered data uses a
+single-hue sequential ramp; values around a midpoint use a diverging ramp with a neutral centre. Do not reuse status red and green
+for unrelated series. Detail: [data visualization](../patterns/data-visualization.md), [[astryx-charts-config-model]].
 
 ## Gradients, glass and texture
 
-- Interpolate in a perceptual space (`linear-gradient(in oklch, ...)`) so midpoints stay clean instead of going grey. Build from the brand hue plus one neighbour and one contrast; avoid the
-  default indigo-violet-pink sweep. See [aurora and gradient mesh](../../../knowledge/design-styles/aurora-gradient-mesh.md).
-- Text over any gradient or image: measure the worst region (lightest and most saturated), not the average. Add a scrim at 35-55% black or put text on a solid panel. Examples from the notes:
-  white on `#5227FF` is 6.8:1 but white on `#7CFF67` is 1.3:1.
-- Glass: define a solid fallback colour, a scrim token and a visible 1 px border; white text on 20% white glass is 6.0:1 over `#1E3A8A` but 1.2:1 over `#FDE68A`
-  ([glassmorphism](../../../knowledge/design-styles/glassmorphism.md)). Keep at most two or three glass layers; support `@supports not (backdrop-filter)` and `forced-colors`.
-- Banding on large smooth fields: add 2-6% neutral grain or dither, text above the grain layer ([grain and texture](../../../knowledge/design-styles/grain-and-texture.md)).
-- Motion in colour: slow drifts only (cycles of 20-60 s), pause offscreen, freeze at a good frame for `prefers-reduced-motion`. Animating `filter: blur()` on large layers is expensive.
-- Build cheapest first: static CSS gradient, then SVG/CSS motion ([[fancy-animated-gradient-svg]], [[vengeance-ui-aurora-hero-backgrounds]]), then shader gradient
-  ([[shader-gradient-background]], license_review_required) only if `webgl_enabled` and the budget allow. CSS glass fallback: [[liquid-glass-css-fallback]].
-
-## Colour-blind safety and semantic colour
-
-- Never encode meaning in hue alone, especially red versus green: pair with an icon, label, pattern or position. This is WCAG 1.4.1.
-- Charts: at most 6 categorical hues, direct labels or a legend, distinct lightness steps, sequential ramps for ordered data. Astryx separates data colours into their own token import
-  ([[astryx-charts-config-model]], [[astryx-kpi-stat-row]]).
-- Semantic names, not hue names: `--danger`, not `--red`. Keep one meaning per colour; if orange means warning, it does not also mean a promotion.
-- Hover and press are overlays of the text colour at 4-8% alpha (combine with the surface below), not new opaque colours. Never make hover tint the only state cue (touch and keyboard users).
-- Focus ring: 2 px, offset 2 px, accent or text colour, at least 3:1 against both adjacent colours, opaque and outside blur or glass.
+- Interpolate in a perceptual space (`linear-gradient(in oklch, …)`, check Baseline) to avoid grey midpoints.
+- Text over gradient, image or video: measure the worst region and frame; add a scrim or solid panel.
+- Glass needs a solid fallback, a visible edge and a `forced-colors` branch ([[liquid-glass-css-fallback]]).
+- Cheapest first: CSS gradient, then SVG motion ([[fancy-animated-gradient-svg]]), then shader ([[shader-gradient-background]],
+  license_review_required).
 
 ## Checklist before saying done
 
-- [ ] Roles tokenised for light and dark; components use roles only
-- [ ] Every text/surface pair measured on the surface it really meets (cards, glass, images, textured areas)
-- [ ] Body 4.5:1, large text 3:1, control edges, focus rings and meaningful icons 3:1
-- [ ] One accent role; status colours paired with icon or text
-- [ ] Gradients interpolated in OKLCH or checked for muddy midpoints; scrim or panel under text
-- [ ] Glass and shader backgrounds have solid fallbacks, forced-colors handling and a still frame for reduced motion
-- [ ] Dark theme designed (not inverted); theme switch works without a flash
-- [ ] Grayscale and colour-blind emulation checked; chart colours limited and labelled
+- [ ] Strategy and scheme decided with a reason before any hex value
+- [ ] Components read semantic tokens only
+- [ ] Every rendered pair measured in both schemes, including states and focus
+- [ ] Control edges and meaningful graphics 3:1; meaning never carried by hue alone
+- [ ] No grey text on coloured surfaces; dark scheme designed, not inverted
 
 ## Common mistakes
 
-- Pale grey secondary text (`#9CA3AF` class) and ghost buttons that fail contrast.
-- Accent measured on the page background only, then used on tinted surfaces.
-- Dark mode made by inverting, so shadows, borders and accents look wrong.
-- Pure black with pure white text; neon accents that vibrate on dark.
-- One purple-to-blue gradient everywhere, glass on every card, text over the busiest part of a hero image.
-- Colour as the only difference between states, or red and green as the only status pair.
-- Low-alpha border as the only visible edge of a form control.
+- Reaching for the palette the category suggests, or the palette used on the last project.
+- Measuring the accent on the page background only, then using it on tinted cards.
+- Dark mode by inversion; pure black with pure white; neon accents that vibrate.
+- Muted text set by lowering opacity, which changes with whatever is beneath.
 
 ## Related
 
-Patterns: [[astryx-theme-presets]], [[astryx-theme-token-system]], [[style-glassmorphism]], [[style-aurora-gradient-mesh]], [[style-grain-and-texture]], [[style-dark-technical-developer-tools]], [[design-md-spec]].
-Notes: [Astryx themes and tokens](../../../knowledge/components/astryx-themes-and-tokens.md), [DESIGN.md format](../../../knowledge/design-intelligence/design-md-format.md),
-[Astryx accessibility contracts](../../../knowledge/components/astryx-accessibility-spec.md), [theme tokens in an existing app](../../../knowledge/implementation-recipes/astryx-theme-tokens-in-existing-app.md),
-[liquid glass with CSS fallback](../../../knowledge/implementation-recipes/liquid-glass-ui-with-css-fallback.md).
-References: [art-direction.md](art-direction.md), [design-principles.md](design-principles.md), [typography.md](typography.md), [layout-composition.md](layout-composition.md), [accessibility.md](accessibility.md).
+References: [art direction](art-direction.md), [anti-slop](anti-slop.md), [typography](typography.md), [accessibility](accessibility.md).
+Patterns: [[astryx-theme-token-system]], [[astryx-theme-presets]], [[vengeance-ui-theme-token-layer]], [[style-glassmorphism]].
+Notes: [DESIGN.md format](../../../knowledge/design-intelligence/design-md-format.md),
+[Astryx themes and tokens](../../../knowledge/components/astryx-themes-and-tokens.md).
