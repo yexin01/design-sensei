@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Turn a short design brief into one actionable recommendation (offline, deterministic).
 
-`recommend` runs the catalog search twice (design styles, then implementation patterns)
-with the same ranking as `search`, applies the project configuration and returns:
+`recommend` reads the brief as intent (domain, mood, audience, surface, constraints: see
+``dslib/textutil.py``), ranks the design styles by their ``fit`` metadata and the words
+they share with the brief, ranks implementation patterns by the surfaces the brief needs,
+applies the project configuration and returns:
 
   1. a PRIMARY design style (and at most one SUPPORTING style) with its note and the
-     "pairs well with / avoid" hints from the note;
+     "pairs well with / avoid" hints from the note, or an honest "no confident match"
+     with the closest options;
   2. up to N implementation patterns with licence, GPU, dependency, reduced-motion and
      file availability details;
   3. a LICENSE GATE line (strictest reuse class among the patterns and what it allows);
@@ -13,14 +16,29 @@ with the same ranking as `search`, applies the project configuration and returns
      does not allow;
   5. next steps: which files to read and which `sources sync` to run.
 
+How ranking works (``--explain`` prints the signals for each result)
+  * A style needs positive evidence: it is named in the brief, its ``fit`` domains, moods
+    or audiences match, or a brief word is in its title or tags. Summaries are not matched.
+  * ``fit.avoid_for`` removes a style unless the brief names it (then a note warns).
+  * A 3D-first style needs a 3D or immersive brief; without a stated mood or audience,
+    experimental styles lose points to familiar ones.
+  * Calm, accessibility, healthcare, government, children and older-adult briefs leave out
+    intense motion, high GPU load and (for patterns) cursor effects.
+  * "no X" / "without X" rules X out ("no animation", "no 3d").
+  * Project dials count only when set in a configuration file (not the built-in defaults):
+    design_variance, motion_intensity and visual_density penalise styles whose ``fit`` range
+    does not contain them; motion_intensity 1-3 also drops moving patterns; low or high
+    design_variance demotes or promotes decorative patterns; visual_density 1-3 or 8-10
+    shifts weight between airy and dense surfaces.
+
 Examples
   design-sensei recommend "liquid glass hero for a fintech"
-  design-sensei recommend "editorial scroll storytelling" --framework nextjs --max-gpu low
+  design-sensei recommend "law firm website, trustworthy and conservative" --explain
   design-sensei recommend "dark developer tool landing" --no-webgl --allowed-deps gsap,lenis --json
 
-Defaults come from .design-sensei.yaml (see `design-sensei config show`): preferred_frameworks
-(soft preference), webgl_enabled and performance_budget.max_webgl_canvases (no WebGL),
-reduced_motion static_first (only patterns with a reduced-motion alternative) and
+Defaults come from .design-sensei.yaml (see `design-sensei config show`): the three dials,
+preferred_frameworks (soft preference), webgl_enabled and performance_budget.max_webgl_canvases
+(no WebGL), reduced_motion static_first (only patterns with a reduced-motion alternative) and
 allowed_dependencies. Command line options win over the configuration.
 """
 
@@ -42,7 +60,7 @@ from dslib import EXIT_OK, EXIT_USAGE
 from dslib import catalog, compact, config as ds_config, knowledge
 from dslib.cli import add_global_options, csv_list, fail, print_json, run_with_layout
 from dslib.paths import Layout
-from dslib.textutil import tokenize, truncate
+from dslib.textutil import STOPWORDS, Intent, extract_intent, has_non_ascii_word, tokenize, truncate, unique
 
 STYLE_CATEGORY = "design-style"
 # Design styles are chosen separately; `workflow` patterns (checklists, reference sites, tooling) may be shown when
@@ -65,17 +83,62 @@ REUSE_ALLOWED = {
     "reference_only": "Link and describe only: copy nothing.",
 }
 
-# Words that carry no design meaning in a brief; dropping them keeps `search` ranking focused.
-STOPWORDS = frozenset(
-    "a an the for of to in on at by with and or but my our your their its is are be as into from that this these those "
-    "i we you it they me us want need like make build create design designing page site website app new some very really "
-    "please should would could can will using use".split()
-)
+# Brief words that carry no design meaning (grammatical words are in textutil.STOPWORDS).
+BRIEF_FILLER = frozenset("i want need like make build create design designing page site website app new using use".split())
+# Words too common in this catalog to be evidence that a style or pattern is about the brief.
+GENERIC_TOKENS = frozenset("design style look feel brand studio site website page app company business service online new modern product landing portal screen flow letter tool club".split()) | BRIEF_FILLER
 
 # What "no WebGL" means for an implementation pattern (`search --no-webgl` is stricter: it also drops every gpu low pattern).
 WEBGL_FRAMEWORKS = frozenset(["webgl", "glsl", "three", "r3f", "tresjs"])
 WEBGL_TAGS = frozenset(["webgl", "glsl", "r3f", "ogl", "shader", "fragment-shader"])
-SUPPORTING_MIN_SHARE = 0.3  # a supporting style must score at least this share of the primary's score
+SUPPORTING_MIN_SHARE = 0.3  # a supporting style must score at least this share of the primary's score (without the name bonus)
+
+# Style scoring. Points for one brief term found in a style's `fit` list; later list positions count a little less.
+DOMAIN_POINTS = 7.0
+MOOD_POINTS = 5.0
+AUDIENCE_POINTS = 5.0
+SURFACE_POINTS = 3.0  # surfaces rank styles but never make one a confident match on their own
+POSITION_FACTORS = (1.0, 0.9, 0.8, 0.65)
+NAME_BONUS = 20.0  # the brief names the style ("brutalist", "art deco", "bento")
+TAG_POINTS = 5.0  # a brief word in the style's id, title or tags (less when many styles share it)
+USE_CASE_POINTS = 2.0
+EXPLAINED_FACTOR = 0.3  # a word already counted as domain/mood/audience/surface counts less as a tag
+LEXICAL_CAP = 15.0
+CONFIDENCE_FLOOR = 4.0  # below this evidence there is no primary style, only "closest" suggestions
+DIAL_STEP_PENALTY = 1.5  # per dial step outside a style's range
+# A brief that states no mood or audience gets the familiar option: each step of variance above 5 costs this much.
+EXPRESSIVE_STEP_PENALTY = 0.75
+MOTION_RANGES = {"none": (1, 2), "subtle": (1, 4), "moderate": (3, 7), "intense": (7, 10)}  # when a style states no range
+MOTION_RANK = {"none": 0, "subtle": 1, "moderate": 2, "intense": 3}
+DIALS = (("design_variance", "variance"), ("motion_intensity", "motion"), ("visual_density", "density"))
+
+# Pattern scoring.
+PATTERN_LEXICAL_WEIGHTS = {"id": 4.0, "title": 5.0, "tags": 4.0, "category": 3.0, "use_cases": 1.5, "dependencies": 2.0, "frameworks": 1.0}
+FIRST_SURFACE_POINTS = 14.0  # the surface the brief mentions first
+SURFACE_PATTERN_POINTS = 10.0
+EXTRA_SURFACE_POINTS = 3.0
+DOMAIN_SURFACE_POINTS = 6.0  # a surface typical for the domain, not named in the brief
+COVERAGE_SHARE = 0.3  # to represent a wanted surface a pattern needs this share of the best score
+SAME_CATEGORY_FACTOR = 0.7  # variety: a second pattern of a category already picked counts less
+# Effects that show up only when the brief asks for them: a title/tag word, or one of the listed surfaces by name.
+OPT_IN_CATEGORIES = {"cursor": ("cursor",), "interactive-logo": ("logo",), "image-to-3d": ("3d",), "three-scene": ("3d",),
+                     "background-shader": ("background",), "page-transition": ("transition",), "liquid-glass": ()}
+HEAVY_WEBGL_SURFACES = ("3d", "background", "logo")  # other WebGL patterns with gpu medium/high need one of these, or a specific word
+# Only these kinds of pattern are offered just because they are typical for the brief's domain.
+STRUCTURAL_CATEGORIES = ("button", "card-grid", "data-visualization", "design-system", "hero", "navigation", "product-showcase",
+                         "responsive-layout", "typography", "workflow")
+EVIDENCE_SURFACES = ("3d", "story", "docs")  # surfaces that describe the art direction itself, so they justify a style
+CATEGORY_SURFACES = {  # for patterns without `fit.surfaces`
+    "button": ["button"], "cursor": ["cursor"], "data-visualization": ["chart", "dashboard"], "navigation": ["navigation"], "hero": ["hero"],
+    "typography": ["typography"], "card-grid": ["cards"], "gradient": ["background"], "background-shader": ["background"],
+    "product-showcase": ["product", "gallery"], "three-scene": ["3d"], "scroll": ["story"], "page-transition": ["transition"],
+    "interactive-logo": ["logo"], "responsive-layout": ["layout"], "image-to-3d": ["3d"], "animation": ["motion"], "design-system": ["theming"],
+    "workflow": ["review"],
+}
+DENSE_SURFACES = frozenset(["dashboard", "chart", "layout", "cards"])
+AIRY_SURFACES = frozenset(["hero", "3d", "story", "background", "typography"])
+NO_MATCH_HINT = 'add the audience and mood (for example "calm, trustworthy, for patients")'
+RESTRAINT_NOTE = "calm/accessibility brief: intense motion, high-GPU and cursor effects are left out"
 
 # Frameworks that do not tie a pattern to one UI framework.
 AGNOSTIC_FRAMEWORKS = frozenset(["css", "javascript", "typescript", "html", "svg", "webgl", "glsl", "three", "gsap", "lenis", "matter-js", "vite", "tailwind"])
@@ -88,9 +151,8 @@ MINIMAL_NEW_DEPENDENCIES = 1  # `minimal` tolerates one package the project does
 
 SUPPORT_LINE_RE = re.compile(r"^\s*[-*]\s*Supporting influences that work:\s*(.+)$", re.MULTILINE)
 AVOID_SPLIT_RE = re.compile(r"\b(?:[Aa]void|[Dd]o not mix|[Dd]on't mix)\b")
-RELEVANCE_FLOOR = 0.25  # a fallback alternative must score at least this share of the top pattern
+RELEVANCE_FLOOR = 0.2  # a fallback alternative must score at least this share of the top pattern
 NOISE_FLOOR = 0.2  # matches scoring below this share of the best match are dropped (one weak synonym hit)
-STYLE_NAME_BOOST = 1.5  # the brief names the style outright (all words of its slug appear in the brief)
 STYLE_RELATED_BOOST = 1.3  # implementation pattern listed in the primary style's `related`
 SUPPORTING_RELATED_BOOST = 1.15
 PREFERRED_FRAMEWORK_BOOST = 1.2
@@ -218,10 +280,15 @@ def resolve_settings(layout: Layout, opts: Options) -> Dict[str, Any]:
         reduced = values.get("reduced_motion") == "static_first"
         reduced_origin = "config" if reduced else "default"
     allowed = opts.allowed_deps if opts.allowed_deps is not None else values.get("allowed_dependencies", "minimal")
+    dials = {}  # type: Dict[str, Dict[str, Any]]
+    for name, _ in DIALS:
+        origin = origins.get(name, "default")
+        dials[name] = {"value": values.get(name), "origin": origin, "applied": origin != "default" and values.get(name) is not None}
     project_dir = opts.project or Path.cwd()
     return {
         "frameworks": list(opts.frameworks),
         "preferred_frameworks": [normalize_framework(f) for f in values.get("preferred_frameworks") or []],
+        "dials": dials,
         "max_gpu": opts.max_gpu,
         "no_webgl": bool(no_webgl),
         "no_webgl_from": webgl_origin,
@@ -244,8 +311,9 @@ def resolve_settings(layout: Layout, opts: Options) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 def clean_query(brief: str) -> str:
-    kept = [w for w in brief.split() if re.sub(r"[^a-z0-9]", "", w.lower()) not in STOPWORDS]
-    return " ".join(kept) if kept else brief.strip()
+    """The brief without grammatical and filler words (empty when nothing meaningful is left)."""
+    drop = STOPWORDS | BRIEF_FILLER
+    return " ".join(w for w in brief.split() if re.sub(r"[^\w]", "", w.lower()) not in drop)
 
 
 def _search_namespace(query: str, **overrides: Any) -> argparse.Namespace:
@@ -260,10 +328,20 @@ def _search_namespace(query: str, **overrides: Any) -> argparse.Namespace:
     return ns
 
 
-def _run_search(layout: Layout, query: str, settings: Mapping[str, Any], **overrides: Any) -> List[Dict[str, Any]]:
-    """`search` ranking (same scoring and filters) with the reduced-motion filter of this request."""
-    ns = _search_namespace(query, reduced_motion_safe=settings["reduced_motion_safe"], **overrides)
-    results, _ = search_patterns.run_search(layout, ns)
+def _run_search(layout: Layout, entries: Sequence[search_patterns.Entry], sources: Mapping[str, Mapping[str, Any]], settings: Mapping[str, Any],
+                **overrides: Any) -> List[Dict[str, Any]]:
+    """Every catalog pattern that passes the `search` filters of this request, with paths and licence information.
+
+    ``entries`` come from one ``pattern_entries`` call (parsing the catalog is the slow part) and keep the curated
+    catalog order, which is the last tie-break.
+    """
+    ns = _search_namespace("", reduced_motion_safe=settings["reduced_motion_safe"], **overrides)
+    results = []  # type: List[Dict[str, Any]]
+    for entry in entries:
+        if search_patterns.passes_filters(entry.payload, ns):
+            item = search_patterns.decorate(layout, sources, entry.payload)
+            item["score"] = 0.0
+            results.append(item)
     return results
 
 
@@ -323,32 +401,226 @@ def parse_style_hints(style: Mapping[str, Any], known_slugs: Sequence[str]) -> T
     return slugs_in(pair_text), slugs_in(avoid_text)
 
 
-def _style_view(style: Mapping[str, Any], hints: Tuple[List[str], List[str]]) -> Dict[str, Any]:
+class Candidate(object):
+    """One design style with the evidence for and against it."""
+
+    def __init__(self, style: Mapping[str, Any], order: int):
+        self.style = style
+        self.order = order
+        self.score = 0.0
+        self.evidence = 0.0  # points that justify recommending it at all
+        self.domain_points = 0.0
+        self.named = False
+        self.tag_hit = False  # a brief word that is not a domain/mood/audience/surface word is in the id, title or tags
+        self.why = []  # type: List[str]
+        self.blocked = None  # type: Optional[str]
+        self.warnings = []  # type: List[str]
+
+    def add(self, points: float, reason: str, evidence: bool = True) -> None:
+        self.score += points
+        if evidence:
+            self.evidence += points
+        self.why.append("%s %+.1f" % (reason, points))
+
+    @property
+    def confident(self) -> bool:
+        return self.evidence >= CONFIDENCE_FLOOR
+
+    def sort_key(self) -> Tuple[Any, ...]:
+        """Best first; ties go to the safer option (less motion, lighter GPU, more familiar), then to catalog order."""
+        fit = self.style.get("fit") or {}
+        motion = fit.get("motion") or MOTION_RANGES.get((self.style.get("accessibility") or {}).get("motion"), (1, 4))
+        variance = fit.get("variance") or (5, 5)
+        return (-round(self.score, 3), -self.domain_points, sum(motion), GPU_ORDER.get(_gpu(self.style), 2), sum(variance), self.order)
+
+
+def _style_names(style: Mapping[str, Any]) -> List[Tuple[str, ...]]:
+    names = [style_slug(style).replace("-", " ")] + list((style.get("fit") or {}).get("names") or [])
+    return unique(tuple(t for t in tokenize(n) if t not in STOPWORDS) for n in names if n)
+
+
+def named_styles(styles: Sequence[Mapping[str, Any]], tokens: Sequence[str]) -> Dict[str, str]:
+    """{style id: matched name}. The longest name wins its words ("neo brutalism" is not also "brutalism")."""
+    phrases = sorted(((phrase, style["id"]) for style in styles for phrase in _style_names(style) if phrase), key=lambda x: (-len(x[0]), x[0], x[1]))
+    used = {}  # type: Dict[int, Tuple[str, ...]]
+    out = {}  # type: Dict[str, str]
+    for phrase, sid in phrases:
+        for i in range(len(tokens) - len(phrase) + 1):
+            span = range(i, i + len(phrase))
+            if tuple(tokens[i:i + len(phrase)]) == phrase and all(used.get(k, phrase) == phrase for k in span):
+                used.update((k, phrase) for k in span)
+                out.setdefault(sid, " ".join(phrase))
+    return out
+
+
+def _position(values: Sequence[str], term: str) -> float:
+    return POSITION_FACTORS[min(values.index(term), len(POSITION_FACTORS) - 1)]
+
+
+def _score_intent(cand: Candidate, intent: Intent) -> None:
+    fit = cand.style.get("fit") or {}
+    for kind, label, points, evidence in (("domains", "domain", DOMAIN_POINTS, True), ("moods", "mood", MOOD_POINTS, True),
+                                          ("audiences", "audience", AUDIENCE_POINTS, True), ("surfaces", "surface", SURFACE_POINTS, False)):
+        values = list(fit.get(kind) or [])
+        for term in getattr(intent, kind):
+            if term in values:
+                got = points * _position(values, term)
+                cand.add(got, "%s:%s" % (label, term), evidence or term in EVIDENCE_SURFACES)
+                if kind == "domains":
+                    cand.domain_points += got
+
+
+def headline_words(p: Mapping[str, Any], brief_tokens: Sequence[str]) -> set:
+    """Words of the id, title and tags. Part of a compound tag counts only when the brief has all its parts ("soft-3d" is not "3d")."""
+    words = set(tokenize(p["id"])) | set(tokenize(p["title"]))
+    have = set(brief_tokens)
+    for tag in p.get("tags", []):
+        parts = tokenize(tag)
+        if len(parts) == 1 or set(parts) <= have:
+            words.update(parts)
+    return words - {"style"}
+
+
+def _style_words(style: Mapping[str, Any], brief_tokens: Sequence[str]) -> Tuple[set, set]:
+    weak = {t for u in style.get("use_cases", []) for t in tokenize(u)}
+    return headline_words(style, brief_tokens), weak
+
+
+def _score_words(cand: Candidate, intent: Intent, words: Mapping[str, Tuple[set, set]], frequency: Mapping[str, int]) -> None:
+    strong, weak = words[cand.style["id"]]
+    explained = intent.matched("domains", "moods", "audiences", "surfaces") if cand.style.get("fit") else set()
+    total, hits = 0.0, []  # type: float, List[str]
+    for token in unique(intent.tokens):
+        if token in GENERIC_TOKENS:
+            continue
+        synonyms = [t for syn in search_patterns.SYNONYMS.get(token, []) for t in tokenize(syn)]
+        if token in strong:
+            points, hit = TAG_POINTS, token
+        elif token in weak:
+            points, hit = USE_CASE_POINTS, token
+        else:
+            hit = next((t for t in synonyms if t in strong), "")
+            points = TAG_POINTS * search_patterns.SYNONYM_WEIGHT if hit else 0.0
+        if not points:
+            continue
+        cand.tag_hit = cand.tag_hit or (hit in strong and token not in explained)
+        points /= 1.0 + 0.15 * (frequency.get(hit, 1) - 1)
+        total += points * (EXPLAINED_FACTOR if token in explained else 1.0)
+        hits.append(token)
+    if total:
+        cand.add(min(total, LEXICAL_CAP), "words:%s" % ",".join(hits))
+
+
+def _block_reason(cand: Candidate, intent: Intent, settings: Mapping[str, Any]) -> Optional[str]:
+    """Why a style must not be recommended for this request (None = it may)."""
+    style, fit = cand.style, cand.style.get("fit") or {}
+    acc = style.get("accessibility") or {}
+    motion = acc.get("motion", "none")
+    if (settings["no_webgl"] or settings["max_gpu"] in ("none", "low", "medium") or "no-webgl" in intent.constraints) and is_3d_bound_style(style):
+        return "needs WebGL/3D"
+    if "low-power" in intent.constraints and _gpu(style) == "high" and not cand.named:
+        return "left out: high GPU load"
+    if is_3d_bound_style(style) and not (cand.named or cand.tag_hit or "3d" in intent.surfaces or "immersive" in intent.moods):
+        return "a 3D-first style, and the brief asks for neither 3D nor immersion"
+    ruled_out = [t for t in intent.negated_terms if t in (fit.get("moods") or []) or t in (fit.get("domains") or [])]
+    if ruled_out:
+        return "the brief rules out %s" % ", ".join(ruled_out)
+    terms = intent.domains + intent.moods + intent.audiences + intent.surfaces + (["accessible"] if "accessible" in intent.constraints else [])
+    poor = [t for t in unique(terms) if t in (fit.get("avoid_for") or [])]
+    heavy = []  # type: List[str]
+    if intent.restrained and motion == "intense":
+        heavy.append("intense motion")
+    if intent.restrained and _gpu(style) == "high":
+        heavy.append("high GPU load")
+    if "no-motion" in intent.constraints and motion in ("moderate", "intense"):
+        heavy.append("motion")
+    if cand.named:  # the user asked for it by name: keep it and say what to watch
+        if poor or heavy:
+            cand.warnings.append("%s was asked for by name, but %s: read its cautions first" % (
+                style["id"], "; ".join((["it is a poor fit for " + ", ".join(poor)] if poor else []) + (["it carries " + ", ".join(heavy)] if heavy else []))))
+        return None
+    if poor:
+        return "poor fit for %s" % ", ".join(poor)
+    if heavy:
+        return "left out: %s" % ", ".join(heavy)
+    return None
+
+
+def _score_settings(cand: Candidate, intent: Intent, settings: Mapping[str, Any]) -> None:
+    style, fit = cand.style, cand.style.get("fit") or {}
+    motion = (style.get("accessibility") or {}).get("motion", "none")
+    if intent.restrained and motion == "moderate":
+        cand.add(-3.0, "restrained brief, moderate motion", False)
+    if intent.restrained and _gpu(style) == "medium":
+        cand.add(-2.0, "restrained brief, gpu medium", False)
+    variance = fit.get("variance")
+    if variance and not (cand.named or intent.moods or intent.audiences or settings["dials"]["design_variance"]["applied"]):
+        excess = sum(variance) / 2.0 - 5
+        if excess > 0:
+            cand.add(-EXPRESSIVE_STEP_PENALTY * excess, "no mood stated, experimental style", False)
+    for name, key in DIALS:
+        dial = settings["dials"][name]
+        if not dial["applied"]:
+            continue
+        bounds = fit.get(key) or (MOTION_RANGES.get(motion) if key == "motion" else None)
+        if not bounds:
+            continue
+        distance = max(bounds[0] - dial["value"], dial["value"] - bounds[1], 0)
+        if distance:
+            cand.add(-DIAL_STEP_PENALTY * distance, "%s %d" % (name, dial["value"]), False)
+        else:
+            cand.why.append("fits %s %d" % (name, dial["value"]))
+
+
+def rank_styles(patterns: Sequence[Mapping[str, Any]], intent: Intent, settings: Mapping[str, Any]) -> List[Candidate]:
+    """Every design style with any signal for the brief, best first (blocked ones keep their reason)."""
+    styles = [p for p in patterns if p["category"] == STYLE_CATEGORY]
+    words = {p["id"]: _style_words(p, intent.tokens) for p in styles}
+    frequency = {}  # type: Dict[str, int]
+    for strong, weak in words.values():
+        for token in strong | weak:
+            frequency[token] = frequency.get(token, 0) + 1
+    named = named_styles(styles, [t for t in intent.tokens])
+    out = []  # type: List[Candidate]
+    for order, style in enumerate(styles):
+        cand = Candidate(style, order)
+        if style["id"] in named:
+            cand.named = True
+            cand.add(NAME_BONUS, "named:%s" % named[style["id"]])
+        _score_intent(cand, intent)
+        _score_words(cand, intent, words, frequency)
+        if not cand.why:
+            continue
+        cand.blocked = _block_reason(cand, intent, settings)
+        _score_settings(cand, intent, settings)
+        out.append(cand)
+    out.sort(key=Candidate.sort_key)
+    return out
+
+
+def _style_view(cand: Candidate, hints: Tuple[List[str], List[str]]) -> Dict[str, Any]:
+    style = cand.style
     acc = style.get("accessibility") or {}
     return {
-        "id": style["id"], "title": style["title"], "slug": style_slug(style), "score": style["score"],
+        "id": style["id"], "title": style["title"], "slug": style_slug(style), "score": round(cand.score, 3),
         "summary": truncate(style.get("summary", ""), 240), "note_path": style.get("knowledge_doc_path"),
         "pairs_well_with": hints[0], "avoid": hints[1], "related_patterns": list(style.get("related") or []),
         "reuse": style.get("reuse"), "gpu_intensity": _gpu(style), "motion": acc.get("motion"),
-        "reduced_motion_alternative": bool(acc.get("reduced_motion_alternative")),
+        "reduced_motion_alternative": bool(acc.get("reduced_motion_alternative")), "why": list(cand.why),
     }
 
 
-def pick_styles(layout: Layout, query: str, settings: Mapping[str, Any]) -> Dict[str, Any]:
-    """Primary style = best `search` hit among design-style patterns; supporting = best ranked style the primary note lists as a pairing."""
-    gpu_capped = settings["no_webgl"] or settings["max_gpu"] in ("none", "low", "medium")
-    ranked = [r for r in _run_search(layout, query, settings, category=[STYLE_CATEGORY])
-              if r["score"] > 0 and not (gpu_capped and is_3d_bound_style(r))]
-    if not ranked:
-        return {"primary": None, "supporting": None, "conflicts": []}
-    qtokens = set(tokenize(query))
-    for r in ranked:  # the brief names the style outright ("editorial ...", "kinetic typography")
-        name = set(tokenize(style_slug(r).replace("-", " ")))
-        if name and name <= qtokens:
-            r["score"] = round(r["score"] * STYLE_NAME_BOOST, 3)
-    ranked.sort(key=lambda r: (-r["score"], r["id"]))
-    known = {style_slug(p) for p in catalog.load_patterns(layout) if p.get("category") == STYLE_CATEGORY}
-    known_slugs = sorted(known | {style_slug(r) for r in ranked}, key=lambda s: (-len(s), s))
+def pick_styles(universe: Sequence[Mapping[str, Any]], intent: Intent, settings: Mapping[str, Any]) -> Dict[str, Any]:
+    """Primary style = best allowed style with enough evidence; supporting = the best one its note lists as a pairing."""
+    ranked = rank_styles(universe, intent, settings)
+    allowed = [c for c in ranked if not c.blocked]
+    result = {"primary": None, "supporting": None, "conflicts": [], "confidence": "none", "closest": [], "warnings": []}  # type: Dict[str, Any]
+    first = next((c for c in allowed if c.confident), None)
+    if first is None:
+        result["closest"] = [{"id": c.style["id"], "slug": style_slug(c.style), "score": round(c.score, 3), "why": list(c.why)}
+                             for c in allowed if c.score > 0][:3]
+        return result
+    known_slugs = sorted({style_slug(p) for p in universe if p["category"] == STYLE_CATEGORY}, key=lambda s: (-len(s), s))
     cache = {}  # type: Dict[str, Tuple[List[str], List[str]]]
 
     def hints(style: Mapping[str, Any]) -> Tuple[List[str], List[str]]:
@@ -356,21 +628,25 @@ def pick_styles(layout: Layout, query: str, settings: Mapping[str, Any]) -> Dict
             cache[style["id"]] = parse_style_hints(style, known_slugs)
         return cache[style["id"]]
 
-    primary = ranked[0]
-    p_pairs, p_avoid = hints(primary)
+    p_pairs, p_avoid = hints(first.style)
+    base = first.score - (NAME_BONUS if first.named else 0.0)
     supporting = None
     conflicts = []  # type: List[str]
-    for cand in ranked[1:]:
-        if cand["score"] < SUPPORTING_MIN_SHARE * primary["score"]:
+    for cand in allowed:
+        if cand is first or not cand.confident:
+            continue
+        if cand.score < SUPPORTING_MIN_SHARE * base:
             break
-        c_pairs, c_avoid = hints(cand)
-        if style_slug(cand) in p_avoid or style_slug(primary) in c_avoid:
-            conflicts.append(cand["id"])
-        elif style_slug(cand) in p_pairs or style_slug(primary) in c_pairs:
+        c_pairs, c_avoid = hints(cand.style)
+        if style_slug(cand.style) in p_avoid or style_slug(first.style) in c_avoid:
+            conflicts.append(cand.style["id"])
+        elif style_slug(cand.style) in p_pairs or style_slug(first.style) in c_pairs:
             supporting = cand
             break
-    return {"primary": _style_view(primary, (p_pairs, p_avoid)), "supporting": _style_view(supporting, hints(supporting)) if supporting else None,
-            "conflicts": conflicts}
+    result.update(primary=_style_view(first, (p_pairs, p_avoid)), supporting=_style_view(supporting, hints(supporting.style)) if supporting else None,
+                  conflicts=conflicts[:3], confidence="high" if first.evidence >= 2.5 * CONFIDENCE_FLOOR else "medium",
+                  warnings=first.warnings + (supporting.warnings if supporting else []))
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -409,16 +685,109 @@ def _pattern_view(layout: Layout, p: Mapping[str, Any], sources: Mapping[str, Ma
         "dependencies_outside_policy": policy.outside(deps), "frameworks": list(p.get("frameworks") or []),
         "implementation_status": p.get("implementation_status"), "knowledge_doc": p.get("knowledge_doc"),
         "knowledge_doc_path": p.get("knowledge_doc_path"), "recipe": p.get("recipe"), "recipe_path": p.get("recipe_path"),
-        "source_paths": files, "source_paths_total": len(p.get("files") or []), "warnings": warnings,
+        "source_paths": files, "source_paths_total": len(p.get("files") or []), "warnings": warnings, "why": list(p.get("why") or []),
     }
 
 
-def rank_patterns(layout: Layout, query: str, settings: Mapping[str, Any], styles: Mapping[str, Any], limit: int) -> List[Dict[str, Any]]:
-    """Scored implementation patterns, best first (enough to fill ``limit``, plus candidates for the fallback).
+def pattern_surfaces(p: Mapping[str, Any]) -> List[str]:
+    return list((p.get("fit") or {}).get("surfaces") or CATEGORY_SURFACES.get(p["category"], []))
 
-    Ranking is `search` ranking; recommend only adds small, explainable adjustments: a boost for patterns listed in
-    the chosen styles' ``related``, a soft boost for ``preferred_frameworks`` and a drop of one-synonym noise. When
-    fewer than ``limit`` patterns match the words, style-related patterns fill the remaining slots (``match: style``).
+
+def _restraint(p: Mapping[str, Any], intent: Intent, surfaces: Sequence[str]) -> Tuple[float, List[str]]:
+    """(factor, reasons) from the brief's constraints; factor 0 removes the pattern."""
+    acc = p.get("accessibility") or {}
+    motion, gpu = acc.get("motion", "none"), _gpu(p)
+    asked = bool(set(surfaces) & set(intent.surfaces))
+    if set(surfaces) & set(intent.negated_terms):
+        return 0.0, []
+    if "no-motion" in intent.constraints and motion in ("moderate", "intense"):
+        return 0.0, []
+    if "low-power" in intent.constraints and gpu == "high":
+        return 0.0, []
+    factor, why = 1.0, []  # type: float, List[str]
+    if intent.restrained:
+        if motion == "intense" or gpu == "high" or (not asked and p["category"] in OPT_IN_CATEGORIES):
+            return 0.0, []
+        if motion == "moderate":
+            factor *= 0.85 if acc.get("reduced_motion_alternative") else 0.5
+            why.append("restrained brief, moderate motion")
+    if (intent.restrained or "low-power" in intent.constraints) and gpu == "medium":
+        factor *= 0.6
+        why.append("restrained brief, gpu medium")
+    return factor, why
+
+
+def _dial_factor(p: Mapping[str, Any], settings: Mapping[str, Any], surfaces: Sequence[str]) -> Tuple[float, List[str]]:
+    """(factor, reasons) from the configured dials; factor 0 removes the pattern."""
+    motion = (p.get("accessibility") or {}).get("motion", "none")
+    dials = {name: d["value"] for name, d in settings["dials"].items() if d["applied"]}
+    factor, why = 1.0, []  # type: float, List[str]
+
+    def apply(change: float, name: str) -> None:
+        why.append("%s %d x%.2f" % (name, dials[name], change))
+
+    level = dials.get("motion_intensity")
+    if level is not None:
+        if (level <= 2 and motion in ("moderate", "intense")) or (level == 3 and motion == "intense"):
+            return 0.0, []
+        change = 0.6 if (level == 3 and motion == "moderate") or (level <= 5 and motion == "intense") else (1.25 if level >= 8 and motion in ("moderate", "intense") else 1.0)
+        if change != 1.0:
+            factor *= change
+            apply(change, "motion_intensity")
+    level = dials.get("design_variance")
+    if level is not None and p["category"] in OPT_IN_CATEGORIES and (level <= 3 or level >= 8):
+        change = 0.5 if level <= 3 else 1.25
+        factor *= change
+        apply(change, "design_variance")
+    level = dials.get("visual_density")
+    if level is not None and (level <= 3 or level >= 8):
+        dense, airy = bool(set(surfaces) & DENSE_SURFACES), bool(set(surfaces) & AIRY_SURFACES)
+        change = (1.25 if dense else 0.8 if airy else 1.0) if level >= 8 else (0.85 if dense else 1.1 if airy else 1.0)
+        if change != 1.0:
+            factor *= change
+            apply(change, "visual_density")
+    return factor, why
+
+
+def _pattern_key(r: Mapping[str, Any], order: Mapping[str, int]) -> Tuple[Any, ...]:
+    """Best first; ties go to the cheaper and calmer pattern, then to catalog order."""
+    motion = (r.get("accessibility") or {}).get("motion", "none")
+    return (-r["score"], GPU_ORDER.get(_gpu(r), 2), MOTION_RANK.get(motion, 1), len(r.get("dependencies") or []), order.get(r["id"], 0))
+
+
+def _select(pool: List[Dict[str, Any]], wanted: Sequence[str], limit: int) -> List[Dict[str, Any]]:
+    """Reorder ``pool`` (best first) so that its first ``limit`` entries cover the wanted surfaces and do not all share a category."""
+    if not pool:
+        return pool
+    top = pool[0]["score"]
+    picked = []  # type: List[Dict[str, Any]]
+    for surface in wanted:
+        if len(picked) >= limit:
+            break
+        if any(surface in pattern_surfaces(p) for p in picked):
+            continue
+        cand = next((p for p in pool if p not in picked and surface in pattern_surfaces(p) and p["score"] >= COVERAGE_SHARE * top), None)
+        if cand is not None:
+            picked.append(cand)
+    rest = [p for p in pool if p not in picked]
+    while rest and len(picked) < limit:
+        taken = {p["category"] for p in picked}
+        # variety matters only among patterns no brief word points at; a word match is never pushed out
+        best = max(range(len(rest)), key=lambda i: (rest[i]["score"] * (SAME_CATEGORY_FACTOR if rest[i]["category"] in taken and not rest[i]["words"] else 1.0), -i))
+        picked.append(rest.pop(best))
+    position = {p["id"]: i for i, p in enumerate(pool)}
+    return sorted(picked, key=lambda p: position[p["id"]]) + rest
+
+
+def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entry], sources: Mapping[str, Mapping[str, Any]], intent: Intent,
+                  settings: Mapping[str, Any], styles: Mapping[str, Any], limit: int, held_back: Optional[List[str]] = None) -> List[Dict[str, Any]]:
+    """Implementation patterns for the brief, best first (enough to fill ``limit``, plus candidates for the fallback).
+
+    A pattern needs a reason: a surface the brief names, a word in its id/title/tags, or a surface typical for the brief's
+    domain (``match: domain``). Decorative effects need one of the first two. Constraints and configured dials remove or
+    demote; patterns listed in the chosen styles' ``related`` and ``preferred_frameworks`` get a small boost. When fewer
+    than ``limit`` qualify, style-related patterns fill the remaining slots (``match: style``).
+    ``held_back`` (when given) receives the ids that only the configured dials removed.
     """
     wanted, preferred = settings["frameworks"], settings["preferred_frameworks"]
     primary, supporting = styles.get("primary"), styles.get("supporting")
@@ -431,32 +800,106 @@ def rank_patterns(layout: Layout, query: str, settings: Mapping[str, Any], style
     def usable(r: Mapping[str, Any]) -> bool:
         if r["category"] in NON_IMPLEMENTATION_CATEGORIES:
             return False
-        if settings["no_webgl"] and uses_webgl(r):
+        if (settings["no_webgl"] or "no-webgl" in intent.constraints) and uses_webgl(r):
             return False
         return not wanted or framework_fit(r.get("frameworks") or [], wanted)[0]
 
+    universe = [r for r in _run_search(layout, catalog_entries, sources, settings, max_gpu=settings["max_gpu"]) if usable(r)]
+    order = {r["id"]: i for i, r in enumerate(universe)}
+    entries = {e.key: e for e in catalog_entries}
+    idf = search_patterns.build_idf(list(entries.values()))
+    tokens = [t for t in unique(intent.tokens) if t not in GENERIC_TOKENS and t not in intent.matched("constraints")]
+    expansions = {t: [x for syn in search_patterns.SYNONYMS.get(t, []) for x in tokenize(syn) if x not in tokens] for t in tokens}
+    domain_surfaces = intent.domain_surfaces()
+    surface_words = {}  # type: Dict[str, List[str]]
+    for surface in intent.surfaces:
+        for phrase in intent.words.get(surface, []):
+            for token in phrase.split():
+                surface_words.setdefault(token, []).append(surface)
+    context_words = intent.matched("domains", "moods", "audiences")
+
+    def evaluate(r: Mapping[str, Any]) -> Tuple[float, str, List[str]]:
+        """(score, match, reasons); score 0 means the brief gives no reason to show the pattern."""
+        entry = entries[r["id"]]
+        surfaces = pattern_surfaces(r)
+        named = [s for s in intent.surfaces if s in surfaces]
+        typical = [s for s in domain_surfaces if s in surfaces]
+        title_words = headline_words(r, tokens)
+        # a word that names a surface counts only for patterns serving that surface ("scroll" in a modal scroll-lock is not a story)
+        strong = [t for t in tokens if t in title_words and all(s in surfaces for s in surface_words.get(t, ()))]
+        specific = [t for t in strong if t not in context_words]  # words that are not just the domain, mood or audience
+        if r["category"] == "workflow":  # process guides only when the brief is about process (or asks for accessibility)
+            checks = "accessible" in intent.constraints and "accessibility" in r.get("tags", [])
+            if "review" not in intent.surfaces and len([t for t in tokens if t in title_words]) < 2 and not checks:
+                return 0.0, "", []
+            if checks and not strong:
+                typical = ["review"]
+        elif r["category"] in OPT_IN_CATEGORIES:
+            named = [s for s in named if s in OPT_IN_CATEGORIES[r["category"]]]
+            # a single shared word is too weak for a decorative effect ("portal" is also a React technique)
+            if not (named or len(specific) >= (2 if OPT_IN_CATEGORIES[r["category"]] else 1)):
+                return 0.0, "", []
+            typical = []
+        elif uses_webgl(r) and _gpu(r) in GPU_HEAVY and not (specific or set(named) & set(HEAVY_WEBGL_SURFACES)):
+            return 0.0, "", []
+        plain = _gpu(r) == "none" and (r.get("accessibility") or {}).get("motion", "none") in ("none", "subtle")
+        if not (strong or named) and not (plain and r["category"] in STRUCTURAL_CATEGORIES):
+            typical = []  # unasked-for defaults are the plain, structural patterns only
+        if not (strong or named or typical):
+            return 0.0, "", []
+        lexical = search_patterns.score_entry(entry, tokens, expansions, idf, PATTERN_LEXICAL_WEIGHTS, " ".join(tokens)) if tokens else 0.0
+        why = []  # type: List[str]
+        score = lexical if strong or named else 0.5 * lexical
+        if strong:
+            why.append("words:%s" % ",".join(strong))
+        if named:
+            score += (FIRST_SURFACE_POINTS if named[0] == intent.surfaces[0] else SURFACE_PATTERN_POINTS) + EXTRA_SURFACE_POINTS * (len(named) - 1)
+            why.append("surface:%s" % ",".join(named))
+        elif typical:
+            score += DOMAIN_SURFACE_POINTS
+            why.append("typical surface:%s" % ",".join(typical))
+        return score, "query" if strong or named else "domain", why
+
+    def adjust(r: Mapping[str, Any]) -> Tuple[float, List[str]]:
+        surfaces = pattern_surfaces(r)
+        factor, why = _restraint(r, intent, surfaces)
+        dial, dial_why = _dial_factor(r, settings, surfaces)
+        return factor * dial, why + dial_why
+
     pool = []  # type: List[Dict[str, Any]]
-    for r in _run_search(layout, query, settings, max_gpu=settings["max_gpu"]):
-        if r["score"] <= 0 or not usable(r):
+    for r in universe:
+        score, match, why = evaluate(r)
+        if score <= 0:
             continue
-        item = dict(r, match="query")
-        factor = boost.get(r["id"], 1.0)
+        factor, adjustments = adjust(r)
+        if factor <= 0:
+            if held_back is not None and _restraint(r, intent, pattern_surfaces(r))[0] > 0:
+                held_back.append(r["id"])
+            continue
+        if r["id"] in boost:
+            factor *= boost[r["id"]]
+            why.append("listed by the chosen style")
         if not wanted and preferred and framework_fit(r.get("frameworks") or [], preferred)[1]:
             factor *= PREFERRED_FRAMEWORK_BOOST
-        item["score"] = round(item["score"] * factor, 3)
-        pool.append(item)
-    pool.sort(key=lambda r: (-r["score"], r["id"]))
+            why.append("preferred framework")
+        words = {t for t in tokens if t in headline_words(r, tokens)}
+        pool.append(dict(r, match=match, score=round(score * factor, 3), why=why + adjustments, words=words))
+    pool.sort(key=lambda r: _pattern_key(r, order))
     if pool:
-        pool = [r for r in pool if r["score"] >= NOISE_FLOOR * pool[0]["score"]]
+        pool = [r for r in pool if r["score"] >= NOISE_FLOOR * pool[0]["score"] or set(pattern_surfaces(r)) & set(intent.surfaces)]
+    pool = _select(pool, intent.surfaces + domain_surfaces, limit)
     if len(pool) < limit and related:
         have = {r["id"] for r in pool}
-        universe = {r["id"]: r for r in _run_search(layout, "", settings, max_gpu=settings["max_gpu"])}
+        by_id = {r["id"]: r for r in universe}
         for rid, _ in related:
             if len(pool) >= limit:
                 break
-            cand = universe.get(rid)
-            if cand is not None and rid not in have and usable(cand):
-                pool.append(dict(cand, score=0.0, match="style"))
+            cand = by_id.get(rid)
+            if cand is None or rid in have or cand["category"] in NON_FALLBACK_CATEGORIES or adjust(cand)[0] <= 0:
+                continue
+            asked = OPT_IN_CATEGORIES.get(cand["category"])  # decorative effects are not used as padding unless asked for
+            if not asked or set(asked) & set(intent.surfaces):
+                pool.append(dict(cand, score=0.0, match="style", why=["listed by the chosen style"]))
                 have.add(rid)
     return pool
 
@@ -506,12 +949,16 @@ def fallback_for(top: Optional[Mapping[str, Any]], pool: Sequence[Mapping[str, A
     if not reasons:
         return None
     floor = RELEVANCE_FLOOR * top["score"]
+    original = next((p for p in pool if p["id"] == top["id"]), {})
     best, best_key = None, None
     for cand in pool:
         deps = cand.get("dependencies") or []
-        if cand["id"] == top["id"] or cand["score"] < floor or cand["category"] in NON_FALLBACK_CATEGORIES or _gpu(cand) in GPU_HEAVY or policy.outside(deps):
+        surfaces = pattern_surfaces(cand)
+        if cand["id"] == top["id"] or cand["score"] < floor or cand["category"] in NON_FALLBACK_CATEGORIES or "review" in surfaces or _gpu(cand) in GPU_HEAVY or policy.outside(deps):
             continue
-        key = (GPU_ORDER.get(_gpu(cand), 2), len(deps), -cand["score"], cand["id"])
+        # prefer a stand-in for the same thing: shared words first, then a shared surface, then the cheapest
+        same = (not cand.get("words", set()) & original.get("words", set()), not set(surfaces) & set(pattern_surfaces(original)) if original else True)
+        key = same + (GPU_ORDER.get(_gpu(cand), 2), len(deps), -cand["score"], cand["id"])
         if best_key is None or key < best_key:
             best, best_key = cand, key
     alternative = None
@@ -571,50 +1018,93 @@ def next_steps(styles: Mapping[str, Any], patterns: Sequence[Mapping[str, Any]],
 # entry points
 # ---------------------------------------------------------------------------
 
+def _dial_notes(universe: Sequence[Mapping[str, Any]], intent: Intent, settings: Mapping[str, Any], styles: Mapping[str, Any],
+                held_back: Sequence[str]) -> List[str]:
+    """What the configured dials actually changed (nothing to say when they changed nothing)."""
+    dials = settings["dials"]
+    if not any(d["applied"] for d in dials.values()):
+        return []
+    notes = []  # type: List[str]
+    without = pick_styles(universe, intent, dict(settings, dials={name: dict(d, applied=False) for name, d in dials.items()}))
+    before, after = ((x["primary"] or {}).get("slug", "none") for x in (without, styles))
+    if before != after:
+        used = ", ".join("%s=%d" % (name, d["value"]) for name, d in dials.items() if d["applied"])
+        notes.append("%s changed the primary style (without dials: %s)" % (used, before))
+    if held_back:
+        notes.append("motion_intensity=%d left out %d moving pattern(s)" % (dials["motion_intensity"]["value"], len(held_back)))
+    return notes
+
+
 def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dict[str, Any]:
     """Build the recommendation as a JSON-serialisable dict (no printing, no network)."""
     opts = opts or Options()
     settings = resolve_settings(layout, opts)
     query = clean_query(brief)
+    intent = extract_intent(brief)
     sources = catalog.by_id(catalog.load_sources(layout))
     policy = DependencyPolicy(settings["allowed_dependencies"], settings["project_dependencies"])
-    styles = pick_styles(layout, query, settings)
-    pool = rank_patterns(layout, query, settings, styles, opts.limit)
+    entries = search_patterns.pattern_entries(layout, sources)
+    universe = _run_search(layout, entries, sources, settings)
+    styles = pick_styles(universe, intent, settings)
+    held_back = []  # type: List[str]
+    pool = rank_patterns(layout, entries, sources, intent, settings, styles, opts.limit, held_back)
     shown = [_pattern_view(layout, p, sources, policy) for p in pool[: opts.limit]]
-    notes = list(settings["notes"])
+    notes = list(settings["notes"]) + styles.pop("warnings") + _dial_notes(universe, intent, settings, styles, held_back)
+    if intent.restrained:
+        notes.append(RESTRAINT_NOTE)
+    if has_non_ascii_word(brief):
+        notes.append("the catalog is written in English; only the English words of the brief were read")
     if opts.frameworks and not shown:
         notes.append("no implementation pattern matched framework %s; rerun without --framework and adapt a React or vanilla pattern" % ", ".join(opts.frameworks))
     if not styles["primary"] and not shown:
-        notes.append("no matches: try fewer or different words, relax the filters, or see `design-sensei search --facets` for the vocabulary")
+        notes.append("no matches: %s, or see `design-sensei search --facets` for the vocabulary" % NO_MATCH_HINT)
     fallback = fallback_for(shown[0] if shown else None, pool, policy)
     rec = {
-        "brief": brief, "query": query, "count": len(shown), "policy": policy.describe(),
+        "brief": brief, "query": query, "intent": intent.as_dict(), "count": len(shown), "policy": policy.describe(),
         "filters": {
             "framework": settings["frameworks"], "preferred_frameworks": settings["preferred_frameworks"], "max_gpu": settings["max_gpu"],
             "no_webgl": settings["no_webgl"], "reduced_motion_safe": settings["reduced_motion_safe"], "reduced_motion": settings["reduced_motion"],
             "allowed_dependencies": settings["allowed_dependencies"], "performance_budget": settings["performance_budget"], "limit": opts.limit,
-            "source_acquisition_mode": settings["source_acquisition_mode"],
+            "source_acquisition_mode": settings["source_acquisition_mode"], "dials": settings["dials"],
             "origins": {"no_webgl": settings["no_webgl_from"], "reduced_motion_safe": settings["reduced_motion_from"]},
         },
-        "style": {"primary": styles["primary"], "supporting": styles["supporting"], "conflicts": styles["conflicts"]},
+        "style": styles,
         "patterns": shown, "license_gate": license_gate(shown), "fallback": fallback, "notes": notes,
     }
     rec["next_steps"] = next_steps(styles, shown, fallback, settings)
     return rec
 
 
-def _style_lines(label: str, s: Mapping[str, Any]) -> List[str]:
+def _why(item: Mapping[str, Any], explain: bool, indent: str = "   ") -> List[str]:
+    return ["%swhy: %s" % (indent, "; ".join(item.get("why") or ["-"]))] if explain else []
+
+
+def _no_style_lines(rec: Mapping[str, Any], explain: bool) -> List[str]:
+    """The honest answer when the evidence is too weak for a primary style."""
+    closest = rec["style"].get("closest") or []
+    lines = ["no design style matched with confidence; %s, or `design-sensei search --category design-style <words>`" % NO_MATCH_HINT]
+    if closest:
+        lines.append("closest options (weak evidence): %s" % ", ".join("%s %.1f" % (c["slug"], c["score"]) for c in closest))
+        if explain:
+            lines += ["   %s why: %s" % (c["slug"], "; ".join(c["why"])) for c in closest]
+    return lines
+
+
+def _style_lines(label: str, s: Mapping[str, Any], explain: bool = False) -> List[str]:
     return ["  %s %s  \"%s\"  score %.1f" % (label, s["id"], s["title"], s["score"]), "      " + s["summary"], "      note: %s" % s["note_path"],
-            "      pairs well with: %s | avoid: %s" % (", ".join(s["pairs_well_with"]) or "-", ", ".join(s["avoid"]) or "-")]
+            "      pairs well with: %s | avoid: %s" % (", ".join(s["pairs_well_with"]) or "-", ", ".join(s["avoid"]) or "-")] + _why(s, explain, "      ")
 
 
-def render_text(rec: Mapping[str, Any], detail: str = "full", root: Optional[Path] = None, home: Optional[Path] = None) -> str:
-    """Text rendering. ``full`` is the verbose legacy layout; ``normal`` and ``brief`` print paths relative to one ``root:`` line."""
+def render_text(rec: Mapping[str, Any], detail: str = "full", root: Optional[Path] = None, home: Optional[Path] = None, explain: bool = False) -> str:
+    """Text rendering. ``full`` is the verbose legacy layout; ``normal`` and ``brief`` print paths relative to one ``root:`` line.
+
+    ``explain`` adds the ranking signals behind each result.
+    """
     if detail == "full" or root is None:
-        return _render_full(rec)
+        return _render_full(rec, explain)
     if detail == "brief":
-        return _render_brief(rec)
-    return _render_normal(rec, root, home)
+        return _render_brief(rec, explain)
+    return _render_normal(rec, root, home, explain)
 
 
 def _active_filters(rec: Mapping[str, Any], short: bool = False) -> List[str]:
@@ -631,6 +1121,7 @@ def _active_filters(rec: Mapping[str, Any], short: bool = False) -> List[str]:
     if f["reduced_motion_safe"]:
         active.append("reduced-motion-safe" + (" (config)" if f["origins"]["reduced_motion_safe"] == "config" else ""))
     active.append("deps: " + (rec["policy"].split(" (")[0] if short else rec["policy"]))
+    active += ["%s=%d (config)" % (name, d["value"]) for name, d in f["dials"].items() if d["applied"]]
     return active
 
 
@@ -664,16 +1155,20 @@ def _read_suggestion(rec: Mapping[str, Any], brief: bool) -> List[str]:
     return steps
 
 
-def _render_brief(rec: Mapping[str, Any]) -> str:
+def _render_brief(rec: Mapping[str, Any], explain: bool = False) -> str:
     style = rec["style"]
-    lines = ["RECOMMEND \"%s\" | deps: %s" % (rec["brief"], rec["policy"])]
+    dials = "".join(" | %s=%d" % (name, d["value"]) for name, d in rec["filters"]["dials"].items() if d["applied"])
+    lines = ["RECOMMEND \"%s\" | deps: %s%s" % (rec["brief"], rec["policy"], dials)]
     if style["primary"]:
         names = style["primary"]["slug"] + (" + " + style["supporting"]["slug"] if style["supporting"] else "")
         lines.append("STYLE %s (%s, reuse %s, gpu %s)" % (names, style["primary"]["id"], style["primary"]["reuse"], style["primary"]["gpu_intensity"]))
+        lines += _why(style["primary"], explain)
     else:
-        lines.append("STYLE none matched; try `design-sensei search --category design-style <words>`")
+        closest = ", ".join(c["slug"] for c in style.get("closest") or [])
+        lines.append("STYLE none matched with confidence%s; %s" % (" (closest: %s)" % closest if closest else "", NO_MATCH_HINT))
     for i, p in enumerate(rec["patterns"], start=1):
         lines.append("%d. %s | %s | reuse %s | gpu %s | deps %s" % (i, p["id"], p["title"], p["reuse"], p["gpu_intensity"], _deps_text(p)))
+        lines += _why(p, explain)
     if not rec["patterns"]:
         lines.append("PATTERNS none matched")
     gate = rec["license_gate"]
@@ -720,25 +1215,31 @@ def _fallback_normal(rec: Mapping[str, Any]) -> str:
     return "FALLBACK: %s. Suggestion: %s." % ("; ".join(reasons), action)
 
 
-def _render_normal(rec: Mapping[str, Any], root: Path, home: Optional[Path] = None) -> str:
+def _match_label(p: Mapping[str, Any]) -> str:
+    return {"style": " (listed by the chosen style, no direct word match)", "domain": " (typical for this kind of site)"}.get(p["match"], "")
+
+
+def _render_normal(rec: Mapping[str, Any], root: Path, home: Optional[Path] = None, explain: bool = False) -> str:
     rel = lambda path: compact.rel_path(path, root, home)  # noqa: E731
     lines = [compact.root_header(root, home), "RECOMMENDATION for \"%s\" | %s" % (rec["brief"], " | ".join(_active_filters(rec, short=True)))]
     style = rec["style"]
     if style["primary"]:
-        lines += _style_block("PRIMARY", style["primary"], rel, [], [])
+        lines += _style_block("PRIMARY", style["primary"], rel, [], []) + _why(style["primary"], explain)
         if style["supporting"]:
             lines += _style_block("SUPPORTING", style["supporting"], rel, style["primary"]["pairs_well_with"], style["primary"]["avoid"])
+            lines += _why(style["supporting"], explain)
         else:
             lines.append("SUPPORTING: none")
         if style["conflicts"]:
             lines.append("also matched but not combined (the notes say avoid): %s" % ", ".join(style["conflicts"]))
     else:
-        lines.append("no design style matched; try `design-sensei search --category design-style <words>`")
+        lines += _no_style_lines(rec, explain)
     lines.append("PATTERNS (%d)" % len(rec["patterns"]) + ("" if rec["patterns"] else ": none matched"))
     seen_docs = {}  # type: Dict[str, int]
     for i, p in enumerate(rec["patterns"], start=1):
-        lines.append("%d. %s [%s] %.1f%s - %s" % (i, p["id"], p["category"], p["score"], "" if p["match"] == "query" else " (listed by the chosen style, no direct word match)", p["title"]))
+        lines.append("%d. %s [%s] %.1f%s - %s" % (i, p["id"], p["category"], p["score"], _match_label(p), p["title"]))
         lines.append("   " + compact.clip(p["summary"], 120))
+        lines += _why(p, explain)
         srcs = ", ".join("%s %s" % (x["id"], x["license"]) for x in p["source_licenses"]) or "original"
         status = "" if p["license_status"] in ("verified",) else " | license %s" % p["license_status"]
         lines.append("   %s | reuse %s%s | gpu %s | motion %s%s | deps %s | %s" % (
@@ -780,20 +1281,20 @@ def _render_normal(rec: Mapping[str, Any], root: Path, home: Optional[Path] = No
     return "\n".join(lines) + "\n"
 
 
-def _render_full(rec: Mapping[str, Any]) -> str:
+def _render_full(rec: Mapping[str, Any], explain: bool = False) -> str:
     active = _active_filters(rec)
     lines = ["RECOMMENDATION for \"%s\"" % rec["brief"], "  filters: " + " | ".join(active), "", "STYLE"]
     style = rec["style"]
     if style["primary"]:
-        lines.extend(_style_lines("PRIMARY:   ", style["primary"]))
+        lines.extend(_style_lines("PRIMARY:   ", style["primary"], explain))
         if style["supporting"]:
-            lines.extend(_style_lines("SUPPORTING:", style["supporting"]))
+            lines.extend(_style_lines("SUPPORTING:", style["supporting"], explain))
         else:
             lines.append("  SUPPORTING: none (no other matching style is a listed pairing of the primary)")
         if style["conflicts"]:
             lines.append("  also matched but not combined (the notes say avoid): %s" % ", ".join(style["conflicts"]))
     else:
-        lines.append("  no design style matched; try `design-sensei search --category design-style <words>`")
+        lines += ["  " + x for x in _no_style_lines(rec, explain)]
     lines += ["", "PATTERNS (%d)" % len(rec["patterns"])]
     if not rec["patterns"]:
         lines.append("  none matched")
@@ -801,9 +1302,10 @@ def _render_full(rec: Mapping[str, Any]) -> str:
         deps = ", ".join(p["dependencies"]) or "-"
         if p["dependencies_outside_policy"]:
             deps += " (outside allowed: %s)" % ", ".join(p["dependencies_outside_policy"])
-        lines.append("%d. %s  [%s]  score %.1f%s" % (i, p["id"], p["category"], p["score"], "" if p["match"] == "query" else "  (listed by the chosen style, no direct word match)"))
+        lines.append("%d. %s  [%s]  score %.1f%s" % (i, p["id"], p["category"], p["score"], _match_label(p)))
         lines.append("   %s" % p["title"])
         lines.append("   " + p["summary"])
+        lines += _why(p, explain)
         srcs = ", ".join("%s (%s)" % (x["id"], x["license"]) for x in p["source_licenses"]) or "none (original guidance)"
         lines.append("   sources: %s | reuse: %s | license status: %s" % (srcs, p["reuse"], p["license_status"]))
         lines.append("   gpu: %s | motion: %s (reduced-motion alt: %s) | deps: %s | status: %s" % (
@@ -837,7 +1339,7 @@ def cmd_recommend(layout: Layout, args: argparse.Namespace) -> int:
         print_json(rec)
     else:
         detail = compact.resolve_detail(args.detail, layout, opts.project)
-        sys.stdout.write(render_text(rec, detail, layout.root, layout.home))
+        sys.stdout.write(render_text(rec, detail, layout.root, layout.home, args.explain))
     return EXIT_OK
 
 
@@ -852,6 +1354,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
                         help="comma-separated packages you may add, or one of none|existing|minimal|any")
     parser.add_argument("--limit", type=int, default=3, metavar="N", help="implementation patterns to return (default 3)")
     parser.add_argument("--project", metavar="DIR", help="project directory for .design-sensei.yaml and package.json (default: current directory)")
+    parser.add_argument("--explain", action="store_true", help="show why each style and pattern was chosen (--json always has `why`)")
     compact.add_detail_option(parser)
     parser.add_argument("--json", action="store_true")
     add_global_options(parser)
