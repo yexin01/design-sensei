@@ -235,7 +235,7 @@ reviews:
     review_status: auto_checked
     attribution_required: true
     restrictions: []
-    notes: "Per-skill licence at skills/frontend-design/LICENSE.txt is Apache-2.0 (read at the pinned commit). No root licence file exists and other skills in the repository carry different terms, so license_file points the tooling at the folder licence; status stays unknown and nothing is quoted until a person confirms."
+    notes: Per-skill licence at skills/frontend-design/LICENSE.txt is Apache-2.0 (read at the pinned commit). No root licence file exists and other skills in the repository carry different terms, so license_file points the tooling at the folder licence; status stays unknown and nothing is quoted until a person confirms.
   - source_id: emil-skills
     license_files:
       - path: LICENSE
@@ -334,7 +334,7 @@ reviews:
     review_status: needs_human_review
     attribution_required: true
     restrictions: []
-    notes: "LICENSE.md assigns the Reports to the W3C Software and Document License and test suites and software to the W3C 3-clause BSD License, by link only; neither text was read. Link to designtokens.org instead of copying."
+    notes: LICENSE.md assigns the Reports to the W3C Software and Document License and test suites and software to the W3C 3-clause BSD License, by link only; neither text was read. Link to designtokens.org instead of copying.
   - source_id: liquid-logo
     license_files:
       - path: LICENSE.txt
@@ -344,6 +344,7 @@ reviews:
     detection: heuristic
     copyright:
       - Copyright (c) 2025 Alan Ang
+      - Copyright (c) 2023 Vanilagy
     package_manifest_licenses:
       - MIT
     reviewed_commit: c733c38a043009b873cb9a6062c0defa9c70ee7d
@@ -408,6 +409,7 @@ reviews:
       - "Commons Clause: components may not be sold, sublicensed or redistributed (alone, bundled or ported)"
       - The React Bits tools and sounds may not be sold, sublicensed or redistributed, nor offered as a hosted service
       - Exports made with the tools may be used in products but not sold or redistributed on their own
+      - "Commons Clause: the software may not be sold, sublicensed or redistributed as such"
     notes: "LICENSE.md reads \"MIT + Commons Clause License Condition v1.0\": use in applications, websites and products is allowed, including commercial use, but you may not sell them, relicense them or pass them on by themselves, whether singly, bundled or ported; the same covers the tools and sounds, and tool exports may not be sold on their own. Design Sensei links to react-bits and describes it but never bundles or republishes its components, tools or sounds."
   - source_id: astryx
     license_files:
@@ -632,7 +634,7 @@ reviews:
     review_status: auto_checked
     attribution_required: true
     restrictions: []
-    notes: "NOTICE must travel with distributed copies: \"Powered by Paper Shaders: https://shaders.paper.design\". The NOTICE files (root, packages/shaders, packages/shaders-react) carry the copyright line \"Copyright 2026 Paper\"; the scan does not read NOTICE files, so check the line above again after `licenses scan --write`."
+    notes: "NOTICE must travel with distributed copies: \"Powered by Paper Shaders: https://shaders.paper.design\". The NOTICE files (root, packages/shaders, packages/shaders-react) carry the copyright line \"Copyright 2026 Paper\"."
   - source_id: shaders-com
     license_files:
       - path: LICENSE
@@ -720,7 +722,7 @@ reviews:
     review_status: needs_human_review
     attribution_required: true
     restrictions: []
-    notes: "Unlicense text appears only in README.md and package.json; no LICENSE file at the pin. Do not copy source until confirmed."
+    notes: Unlicense text appears only in README.md and package.json; no LICENSE file at the pin. Do not copy source until confirmed.
   - source_id: samasante-liquid-glass
     license_files:
       - path: LICENSE
@@ -752,7 +754,7 @@ reviews:
     review_status: auto_checked
     attribution_required: true
     restrictions: []
-    notes: "LICENSE names two copyright holders (Bela Bohlender 2024, Coconut Capital 2023); keep both."
+    notes: LICENSE names two copyright holders (Bela Bohlender 2024, Coconut Capital 2023); keep both.
   - source_id: shader-skills
     license_files:
       - path: LICENSE
@@ -767,7 +769,7 @@ reviews:
     review_status: auto_checked
     attribution_required: true
     restrictions: []
-    notes: "GLSL headers say functions are original and follow cited articles; the articles were not audited."
+    notes: GLSL headers say functions are original and follow cited articles; the articles were not audited.
   - source_id: threlte
     license_files:
       - path: LICENSE.md
@@ -860,7 +862,7 @@ reviews:
     review_status: auto_checked
     attribution_required: true
     restrictions: []
-    notes: "packages/framer-motion/LICENSE.md is MIT with its own line, \"Copyright (c) 2018 Framer B.V.\"; keep it with code from that package, which motion/react is built from. The scan reads only the root licence file, so check the list above again after `licenses scan --write`."
+    notes: packages/framer-motion/LICENSE.md is MIT with its own line, "Copyright (c) 2018 Framer B.V."; keep it with code from that package, which motion/react is built from.
   - source_id: animejs
     license_files:
       - path: LICENSE.md

@@ -329,6 +329,7 @@ upstream license text before copying any code or assets.
 - Acquisition: git_shallow
 - License files at the pinned commit: `LICENSE.txt`
 - Copyright notice: Copyright (c) 2025 Alan Ang
+- Copyright notice: Copyright (c) 2023 Vanilagy
 - Review status: auto checked
 - Notes: Browser tool for animated logos with a liquid metal look (fragment-shader.glsl, shaders.js, main.js at the repository root).
 
@@ -380,6 +381,7 @@ upstream license text before copying any code or assets.
 - Restriction noted: Commons Clause: components may not be sold, sublicensed or redistributed (alone, bundled or ported)
 - Restriction noted: The React Bits tools and sounds may not be sold, sublicensed or redistributed, nor offered as a hosted service
 - Restriction noted: Exports made with the tools may be used in products but not sold or redistributed on their own
+- Restriction noted: Commons Clause: the software may not be sold, sublicensed or redistributed as such
 - Review status: needs human review
 - Review notes: LICENSE.md reads "MIT + Commons Clause License Condition v1.0": use in applications, websites and products is allowed, including commercial use, but you may not sell them, relicense them or pass them on by themselves, whether singly, bundled or ported; the same covers the tools and sounds, and tool exports may not be sold on their own. Design Sensei links to react-bits and describes it but never bundles or republishes its components, tools or sounds.
 - Notes: LICENSE.md is "MIT + Commons Clause License Condition v1.0": you may build with it in your own apps and sites, commercial ones included, but you may not sell, relicense or pass on the components by themselves, bundled or ported. Since the previous review that limit applies to React Bits' tools and sounds as well, and exports made with the tools may not be sold on their own. GitHub reports NOASSERTION. Never bundle or republish its components, tools or sounds; sparse checkout skips public/ and worker/.
@@ -608,7 +610,7 @@ upstream license text before copying any code or assets.
 - License files at the pinned commit: `LICENSE`, `NOTICE`
 - Copyright notice: Copyright 2026 Paper
 - Review status: auto checked
-- Review notes: NOTICE must travel with distributed copies: "Powered by Paper Shaders: https://shaders.paper.design". The NOTICE files (root, packages/shaders, packages/shaders-react) carry the copyright line "Copyright 2026 Paper"; the scan does not read NOTICE files, so check the line above again after `licenses scan --write`.
+- Review notes: NOTICE must travel with distributed copies: "Powered by Paper Shaders: https://shaders.paper.design". The NOTICE files (root, packages/shaders, packages/shaders-react) carry the copyright line "Copyright 2026 Paper".
 - Notes: 0.0.84; zero-dependency canvas shaders for React and vanilla. Pin exact versions (breaking changes under 0.0.x). Apache-2.0 with a NOTICE file that must travel with copies.
 
 ### Shaders (shaders.com) (`shaders-com`)
@@ -824,7 +826,7 @@ upstream license text before copying any code or assets.
 - Copyright notice: Copyright (c) 2024 [Motion](https://motion.dev) B.V.
 - Copyright notice: Copyright (c) 2018 Framer B.V.
 - Review status: auto checked
-- Review notes: packages/framer-motion/LICENSE.md is MIT with its own line, "Copyright (c) 2018 Framer B.V."; keep it with code from that package, which motion/react is built from. The scan reads only the root licence file, so check the list above again after `licenses scan --write`.
+- Review notes: packages/framer-motion/LICENSE.md is MIT with its own line, "Copyright (c) 2018 Framer B.V."; keep it with code from that package, which motion/react is built from.
 - Notes: Animation library for React and plain JavaScript (formerly Framer Motion). Sparse checkout covers the framer-motion, motion-dom, motion-utils and motion packages; the dev apps and plans are skipped.
 
 ### Anime.js (`animejs`)
