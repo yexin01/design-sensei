@@ -9,43 +9,52 @@
 - **80s** (2): `style-memphis`, `style-vaporwave`
 - **90s** (1): `style-vaporwave`
 - **a11y** (1): `react-bits-micro-spring-controls`
-- **accessibility** (2): `astryx-accessibility-spec-contracts`, `webgl-effect-fallback-and-reduced-motion`
+- **accessibility** (3): `astryx-accessibility-spec-contracts`, `motion-reduced-motion-policy`, `webgl-effect-fallback-and-reduced-motion`
 - **accessible-charts** (1): `astryx-charts-config-model`
+- **active-indicator** (1): `motion-shared-layout-indicator`
 - **adaptive-quality** (1): `r3f-adaptive-resolution-performance`
+- **add-remove** (1): `auto-animate-list-transition`
 - **agent-context** (1): `design-md-spec`
-- **agent-skill** (2): `image-to-3d-img2threejs-pipeline`, `vengeance-ui-agent-skill-mcp-cli`
+- **agent-skill** (3): `gsap-skills-routing`, `image-to-3d-img2threejs-pipeline`, `vengeance-ui-agent-skill-mcp-cli`
+- **agent-workflow** (1): `shadcn-registry-agent-install`
 - **agents** (1): `astryx-agent-ready-workflow`
 - **agents-md** (1): `astryx-agent-ready-workflow`
+- **ai-ui** (1): `primitives-text-shimmer`
 - **algorithmic** (1): `style-generative-design`
 - **alpha-mask** (2): `image-background-removal-for-logos`, `liquid-metal-logo`
 - **ambient** (1): `style-aurora-gradient-mesh`
 - **analog** (1): `style-retro-vintage`
 - **animate-presence** (1): `fancy-text-rotate`
 - **animated-background** (2): `shader-gradient-background`, `shader-gradient-react`
+- **animated-list** (1): `magicui-live-activity-feed`
 - **animated-logo** (1): `liquid-metal-logo`
+- **animatepresence** (2): `motion-presence-exit`, `primitives-direction-aware-panel`
 - **animation** (1): `r3f-frame-loop-animation`
 - **animation-clips** (1): `image-to-3d-procedural-rig-animation-gates`
 - **animation-gates** (1): `image-to-3d-procedural-rig-animation-gates`
+- **animejs** (6): `anime-auto-layout-transition`, `anime-draggable-snap`, `anime-scroll-observer`, `anime-svg-line-draw`, `anime-svg-shape-morph`, `anime-text-split-stagger`
 - **animmaster** (1): `reference-animmaster-lib`
 - **annotation** (1): `style-hand-drawn-doodle`
 - **anti-design** (1): `style-brutalism`
 - **anti-slop** (1): `taste-skill-anti-generic-ui-checklist`
 - **antialias** (1): `r3f-adaptive-resolution-performance`
-- **app-shell** (1): `astryx-app-shell-navigation`
+- **app-shell** (2): `astryx-app-shell-navigation`, `shadcn-app-sidebar`
 - **aria** (1): `astryx-accessibility-spec-contracts`
 - **art-deco** (1): `style-art-deco`
 - **art-direction** (3): `awesome-opus-videos-prompt-mining`, `taste-skill-image-to-code-workflow`, `taste-skill-three-dials`
 - **asymmetry** (2): `style-bauhaus`, `style-japanese-minimalism`
 - **async-action** (1): `astryx-button-family`
+- **async-search** (1): `base-async-combobox`
 - **attractor** (1): `fancy-matter-gravity`
 - **attribution** (1): `awesome-opus-videos-prompt-mining`
-- **audit** (1): `taste-skill-redesign-audit-protocol`
+- **audit** (2): `motion-reduced-motion-policy`, `taste-skill-redesign-audit-protocol`
 - **aurora** (2): `style-aurora-gradient-mesh`, `vengeance-ui-aurora-hero-backgrounds`
 - **auto-fill** (1): `astryx-card-and-grid-collections`
+- **autocomplete** (1): `base-async-combobox`
 - **autoplay** (1): `skiper-ui-coverflow-card-carousel`
 - **axonometric** (1): `style-isometric-illustration`
 - **b2b** (1): `style-product-led-saas`
-- **backdrop-filter** (2): `liquid-glass-css-fallback`, `style-glassmorphism`
+- **backdrop-filter** (3): `liquid-glass-css-fallback`, `primitives-progressive-blur`, `style-glassmorphism`
 - **background** (10): `fancy-animated-gradient-svg`, `fancy-pixel-trail`, `glsl-background-fundamentals`, `react-bits-canvas-grid-backgrounds`, `react-bits-ogl-shader-backgrounds`, `react-bits-self-pausing-shader-backgrounds`, `react-bits-three-r3f-backgrounds`, `react-bits-webgpu-backgrounds`, `style-aurora-gradient-mesh`, `vengeance-ui-aurora-hero-backgrounds`
 - **background-removal** (1): `image-background-removal-for-logos`
 - **background-size** (1): `fancy-text-highlighter`
@@ -54,12 +63,18 @@
 - **batch** (1): `gsap-stagger-reveal`
 - **battery** (1): `r3f-on-demand-rendering`
 - **bauhaus** (1): `style-bauhaus`
+- **beam** (1): `magicui-animated-beam`
 - **bento** (3): `react-bits-bento-and-card-grids`, `style-bento-layouts`, `vengeance-ui-bento-grids`
+- **billing-toggle** (1): `number-flow-grouped-price-toggle`
 - **bitmap-font** (1): `style-pixel-art-8bit`
 - **blend-mode** (1): `vengeance-ui-aurora-hero-backgrounds`
+- **blob** (1): `anime-svg-shape-morph`
 - **blur** (6): `fancy-animated-gradient-svg`, `fancy-svg-filters`, `react-bits-lightweight-text-effects`, `style-aurora-gradient-mesh`, `style-glassmorphism`, `vengeance-ui-gooey-text-reveal`
+- **blur-in** (1): `primitives-text-effect-presets`
+- **border-beam** (1): `magicui-border-beam`
 - **borderless** (1): `style-flat-design`
 - **bottom-nav** (1): `vengeance-ui-floating-dock-navigation`
+- **bottom-sheet** (1): `base-swipe-drawer`
 - **breadcrumbs** (1): `astryx-app-shell-navigation`
 - **breathing** (1): `fancy-variable-font-text`
 - **brief-inference** (1): `taste-skill-three-dials`
@@ -72,14 +87,14 @@
 - **canary** (1): `astryx-charts-config-model`
 - **canvas** (3): `logo-video-export`, `r3f-canvas-setup`, `react-bits-canvas-grid-backgrounds`
 - **canvas-2d** (1): `image-background-removal-for-logos`
-- **card** (1): `astryx-card-and-grid-collections`
+- **card** (2): `astryx-card-and-grid-collections`, `magicui-border-beam`
 - **card-grid** (1): `vengeance-ui-bento-grids`
 - **cards** (5): `gsap-stagger-reveal`, `react-bits-bento-and-card-grids`, `react-bits-pointer-lit-cards`, `skiper-ui-coverflow-card-carousel`, `style-bento-layouts`
-- **carousel** (4): `fancy-box-carousel`, `react-bits-3d-image-galleries`, `skiper-ui-coverflow-card-carousel`, `vengeance-ui-3d-image-carousels`
+- **carousel** (6): `anime-draggable-snap`, `fancy-box-carousel`, `primitives-direction-aware-panel`, `react-bits-3d-image-galleries`, `skiper-ui-coverflow-card-carousel`, `vengeance-ui-3d-image-carousels`
 - **case-studies** (1): `fancy-stacking-cards`
 - **chapters** (1): `style-motion-led-storytelling`
 - **character** (1): `image-to-3d-procedural-rig-animation-gates`
-- **charts** (1): `astryx-charts-config-model`
+- **charts** (2): `astryx-charts-config-model`, `shadcn-themed-charts`
 - **checklist** (1): `taste-skill-anti-generic-ui-checklist`
 - **chromatic-aberration** (1): `style-glitch`
 - **chrome** (4): `liquid-metal-logo`, `style-liquid-materials`, `style-y2k`, `vengeance-ui-liquid-metal-button`
@@ -87,19 +102,24 @@
 - **cinematic** (1): `style-high-fashion-luxury`
 - **cjk** (1): `style-japanese-minimalism`
 - **clash** (1): `style-maximalism`
-- **claude-code** (1): `vengeance-ui-agent-skill-mcp-cli`
+- **claude-code** (2): `gsap-skills-routing`, `vengeance-ui-agent-skill-mcp-cli`
 - **claude-md** (1): `astryx-agent-ready-workflow`
 - **clay** (1): `style-claymorphism`
 - **claymorphism** (1): `style-claymorphism`
 - **clean** (1): `style-minimalism`
 - **cleanup** (1): `gsap-match-media-reduced-motion`
-- **cli** (3): `astryx-agent-ready-workflow`, `vengeance-ui-agent-skill-mcp-cli`, `vengeance-ui-registry-copy-paste-install`
+- **cli** (4): `astryx-agent-ready-workflow`, `shadcn-registry-agent-install`, `vengeance-ui-agent-skill-mcp-cli`, `vengeance-ui-registry-copy-paste-install`
 - **click** (1): `r3f-pointer-events-interaction`
 - **clickable-card** (1): `astryx-card-and-grid-collections`
 - **clip-path** (1): `skiper-ui-theme-toggle-view-transition`
+- **clock** (1): `number-flow-continuous-counter`
+- **cmdk** (1): `shadcn-command-palette`
+- **cobe** (1): `magicui-webgl-globe`
 - **collage** (2): `style-collage-cutout`, `style-maximalism`
 - **collection** (1): `astryx-card-and-grid-collections`
-- **command-palette** (1): `style-dark-technical-developer-tools`
+- **colour-system** (1): `oklch-token-ramp`
+- **combobox** (1): `base-async-combobox`
+- **command-palette** (2): `shadcn-command-palette`, `style-dark-technical-developer-tools`
 - **comparison-sheet** (1): `image-to-3d-review-gates-and-correction-loop`
 - **component-index** (1): `vengeance-ui-agent-skill-mcp-cli`
 - **component-library** (1): `astryx-design-system-react`
@@ -107,15 +127,19 @@
 - **composable** (1): `lenis-vue-nuxt-module`
 - **confetti** (1): `style-memphis`
 - **configuration** (1): `shader-gradient-url-config`
+- **connector** (1): `magicui-animated-beam`
 - **container** (1): `liquid-glass-container`
 - **container-padding** (1): `astryx-responsive-layout-primitives`
 - **context** (2): `gsap-match-media-reduced-motion`, `lenis-react-provider`
 - **context-loss** (1): `webgl-effect-fallback-and-reduced-motion`
+- **continuous** (1): `number-flow-continuous-counter`
 - **contour** (1): `style-line-art-outline`
 - **contracts** (1): `astryx-accessibility-spec-contracts`
-- **contrast** (1): `liquid-glass-css-fallback`
+- **contrast** (2): `liquid-glass-css-fallback`, `oklch-token-ramp`
 - **copy-paste** (1): `vengeance-ui-registry-copy-paste-install`
-- **count-up** (1): `vengeance-ui-kinetic-text-effects`
+- **count-up** (2): `magicui-number-ticker`, `vengeance-ui-kinetic-text-effects`
+- **countdown** (1): `number-flow-continuous-counter`
+- **counter** (1): `number-flow-continuous-counter`
 - **coverflow** (1): `skiper-ui-coverflow-card-carousel`
 - **creative-coding** (1): `style-generative-design`
 - **cross-fade** (1): `skiper-ui-stepped-feature-card`
@@ -124,10 +148,11 @@
 - **css-custom-properties** (1): `astryx-theme-token-system`
 - **css-keyframes** (1): `fancy-animated-gradient-svg`
 - **css-layers** (2): `astryx-design-system-react`, `astryx-theme-token-system`
-- **css-only** (1): `liquid-glass-css-fallback`
+- **css-only** (2): `liquid-glass-css-fallback`, `magicui-marquee-logo-wall`
 - **css-property** (1): `vengeance-ui-animated-cta-buttons`
-- **css-variables** (2): `design-md-lint-and-export`, `vengeance-ui-theme-token-layer`
-- **cta** (1): `vengeance-ui-animated-cta-buttons`
+- **css-transitions** (1): `base-css-enter-exit`
+- **css-variables** (3): `design-md-lint-and-export`, `tailwind-v4-theme-tokens`, `vengeance-ui-theme-token-layer`
+- **cta** (2): `magicui-border-beam`, `vengeance-ui-animated-cta-buttons`
 - **cube** (1): `fancy-box-carousel`
 - **cursor** (7): `fancy-cursor-proximity-text`, `fancy-image-trail`, `fancy-pixel-trail`, `react-bits-target-cursor`, `react-bits-webgl-cursor-trails`, `vengeance-ui-agent-skill-mcp-cli`, `vengeance-ui-cursor-image-trails`
 - **curtain** (1): `page-transition-gsap`
@@ -136,18 +161,22 @@
 - **cyberpunk** (1): `style-cyberpunk`
 - **d3** (1): `astryx-charts-config-model`
 - **dark** (2): `style-dark-technical-developer-tools`, `style-futurism`
-- **dark-mode** (5): `astryx-design-system-react`, `astryx-theme-token-system`, `skiper-ui-theme-toggle-view-transition`, `style-dark-technical-developer-tools`, `vengeance-ui-theme-token-layer`
+- **dark-mode** (6): `astryx-design-system-react`, `astryx-theme-token-system`, `skiper-ui-theme-toggle-view-transition`, `style-dark-technical-developer-tools`, `tailwind-v4-theme-tokens`, `vengeance-ui-theme-token-layer`
 - **dark-only** (1): `astryx-theme-presets`
-- **dashboard** (3): `astryx-kpi-stat-row`, `style-bento-layouts`, `style-dark-technical-developer-tools`
+- **dashboard** (6): `astryx-kpi-stat-row`, `number-flow-kpi-transition`, `shadcn-app-sidebar`, `shadcn-themed-charts`, `style-bento-layouts`, `style-dark-technical-developer-tools`
 - **data-attributes** (1): `lenis-nested-scroll-and-modals`
+- **data-flow** (1): `magicui-animated-beam`
+- **data-starting-style** (1): `base-css-enter-exit`
 - **data-visualization** (1): `astryx-charts-config-model`
 - **datamosh** (1): `style-glitch`
+- **dataviz** (1): `shadcn-themed-charts`
 - **deco** (1): `style-art-deco`
 - **decrypt** (1): `react-bits-lightweight-text-effects`
 - **define-theme** (1): `astryx-theme-token-system`
 - **delta** (1): `astryx-kpi-stat-row`
 - **delta-time** (1): `r3f-frame-loop-animation`
 - **demand** (1): `r3f-on-demand-rendering`
+- **demo** (1): `magicui-live-activity-feed`
 - **dense** (1): `style-maximalism`
 - **density** (1): `astryx-theme-presets`
 - **design-analysis** (1): `taste-skill-image-to-code-workflow`
@@ -156,13 +185,14 @@
 - **design-review** (2): `taste-skill-anti-generic-ui-checklist`, `taste-skill-redesign-audit-protocol`
 - **design-styles** (1): `reference-uxplanet-design-styles`
 - **design-system** (2): `astryx-agent-ready-workflow`, `astryx-design-system-react`
-- **design-tokens** (4): `astryx-theme-token-system`, `design-md-lint-and-export`, `design-md-spec`, `vengeance-ui-theme-token-layer`
+- **design-tokens** (6): `astryx-theme-token-system`, `design-md-lint-and-export`, `design-md-spec`, `motion-spring-presets`, `tailwind-v4-theme-tokens`, `vengeance-ui-theme-token-layer`
 - **design-variance** (1): `taste-skill-three-dials`
 - **developer-tools** (1): `style-dark-technical-developer-tools`
 - **devtools** (1): `style-dark-technical-developer-tools`
 - **diagonal** (1): `style-bauhaus`
 - **diagram** (1): `style-isometric-illustration`
 - **dial** (1): `style-neumorphism`
+- **dialog** (2): `base-css-enter-exit`, `primitives-morphing-dialog`
 - **dials** (1): `taste-skill-three-dials`
 - **display-type** (2): `astryx-theme-presets`, `astryx-typography-scale`
 - **dispose** (1): `r3f-instancing-and-resource-reuse`
@@ -170,44 +200,57 @@
 - **distribution** (1): `vengeance-ui-registry-copy-paste-install`
 - **dither** (3): `style-generative-design`, `style-grain-and-texture`, `style-pixel-art-8bit`
 - **divine-eye** (1): `image-to-3d-review-gates-and-correction-loop`
-- **dock** (1): `vengeance-ui-floating-dock-navigation`
+- **dock** (2): `primitives-expandable-toolbar`, `vengeance-ui-floating-dock-navigation`
 - **documentation** (1): `astryx-agent-ready-workflow`
 - **dom-bodies** (1): `fancy-matter-gravity`
 - **doodle** (1): `style-hand-drawn-doodle`
+- **dotlottie** (1): `dotlottie-lazy-offscreen-pause`
 - **dots** (1): `react-bits-canvas-grid-backgrounds`
 - **dpr** (2): `glsl-background-fundamentals`, `r3f-adaptive-resolution-performance`
 - **draco** (1): `r3f-gltf-loading-suspense`
-- **drag** (5): `fancy-box-carousel`, `fancy-matter-gravity`, `fancy-simple-marquee`, `react-bits-3d-image-galleries`, `vengeance-ui-3d-image-carousels`
+- **drag** (6): `anime-draggable-snap`, `fancy-box-carousel`, `fancy-matter-gravity`, `fancy-simple-marquee`, `react-bits-3d-image-galleries`, `vengeance-ui-3d-image-carousels`
+- **drag-and-drop** (1): `motion-drag-reorder`
+- **drag-handle** (1): `motion-gesture-feedback`
 - **draw-calls** (1): `r3f-instancing-and-resource-reuse`
 - **draw-on** (1): `style-line-art-outline`
+- **drawer** (1): `base-swipe-drawer`
 - **dtcg** (1): `design-md-lint-and-export`
 - **duotone** (1): `style-duotone-monochrome`
 - **duration** (1): `motion-principles`
 - **dystopian** (1): `style-cyberpunk`
 - **earthy** (1): `style-organic-tactile`
-- **easing** (2): `gsap-timeline-choreography`, `motion-principles`
+- **easing** (3): `gsap-timeline-choreography`, `motion-principles`, `motion-spring-presets`
 - **ecommerce** (1): `r3f-product-showcase-scene`
 - **editorial** (2): `style-editorial`, `style-high-fashion-luxury`
 - **elevation** (2): `astryx-button-family`, `style-material-design`
+- **enter-exit** (1): `base-css-enter-exit`
 - **environment-lighting** (1): `r3f-product-showcase-scene`
 - **error-boundary** (1): `r3f-lazy-canvas-webgl-fallback`
+- **errors** (1): `base-form-field-validation`
 - **evidence-layers** (1): `astryx-accessibility-spec-contracts`
 - **existing-project** (1): `taste-skill-redesign-audit-protocol`
+- **exit-animation** (1): `motion-presence-exit`
+- **expand-collapse** (1): `motion-layout-animation`
+- **expandable** (1): `primitives-expandable-toolbar`
 - **experimental** (1): `style-experimental-3d`
 - **explainer** (1): `style-isometric-illustration`
 - **extruded** (1): `style-neumorphism`
 - **fade** (1): `fancy-pixel-trail`
+- **fade-up** (1): `motion-in-view-reveal`
 - **fallback** (3): `liquid-glass-css-fallback`, `r3f-lazy-canvas-webgl-fallback`, `webgl-effect-fallback-and-reduced-motion`
 - **feature-card** (1): `skiper-ui-stepped-feature-card`
 - **feature-grid** (1): `style-bento-layouts`
 - **features** (1): `vengeance-ui-bento-grids`
+- **feed** (1): `magicui-live-activity-feed`
+- **feedback** (2): `base-stacked-toasts`, `sonner-toast-feedback`
 - **film-grain** (1): `style-grain-and-texture`
 - **filter-effect** (1): `fancy-svg-filters`
-- **filtering** (1): `gsap-flip-layout-transition`
+- **filtering** (2): `anime-auto-layout-transition`, `gsap-flip-layout-transition`
+- **fixed** (1): `magicui-scroll-progress-bar`
 - **flat** (2): `style-flat-design`, `style-neo-brutalism`
 - **flat-3d** (1): `style-isometric-illustration`
 - **flat-design** (1): `style-flat-design`
-- **flip** (2): `gsap-flip-layout-transition`, `vengeance-ui-kinetic-text-effects`
+- **flip** (5): `anime-auto-layout-transition`, `auto-animate-list-transition`, `gsap-flip-layout-transition`, `motion-layout-animation`, `vengeance-ui-kinetic-text-effects`
 - **floating-nav** (1): `vengeance-ui-floating-dock-navigation`
 - **flood-fill** (1): `image-background-removal-for-logos`
 - **fluid** (2): `react-bits-webgl-cursor-trails`, `style-liquid-materials`
@@ -215,6 +258,7 @@
 - **font-pairing** (2): `astryx-theme-presets`, `astryx-typography-scale`
 - **font-variation-settings** (1): `fancy-variable-font-text`
 - **form** (1): `react-bits-micro-spring-controls`
+- **forms** (2): `base-async-combobox`, `base-form-field-validation`
 - **fragment-shader** (3): `glsl-background-fundamentals`, `liquid-metal-logo`, `react-bits-ogl-shader-backgrounds`
 - **frameloop** (1): `r3f-on-demand-rendering`
 - **framer-motion** (4): `vengeance-ui-animated-cta-buttons`, `vengeance-ui-bento-grids`, `vengeance-ui-cursor-image-trails`, `vengeance-ui-kinetic-text-effects`
@@ -230,13 +274,14 @@
 - **geometric** (2): `style-art-deco`, `style-bauhaus`
 - **geometry-reuse** (1): `r3f-instancing-and-resource-reuse`
 - **ghost-button** (1): `style-line-art-outline`
-- **glass** (3): `react-bits-glass-surfaces`, `style-glassmorphism`, `vengeance-ui-landing-navbars`
+- **glass** (4): `primitives-progressive-blur`, `react-bits-glass-surfaces`, `style-glassmorphism`, `vengeance-ui-landing-navbars`
 - **glass-button** (1): `liquid-glass-button`
 - **glassmorphism** (4): `liquid-glass-container`, `liquid-glass-css-fallback`, `style-glassmorphism`, `vengeance-ui-floating-dock-navigation`
 - **glb** (1): `r3f-gltf-loading-suspense`
 - **glitch** (4): `fancy-scramble-text`, `style-cyberpunk`, `style-glitch`, `style-vaporwave`
+- **globe** (1): `magicui-webgl-globe`
 - **glossy** (1): `style-y2k`
-- **glow** (3): `react-bits-pointer-lit-cards`, `style-futurism`, `vengeance-ui-animated-cta-buttons`
+- **glow** (4): `magicui-border-beam`, `react-bits-pointer-lit-cards`, `style-futurism`, `vengeance-ui-animated-cta-buttons`
 - **glsl** (4): `glsl-background-fundamentals`, `liquid-metal-logo`, `shader-gradient-background`, `vengeance-ui-three-js-scenes`
 - **gltf** (2): `r3f-gltf-loading-suspense`, `r3f-product-showcase-scene`
 - **gold** (1): `style-art-deco`
@@ -244,10 +289,12 @@
 - **gooey** (2): `fancy-svg-filters`, `vengeance-ui-gooey-text-reveal`
 - **gradient** (7): `fancy-animated-gradient-svg`, `react-bits-lightweight-text-effects`, `shader-gradient-background`, `shader-gradient-react`, `shader-gradient-vue`, `style-aurora-gradient-mesh`, `vengeance-ui-aurora-hero-backgrounds`
 - **gradient-map** (1): `style-duotone-monochrome`
+- **gradient-text** (1): `primitives-text-shimmer`
 - **grain** (1): `style-grain-and-texture`
 - **gravity** (1): `fancy-matter-gravity`
 - **grid** (9): `astryx-card-and-grid-collections`, `astryx-responsive-layout-primitives`, `fancy-pixel-trail`, `react-bits-bento-and-card-grids`, `react-bits-canvas-grid-backgrounds`, `style-bento-layouts`, `style-brutalism`, `style-swiss-international-typographic`, `style-vaporwave`
-- **gsap** (7): `react-bits-animated-navigation-menus`, `react-bits-bento-and-card-grids`, `react-bits-gsap-text-reveals`, `react-bits-scroll-driven-components`, `react-bits-target-cursor`, `vengeance-ui-floating-dock-navigation`, `vengeance-ui-gooey-text-reveal`
+- **grid-filter** (1): `motion-layout-animation`
+- **gsap** (6): `gsap-skills-routing`, `react-bits-animated-navigation-menus`, `react-bits-gsap-text-reveals`, `react-bits-scroll-driven-components`, `vengeance-ui-floating-dock-navigation`, `vengeance-ui-gooey-text-reveal`
 - **gsap-context** (1): `page-transition-gsap`
 - **gsap-ticker** (1): `lenis-gsap-scrolltrigger-sync`
 - **hairline** (1): `style-line-art-outline`
@@ -259,22 +306,24 @@
 - **hardware** (1): `style-skeuomorphism`
 - **harsh** (1): `style-brutalism`
 - **header** (1): `react-bits-animated-navigation-menus`
-- **headline** (3): `fancy-text-rotate`, `fancy-vertical-cut-reveal`, `gsap-split-text-reveal`
-- **hero** (5): `fancy-animated-gradient-svg`, `liquid-metal-logo`, `react-bits-ogl-shader-backgrounds`, `style-product-led-saas`, `vengeance-ui-aurora-hero-backgrounds`
+- **headline** (5): `anime-text-split-stagger`, `fancy-text-rotate`, `fancy-vertical-cut-reveal`, `gsap-split-text-reveal`, `primitives-text-effect-presets`
+- **hero** (6): `fancy-animated-gradient-svg`, `liquid-metal-logo`, `magicui-webgl-globe`, `react-bits-ogl-shader-backgrounds`, `style-product-led-saas`, `vengeance-ui-aurora-hero-backgrounds`
 - **hero-background** (1): `shader-gradient-background`
 - **hierarchy** (1): `style-editorial`
 - **high-fashion** (1): `style-high-fashion-luxury`
-- **highlight** (1): `fancy-text-highlighter`
+- **highlight** (2): `fancy-text-highlighter`, `magicui-border-beam`
 - **holographic** (1): `style-y2k`
 - **hooks** (1): `lenis-react-provider`
-- **hover** (8): `fancy-letter-swap-text`, `fancy-scramble-text`, `fancy-variable-font-text`, `r3f-pointer-events-interaction`, `react-bits-bento-and-card-grids`, `react-bits-pointer-lit-cards`, `react-bits-target-cursor`, `vengeance-ui-animated-cta-buttons`
+- **hover** (9): `fancy-letter-swap-text`, `fancy-scramble-text`, `fancy-variable-font-text`, `motion-gesture-feedback`, `r3f-pointer-events-interaction`, `react-bits-bento-and-card-grids`, `react-bits-pointer-lit-cards`, `react-bits-target-cursor`, `vengeance-ui-animated-cta-buttons`
+- **hover-card** (1): `base-preview-card`
 - **hover-preview** (1): `vengeance-ui-cursor-image-trails`
 - **html2canvas** (1): `liquid-glass-container`
 - **hud** (2): `style-cyberpunk`, `style-futurism`
 - **icon-button** (1): `astryx-button-family`
+- **icon-transition** (1): `anime-svg-shape-morph`
 - **icons** (2): `style-flat-design`, `style-line-art-outline`
 - **idle** (1): `r3f-on-demand-rendering`
-- **illustration** (1): `style-isometric-illustration`
+- **illustration** (2): `dotlottie-lazy-offscreen-pause`, `style-isometric-illustration`
 - **image-preparation** (1): `image-background-removal-for-logos`
 - **image-rendering** (1): `style-pixel-art-8bit`
 - **image-to-3d** (3): `image-to-3d-img2threejs-pipeline`, `image-to-3d-procedural-rig-animation-gates`, `image-to-3d-review-gates-and-correction-loop`
@@ -283,59 +332,71 @@
 - **images** (1): `react-bits-3d-image-galleries`
 - **img2threejs** (1): `image-to-3d-img2threejs-pipeline`
 - **immersive** (1): `style-experimental-3d`
-- **in-view** (1): `fancy-text-highlighter`
-- **inertia** (1): `smooth-scroll-lenis`
+- **in-view** (2): `fancy-text-highlighter`, `magicui-number-ticker`
+- **inertia** (2): `anime-draggable-snap`, `smooth-scroll-lenis`
 - **inflated** (1): `style-claymorphism`
 - **inline-text** (1): `fancy-text-highlighter`
 - **inspiration** (1): `reference-refero-styles`
 - **instancedmesh** (1): `r3f-instancing-and-resource-reuse`
 - **instancing** (1): `r3f-instancing-and-resource-reuse`
+- **integration-diagram** (1): `magicui-animated-beam`
 - **interaction** (2): `r3f-pointer-events-interaction`, `react-bits-target-cursor`
 - **interactive** (1): `react-bits-canvas-grid-backgrounds`
+- **interactive-animation** (1): `dotlottie-state-machine-interaction`
 - **international-style** (1): `style-swiss-international-typographic`
-- **intersection-observer** (2): `r3f-lazy-canvas-webgl-fallback`, `webgl-effect-fallback-and-reduced-motion`
+- **intersection-observer** (3): `motion-in-view-reveal`, `r3f-lazy-canvas-webgl-fallback`, `webgl-effect-fallback-and-reduced-motion`
 - **invalidate** (1): `r3f-on-demand-rendering`
 - **iridescent** (2): `style-liquid-materials`, `style-y2k`
 - **isometric** (1): `style-isometric-illustration`
 - **japanese** (1): `style-japanese-minimalism`
 - **jest** (1): `r3f-test-renderer-unit-tests`
 - **jsx** (1): `r3f-canvas-setup`
-- **keyboard** (1): `fancy-box-carousel`
+- **kanban** (1): `motion-drag-reorder`
+- **keyboard** (3): `fancy-box-carousel`, `motion-drag-reorder`, `shadcn-command-palette`
 - **kinetic** (1): `style-kinetic-typography`
 - **kinetic-type** (1): `style-kinetic-typography`
 - **knob** (1): `style-skeuomorphism`
-- **kpi** (2): `astryx-card-and-grid-collections`, `astryx-kpi-stat-row`
-- **labels** (1): `gsap-timeline-choreography`
+- **kpi** (3): `astryx-card-and-grid-collections`, `astryx-kpi-stat-row`, `number-flow-kpi-transition`
+- **labels** (2): `base-form-field-validation`, `gsap-timeline-choreography`
 - **landing-page** (1): `style-product-led-saas`
 - **landmarks** (1): `astryx-app-shell-navigation`
 - **layered** (1): `style-collage-cutout`
 - **layers** (1): `style-material-design`
 - **layout** (1): `astryx-responsive-layout-primitives`
-- **layout-animation** (1): `gsap-flip-layout-transition`
-- **lazy-loading** (1): `r3f-lazy-canvas-webgl-fallback`
-- **lenis** (1): `react-bits-scroll-driven-components`
+- **layout-animation** (3): `anime-auto-layout-transition`, `gsap-flip-layout-transition`, `motion-layout-animation`
+- **layoutid** (2): `motion-shared-layout-indicator`, `primitives-morphing-dialog`
+- **lazy-loading** (2): `dotlottie-lazy-offscreen-pause`, `r3f-lazy-canvas-webgl-fallback`
 - **lerp** (1): `smooth-scroll-lenis`
 - **letter-swap** (1): `fancy-letter-swap-text`
 - **letterpress** (1): `style-retro-vintage`
-- **light-dark** (1): `astryx-theme-token-system`
+- **light-dark** (2): `astryx-theme-token-system`, `oklch-token-ramp`
 - **line-art** (1): `style-line-art-outline`
+- **line-drawing** (1): `anime-svg-line-draw`
 - **lines** (1): `gsap-split-text-reveal`
+- **link** (1): `base-preview-card`
 - **lint** (1): `design-md-lint-and-export`
 - **liquid** (1): `style-liquid-materials`
 - **liquid-glass** (4): `liquid-glass-button`, `liquid-glass-container`, `liquid-glass-css-fallback`, `style-glassmorphism`
 - **liquid-metal** (2): `liquid-metal-logo`, `vengeance-ui-liquid-metal-button`
+- **list-animation** (1): `auto-animate-list-transition`
+- **live-region** (1): `base-stacked-toasts`
 - **llms-txt** (1): `astryx-agent-ready-workflow`
+- **loading** (1): `primitives-text-shimmer`
 - **loading-state** (1): `astryx-button-family`
 - **logical-properties** (1): `astryx-responsive-layout-primitives`
 - **logo** (2): `image-background-removal-for-logos`, `liquid-metal-logo`
+- **logo-reveal** (1): `anime-svg-line-draw`
+- **logo-wall** (1): `magicui-marquee-logo-wall`
 - **long-form** (1): `style-editorial`
+- **lottie** (2): `dotlottie-lazy-offscreen-pause`, `dotlottie-state-machine-interaction`
 - **luxury** (1): `style-high-fashion-luxury`
 - **ma** (1): `style-japanese-minimalism`
 - **magazine** (1): `style-editorial`
+- **map** (1): `magicui-webgl-globe`
 - **marker** (2): `fancy-text-highlighter`, `style-hand-drawn-doodle`
 - **marketing** (1): `style-product-led-saas`
-- **marquee** (2): `fancy-simple-marquee`, `style-kinetic-typography`
-- **mask** (3): `fancy-vertical-cut-reveal`, `gsap-split-text-reveal`, `skiper-ui-theme-toggle-view-transition`
+- **marquee** (3): `fancy-simple-marquee`, `magicui-marquee-logo-wall`, `style-kinetic-typography`
+- **mask** (4): `fancy-vertical-cut-reveal`, `gsap-split-text-reveal`, `primitives-progressive-blur`, `skiper-ui-theme-toggle-view-transition`
 - **masonry** (1): `react-bits-bento-and-card-grids`
 - **matchmedia** (1): `gsap-match-media-reduced-motion`
 - **material** (2): `style-material-design`, `style-skeuomorphism`
@@ -343,7 +404,7 @@
 - **matter-js** (1): `fancy-matter-gravity`
 - **maximalism** (1): `style-maximalism`
 - **maximalist** (1): `style-maximalism`
-- **mcp** (2): `astryx-agent-ready-workflow`, `vengeance-ui-agent-skill-mcp-cli`
+- **mcp** (3): `astryx-agent-ready-workflow`, `shadcn-registry-agent-install`, `vengeance-ui-agent-skill-mcp-cli`
 - **mediarecorder** (1): `logo-video-export`
 - **mega-menu** (1): `vengeance-ui-landing-navbars`
 - **memory** (1): `r3f-instancing-and-resource-reuse`
@@ -353,32 +414,38 @@
 - **mesh-gradient** (2): `shader-gradient-background`, `style-aurora-gradient-mesh`
 - **metal** (1): `style-liquid-materials`
 - **metric** (1): `astryx-kpi-stat-row`
+- **metrics** (1): `number-flow-kpi-transition`
 - **micro-interaction** (2): `react-bits-micro-spring-controls`, `vengeance-ui-bento-grids`
-- **microinteraction** (1): `fancy-letter-swap-text`
+- **microinteraction** (2): `fancy-letter-swap-text`, `motion-gesture-feedback`
 - **millennium** (1): `style-y2k`
 - **minimal** (1): `style-minimalism`
 - **minimal-nav** (1): `style-high-fashion-luxury`
 - **minimalism** (2): `style-japanese-minimalism`, `style-minimalism`
 - **mixed-media** (1): `style-collage-cutout`
+- **mobile** (1): `base-swipe-drawer`
 - **mobile-menu** (1): `vengeance-ui-landing-navbars`
 - **mobile-nav** (1): `astryx-app-shell-navigation`
 - **mobile-typography** (1): `astryx-typography-scale`
-- **modal** (1): `lenis-nested-scroll-and-modals`
+- **modal** (2): `lenis-nested-scroll-and-modals`, `primitives-morphing-dialog`
 - **model-loading** (1): `r3f-gltf-loading-suspense`
 - **modernist** (1): `style-bauhaus`
 - **modular** (2): `style-bento-layouts`, `style-swiss-international-typographic`
 - **monochrome** (2): `style-duotone-monochrome`, `style-neumorphism`
 - **monospace** (3): `fancy-scramble-text`, `style-brutalism`, `style-dark-technical-developer-tools`
-- **morph** (1): `vengeance-ui-kinetic-text-effects`
+- **morph** (2): `primitives-morphing-dialog`, `vengeance-ui-kinetic-text-effects`
 - **motion** (3): `react-bits-lightweight-text-effects`, `react-bits-micro-spring-controls`, `style-motion-led-storytelling`
 - **motion-design** (2): `awesome-opus-videos-prompt-mining`, `motion-principles`
 - **motion-intensity** (2): `motion-principles`, `taste-skill-three-dials`
+- **motion-tokens** (1): `motion-spring-presets`
+- **motionconfig** (1): `motion-reduced-motion-policy`
+- **mount-unmount** (1): `motion-presence-exit`
 - **mp4** (1): `logo-video-export`
+- **mpa** (1): `motion-view-transition`
 - **muxer** (1): `logo-video-export`
 - **narrative** (1): `style-motion-led-storytelling`
 - **native-scroll** (1): `smooth-scroll-lenis`
 - **navbar** (1): `vengeance-ui-landing-navbars`
-- **navigation** (1): `react-bits-animated-navigation-menus`
+- **navigation** (2): `react-bits-animated-navigation-menus`, `shadcn-app-sidebar`
 - **neo-brutalism** (1): `style-neo-brutalism`
 - **neo-grotesque** (1): `style-swiss-international-typographic`
 - **neon** (1): `style-cyberpunk`
@@ -391,22 +458,27 @@
 - **noise** (3): `shader-gradient-background`, `style-generative-design`, `style-grain-and-texture`
 - **notch** (1): `vengeance-ui-landing-navbars`
 - **notebook** (1): `style-hand-drawn-doodle`
+- **notifications** (3): `base-stacked-toasts`, `magicui-live-activity-feed`, `sonner-toast-feedback`
+- **number-animation** (4): `magicui-number-ticker`, `number-flow-continuous-counter`, `number-flow-grouped-price-toggle`, `number-flow-kpi-transition`
 - **nuxt** (2): `lenis-vue-nuxt-module`, `shader-gradient-vue`
+- **odometer** (1): `number-flow-kpi-transition`
 - **offset-path** (1): `fancy-simple-marquee`
-- **ogl** (2): `react-bits-ogl-shader-backgrounds`, `react-bits-webgl-cursor-trails`
+- **ogl** (1): `react-bits-ogl-shader-backgrounds`
+- **oklch** (1): `oklch-token-ramp`
 - **on-demand-rendering** (1): `r3f-on-demand-rendering`
+- **once** (2): `motion-in-view-reveal`, `primitives-in-view-reveal`
 - **orbit-controls** (1): `r3f-product-showcase-scene`
 - **organic** (1): `style-organic-tactile`
 - **ornament** (2): `style-art-deco`, `style-maximalism`
 - **outline** (2): `style-line-art-outline`, `style-neo-brutalism`
 - **overflow** (1): `lenis-nested-scroll-and-modals`
-- **overlay** (2): `react-bits-animated-navigation-menus`, `style-grain-and-texture`
-- **page-transition** (1): `page-transition-gsap`
+- **overlay** (3): `primitives-progressive-blur`, `react-bits-animated-navigation-menus`, `style-grain-and-texture`
+- **page-transition** (2): `motion-view-transition`, `page-transition-gsap`
 - **paid-library** (1): `reference-animmaster-lib`
-- **palette** (1): `astryx-theme-presets`
+- **palette** (2): `astryx-theme-presets`, `oklch-token-ramp`
 - **paper** (2): `style-collage-cutout`, `style-grain-and-texture`
 - **paper-shaders** (1): `vengeance-ui-liquid-metal-button`
-- **parallax** (1): `style-motion-led-storytelling`
+- **parallax** (2): `motion-scroll-linked-progress`, `style-motion-led-storytelling`
 - **particles** (2): `style-generative-design`, `vengeance-ui-three-js-scenes`
 - **pastel** (3): `style-claymorphism`, `style-vaporwave`, `style-y2k`
 - **pattern** (2): `style-maximalism`, `style-memphis`
@@ -429,6 +501,7 @@
 - **pointer-capture** (1): `r3f-pointer-events-interaction`
 - **pointer-events** (1): `r3f-pointer-events-interaction`
 - **pooled-elements** (1): `fancy-image-trail`
+- **popover** (2): `base-css-enter-exit`, `primitives-expandable-toolbar`
 - **portal** (1): `vengeance-ui-cursor-image-trails`
 - **position-parameter** (1): `gsap-timeline-choreography`
 - **post-processing** (1): `react-bits-webgpu-backgrounds`
@@ -437,7 +510,12 @@
 - **postprocessing** (1): `react-bits-three-r3f-backgrounds`
 - **pre-flight** (1): `taste-skill-anti-generic-ui-checklist`
 - **premium** (1): `style-high-fashion-luxury`
-- **pricing** (1): `style-product-led-saas`
+- **presence** (1): `motion-presence-exit`
+- **presets** (1): `primitives-text-effect-presets`
+- **press** (1): `motion-gesture-feedback`
+- **preview** (1): `base-preview-card`
+- **price-animation** (1): `number-flow-grouped-price-toggle`
+- **pricing** (2): `number-flow-grouped-price-toggle`, `style-product-led-saas`
 - **primary-colours** (1): `style-bauhaus`
 - **primitive** (1): `r3f-gltf-loading-suspense`
 - **print** (1): `style-retro-vintage`
@@ -449,33 +527,40 @@
 - **product-stage** (1): `style-experimental-3d`
 - **product-viewer** (1): `r3f-product-showcase-scene`
 - **progress-steps** (1): `skiper-ui-stepped-feature-card`
-- **progressive-enhancement** (2): `liquid-glass-css-fallback`, `webgl-effect-fallback-and-reduced-motion`
+- **progressive-blur** (1): `primitives-progressive-blur`
+- **progressive-enhancement** (3): `base-preview-card`, `liquid-glass-css-fallback`, `webgl-effect-fallback-and-reduced-motion`
+- **promise** (1): `sonner-toast-feedback`
 - **prompt-library** (1): `awesome-opus-videos-prompt-mining`
 - **prompting** (1): `reference-uxplanet-design-styles`
 - **proximity** (1): `fancy-cursor-proximity-text`
 - **qa** (1): `image-to-3d-review-gates-and-correction-loop`
 - **quality-gates** (2): `image-to-3d-img2threejs-pipeline`, `image-to-3d-review-gates-and-correction-loop`
 - **query-string** (1): `shader-gradient-url-config`
+- **quick-actions** (1): `shadcn-command-palette`
 - **quiet** (1): `style-minimalism`
-- **r3f** (15): `r3f-adaptive-resolution-performance`, `r3f-canvas-setup`, `r3f-frame-loop-animation`, `r3f-gltf-loading-suspense`, `r3f-instancing-and-resource-reuse`, `r3f-lazy-canvas-webgl-fallback`, `r3f-on-demand-rendering`, `r3f-pointer-events-interaction`, `r3f-product-showcase-scene`, `r3f-test-renderer-unit-tests`, `react-bits-glass-surfaces`, `react-bits-three-r3f-backgrounds`, `shader-gradient-react`, `style-experimental-3d`, `vengeance-ui-three-js-scenes`
+- **r3f** (14): `r3f-adaptive-resolution-performance`, `r3f-canvas-setup`, `r3f-frame-loop-animation`, `r3f-gltf-loading-suspense`, `r3f-instancing-and-resource-reuse`, `r3f-lazy-canvas-webgl-fallback`, `r3f-on-demand-rendering`, `r3f-pointer-events-interaction`, `r3f-product-showcase-scene`, `r3f-test-renderer-unit-tests`, `react-bits-three-r3f-backgrounds`, `shader-gradient-react`, `style-experimental-3d`, `vengeance-ui-three-js-scenes`
 - **raw** (1): `style-brutalism`
 - **raycasting** (1): `r3f-pointer-events-interaction`
-- **react** (3): `astryx-design-system-react`, `lenis-react-provider`, `shader-gradient-react`
+- **react** (4): `astryx-design-system-react`, `lenis-react-provider`, `motion-presence-exit`, `shader-gradient-react`
 - **react-three-fiber** (1): `r3f-canvas-setup`
+- **reading-progress** (1): `magicui-scroll-progress-bar`
 - **realistic** (1): `style-skeuomorphism`
+- **recharts** (1): `shadcn-themed-charts`
 - **reconstruction** (1): `image-to-3d-img2threejs-pipeline`
 - **redesign** (1): `taste-skill-redesign-audit-protocol`
-- **reduced-motion** (7): `fancy-box-carousel`, `gsap-match-media-reduced-motion`, `motion-principles`, `r3f-lazy-canvas-webgl-fallback`, `react-bits-self-pausing-shader-backgrounds`, `shader-gradient-vue`, `webgl-effect-fallback-and-reduced-motion`
+- **reduced-motion** (8): `fancy-box-carousel`, `gsap-match-media-reduced-motion`, `motion-principles`, `motion-reduced-motion-policy`, `r3f-lazy-canvas-webgl-fallback`, `react-bits-self-pausing-shader-backgrounds`, `shader-gradient-vue`, `webgl-effect-fallback-and-reduced-motion`
 - **reference** (3): `reference-animmaster-lib`, `reference-refero-styles`, `reference-uxplanet-design-styles`
 - **reference-images** (1): `taste-skill-image-to-code-workflow`
 - **refero** (1): `reference-refero-styles`
+- **reflow** (1): `motion-layout-animation`
 - **refraction** (2): `liquid-glass-container`, `react-bits-glass-surfaces`
 - **refs** (1): `r3f-frame-loop-animation`
+- **registry** (1): `shadcn-registry-agent-install`
 - **registry-json** (1): `vengeance-ui-registry-copy-paste-install`
 - **regress** (1): `r3f-adaptive-resolution-performance`
-- **reorder** (1): `gsap-flip-layout-transition`
+- **reorder** (3): `auto-animate-list-transition`, `gsap-flip-layout-transition`, `motion-drag-reorder`
 - **resize** (1): `glsl-background-fundamentals`
-- **responsive** (2): `astryx-responsive-layout-primitives`, `gsap-match-media-reduced-motion`
+- **responsive** (3): `astryx-responsive-layout-primitives`, `gsap-match-media-reduced-motion`, `shadcn-app-sidebar`
 - **restrained** (1): `style-minimalism`
 - **retro** (1): `style-retro-vintage`
 - **retro-futurism** (1): `style-vaporwave`
@@ -488,9 +573,11 @@
 - **ripple** (1): `style-material-design`
 - **riso** (1): `style-duotone-monochrome`
 - **risograph** (1): `style-retro-vintage`
+- **rive-alternative** (1): `dotlottie-state-machine-interaction`
 - **rotating-words** (1): `fancy-text-rotate`
 - **rounded** (1): `style-claymorphism`
 - **router** (1): `page-transition-gsap`
+- **routing** (1): `gsap-skills-routing`
 - **saas** (1): `style-product-led-saas`
 - **scale** (1): `fancy-stacking-cards`
 - **scanlines** (2): `style-cyberpunk`, `style-glitch`
@@ -498,38 +585,46 @@
 - **sci-fi** (1): `style-futurism`
 - **scramble** (3): `fancy-scramble-text`, `style-glitch`, `style-kinetic-typography`
 - **screenshots** (1): `skiper-ui-stepped-feature-card`
-- **scroll** (3): `react-bits-gsap-text-reveals`, `react-bits-scroll-driven-components`, `style-motion-led-storytelling`
+- **scroll** (4): `anime-scroll-observer`, `react-bits-gsap-text-reveals`, `react-bits-scroll-driven-components`, `style-motion-led-storytelling`
 - **scroll-animations** (1): `reference-animmaster-lib`
 - **scroll-camera** (1): `style-experimental-3d`
-- **scroll-driven** (1): `vengeance-ui-three-js-scenes`
+- **scroll-driven** (2): `motion-scroll-linked-progress`, `vengeance-ui-three-js-scenes`
 - **scroll-feel** (1): `smooth-scroll-lenis`
 - **scroll-lock** (1): `lenis-nested-scroll-and-modals`
-- **scroll-progress** (1): `fancy-stacking-cards`
+- **scroll-progress** (3): `fancy-stacking-cards`, `magicui-scroll-progress-bar`, `motion-scroll-linked-progress`
+- **scroll-reveal** (2): `motion-in-view-reveal`, `primitives-in-view-reveal`
 - **scroll-snap** (1): `lenis-scroll-snap`
+- **scroll-trigger** (1): `anime-scroll-observer`
 - **scroll-velocity** (1): `fancy-simple-marquee`
-- **scrolltrigger** (5): `gsap-scrolltrigger-pin-scrub`, `gsap-stagger-reveal`, `lenis-gsap-scrolltrigger-sync`, `react-bits-scroll-driven-components`, `vengeance-ui-gooey-text-reveal`
-- **scrollytelling** (2): `gsap-scrolltrigger-pin-scrub`, `style-motion-led-storytelling`
-- **scrub** (2): `gsap-scrolltrigger-pin-scrub`, `lenis-gsap-scrolltrigger-sync`
+- **scrolltrigger** (6): `gsap-scrolltrigger-pin-scrub`, `gsap-skills-routing`, `gsap-stagger-reveal`, `lenis-gsap-scrolltrigger-sync`, `react-bits-scroll-driven-components`, `vengeance-ui-gooey-text-reveal`
+- **scrollytelling** (3): `gsap-scrolltrigger-pin-scrub`, `motion-scroll-linked-progress`, `style-motion-led-storytelling`
+- **scrub** (3): `anime-scroll-observer`, `gsap-scrolltrigger-pin-scrub`, `lenis-gsap-scrolltrigger-sync`
+- **search** (1): `shadcn-command-palette`
 - **sections** (1): `lenis-scroll-snap`
 - **seed** (1): `style-generative-design`
+- **segmented-control** (1): `motion-shared-layout-indicator`
+- **select** (1): `base-async-combobox`
 - **selectable-card** (1): `astryx-card-and-grid-collections`
 - **self-correction** (1): `image-to-3d-review-gates-and-correction-loop`
 - **semantic-text** (1): `astryx-typography-scale`
 - **semi-flat** (1): `style-flat-design`
 - **sequencing** (1): `gsap-timeline-choreography`
 - **serif** (2): `style-editorial`, `style-high-fashion-luxury`
-- **shadcn** (1): `vengeance-ui-theme-token-layer`
+- **server-errors** (1): `base-form-field-validation`
+- **shadcn** (2): `shadcn-registry-agent-install`, `vengeance-ui-theme-token-layer`
 - **shadcn-registry** (1): `vengeance-ui-registry-copy-paste-install`
 - **shader** (6): `react-bits-ogl-shader-backgrounds`, `react-bits-self-pausing-shader-backgrounds`, `react-bits-webgpu-backgrounds`, `style-liquid-materials`, `vengeance-ui-liquid-metal-button`, `vengeance-ui-three-js-scenes`
 - **shader-gradient** (1): `style-aurora-gradient-mesh`
 - **shadergradient** (3): `shader-gradient-react`, `shader-gradient-url-config`, `shader-gradient-vue`
 - **shadow** (1): `style-neumorphism`
-- **shared-element** (1): `gsap-flip-layout-transition`
-- **shared-layout** (1): `vengeance-ui-bento-grids`
+- **shape-morph** (1): `anime-svg-shape-morph`
+- **shared-element** (3): `gsap-flip-layout-transition`, `motion-view-transition`, `primitives-morphing-dialog`
+- **shared-layout** (2): `motion-shared-layout-indicator`, `vengeance-ui-bento-grids`
 - **sharp-corners** (1): `astryx-theme-presets`
+- **shimmer** (1): `primitives-text-shimmer`
 - **shine** (2): `react-bits-lightweight-text-effects`, `vengeance-ui-animated-cta-buttons`
 - **showcase** (1): `vengeance-ui-3d-image-carousels`
-- **sidebar** (1): `astryx-app-shell-navigation`
+- **sidebar** (2): `astryx-app-shell-navigation`, `shadcn-app-sidebar`
 - **signal-error** (1): `style-glitch`
 - **signed-distance** (1): `liquid-glass-container`
 - **skeleton** (1): `image-to-3d-procedural-rig-animation-gates`
@@ -539,66 +634,78 @@
 - **skinned-mesh** (1): `image-to-3d-procedural-rig-animation-gates`
 - **skinning** (1): `image-to-3d-procedural-rig-animation-gates`
 - **skip-link** (1): `astryx-app-shell-navigation`
+- **slide** (1): `primitives-direction-aware-panel`
 - **slideshow** (1): `lenis-scroll-snap`
 - **slots** (1): `astryx-responsive-layout-primitives`
 - **smooth-scroll** (3): `lenis-react-provider`, `lenis-vue-nuxt-module`, `smooth-scroll-lenis`
+- **snap** (1): `anime-draggable-snap`
+- **snap-points** (1): `base-swipe-drawer`
 - **snapping** (1): `lenis-scroll-snap`
 - **soft** (1): `style-organic-tactile`
 - **soft-3d** (1): `style-claymorphism`
 - **soft-ui** (1): `style-neumorphism`
 - **solid-colour** (1): `style-flat-design`
+- **sortable** (1): `motion-drag-reorder`
+- **spa** (1): `motion-view-transition`
 - **spacing-scale** (1): `astryx-responsive-layout-primitives`
 - **sparkline** (1): `astryx-kpi-stat-row`
 - **spatial** (1): `style-futurism`
 - **specification** (1): `design-md-spec`
-- **split-text** (4): `fancy-vertical-cut-reveal`, `gsap-split-text-reveal`, `react-bits-gsap-text-reveals`, `style-kinetic-typography`
+- **split-text** (5): `anime-text-split-stagger`, `fancy-vertical-cut-reveal`, `gsap-split-text-reveal`, `react-bits-gsap-text-reveals`, `style-kinetic-typography`
 - **splittext** (1): `vengeance-ui-gooey-text-reveal`
 - **spotlight** (2): `react-bits-pointer-lit-cards`, `vengeance-ui-landing-navbars`
-- **spring** (2): `react-bits-micro-spring-controls`, `style-organic-tactile`
+- **spring** (5): `magicui-live-activity-feed`, `motion-spring-presets`, `primitives-expandable-toolbar`, `react-bits-micro-spring-controls`, `style-organic-tactile`
 - **sprite** (1): `style-pixel-art-8bit`
 - **squiggle** (1): `style-memphis`
 - **ssr** (1): `shader-gradient-vue`
 - **stack** (1): `astryx-responsive-layout-primitives`
+- **stacked** (1): `base-stacked-toasts`
 - **stacking-cards** (1): `fancy-stacking-cards`
-- **stagger** (6): `fancy-letter-swap-text`, `fancy-text-rotate`, `fancy-vertical-cut-reveal`, `gsap-stagger-reveal`, `motion-principles`, `vengeance-ui-kinetic-text-effects`
+- **stagger** (8): `anime-text-split-stagger`, `fancy-letter-swap-text`, `fancy-text-rotate`, `fancy-vertical-cut-reveal`, `gsap-stagger-reveal`, `motion-principles`, `primitives-text-effect-presets`, `vengeance-ui-kinetic-text-effects`
 - **startup** (1): `style-product-led-saas`
 - **stat** (1): `astryx-kpi-stat-row`
 - **state-layer** (1): `style-material-design`
+- **state-machine** (1): `dotlottie-state-machine-interaction`
+- **statistics** (1): `magicui-number-ticker`
 - **step-cycler** (1): `skiper-ui-stepped-feature-card`
+- **step-form** (1): `primitives-direction-aware-panel`
 - **steps** (1): `style-pixel-art-8bit`
 - **sticker** (1): `style-collage-cutout`
 - **sticky** (1): `fancy-stacking-cards`
 - **sticky-note** (1): `style-hand-drawn-doodle`
 - **stoppropagation** (1): `r3f-pointer-events-interaction`
-- **storytelling** (1): `style-motion-led-storytelling`
-- **stroke** (1): `style-line-art-outline`
+- **storytelling** (2): `anime-scroll-observer`, `style-motion-led-storytelling`
+- **stroke** (2): `anime-svg-line-draw`, `style-line-art-outline`
 - **style-library** (1): `reference-refero-styles`
 - **stylex** (1): `astryx-design-system-react`
 - **sunburst** (1): `style-art-deco`
 - **surfaces** (1): `style-material-design`
 - **suspense** (1): `r3f-gltf-loading-suspense`
-- **svg** (4): `astryx-charts-config-model`, `fancy-animated-gradient-svg`, `style-isometric-illustration`, `style-line-art-outline`
-- **svg-filter** (6): `fancy-svg-filters`, `react-bits-glass-surfaces`, `style-duotone-monochrome`, `vengeance-ui-aurora-hero-backgrounds`, `vengeance-ui-gooey-text-reveal`, `vengeance-ui-kinetic-text-effects`
+- **svg** (7): `anime-svg-line-draw`, `anime-svg-shape-morph`, `astryx-charts-config-model`, `fancy-animated-gradient-svg`, `magicui-animated-beam`, `style-isometric-illustration`, `style-line-art-outline`
+- **svg-filter** (5): `fancy-svg-filters`, `style-duotone-monochrome`, `vengeance-ui-aurora-hero-backgrounds`, `vengeance-ui-gooey-text-reveal`, `vengeance-ui-kinetic-text-effects`
 - **svg-morph** (1): `vengeance-ui-floating-dock-navigation`
+- **swipe** (1): `base-swipe-drawer`
 - **swiper** (1): `skiper-ui-coverflow-card-carousel`
 - **swiss** (1): `style-swiss-international-typographic`
 - **symmetry** (1): `style-art-deco`
 - **sync** (1): `lenis-gsap-scrolltrigger-sync`
 - **synthwave** (1): `style-vaporwave`
-- **tabs** (1): `astryx-app-shell-navigation`
+- **tabs** (3): `astryx-app-shell-navigation`, `motion-shared-layout-indicator`, `primitives-direction-aware-panel`
 - **tabular-numbers** (1): `astryx-kpi-stat-row`
 - **tactile** (2): `style-organic-tactile`, `style-skeuomorphism`
 - **tailwind** (1): `design-md-lint-and-export`
-- **tailwind-v4** (1): `vengeance-ui-theme-token-layer`
+- **tailwind-v4** (2): `tailwind-v4-theme-tokens`, `vengeance-ui-theme-token-layer`
+- **tap** (1): `motion-gesture-feedback`
 - **tape** (1): `style-collage-cutout`
 - **taxonomy** (1): `reference-uxplanet-design-styles`
 - **tech** (1): `style-futurism`
 - **terminal** (2): `style-cyberpunk`, `style-dark-technical-developer-tools`
 - **terrazzo** (1): `style-memphis`
 - **test-renderer** (1): `r3f-test-renderer-unit-tests`
+- **testimonials** (1): `magicui-marquee-logo-wall`
 - **testing** (2): `astryx-accessibility-spec-contracts`, `r3f-test-renderer-unit-tests`
 - **text** (2): `react-bits-gsap-text-reveals`, `react-bits-lightweight-text-effects`
-- **text-animation** (2): `style-kinetic-typography`, `vengeance-ui-kinetic-text-effects`
+- **text-animation** (4): `anime-text-split-stagger`, `primitives-text-effect-presets`, `style-kinetic-typography`, `vengeance-ui-kinetic-text-effects`
 - **text-effect** (2): `fancy-letter-swap-text`, `fancy-scramble-text`
 - **text-reveal** (3): `fancy-vertical-cut-reveal`, `gsap-split-text-reveal`, `vengeance-ui-gooey-text-reveal`
 - **text-rotate** (1): `fancy-text-rotate`
@@ -607,20 +714,23 @@
 - **theme-aware** (1): `astryx-charts-config-model`
 - **theme-toggle** (1): `skiper-ui-theme-toggle-view-transition`
 - **themeable** (1): `astryx-design-system-react`
-- **theming** (2): `astryx-theme-token-system`, `vengeance-ui-theme-token-layer`
+- **theming** (4): `astryx-theme-token-system`, `shadcn-themed-charts`, `tailwind-v4-theme-tokens`, `vengeance-ui-theme-token-layer`
 - **three** (7): `r3f-canvas-setup`, `react-bits-three-r3f-backgrounds`, `react-bits-webgl-cursor-trails`, `shader-gradient-react`, `shader-gradient-vue`, `style-experimental-3d`, `vengeance-ui-three-js-scenes`
 - **threejs** (1): `image-to-3d-img2threejs-pipeline`
-- **ticker** (1): `fancy-simple-marquee`
+- **ticker** (2): `fancy-simple-marquee`, `magicui-marquee-logo-wall`
 - **tiles** (1): `style-bento-layouts`
 - **tilt** (1): `react-bits-pointer-lit-cards`
 - **timeline** (2): `gsap-scrolltrigger-pin-scrub`, `gsap-timeline-choreography`
+- **toast** (2): `base-stacked-toasts`, `sonner-toast-feedback`
 - **toggle-button** (1): `astryx-button-family`
 - **tonal-layers** (1): `style-flat-design`
 - **tonal-ramp** (1): `style-duotone-monochrome`
 - **tonal-surface** (1): `style-material-design`
+- **toolbar** (1): `primitives-expandable-toolbar`
 - **top-nav** (1): `astryx-app-shell-navigation`
 - **trail** (1): `react-bits-webgl-cursor-trails`
 - **transient-updates** (1): `r3f-frame-loop-animation`
+- **transition** (1): `motion-spring-presets`
 - **translucent** (1): `style-glassmorphism`
 - **tresjs** (1): `shader-gradient-vue`
 - **turntable** (1): `r3f-product-showcase-scene`
@@ -628,17 +738,23 @@
 - **type-scale** (1): `astryx-typography-scale`
 - **typography** (3): `style-editorial`, `style-kinetic-typography`, `style-swiss-international-typographic`
 - **typography-tokens** (1): `astryx-typography-scale`
+- **undo** (1): `sonner-toast-feedback`
 - **uniforms** (1): `glsl-background-fundamentals`
 - **unit-tests** (1): `r3f-test-renderer-unit-tests`
 - **useframe** (1): `r3f-frame-loop-animation`
+- **useinview** (1): `primitives-in-view-reveal`
 - **useloader** (1): `r3f-gltf-loading-suspense`
+- **usescroll** (2): `magicui-scroll-progress-bar`, `motion-scroll-linked-progress`
 - **uxplanet** (1): `reference-uxplanet-design-styles`
+- **validation** (1): `base-form-field-validation`
+- **vanilla** (1): `anime-auto-layout-transition`
 - **vaporwave** (1): `style-vaporwave`
 - **variable-font** (3): `fancy-cursor-proximity-text`, `fancy-variable-font-text`, `style-kinetic-typography`
+- **variants** (1): `primitives-in-view-reveal`
 - **vertical-text** (1): `style-japanese-minimalism`
 - **vgpu** (1): `react-bits-webgpu-backgrounds`
 - **video-export** (1): `logo-video-export`
-- **view-transitions** (1): `skiper-ui-theme-toggle-view-transition`
+- **view-transitions** (2): `motion-view-transition`, `skiper-ui-theme-toggle-view-transition`
 - **vintage** (1): `style-retro-vintage`
 - **visual-density** (1): `taste-skill-three-dials`
 - **visual-review** (1): `image-to-3d-review-gates-and-correction-loop`
@@ -647,15 +763,18 @@
 - **wabi-sabi** (1): `style-japanese-minimalism`
 - **warm** (1): `style-organic-tactile`
 - **washi** (1): `style-japanese-minimalism`
-- **wcag** (1): `astryx-accessibility-spec-contracts`
+- **wasm** (1): `dotlottie-lazy-offscreen-pause`
+- **wcag** (2): `astryx-accessibility-spec-contracts`, `motion-reduced-motion-policy`
 - **webcodecs** (1): `logo-video-export`
-- **webgl** (17): `glsl-background-fundamentals`, `liquid-glass-button`, `liquid-glass-container`, `liquid-metal-logo`, `r3f-canvas-setup`, `react-bits-3d-image-galleries`, `react-bits-glass-surfaces`, `react-bits-ogl-shader-backgrounds`, `react-bits-self-pausing-shader-backgrounds`, `react-bits-three-r3f-backgrounds`, `react-bits-webgl-cursor-trails`, `shader-gradient-background`, `shader-gradient-react`, `style-experimental-3d`, `vengeance-ui-liquid-metal-button`, `vengeance-ui-three-js-scenes`, `webgl-effect-fallback-and-reduced-motion`
+- **webgl** (18): `glsl-background-fundamentals`, `liquid-glass-button`, `liquid-glass-container`, `liquid-metal-logo`, `magicui-webgl-globe`, `r3f-canvas-setup`, `react-bits-3d-image-galleries`, `react-bits-glass-surfaces`, `react-bits-ogl-shader-backgrounds`, `react-bits-self-pausing-shader-backgrounds`, `react-bits-three-r3f-backgrounds`, `react-bits-webgl-cursor-trails`, `shader-gradient-background`, `shader-gradient-react`, `style-experimental-3d`, `vengeance-ui-liquid-metal-button`, `vengeance-ui-three-js-scenes`, `webgl-effect-fallback-and-reduced-motion`
 - **webgl-detection** (1): `r3f-lazy-canvas-webgl-fallback`
 - **webgpu** (1): `react-bits-webgpu-backgrounds`
 - **weight** (1): `fancy-variable-font-text`
 - **wellness** (1): `style-organic-tactile`
+- **whileinview** (1): `motion-in-view-reveal`
 - **whitespace** (1): `style-minimalism`
 - **workflow** (2): `taste-skill-image-to-code-workflow`, `taste-skill-redesign-audit-protocol`
 - **y2k** (1): `style-y2k`
 - **yohaku** (1): `style-japanese-minimalism`
+- **zero-config** (1): `auto-animate-list-transition`
 - **zine** (1): `style-collage-cutout`

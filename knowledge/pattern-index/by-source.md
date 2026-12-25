@@ -62,15 +62,15 @@
 
 - URL: https://github.com/Ashutoshx7/VengeanceUI
 - License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
-- Acquisition: git_shallow; pinned commit: `87f5a77651ce`
+- Acquisition: git_shallow; pinned commit: `bef59e3bc95e`
 - Patterns (29): `style-aurora-gradient-mesh`, `style-bento-layouts`, `style-claymorphism`, `style-cyberpunk`, `style-dark-technical-developer-tools`, `style-experimental-3d`, `style-futurism`, `style-glassmorphism`, `style-glitch`, `style-isometric-illustration`, `style-line-art-outline`, `style-liquid-materials`, `style-motion-led-storytelling`, `style-product-led-saas`, `style-skeuomorphism`, `vengeance-ui-3d-image-carousels`, `vengeance-ui-agent-skill-mcp-cli`, `vengeance-ui-animated-cta-buttons`, `vengeance-ui-aurora-hero-backgrounds`, `vengeance-ui-bento-grids`, `vengeance-ui-cursor-image-trails`, `vengeance-ui-floating-dock-navigation`, `vengeance-ui-gooey-text-reveal`, `vengeance-ui-kinetic-text-effects`, `vengeance-ui-landing-navbars`, `vengeance-ui-liquid-metal-button`, `vengeance-ui-registry-copy-paste-install`, `vengeance-ui-theme-token-layer`, `vengeance-ui-three-js-scenes`
-- Notes (21): [Vengeance UI agent interfaces: skill, MCP server and CLI](../components/vengeance-ui-agent-interfaces.md), [Vengeance UI component library](../components/vengeance-ui.md), [Aurora and gradient mesh](../design-styles/aurora-gradient-mesh.md), [Bento layouts](../design-styles/bento-layouts.md), [Claymorphism](../design-styles/claymorphism.md), [Cyberpunk](../design-styles/cyberpunk.md), [Dark technical / developer tools](../design-styles/dark-technical-developer-tools.md), [Experimental 3D](../design-styles/experimental-3d.md), [Futurism (digital sci-fi)](../design-styles/futurism.md), [Glassmorphism](../design-styles/glassmorphism.md), [Glitch](../design-styles/glitch.md), [Isometric and 3D illustration](../design-styles/isometric-illustration.md), [Kinetic typography](../design-styles/kinetic-typography.md), [Line art and outline](../design-styles/line-art-outline.md), [Liquid materials](../design-styles/liquid-materials.md), [Motion-led storytelling](../design-styles/motion-led-storytelling.md), [Product-led SaaS](../design-styles/product-led-saas.md), [Skeuomorphism](../design-styles/skeuomorphism.md), [Gooey text hero reveal in Next.js with Vengeance UI](../implementation-recipes/vengeance-ui-gooey-text-hero-nextjs.md), [Install and verify a Vengeance UI component](../implementation-recipes/vengeance-ui-install-and-verify-component.md), [Motion-safe wrapper for Vengeance UI components](../implementation-recipes/vengeance-ui-motion-safe-wrapper.md)
+- Notes (22): [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Vengeance UI agent interfaces: skill, MCP server and CLI](../components/vengeance-ui-agent-interfaces.md), [Vengeance UI component library](../components/vengeance-ui.md), [Aurora and gradient mesh](../design-styles/aurora-gradient-mesh.md), [Bento layouts](../design-styles/bento-layouts.md), [Claymorphism](../design-styles/claymorphism.md), [Cyberpunk](../design-styles/cyberpunk.md), [Dark technical / developer tools](../design-styles/dark-technical-developer-tools.md), [Experimental 3D](../design-styles/experimental-3d.md), [Futurism (digital sci-fi)](../design-styles/futurism.md), [Glassmorphism](../design-styles/glassmorphism.md), [Glitch](../design-styles/glitch.md), [Isometric and 3D illustration](../design-styles/isometric-illustration.md), [Kinetic typography](../design-styles/kinetic-typography.md), [Line art and outline](../design-styles/line-art-outline.md), [Liquid materials](../design-styles/liquid-materials.md), [Motion-led storytelling](../design-styles/motion-led-storytelling.md), [Product-led SaaS](../design-styles/product-led-saas.md), [Skeuomorphism](../design-styles/skeuomorphism.md), [Gooey text hero reveal in Next.js with Vengeance UI](../implementation-recipes/vengeance-ui-gooey-text-hero-nextjs.md), [Install and verify a Vengeance UI component](../implementation-recipes/vengeance-ui-install-and-verify-component.md), [Motion-safe wrapper for Vengeance UI components](../implementation-recipes/vengeance-ui-motion-safe-wrapper.md)
 
 ## Fancy Components (`fancy`)
 
 - URL: https://github.com/danielpetho/fancy
 - License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
-- Acquisition: git_shallow; pinned commit: `f9f62c61207b`
+- Acquisition: git_shallow; pinned commit: `adde0decb77b`
 - Patterns (27): `fancy-animated-gradient-svg`, `fancy-box-carousel`, `fancy-cursor-proximity-text`, `fancy-image-trail`, `fancy-letter-swap-text`, `fancy-matter-gravity`, `fancy-pixel-trail`, `fancy-scramble-text`, `fancy-simple-marquee`, `fancy-stacking-cards`, `fancy-svg-filters`, `fancy-text-highlighter`, `fancy-text-rotate`, `fancy-variable-font-text`, `fancy-vertical-cut-reveal`, `style-aurora-gradient-mesh`, `style-cyberpunk`, `style-duotone-monochrome`, `style-editorial`, `style-generative-design`, `style-glitch`, `style-kinetic-typography`, `style-liquid-materials`, `style-maximalism`, `style-motion-led-storytelling`, `style-organic-tactile`, `style-pixel-art-8bit`
 - Notes (17): [Fancy Components (animated React components)](../components/fancy.md), [Aurora and gradient mesh](../design-styles/aurora-gradient-mesh.md), [Cyberpunk](../design-styles/cyberpunk.md), [Duotone and monochrome](../design-styles/duotone-monochrome.md), [Editorial design](../design-styles/editorial.md), [Generative design](../design-styles/generative-design.md), [Glitch](../design-styles/glitch.md), [Kinetic typography](../design-styles/kinetic-typography.md), [Liquid materials](../design-styles/liquid-materials.md), [Maximalism](../design-styles/maximalism.md), [Motion-led storytelling](../design-styles/motion-led-storytelling.md), [Organic and tactile](../design-styles/organic-tactile.md), [Pixel art and 8-bit](../design-styles/pixel-art-8bit.md), [Cursor proximity text (per-letter response)](../implementation-recipes/fancy-cursor-proximity-text.md), [Letter swap text (hover roll) with Motion](../implementation-recipes/fancy-letter-swap-text.md), [Matter.js gravity pile for DOM chips](../implementation-recipes/fancy-matter-gravity-pile.md), [Stacking cards on scroll (sticky and scale)](../implementation-recipes/fancy-stacking-cards-scroll.md)
 
@@ -78,9 +78,9 @@
 
 - URL: https://github.com/DavidHDev/react-bits
 - License: `LicenseRef-MIT-Commons-Clause` (custom_terms); redistribution: license_specific; reuse: **license_review_required**
-- Acquisition: git_sparse; pinned commit: `d86fccbd4777`
+- Acquisition: git_sparse; pinned commit: `fe3cfe817713`
 - Patterns (27): `react-bits-3d-image-galleries`, `react-bits-animated-navigation-menus`, `react-bits-bento-and-card-grids`, `react-bits-canvas-grid-backgrounds`, `react-bits-glass-surfaces`, `react-bits-gsap-text-reveals`, `react-bits-lightweight-text-effects`, `react-bits-micro-spring-controls`, `react-bits-ogl-shader-backgrounds`, `react-bits-pointer-lit-cards`, `react-bits-scroll-driven-components`, `react-bits-self-pausing-shader-backgrounds`, `react-bits-target-cursor`, `react-bits-three-r3f-backgrounds`, `react-bits-webgl-cursor-trails`, `react-bits-webgpu-backgrounds`, `style-aurora-gradient-mesh`, `style-bento-layouts`, `style-cyberpunk`, `style-duotone-monochrome`, `style-futurism`, `style-generative-design`, `style-glassmorphism`, `style-glitch`, `style-grain-and-texture`, `style-retro-vintage`, `style-y2k`
-- Notes (20): [React Bits component catalog](../components/react-bits-catalog.md), [React Bits component library](../components/react-bits.md), [Aurora and gradient mesh](../design-styles/aurora-gradient-mesh.md), [Bento layouts](../design-styles/bento-layouts.md), [Cyberpunk](../design-styles/cyberpunk.md), [Duotone and monochrome](../design-styles/duotone-monochrome.md), [Experimental 3D](../design-styles/experimental-3d.md), [Futurism (digital sci-fi)](../design-styles/futurism.md), [Generative design](../design-styles/generative-design.md), [Glassmorphism](../design-styles/glassmorphism.md), [Glitch](../design-styles/glitch.md), [Grain and texture](../design-styles/grain-and-texture.md), [Kinetic typography](../design-styles/kinetic-typography.md), [Liquid materials](../design-styles/liquid-materials.md), [Organic and tactile](../design-styles/organic-tactile.md), [Retro and vintage](../design-styles/retro-vintage.md), [Y2K](../design-styles/y2k.md), [Choose a React Bits variant and install it](../implementation-recipes/react-bits-choose-variant-and-install.md), [Budget and fall back for heavy React Bits backgrounds](../implementation-recipes/react-bits-heavy-background-budget.md), [Use React Bits within its licence](../implementation-recipes/react-bits-license-safe-usage.md)
+- Notes (21): [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [React Bits component catalog](../components/react-bits-catalog.md), [React Bits component library](../components/react-bits.md), [Aurora and gradient mesh](../design-styles/aurora-gradient-mesh.md), [Bento layouts](../design-styles/bento-layouts.md), [Cyberpunk](../design-styles/cyberpunk.md), [Duotone and monochrome](../design-styles/duotone-monochrome.md), [Experimental 3D](../design-styles/experimental-3d.md), [Futurism (digital sci-fi)](../design-styles/futurism.md), [Generative design](../design-styles/generative-design.md), [Glassmorphism](../design-styles/glassmorphism.md), [Glitch](../design-styles/glitch.md), [Grain and texture](../design-styles/grain-and-texture.md), [Kinetic typography](../design-styles/kinetic-typography.md), [Liquid materials](../design-styles/liquid-materials.md), [Organic and tactile](../design-styles/organic-tactile.md), [Retro and vintage](../design-styles/retro-vintage.md), [Y2K](../design-styles/y2k.md), [Choose a React Bits variant and install it](../implementation-recipes/react-bits-choose-variant-and-install.md), [Budget and fall back for heavy React Bits backgrounds](../implementation-recipes/react-bits-heavy-background-budget.md), [Use React Bits within its licence](../implementation-recipes/react-bits-license-safe-usage.md)
 
 ## Animmaster Lib (`animmaster-lib`)
 
@@ -94,9 +94,97 @@
 
 - URL: https://github.com/facebook/astryx
 - License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
-- Acquisition: git_sparse; pinned commit: `2531d8d238bc`
+- Acquisition: git_sparse; pinned commit: `5493a463ea85`
 - Patterns (23): `astryx-accessibility-spec-contracts`, `astryx-agent-ready-workflow`, `astryx-app-shell-navigation`, `astryx-button-family`, `astryx-card-and-grid-collections`, `astryx-charts-config-model`, `astryx-design-system-react`, `astryx-kpi-stat-row`, `astryx-responsive-layout-primitives`, `astryx-theme-presets`, `astryx-theme-token-system`, `astryx-typography-scale`, `style-brutalism`, `style-dark-technical-developer-tools`, `style-editorial`, `style-material-design`, `style-minimalism`, `style-motion-led-storytelling`, `style-neo-brutalism`, `style-neumorphism`, `style-organic-tactile`, `style-swiss-international-typographic`, `style-y2k`
-- Notes (17): [Astryx accessibility spec: contracts, implemented behaviours, implementer checklist](../components/astryx-accessibility-spec.md), [Astryx themes and tokens: model, customisation, art-direction mapping](../components/astryx-themes-and-tokens.md), [Astryx design system (React 19, StyleX, prebuilt CSS)](../components/astryx.md), [Brutalism](../design-styles/brutalism.md), [Dark technical / developer tools](../design-styles/dark-technical-developer-tools.md), [Editorial design](../design-styles/editorial.md), [Material design (layered surfaces and elevation)](../design-styles/material-design.md), [Minimalism](../design-styles/minimalism.md), [Motion-led storytelling](../design-styles/motion-led-storytelling.md), [Neo-brutalism](../design-styles/neo-brutalism.md), [Neumorphism](../design-styles/neumorphism.md), [Organic and tactile](../design-styles/organic-tactile.md), [Swiss / International Typographic Style](../design-styles/swiss-international-typographic.md), [Y2K](../design-styles/y2k.md), [Keep coding agents on-system with Astryx conventions](../implementation-recipes/astryx-agent-conventions.md), [Build a KPI and chart section with @astryxdesign/charts](../implementation-recipes/astryx-charts-dashboard-section.md), [Adopt Astryx theme tokens in an existing React app](../implementation-recipes/astryx-theme-tokens-in-existing-app.md)
+- Notes (18): [Astryx accessibility spec: contracts, implemented behaviours, implementer checklist](../components/astryx-accessibility-spec.md), [Astryx themes and tokens: model, customisation, art-direction mapping](../components/astryx-themes-and-tokens.md), [Astryx design system (React 19, StyleX, prebuilt CSS)](../components/astryx.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Brutalism](../design-styles/brutalism.md), [Dark technical / developer tools](../design-styles/dark-technical-developer-tools.md), [Editorial design](../design-styles/editorial.md), [Material design (layered surfaces and elevation)](../design-styles/material-design.md), [Minimalism](../design-styles/minimalism.md), [Motion-led storytelling](../design-styles/motion-led-storytelling.md), [Neo-brutalism](../design-styles/neo-brutalism.md), [Neumorphism](../design-styles/neumorphism.md), [Organic and tactile](../design-styles/organic-tactile.md), [Swiss / International Typographic Style](../design-styles/swiss-international-typographic.md), [Y2K](../design-styles/y2k.md), [Keep coding agents on-system with Astryx conventions](../implementation-recipes/astryx-agent-conventions.md), [Build a KPI and chart section with @astryxdesign/charts](../implementation-recipes/astryx-charts-dashboard-section.md), [Adopt Astryx theme tokens in an existing React app](../implementation-recipes/astryx-theme-tokens-in-existing-app.md)
+
+## shadcn/ui (`shadcn-ui`)
+
+- URL: https://github.com/shadcn-ui/ui
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `3f0c4acdb926`
+- Patterns (5): `shadcn-app-sidebar`, `shadcn-command-palette`, `shadcn-registry-agent-install`, `shadcn-themed-charts`, `tailwind-v4-theme-tokens`
+- Notes (6): [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [shadcn/ui](../components/shadcn-ui.md), [Sonner](../components/sonner.md), [Tailwind CSS v4 theme tokens](../components/tailwind-v4-tokens.md), [Recipe: add shadcn components safely with the CLI or MCP server](../implementation-recipes/shadcn-cli-mcp-agent-install.md), [Recipe: command palette with shadcn and cmdk](../implementation-recipes/shadcn-command-palette.md)
+
+## Base UI (`base-ui`)
+
+- URL: https://github.com/mui/base-ui
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `7b123792a9af`
+- Patterns (6): `base-async-combobox`, `base-css-enter-exit`, `base-form-field-validation`, `base-preview-card`, `base-stacked-toasts`, `base-swipe-drawer`
+- Notes (5): [Base UI](../components/base-ui.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Recipe: CSS enter and exit transitions on a Base UI dialog](../implementation-recipes/base-ui-css-enter-exit.md), [Recipe: Base UI bottom sheet with snap points](../implementation-recipes/base-ui-drawer-snap-points.md), [Recipe: accessible toast feedback (Base UI or Sonner)](../implementation-recipes/toast-feedback-accessible.md)
+
+## Magic UI (`magicui`)
+
+- URL: https://github.com/magicuidesign/magicui
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `278d890b2f76`
+- Patterns (7): `magicui-animated-beam`, `magicui-border-beam`, `magicui-live-activity-feed`, `magicui-marquee-logo-wall`, `magicui-number-ticker`, `magicui-scroll-progress-bar`, `magicui-webgl-globe`
+- Notes (3): [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Magic UI](../components/magicui.md), [Recipe: Magic UI border beam with a static fallback](../implementation-recipes/magicui-border-beam-with-fallback.md)
+
+## Motion-Primitives (`motion-primitives`)
+
+- URL: https://github.com/ibelick/motion-primitives
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `120f64f6ca60`
+- Patterns (7): `primitives-direction-aware-panel`, `primitives-expandable-toolbar`, `primitives-in-view-reveal`, `primitives-morphing-dialog`, `primitives-progressive-blur`, `primitives-text-effect-presets`, `primitives-text-shimmer`
+- Notes (2): [Motion-Primitives](../components/motion-primitives.md), [Recipe: card to dialog morph with native focus handling](../implementation-recipes/morphing-dialog-with-focus.md)
+
+## Sonner (`sonner`)
+
+- URL: https://github.com/emilkowalski/sonner
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_shallow; pinned commit: `0d32cb4cdab9`
+- Patterns (1): `sonner-toast-feedback`
+- Notes (2): [Sonner](../components/sonner.md), [Recipe: accessible toast feedback (Base UI or Sonner)](../implementation-recipes/toast-feedback-accessible.md)
+
+## cmdk (`cmdk`)
+
+- URL: https://github.com/dip/cmdk
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_shallow; pinned commit: `dd2250ed6084`
+- Patterns (1): `shadcn-command-palette`
+- Notes (1): [Recipe: command palette with shadcn and cmdk](../implementation-recipes/shadcn-command-palette.md)
+
+## Tailwind CSS (`tailwindcss`)
+
+- URL: https://github.com/tailwindlabs/tailwindcss
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `4a74dde2ee97`
+- Patterns (2): `oklch-token-ramp`, `tailwind-v4-theme-tokens`
+- Notes (2): [Tailwind CSS v4 theme tokens](../components/tailwind-v4-tokens.md), [Recipe: Tailwind v4 OKLCH theme tokens with light and dark](../implementation-recipes/tailwind-v4-oklch-theme-tokens.md)
+
+## Animate UI (`animate-ui`)
+
+- URL: https://github.com/imskyleen/animate-ui
+- License: `LicenseRef-MIT-Commons-Clause` (custom_terms); redistribution: reference_only; reuse: **reference_only**
+- Acquisition: reference_only; pinned commit: `43ac1f4d356e`
+- Patterns (0): -
+- Notes (1): [Link-only UI references: Animate UI, Canvas UI, transitions.dev, Aceternity](../components/link-only-ui-references.md)
+
+## Canvas UI (`canvas-ui`)
+
+- URL: https://github.com/DavidHDev/canvas-ui
+- License: `LicenseRef-MIT-Commons-Clause` (custom_terms); redistribution: reference_only; reuse: **reference_only**
+- Acquisition: reference_only; pinned commit: `004b8332a4cc`
+- Patterns (0): -
+- Notes (1): [Link-only UI references: Animate UI, Canvas UI, transitions.dev, Aceternity](../components/link-only-ui-references.md)
+
+## transitions.dev (`transitions-dev`)
+
+- URL: https://github.com/Jakubantalik/transitions.dev
+- License: `NOASSERTION` (custom_terms); redistribution: reference_only; reuse: **reference_only**
+- Acquisition: reference_only; pinned commit: `fbd2aee22cc5`
+- Patterns (0): -
+- Notes (1): [Link-only UI references: Animate UI, Canvas UI, transitions.dev, Aceternity](../components/link-only-ui-references.md)
+
+## Aceternity UI (`aceternity-ui`)
+
+- URL: https://ui.aceternity.com
+- License: `NOASSERTION` (unknown); redistribution: reference_only; reuse: **reference_only**
+- Acquisition: reference_only; pinned commit: -
+- Patterns (0): -
+- Notes (1): [Link-only UI references: Animate UI, Canvas UI, transitions.dev, Aceternity](../components/link-only-ui-references.md)
 
 ## React Three Fiber (`react-three-fiber`)
 
@@ -134,14 +222,62 @@
 
 - URL: https://github.com/darkroomengineering/lenis
 - License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
-- Acquisition: git_shallow; pinned commit: `bc152f90d7c9`
+- Acquisition: git_shallow; pinned commit: `49f9539f2974`
 - Patterns (9): `lenis-gsap-scrolltrigger-sync`, `lenis-nested-scroll-and-modals`, `lenis-react-provider`, `lenis-scroll-snap`, `lenis-vue-nuxt-module`, `page-transition-gsap`, `smooth-scroll-lenis`, `style-high-fashion-luxury`, `style-motion-led-storytelling`
-- Notes (8): [Lenis smooth scroll](../animations/lenis.md), [Scroll storytelling with Lenis and ScrollTrigger](../animations/scroll-storytelling.md), [High-fashion and luxury](../design-styles/high-fashion-luxury.md), [Motion-led storytelling](../design-styles/motion-led-storytelling.md), [Recipe: GSAP pinned section sequence](../implementation-recipes/gsap-pinned-section-sequence.md), [Recipe: Lenis and GSAP ScrollTrigger sync](../implementation-recipes/lenis-gsap-scrolltrigger-sync.md), [Recipe: Lenis smooth scroll setup](../implementation-recipes/lenis-smooth-scroll-setup.md), [Recipe: Page transition with GSAP](../implementation-recipes/page-transition-with-gsap.md)
+- Notes (9): [Lenis smooth scroll](../animations/lenis.md), [Scroll storytelling with Lenis and ScrollTrigger](../animations/scroll-storytelling.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [High-fashion and luxury](../design-styles/high-fashion-luxury.md), [Motion-led storytelling](../design-styles/motion-led-storytelling.md), [Recipe: GSAP pinned section sequence](../implementation-recipes/gsap-pinned-section-sequence.md), [Recipe: Lenis and GSAP ScrollTrigger sync](../implementation-recipes/lenis-gsap-scrolltrigger-sync.md), [Recipe: Lenis smooth scroll setup](../implementation-recipes/lenis-smooth-scroll-setup.md), [Recipe: Page transition with GSAP](../implementation-recipes/page-transition-with-gsap.md)
 
 ## GSAP (GreenSock Animation Platform) (`gsap`)
 
 - URL: https://github.com/greensock/gsap
 - License: `LicenseRef-GSAP-Standard-No-Charge` (custom_terms); redistribution: license_specific; reuse: **license_review_required**
-- Acquisition: git_shallow; pinned commit: `13e2b7905464`
-- Patterns (8): `gsap-flip-layout-transition`, `gsap-match-media-reduced-motion`, `gsap-scrolltrigger-pin-scrub`, `gsap-split-text-reveal`, `gsap-stagger-reveal`, `gsap-timeline-choreography`, `lenis-gsap-scrolltrigger-sync`, `page-transition-gsap`
-- Notes (9): [GSAP toolkit overview](../animations/gsap.md), [Lenis smooth scroll](../animations/lenis.md), [Scroll storytelling with Lenis and ScrollTrigger](../animations/scroll-storytelling.md), [Kinetic typography](../design-styles/kinetic-typography.md), [Motion-led storytelling](../design-styles/motion-led-storytelling.md), [Recipe: GSAP pinned section sequence](../implementation-recipes/gsap-pinned-section-sequence.md), [Recipe: GSAP text reveal and stagger](../implementation-recipes/gsap-text-reveal-and-stagger.md), [Recipe: Lenis and GSAP ScrollTrigger sync](../implementation-recipes/lenis-gsap-scrolltrigger-sync.md), [Recipe: Page transition with GSAP](../implementation-recipes/page-transition-with-gsap.md)
+- Acquisition: git_shallow; pinned commit: `5e6c35ff8eed`
+- Patterns (9): `gsap-flip-layout-transition`, `gsap-match-media-reduced-motion`, `gsap-scrolltrigger-pin-scrub`, `gsap-skills-routing`, `gsap-split-text-reveal`, `gsap-stagger-reveal`, `gsap-timeline-choreography`, `lenis-gsap-scrolltrigger-sync`, `page-transition-gsap`
+- Notes (13): [Official GSAP agent skills](../animations/gsap-skills.md), [GSAP toolkit overview](../animations/gsap.md), [Lenis smooth scroll](../animations/lenis.md), [Scroll storytelling with Lenis and ScrollTrigger](../animations/scroll-storytelling.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [React Bits component library](../components/react-bits.md), [Kinetic typography](../design-styles/kinetic-typography.md), [Motion-led storytelling](../design-styles/motion-led-storytelling.md), [Recipe: build with GSAP using the official agent skills](../implementation-recipes/gsap-official-skills-routing.md), [Recipe: GSAP pinned section sequence](../implementation-recipes/gsap-pinned-section-sequence.md), [Recipe: GSAP text reveal and stagger](../implementation-recipes/gsap-text-reveal-and-stagger.md), [Recipe: Lenis and GSAP ScrollTrigger sync](../implementation-recipes/lenis-gsap-scrolltrigger-sync.md), [Recipe: Page transition with GSAP](../implementation-recipes/page-transition-with-gsap.md)
+
+## Motion (`motion`)
+
+- URL: https://github.com/motiondivision/motion
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `95c12c662daf`
+- Patterns (10): `motion-drag-reorder`, `motion-gesture-feedback`, `motion-in-view-reveal`, `motion-layout-animation`, `motion-presence-exit`, `motion-reduced-motion-policy`, `motion-scroll-linked-progress`, `motion-shared-layout-indicator`, `motion-spring-presets`, `motion-view-transition`
+- Notes (5): [Motion (motion, framer-motion)](../animations/motion.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Recipe: accessible drag to reorder (Motion Reorder)](../implementation-recipes/motion-drag-reorder-accessible.md), [Recipe: tabs with a sliding indicator and exit transitions (Motion)](../implementation-recipes/motion-presence-and-tab-indicator.md), [Recipe: scroll progress bar, CSS first with a Motion fallback](../implementation-recipes/scroll-progress-css-first.md)
+
+## Anime.js (`animejs`)
+
+- URL: https://github.com/juliangarnier/anime
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `271ec6787976`
+- Patterns (6): `anime-auto-layout-transition`, `anime-draggable-snap`, `anime-scroll-observer`, `anime-svg-line-draw`, `anime-svg-shape-morph`, `anime-text-split-stagger`
+- Notes (3): [Anime.js v5](../animations/animejs.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Recipe: draw an SVG with Anime.js v5](../implementation-recipes/animejs-svg-line-draw.md)
+
+## NumberFlow (`number-flow`)
+
+- URL: https://github.com/barvian/number-flow
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `c5906cf35c86`
+- Patterns (3): `number-flow-continuous-counter`, `number-flow-grouped-price-toggle`, `number-flow-kpi-transition`
+- Notes (2): [NumberFlow](../components/number-flow.md), [Recipe: animated KPI and billing toggle with NumberFlow](../implementation-recipes/number-flow-kpi-and-price-toggle.md)
+
+## GSAP agent skills (`gsap-skills`)
+
+- URL: https://github.com/greensock/gsap-skills
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_shallow; pinned commit: `aed9cfd32777`
+- Patterns (1): `gsap-skills-routing`
+- Notes (3): [Official GSAP agent skills](../animations/gsap-skills.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Recipe: build with GSAP using the official agent skills](../implementation-recipes/gsap-official-skills-routing.md)
+
+## dotLottie Web (`dotlottie-web`)
+
+- URL: https://github.com/LottieFiles/dotlottie-web
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_sparse; pinned commit: `032d33d6f282`
+- Patterns (2): `dotlottie-lazy-offscreen-pause`, `dotlottie-state-machine-interaction`
+- Notes (3): [dotLottie Web](../animations/dotlottie.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Recipe: lazy dotLottie hero with reduced motion and pause](../implementation-recipes/dotlottie-lazy-hero.md)
+
+## AutoAnimate (`auto-animate`)
+
+- URL: https://github.com/formkit/auto-animate
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
+- Acquisition: git_shallow; pinned commit: `cdaef5660220`
+- Patterns (1): `auto-animate-list-transition`
+- Notes (1): [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md)

@@ -1,6 +1,226 @@
 {
  "patterns": [
   {
+   "category": "card-grid",
+   "dependencies": [
+    "animejs"
+   ],
+   "frameworks": [
+    "javascript",
+    "typescript",
+    "animejs"
+   ],
+   "gpu_intensity": "low",
+   "id": "anime-auto-layout-transition",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/animations/animejs.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "animejs"
+   ],
+   "source_paths": [
+    "animejs:src/layout/layout.js",
+    "animejs:src/layout/index.js"
+   ],
+   "summary": "Animate added, removed, moved and resized elements in vanilla DOM code by wrapping the change in layout.update(), with enterFrom and leaveTo states.",
+   "tags": [
+    "layout-animation",
+    "flip",
+    "filtering",
+    "vanilla",
+    "animejs"
+   ],
+   "title": "Layout transitions with Anime.js createLayout"
+  },
+  {
+   "category": "animation",
+   "dependencies": [
+    "animejs"
+   ],
+   "frameworks": [
+    "javascript",
+    "typescript",
+    "animejs"
+   ],
+   "gpu_intensity": "low",
+   "id": "anime-draggable-snap",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/animations/animejs.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "animejs"
+   ],
+   "source_paths": [
+    "animejs:src/draggable/draggable.js"
+   ],
+   "summary": "createDraggable() gives drag, throw and snap behaviour with container bounds, spring release and grab, release, settle and snap callbacks in framework-free code.",
+   "tags": [
+    "drag",
+    "snap",
+    "inertia",
+    "carousel",
+    "animejs"
+   ],
+   "title": "Draggable elements with snap points in Anime.js"
+  },
+  {
+   "category": "scroll",
+   "dependencies": [
+    "animejs"
+   ],
+   "frameworks": [
+    "javascript",
+    "typescript",
+    "animejs"
+   ],
+   "gpu_intensity": "low",
+   "id": "anime-scroll-observer",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/animations/animejs.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "animejs"
+   ],
+   "source_paths": [
+    "animejs:src/events/scroll.js"
+   ],
+   "summary": "Pass onScroll() as autoplay to play an Anime.js animation when a target enters, or set sync to scrub it with the scroll position, with no extra plugin.",
+   "tags": [
+    "scroll",
+    "scrub",
+    "scroll-trigger",
+    "animejs",
+    "storytelling"
+   ],
+   "title": "Scroll triggered and scrubbed animation with onScroll"
+  },
+  {
+   "category": "animation",
+   "dependencies": [
+    "animejs"
+   ],
+   "frameworks": [
+    "javascript",
+    "typescript",
+    "animejs"
+   ],
+   "gpu_intensity": "low",
+   "id": "anime-svg-line-draw",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/animejs.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/animejs-svg-line-draw.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "animejs"
+   ],
+   "source_paths": [
+    "animejs:src/svg/drawable.js",
+    "animejs:src/svg/index.js",
+    "animejs:src/utils/stagger.js"
+   ],
+   "summary": "Draw logos, diagrams and icons stroke by stroke by animating the draw property of createDrawable proxies, with staggered paths and a drawn-instantly fallback.",
+   "tags": [
+    "svg",
+    "line-drawing",
+    "stroke",
+    "animejs",
+    "logo-reveal"
+   ],
+   "title": "Animate SVG strokes with Anime.js createDrawable"
+  },
+  {
+   "category": "animation",
+   "dependencies": [
+    "animejs"
+   ],
+   "frameworks": [
+    "javascript",
+    "typescript",
+    "animejs"
+   ],
+   "gpu_intensity": "low",
+   "id": "anime-svg-shape-morph",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/animations/animejs.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "animejs"
+   ],
+   "source_paths": [
+    "animejs:src/svg/morphto.js"
+   ],
+   "summary": "Tween the d or points attribute from one path or polygon to another with morphTo(), for icon state changes and organic blob shapes.",
+   "tags": [
+    "svg",
+    "shape-morph",
+    "blob",
+    "icon-transition",
+    "animejs"
+   ],
+   "title": "Morph SVG shapes with Anime.js morphTo"
+  },
+  {
+   "category": "typography",
+   "dependencies": [
+    "animejs"
+   ],
+   "frameworks": [
+    "javascript",
+    "typescript",
+    "animejs"
+   ],
+   "gpu_intensity": "low",
+   "id": "anime-text-split-stagger",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/animations/animejs.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "animejs"
+   ],
+   "source_paths": [
+    "animejs:src/text/split.js",
+    "animejs:src/utils/stagger.js"
+   ],
+   "summary": "splitText() wraps lines, words and characters, keeps a screen reader copy by default, and stagger() times the reveal; revert() restores the original markup.",
+   "tags": [
+    "text-animation",
+    "split-text",
+    "stagger",
+    "headline",
+    "animejs"
+   ],
+   "title": "Split text and stagger lines, words or characters"
+  },
+  {
    "category": "workflow",
    "dependencies": [],
    "frameworks": [
@@ -63,7 +283,9 @@
    ],
    "source_paths": [
     "astryx:AGENTS.md",
-    "astryx:packages/core/scripts/agent-doc-state.mjs",
+    "astryx:packages/cli/foundation/agent-docs/agent-doc-state.mjs",
+    "astryx:packages/cli/clients/cli/commands/mcp.doc.mjs",
+    "astryx:plugins/astryx/skills/astryx/SKILL.md",
     "astryx:apps/docsite/src/app/mcp/route.ts",
     "astryx:apps/docsite/src/app/llms.txt/route.ts"
    ],
@@ -78,7 +300,7 @@
     "documentation",
     "design-system"
    ],
-   "title": "Agent-ready design system workflow (AGENTS.md, doc files, CLI, MCP)"
+   "title": "Agent-ready design system workflow (AGENTS.md, doc files, CLI, MCP, skill)"
   },
   {
    "category": "navigation",
@@ -459,7 +681,7 @@
     "astryx:packages/core/src/theme/Theme.tsx",
     "astryx:docs/architecture/theme-tokens.md"
    ],
-   "summary": "A vocabulary of 188 core tokens (colour with light-dark(), spacing, size, radius, shadow, motion, type, focus ring) plus defineTheme and a Theme provider that compile to scoped, layered CSS, with theme extension, per-component overrides, mode-aware surfaces and ordered adaptations.",
+   "summary": "A vocabulary of 213 core tokens (colour with light-dark(), spacing, size, radius, shadow, motion, type, focus ring) plus defineTheme and a Theme provider that compile to scoped, layered CSS, with theme extension, per-component overrides, mode-aware surfaces and ordered adaptations.",
    "tags": [
     "design-tokens",
     "theming",
@@ -512,6 +734,42 @@
    "title": "Astryx geometric type scale and semantic text roles"
   },
   {
+   "category": "animation",
+   "dependencies": [
+    "@formkit/auto-animate"
+   ],
+   "frameworks": [
+    "react",
+    "javascript"
+   ],
+   "gpu_intensity": "low",
+   "id": "auto-animate-list-transition",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/choosing-a-ui-stack-2026.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "auto-animate"
+   ],
+   "source_paths": [
+    "auto-animate:src/index.ts",
+    "auto-animate:src/react/index.ts"
+   ],
+   "summary": "Attach AutoAnimate to a parent so direct children animate on add, remove and reorder with a default 250 ms ease, and nothing runs when the user prefers reduced motion.",
+   "tags": [
+    "list-animation",
+    "flip",
+    "zero-config",
+    "add-remove",
+    "reorder"
+   ],
+   "title": "One line add, remove and move animation with AutoAnimate"
+  },
+  {
    "category": "workflow",
    "dependencies": [],
    "frameworks": [],
@@ -544,6 +802,232 @@
     "attribution"
    ],
    "title": "Mine a prompt library for art-direction vocabulary"
+  },
+  {
+   "category": "design-system",
+   "dependencies": [
+    "@base-ui/react"
+   ],
+   "frameworks": [
+    "react",
+    "base-ui",
+    "typescript"
+   ],
+   "gpu_intensity": "low",
+   "id": "base-async-combobox",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/base-ui.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "base-ui"
+   ],
+   "source_paths": [
+    "base-ui:packages/react/src/combobox/root/ComboboxRoot.tsx",
+    "base-ui:docs/src/app/(docs)/react/components/combobox/demos/async-single/css-modules/index.tsx"
+   ],
+   "summary": "A searchable select that fetches options as the user types: filtering disabled, the selected item kept in the list, stale requests ignored and loading or empty states announced.",
+   "tags": [
+    "combobox",
+    "autocomplete",
+    "async-search",
+    "select",
+    "forms"
+   ],
+   "title": "Combobox with server side search"
+  },
+  {
+   "category": "animation",
+   "dependencies": [
+    "@base-ui/react"
+   ],
+   "frameworks": [
+    "react",
+    "base-ui",
+    "typescript"
+   ],
+   "gpu_intensity": "low",
+   "id": "base-css-enter-exit",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/base-ui.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/base-ui-css-enter-exit.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "base-ui"
+   ],
+   "source_paths": [
+    "base-ui:docs/src/app/(docs)/react/handbook/animation/page.mdx",
+    "base-ui:packages/react/src/internals/useTransitionStatus.ts",
+    "base-ui:packages/react/src/internals/useAnimationsFinished.ts"
+   ],
+   "summary": "Animate dialogs, popovers and menus without a JavaScript library by styling data-starting-style and data-ending-style; Base UI keeps the popup mounted until the transition finishes.",
+   "tags": [
+    "css-transitions",
+    "enter-exit",
+    "data-starting-style",
+    "popover",
+    "dialog"
+   ],
+   "title": "CSS enter and exit transitions on Base UI popups"
+  },
+  {
+   "category": "design-system",
+   "dependencies": [
+    "@base-ui/react"
+   ],
+   "frameworks": [
+    "react",
+    "base-ui",
+    "typescript"
+   ],
+   "gpu_intensity": "none",
+   "id": "base-form-field-validation",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/base-ui.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "base-ui"
+   ],
+   "source_paths": [
+    "base-ui:packages/react/src/field/root/FieldRoot.tsx",
+    "base-ui:packages/react/src/field/error/FieldError.tsx",
+    "base-ui:packages/react/src/form/Form.tsx"
+   ],
+   "summary": "Field and Form parts connect label, description and error to the control, run sync or async validation on submit, blur or change, and map server errors back to named fields.",
+   "tags": [
+    "forms",
+    "validation",
+    "errors",
+    "labels",
+    "server-errors"
+   ],
+   "title": "Accessible form fields and errors with Base UI"
+  },
+  {
+   "category": "navigation",
+   "dependencies": [
+    "@base-ui/react"
+   ],
+   "frameworks": [
+    "react",
+    "base-ui",
+    "typescript"
+   ],
+   "gpu_intensity": "none",
+   "id": "base-preview-card",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/base-ui.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "base-ui"
+   ],
+   "source_paths": [
+    "base-ui:packages/react/src/preview-card/root/PreviewCardRoot.tsx",
+    "base-ui:docs/src/app/(docs)/react/components/preview-card/page.mdx"
+   ],
+   "summary": "A supplementary preview that opens when a sighted pointer user rests on a link; it must never be the only place information lives.",
+   "tags": [
+    "hover-card",
+    "preview",
+    "link",
+    "progressive-enhancement"
+   ],
+   "title": "Hover preview card for links"
+  },
+  {
+   "category": "animation",
+   "dependencies": [
+    "@base-ui/react"
+   ],
+   "frameworks": [
+    "react",
+    "base-ui",
+    "typescript"
+   ],
+   "gpu_intensity": "low",
+   "id": "base-stacked-toasts",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/base-ui.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/toast-feedback-accessible.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "base-ui"
+   ],
+   "source_paths": [
+    "base-ui:packages/react/src/toast/provider/ToastProvider.tsx",
+    "base-ui:packages/react/src/toast/viewport/ToastViewport.tsx",
+    "base-ui:packages/react/src/toast/useToastManager.ts"
+   ],
+   "summary": "Queue notifications with a Base UI toast manager: stacked and expandable toasts, promise states, priority, swipe to dismiss, a labelled live region and F6 to reach it.",
+   "tags": [
+    "toast",
+    "notifications",
+    "stacked",
+    "live-region",
+    "feedback"
+   ],
+   "title": "Stacked toasts with a toast manager"
+  },
+  {
+   "category": "navigation",
+   "dependencies": [
+    "@base-ui/react"
+   ],
+   "frameworks": [
+    "react",
+    "base-ui",
+    "typescript"
+   ],
+   "gpu_intensity": "low",
+   "id": "base-swipe-drawer",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/base-ui.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": "knowledge/implementation-recipes/base-ui-drawer-snap-points.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "base-ui"
+   ],
+   "source_paths": [
+    "base-ui:packages/react/src/drawer/root/DrawerRoot.tsx",
+    "base-ui:packages/react/src/drawer/root/useDrawerSnapPoints.ts",
+    "base-ui:packages/react/src/drawer/index.parts.ts",
+    "base-ui:docs/src/app/(docs)/react/components/drawer/page.mdx"
+   ],
+   "summary": "A bottom or side sheet with swipe to dismiss, snap points, a non-modal mode and keyboard aware input handling, built on the Base UI Drawer parts and styled with its swipe CSS variables.",
+   "tags": [
+    "drawer",
+    "bottom-sheet",
+    "snap-points",
+    "swipe",
+    "mobile"
+   ],
+   "title": "Swipeable drawer with snap points"
   },
   {
    "category": "workflow",
@@ -624,6 +1108,80 @@
     "agent-context"
    ],
    "title": "DESIGN.md design-system file"
+  },
+  {
+   "category": "hero",
+   "dependencies": [
+    "@lottiefiles/dotlottie-react"
+   ],
+   "frameworks": [
+    "react",
+    "javascript",
+    "dotlottie"
+   ],
+   "gpu_intensity": "low",
+   "id": "dotlottie-lazy-offscreen-pause",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/dotlottie.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": "knowledge/implementation-recipes/dotlottie-lazy-hero.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "dotlottie-web"
+   ],
+   "source_paths": [
+    "dotlottie-web:packages/web/src/offscreen-observer.ts",
+    "dotlottie-web:packages/web/src/dotlottie.ts",
+    "dotlottie-web:packages/react/src/base-dotlottie-react.tsx"
+   ],
+   "summary": "Load a .lottie animation only when needed, let the default offscreen freeze stop rendering, show a still frame under reduced motion and destroy the player on unmount.",
+   "tags": [
+    "lottie",
+    "dotlottie",
+    "lazy-loading",
+    "wasm",
+    "illustration"
+   ],
+   "title": "Lazy dotLottie player with offscreen freeze"
+  },
+  {
+   "category": "button",
+   "dependencies": [
+    "@lottiefiles/dotlottie-react"
+   ],
+   "frameworks": [
+    "react",
+    "javascript",
+    "dotlottie"
+   ],
+   "gpu_intensity": "low",
+   "id": "dotlottie-state-machine-interaction",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/animations/dotlottie.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "dotlottie-web"
+   ],
+   "source_paths": [
+    "dotlottie-web:packages/web/src/dotlottie.ts",
+    "dotlottie-web:packages/web/src/types.ts"
+   ],
+   "summary": "Play a .lottie file whose state machine reacts to clicks and pointer events, selected with stateMachineId, so designers own the interaction states.",
+   "tags": [
+    "lottie",
+    "state-machine",
+    "interactive-animation",
+    "rive-alternative"
+   ],
+   "title": "Interactive Lottie with dotLottie state machines"
   },
   {
    "category": "gradient",
@@ -1419,6 +1977,42 @@
    "title": "ScrollTrigger pinned and scrubbed sequence"
   },
   {
+   "category": "workflow",
+   "dependencies": [],
+   "frameworks": [
+    "gsap"
+   ],
+   "gpu_intensity": "none",
+   "id": "gsap-skills-routing",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/gsap-skills.md",
+   "license_status": "custom_terms",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/gsap-official-skills-routing.md",
+   "redistribution_status": "license_specific",
+   "reduced_motion_alternative": false,
+   "reuse": "license_review_required",
+   "source_ids": [
+    "gsap-skills",
+    "gsap"
+   ],
+   "source_paths": [
+    "gsap-skills:README.md",
+    "gsap-skills:skills/llms.txt",
+    "gsap-skills:skills/gsap-scrolltrigger/SKILL.md",
+    "gsap-skills:skills/gsap-react/SKILL.md"
+   ],
+   "summary": "For GSAP tasks, read the matching GreenSock skill (core, timeline, ScrollTrigger, React, performance) for API details, then apply Design Sensei's engine choice, accessibility and licence checks.",
+   "tags": [
+    "agent-skill",
+    "gsap",
+    "scrolltrigger",
+    "routing",
+    "claude-code"
+   ],
+   "title": "Route GSAP work to the official agent skills"
+  },
+  {
    "category": "typography",
    "dependencies": [
     "gsap"
@@ -1734,12 +2328,13 @@
    ],
    "source_paths": [
     "lenis:README.md",
+    "lenis:skills/lenis/SKILL.md",
     "lenis:packages/react/README.md",
     "lenis:playground/nuxt/app.vue",
     "gsap:types/scroll-trigger.d.ts",
     "gsap:types/gsap-core.d.ts"
    ],
-   "summary": "One shared clock and one scroll position: GSAP's ticker drives Lenis, Lenis scroll events call ScrollTrigger.update, and lag smoothing is disabled so scrubbed and pinned animation stays glued to the page.",
+   "summary": "One scroll position: Lenis scroll events call ScrollTrigger.update, and exactly one frame-loop driver advances Lenis (its own autoRaf, or GSAP's ticker), so scrubbed and pinned animation stays glued to the page.",
    "tags": [
     "scrolltrigger",
     "gsap-ticker",
@@ -1778,7 +2373,7 @@
     "lenis:README.md",
     "lenis:playground/core/test.ts"
    ],
-   "summary": "Stop and start Lenis for modals and route changes, and keep nested scrollable areas native with data-lenis-prevent attributes, the prevent option or allowNestedScroll.",
+   "summary": "Stop, lock or reset Lenis for modals and route changes, and keep nested scrollable areas native with data-lenis-prevent attributes, the prevent option or allowNestedScroll.",
    "tags": [
     "modal",
     "scroll-lock",
@@ -2111,6 +2706,445 @@
   },
   {
    "category": "animation",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "low",
+   "id": "magicui-animated-beam",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/magicui.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "magicui"
+   ],
+   "source_paths": [
+    "magicui:apps/www/registry/magicui/animated-beam.tsx"
+   ],
+   "summary": "SVG curves between two element refs, measured with ResizeObserver, with a gradient that travels along them to show integrations or data flow; static under reduced motion.",
+   "tags": [
+    "svg",
+    "connector",
+    "integration-diagram",
+    "data-flow",
+    "beam"
+   ],
+   "title": "Animated connector beams between nodes"
+  },
+  {
+   "category": "animation",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "low",
+   "id": "magicui-border-beam",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/magicui.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": "knowledge/implementation-recipes/magicui-border-beam-with-fallback.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "magicui"
+   ],
+   "source_paths": [
+    "magicui:apps/www/registry/magicui/border-beam.tsx",
+    "magicui:apps/www/registry/registry-ui.ts"
+   ],
+   "summary": "A small gradient light that travels along the border of one card or call to action, built with a CSS offset path animated by Motion and hidden when reduced motion is requested.",
+   "tags": [
+    "border-beam",
+    "glow",
+    "highlight",
+    "card",
+    "cta"
+   ],
+   "title": "Border beam highlight around a card"
+  },
+  {
+   "category": "animation",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "low",
+   "id": "magicui-live-activity-feed",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/magicui.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "magicui"
+   ],
+   "source_paths": [
+    "magicui:apps/www/registry/magicui/animated-list.tsx"
+   ],
+   "summary": "Items appear one at a time with a spring and layout shift, like incoming notifications; suited to product demos, not to real event logs.",
+   "tags": [
+    "notifications",
+    "feed",
+    "animated-list",
+    "demo",
+    "spring"
+   ],
+   "title": "Animated arriving activity list"
+  },
+  {
+   "category": "animation",
+   "dependencies": [],
+   "frameworks": [
+    "react",
+    "tailwindcss",
+    "css"
+   ],
+   "gpu_intensity": "low",
+   "id": "magicui-marquee-logo-wall",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/magicui.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "magicui"
+   ],
+   "source_paths": [
+    "magicui:apps/www/registry/magicui/marquee.tsx",
+    "magicui:apps/www/registry/registry-ui.ts"
+   ],
+   "summary": "A CSS keyframe marquee that repeats its children, hides the copies from assistive technology, can pause on hover or focus and stops under reduced motion.",
+   "tags": [
+    "marquee",
+    "logo-wall",
+    "ticker",
+    "testimonials",
+    "css-only"
+   ],
+   "title": "CSS marquee for logos and quotes"
+  },
+  {
+   "category": "typography",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "low",
+   "id": "magicui-number-ticker",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/magicui.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "magicui"
+   ],
+   "source_paths": [
+    "magicui:apps/www/registry/magicui/number-ticker.tsx"
+   ],
+   "summary": "A spring driven counter that starts once the number is visible and writes formatted text, for headline statistics on marketing pages.",
+   "tags": [
+    "count-up",
+    "statistics",
+    "number-animation",
+    "in-view"
+   ],
+   "title": "Count up numbers when they scroll into view"
+  },
+  {
+   "category": "scroll",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "low",
+   "id": "magicui-scroll-progress-bar",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/magicui.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "magicui"
+   ],
+   "source_paths": [
+    "magicui:apps/www/registry/magicui/scroll-progress.tsx"
+   ],
+   "summary": "A fixed hairline at the top of the page whose horizontal scale follows document scroll through Motion useScroll.",
+   "tags": [
+    "scroll-progress",
+    "reading-progress",
+    "fixed",
+    "usescroll"
+   ],
+   "title": "Page reading progress bar component"
+  },
+  {
+   "category": "hero",
+   "dependencies": [
+    "cobe",
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "webgl"
+   ],
+   "gpu_intensity": "high",
+   "id": "magicui-webgl-globe",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/magicui.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "magicui"
+   ],
+   "source_paths": [
+    "magicui:apps/www/registry/magicui/globe.tsx"
+   ],
+   "summary": "A lightweight rotating globe with location markers and drag to spin on a canvas using cobe, for global reach sections; needs a static image fallback and pausing when off screen.",
+   "tags": [
+    "globe",
+    "webgl",
+    "cobe",
+    "map",
+    "hero"
+   ],
+   "title": "Interactive WebGL globe with cobe"
+  },
+  {
+   "category": "animation",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "typescript"
+   ],
+   "gpu_intensity": "low",
+   "id": "motion-drag-reorder",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/motion.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": "knowledge/implementation-recipes/motion-drag-reorder-accessible.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "motion"
+   ],
+   "source_paths": [
+    "motion:packages/framer-motion/src/components/Reorder/Group.tsx",
+    "motion:packages/framer-motion/src/components/Reorder/Item.tsx"
+   ],
+   "summary": "Sortable lists and boards using Reorder.Group and Reorder.Item, with layout animation of the other items and built-in keyboard grab and move since 14.6.0.",
+   "tags": [
+    "drag-and-drop",
+    "sortable",
+    "reorder",
+    "keyboard",
+    "kanban"
+   ],
+   "title": "Drag to reorder lists with Motion Reorder"
+  },
+  {
+   "category": "button",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "typescript"
+   ],
+   "gpu_intensity": "low",
+   "id": "motion-gesture-feedback",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/animations/motion.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "motion"
+   ],
+   "source_paths": [
+    "motion:packages/motion-dom/src/gestures/hover.ts",
+    "motion:packages/motion-dom/src/gestures/press/index.ts",
+    "motion:packages/framer-motion/src/gestures/drag/use-drag-controls.ts"
+   ],
+   "summary": "whileHover, whileTap and whileFocus or the vanilla hover() and press() functions give tactile feedback; hover ignores touch pointers and press also fires from the Enter key.",
+   "tags": [
+    "hover",
+    "press",
+    "tap",
+    "microinteraction",
+    "drag-handle"
+   ],
+   "title": "Press, hover and drag feedback with gestures"
+  },
+  {
+   "category": "scroll",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "typescript"
+   ],
+   "gpu_intensity": "low",
+   "id": "motion-in-view-reveal",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/animations/motion.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "motion"
+   ],
+   "source_paths": [
+    "motion:packages/framer-motion/src/utils/use-in-view.ts",
+    "motion:packages/framer-motion/src/render/dom/viewport/index.ts"
+   ],
+   "summary": "Fade or slide sections in once with whileInView and viewport options, or drive logic with useInView or inView(); IntersectionObserver based, with a readable server-rendered fallback.",
+   "tags": [
+    "scroll-reveal",
+    "intersection-observer",
+    "whileinview",
+    "fade-up",
+    "once"
+   ],
+   "title": "Reveal content when it enters the viewport"
+  },
+  {
+   "category": "animation",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "typescript"
+   ],
+   "gpu_intensity": "low",
+   "id": "motion-layout-animation",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/animations/motion.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "motion"
+   ],
+   "source_paths": [
+    "motion:packages/motion-dom/src/projection/node/create-projection-node.ts",
+    "motion:packages/motion-dom/src/layout/LayoutAnimationBuilder.ts",
+    "motion:packages/motion/src/react.ts"
+   ],
+   "summary": "Elements tween from their old box to their new one when React re-renders (reorder, filter, expand, resize) using the layout prop and measured FLIP projection, without keyframes.",
+   "tags": [
+    "flip",
+    "layout-animation",
+    "reflow",
+    "expand-collapse",
+    "grid-filter"
+   ],
+   "title": "Automatic layout animation with the layout prop"
+  },
+  {
+   "category": "animation",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "typescript"
+   ],
+   "gpu_intensity": "low",
+   "id": "motion-presence-exit",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/motion.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": "knowledge/implementation-recipes/motion-presence-and-tab-indicator.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "motion"
+   ],
+   "source_paths": [
+    "motion:packages/framer-motion/src/components/AnimatePresence/index.tsx",
+    "motion:packages/framer-motion/src/components/AnimatePresence/types.ts",
+    "motion:packages/framer-motion/src/components/AnimatePresence/PopChild.tsx"
+   ],
+   "summary": "Animate React elements as they leave the DOM: keyed children, sync, wait or popLayout modes, and exiting elements made inert, for toasts, filtered lists, tab panels and route content.",
+   "tags": [
+    "exit-animation",
+    "mount-unmount",
+    "animatepresence",
+    "presence",
+    "react"
+   ],
+   "title": "Exit animations with Motion AnimatePresence"
+  },
+  {
+   "category": "animation",
    "dependencies": [],
    "frameworks": [
     "css",
@@ -2140,6 +3174,339 @@
     "budget"
    ],
    "title": "Motion principles for interfaces"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "typescript"
+   ],
+   "gpu_intensity": "none",
+   "id": "motion-reduced-motion-policy",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/motion.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/motion-presence-and-tab-indicator.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "motion"
+   ],
+   "source_paths": [
+    "motion:packages/framer-motion/src/context/MotionConfigContext.tsx",
+    "motion:packages/framer-motion/src/utils/reduced-motion/use-reduced-motion.ts",
+    "motion:packages/motion-dom/src/animation/interfaces/visual-element-target.ts",
+    "motion:packages/motion-dom/src/render/utils/keys-position.ts"
+   ],
+   "summary": "Motion animates fully by default; set MotionConfig reducedMotion to user at the root, add useReducedMotion branches for loops and video, and pass reduceMotion to vanilla animate() yourself.",
+   "tags": [
+    "reduced-motion",
+    "accessibility",
+    "wcag",
+    "motionconfig",
+    "audit"
+   ],
+   "title": "Reduced motion policy for Motion apps"
+  },
+  {
+   "category": "scroll",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "typescript"
+   ],
+   "gpu_intensity": "low",
+   "id": "motion-scroll-linked-progress",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/motion.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/scroll-progress-css-first.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "motion"
+   ],
+   "source_paths": [
+    "motion:packages/framer-motion/src/value/use-scroll.ts",
+    "motion:packages/framer-motion/src/render/dom/scroll/index.ts"
+   ],
+   "summary": "Bind a progress bar, parallax or reveal to scroll position with useScroll or scroll(), which use a native scroll or view timeline when possible; prefer plain CSS scroll-driven animation where supported.",
+   "tags": [
+    "scroll-progress",
+    "scrollytelling",
+    "parallax",
+    "usescroll",
+    "scroll-driven"
+   ],
+   "title": "Scroll-linked progress and transforms"
+  },
+  {
+   "category": "navigation",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "typescript"
+   ],
+   "gpu_intensity": "low",
+   "id": "motion-shared-layout-indicator",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/animations/motion.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/motion-presence-and-tab-indicator.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "motion"
+   ],
+   "source_paths": [
+    "motion:packages/framer-motion/src/components/LayoutGroup/index.tsx",
+    "motion:packages/motion-dom/src/node/types.ts",
+    "motion:packages/motion/src/react.ts"
+   ],
+   "summary": "A single highlight element that glides between tabs or menu items by sharing a layoutId, scoped with LayoutGroup so several tab bars stay independent.",
+   "tags": [
+    "shared-layout",
+    "layoutid",
+    "tabs",
+    "active-indicator",
+    "segmented-control"
+   ],
+   "title": "Sliding tab indicator with Motion layoutId"
+  },
+  {
+   "category": "animation",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "typescript"
+   ],
+   "gpu_intensity": "none",
+   "id": "motion-spring-presets",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/animations/motion.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "motion"
+   ],
+   "source_paths": [
+    "motion:packages/motion-dom/src/animation/types.ts",
+    "motion:packages/motion-dom/src/animation/generators/spring.ts",
+    "motion:packages/framer-motion/src/context/MotionConfigContext.tsx"
+   ],
+   "summary": "Define a few named spring or tween transitions (stiffness and damping, or bounce and visualDuration) and apply them through MotionConfig so motion feels consistent across the product.",
+   "tags": [
+    "spring",
+    "easing",
+    "motion-tokens",
+    "transition",
+    "design-tokens"
+   ],
+   "title": "Shared spring and transition presets"
+  },
+  {
+   "category": "page-transition",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "typescript"
+   ],
+   "gpu_intensity": "low",
+   "id": "motion-view-transition",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/animations/motion.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "motion"
+   ],
+   "source_paths": [
+    "motion:packages/motion-dom/src/view/index.ts",
+    "motion:packages/framer-motion/src/components/AnimateView/index.tsx"
+   ],
+   "summary": "Wrap a DOM update in animateView() to run the browser View Transition API with Motion timing, or use AnimateView with React 19.3; unsupported browsers need a plain update.",
+   "tags": [
+    "view-transitions",
+    "page-transition",
+    "shared-element",
+    "spa",
+    "mpa"
+   ],
+   "title": "View transitions with Motion animateView and AnimateView"
+  },
+  {
+   "category": "typography",
+   "dependencies": [
+    "@number-flow/react"
+   ],
+   "frameworks": [
+    "react",
+    "number-flow",
+    "typescript"
+   ],
+   "gpu_intensity": "low",
+   "id": "number-flow-continuous-counter",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/number-flow.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": "knowledge/implementation-recipes/number-flow-kpi-and-price-toggle.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "number-flow"
+   ],
+   "source_paths": [
+    "number-flow:packages/number-flow/src/plugins/continuous.ts",
+    "number-flow:packages/react/src/NumberFlow.tsx"
+   ],
+   "summary": "The continuous plugin makes digits pass through intermediate values, with digits limits for clocks and countdowns and a trend function to control spin direction.",
+   "tags": [
+    "countdown",
+    "counter",
+    "clock",
+    "continuous",
+    "number-animation"
+   ],
+   "title": "Counters and clocks with continuous digits"
+  },
+  {
+   "category": "product-showcase",
+   "dependencies": [
+    "@number-flow/react"
+   ],
+   "frameworks": [
+    "react",
+    "number-flow",
+    "typescript"
+   ],
+   "gpu_intensity": "low",
+   "id": "number-flow-grouped-price-toggle",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/number-flow.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/number-flow-kpi-and-price-toggle.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "number-flow"
+   ],
+   "source_paths": [
+    "number-flow:packages/react/src/NumberFlow.tsx",
+    "number-flow:packages/number-flow/src/group.ts"
+   ],
+   "summary": "Switch billing periods so price, discount and totals change together, using NumberFlowGroup and a real radio or switch control.",
+   "tags": [
+    "pricing",
+    "billing-toggle",
+    "price-animation",
+    "number-animation"
+   ],
+   "title": "Monthly and yearly price toggle with NumberFlowGroup"
+  },
+  {
+   "category": "data-visualization",
+   "dependencies": [
+    "@number-flow/react"
+   ],
+   "frameworks": [
+    "react",
+    "number-flow",
+    "typescript"
+   ],
+   "gpu_intensity": "low",
+   "id": "number-flow-kpi-transition",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/number-flow.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/number-flow-kpi-and-price-toggle.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "number-flow"
+   ],
+   "source_paths": [
+    "number-flow:packages/react/src/NumberFlow.tsx",
+    "number-flow:packages/number-flow/src/lite.ts"
+   ],
+   "summary": "Dashboard figures roll from the old value to the new one with Intl.NumberFormat formatting, prefix and suffix, and no animation when reduced motion is requested.",
+   "tags": [
+    "kpi",
+    "metrics",
+    "number-animation",
+    "dashboard",
+    "odometer"
+   ],
+   "title": "Animated KPI values with NumberFlow"
+  },
+  {
+   "category": "gradient",
+   "dependencies": [],
+   "frameworks": [
+    "css",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "none",
+   "id": "oklch-token-ramp",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/tailwind-v4-tokens.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/tailwind-v4-oklch-theme-tokens.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "tailwindcss"
+   ],
+   "source_paths": [
+    "tailwindcss:packages/tailwindcss/theme.css",
+    "tailwindcss:packages/tailwindcss/src/utilities.ts"
+   ],
+   "summary": "Build a brand ramp in OKLCH by stepping lightness at a fixed hue, derive semantic foreground and background pairs for light and dark, and verify contrast and gamut.",
+   "tags": [
+    "oklch",
+    "colour-system",
+    "palette",
+    "light-dark",
+    "contrast"
+   ],
+   "title": "OKLCH colour ramps with light and dark pairs"
   },
   {
    "category": "page-transition",
@@ -2180,6 +3547,256 @@
     "gsap-context"
    ],
    "title": "Curtain page transition with GSAP"
+  },
+  {
+   "category": "navigation",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "low",
+   "id": "primitives-direction-aware-panel",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/motion-primitives.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "motion-primitives"
+   ],
+   "source_paths": [
+    "motion-primitives:components/core/transition-panel.tsx"
+   ],
+   "summary": "Swap panels keyed by index with enter, center and exit variants and pass the direction of travel through custom, so content slides the way the user moved.",
+   "tags": [
+    "tabs",
+    "carousel",
+    "step-form",
+    "slide",
+    "animatepresence"
+   ],
+   "title": "Direction aware panel transitions"
+  },
+  {
+   "category": "navigation",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "low",
+   "id": "primitives-expandable-toolbar",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/motion-primitives.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "motion-primitives"
+   ],
+   "source_paths": [
+    "motion-primitives:components/core/toolbar-expandable.tsx"
+   ],
+   "summary": "An icon row whose selected item opens a panel above it with a spring height animation and closes on outside click; the upstream file is a demo to adapt.",
+   "tags": [
+    "toolbar",
+    "dock",
+    "expandable",
+    "popover",
+    "spring"
+   ],
+   "title": "Toolbar that expands into a panel"
+  },
+  {
+   "category": "scroll",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "low",
+   "id": "primitives-in-view-reveal",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/motion-primitives.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "motion-primitives"
+   ],
+   "source_paths": [
+    "motion-primitives:components/core/in-view.tsx"
+   ],
+   "summary": "A wrapper that switches hidden and visible variants with useInView, optionally once, so sections reveal consistently.",
+   "tags": [
+    "scroll-reveal",
+    "useinview",
+    "variants",
+    "once"
+   ],
+   "title": "Variant based in view wrapper"
+  },
+  {
+   "category": "card-grid",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "low",
+   "id": "primitives-morphing-dialog",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/motion-primitives.md",
+   "license_status": "verified",
+   "motion": "intense",
+   "recipe": "knowledge/implementation-recipes/morphing-dialog-with-focus.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "motion-primitives"
+   ],
+   "source_paths": [
+    "motion-primitives:components/core/morphing-dialog.tsx"
+   ],
+   "summary": "A card or image expands into a modal through shared layoutId animation, with portal, Escape, focus wrap and click outside; the upstream ARIA ids and trigger label need fixing.",
+   "tags": [
+    "morph",
+    "shared-element",
+    "dialog",
+    "modal",
+    "layoutid"
+   ],
+   "title": "Card that morphs into a dialog"
+  },
+  {
+   "category": "gradient",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "medium",
+   "id": "primitives-progressive-blur",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/motion-primitives.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "motion-primitives"
+   ],
+   "source_paths": [
+    "motion-primitives:components/core/progressive-blur.tsx"
+   ],
+   "summary": "Stacked backdrop-filter layers with gradient masks create a blur that grows towards one edge, for headers, image captions and scroll containers.",
+   "tags": [
+    "progressive-blur",
+    "backdrop-filter",
+    "mask",
+    "overlay",
+    "glass"
+   ],
+   "title": "Progressive blur edge"
+  },
+  {
+   "category": "typography",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "low",
+   "id": "primitives-text-effect-presets",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/motion-primitives.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "motion-primitives"
+   ],
+   "source_paths": [
+    "motion-primitives:components/core/text-effect.tsx"
+   ],
+   "summary": "Fade, slide, scale and blur presets that stagger a string by word, character or line, keeping a screen reader copy for word and character modes.",
+   "tags": [
+    "text-animation",
+    "stagger",
+    "blur-in",
+    "headline",
+    "presets"
+   ],
+   "title": "Preset text entrance effects"
+  },
+  {
+   "category": "typography",
+   "dependencies": [
+    "motion"
+   ],
+   "frameworks": [
+    "react",
+    "motion",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "low",
+   "id": "primitives-text-shimmer",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/motion-primitives.md",
+   "license_status": "verified",
+   "motion": "moderate",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "motion-primitives"
+   ],
+   "source_paths": [
+    "motion-primitives:components/core/text-shimmer.tsx"
+   ],
+   "summary": "An infinite gradient sweep clipped to text, commonly used for AI thinking or loading labels.",
+   "tags": [
+    "shimmer",
+    "loading",
+    "ai-ui",
+    "gradient-text"
+   ],
+   "title": "Shimmer text for loading and thinking states"
   },
   {
    "category": "three-scene",
@@ -2655,7 +4272,6 @@
   {
    "category": "product-showcase",
    "dependencies": [
-    "ogl",
     "@use-gesture/react"
    ],
    "frameworks": [
@@ -2685,7 +4301,7 @@
     "react-bits:src/ts-tailwind/Components/DomeGallery/DomeGallery.tsx",
     "react-bits:src/ts-tailwind/Components/InfiniteMenu/InfiniteMenu.tsx"
    ],
-   "summary": "Image showcases with depth: CircularGallery (OGL orbit), DomeGallery (draggable hemisphere in CSS 3D), InfiniteMenu (draggable sphere on raw WebGL2) and FlexCarousel (OGL image row).",
+   "summary": "Image showcases with depth: CircularGallery (curved WebGL gallery), DomeGallery (draggable hemisphere in CSS 3D), InfiniteMenu (draggable sphere) and FlexCarousel.",
    "tags": [
     "gallery",
     "3d",
@@ -2700,8 +4316,8 @@
    "category": "navigation",
    "dependencies": [
     "gsap",
-    "react-router-dom",
-    "react-icons"
+    "@hugeicons/react",
+    "@hugeicons/core-free-icons"
    ],
    "frameworks": [
     "react",
@@ -2731,7 +4347,7 @@
     "react-bits:src/ts-tailwind/Components/CardNav/CardNav.tsx",
     "react-bits:src/ts-tailwind/Components/FlowingMenu/FlowingMenu.tsx"
    ],
-   "summary": "Animated menus and bars: PillNav (sliding pill highlight), StaggeredMenu (layered slide-in panel), CardNav (expandable card panels) and FlowingMenu (liquid hover highlight), mostly on GSAP.",
+   "summary": "Animated menus and bars: PillNav (sliding pill highlight), StaggeredMenu (layered slide-in panel), CardNav (expandable card panels) and FlowingMenu (liquid hover band).",
    "tags": [
     "navigation",
     "menu",
@@ -2744,7 +4360,8 @@
   {
    "category": "card-grid",
    "dependencies": [
-    "gsap"
+    "@hugeicons/react",
+    "@hugeicons/core-free-icons"
    ],
    "frameworks": [
     "react",
@@ -2752,8 +4369,7 @@
     "typescript",
     "javascript",
     "tailwind",
-    "css",
-    "gsap"
+    "css"
    ],
    "gpu_intensity": "none",
    "id": "react-bits-bento-and-card-grids",
@@ -2773,12 +4389,11 @@
     "react-bits:src/ts-tailwind/Components/ChromaGrid/ChromaGrid.tsx",
     "react-bits:src/ts-tailwind/Components/Masonry/Masonry.tsx"
    ],
-   "summary": "Grid layouts with motion: MagicBento (bento tiles with spotlight, border glow, particles and tilt), ChromaGrid (greyscale tiles regaining colour under the pointer) and Masonry (animated masonry reflow), all on GSAP.",
+   "summary": "Grid layouts with motion: MagicBento (bento tiles with spotlight, edge light and click wave), ChromaGrid (greyscale tiles regaining colour) and Masonry (spring reflow with lightbox).",
    "tags": [
     "grid",
     "bento",
     "cards",
-    "gsap",
     "masonry",
     "hover"
    ],
@@ -2786,9 +4401,7 @@
   },
   {
    "category": "animation",
-   "dependencies": [
-    "gsap"
-   ],
+   "dependencies": [],
    "frameworks": [
     "react",
     "nextjs",
@@ -2796,9 +4409,9 @@
     "javascript",
     "tailwind",
     "css",
-    "gsap"
+    "webgl"
    ],
-   "gpu_intensity": "low",
+   "gpu_intensity": "medium",
    "id": "react-bits-canvas-grid-backgrounds",
    "implementation_status": "recipe_available",
    "knowledge_doc": "knowledge/components/react-bits-catalog.md",
@@ -2816,7 +4429,7 @@
     "react-bits:src/ts-tailwind/Backgrounds/LetterGlitch/LetterGlitch.tsx",
     "react-bits:src/ts-tailwind/Backgrounds/GridMotion/GridMotion.tsx"
    ],
-   "summary": "Backgrounds without a shader: DotGrid (canvas with GSAP inertia), LetterGlitch (canvas) and GridMotion (DOM tile wall), cheaper than WebGL options for texture and pointer reaction.",
+   "summary": "Texture backdrops: DotGrid and LetterGlitch (now WebGL2 canvas) and GridMotion (DOM tile wall) for pointer reaction and pattern without a full-screen shader scene.",
    "tags": [
     "canvas",
     "background",
@@ -2824,17 +4437,11 @@
     "interactive",
     "dots"
    ],
-   "title": "React Bits canvas and DOM grid backgrounds"
+   "title": "React Bits grid and tile backgrounds"
   },
   {
    "category": "liquid-glass",
-   "dependencies": [
-    "ogl",
-    "three",
-    "@react-three/fiber",
-    "@react-three/drei",
-    "maath"
-   ],
+   "dependencies": [],
    "frameworks": [
     "react",
     "nextjs",
@@ -2842,11 +4449,9 @@
     "javascript",
     "tailwind",
     "css",
-    "webgl",
-    "three",
-    "r3f"
+    "webgl"
    ],
-   "gpu_intensity": "medium",
+   "gpu_intensity": "high",
    "id": "react-bits-glass-surfaces",
    "implementation_status": "recipe_available",
    "knowledge_doc": "knowledge/components/react-bits-catalog.md",
@@ -2864,14 +4469,12 @@
     "react-bits:src/ts-tailwind/Components/SpecularButton/SpecularButton.tsx",
     "react-bits:src/ts-tailwind/Components/FluidGlass/FluidGlass.tsx"
    ],
-   "summary": "Glass looks: GlassSurface (SVG displacement filters with feature detection and fallbacks), SpecularButton (OGL shader rim light) and FluidGlass (R3F lens, bar or cube over a 3D scene).",
+   "summary": "Glass looks: GlassSurface (WebGL2 repaint of the content behind it, with a backdrop-filter fallback), SpecularButton (rim-light button) and FluidGlass (refracting 3D shape).",
    "tags": [
     "glass",
     "refraction",
     "webgl",
-    "svg-filter",
-    "button",
-    "r3f"
+    "button"
    ],
    "title": "React Bits glass surfaces"
   },
@@ -2952,7 +4555,7 @@
     "react-bits:src/ts-tailwind/TextAnimations/ShinyText/ShinyText.tsx",
     "react-bits:src/ts-tailwind/TextAnimations/GradientText/GradientText.tsx"
    ],
-   "summary": "Text effects that avoid GSAP: BlurText and DecryptedText on motion, ShinyText and GradientText with no packages at all, plus CountUp, RotatingText and similar small pieces.",
+   "summary": "Text effects without GSAP: BlurText, DecryptedText, CountUp and RotatingText on motion, ShinyText and GradientText with no packages, plus similar small pieces.",
    "tags": [
     "text",
     "motion",
@@ -2998,7 +4601,7 @@
     "react-bits:src/ts-tailwind/Micro/SlideCommit/SlideCommit.tsx",
     "react-bits:src/ts-tailwind/Micro/CodeSlots/CodeSlots.tsx"
    ],
-   "summary": "Form-level micro-interactions added in September 2026: SquishSwitch, HoldButton, SlideCommit and CodeSlots, built on motion springs with ARIA, keyboard and reduced-motion handling.",
+   "summary": "Form-level micro-interactions: SquishSwitch, HoldButton, SlideCommit and CodeSlots, built on motion springs or CSS with ARIA, keyboard and reduced-motion handling.",
    "tags": [
     "micro-interaction",
     "form",
@@ -3011,9 +4614,7 @@
   },
   {
    "category": "background-shader",
-   "dependencies": [
-    "ogl"
-   ],
+   "dependencies": [],
    "frameworks": [
     "react",
     "nextjs",
@@ -3043,7 +4644,7 @@
     "react-bits:src/ts-tailwind/Backgrounds/Galaxy/Galaxy.tsx",
     "react-bits:src/ts-tailwind/Backgrounds/LiquidChrome/LiquidChrome.tsx"
    ],
-   "summary": "Full-bleed fragment-shader backdrops on the small OGL WebGL library (Aurora, DarkVeil, Galaxy, LiquidChrome and about 30 more backgrounds), installed as copy-in React components.",
+   "summary": "Full-bleed fragment-shader backdrops (Aurora, DarkVeil, Galaxy, LiquidChrome and dozens more), now mostly hand-written WebGL2 with a few on the small OGL library, installed as copy-in React components.",
    "tags": [
     "webgl",
     "shader",
@@ -3052,21 +4653,18 @@
     "hero",
     "fragment-shader"
    ],
-   "title": "React Bits OGL shader backgrounds"
+   "title": "React Bits shader backgrounds"
   },
   {
    "category": "card-grid",
-   "dependencies": [
-    "motion"
-   ],
+   "dependencies": [],
    "frameworks": [
     "react",
     "nextjs",
     "typescript",
     "javascript",
     "tailwind",
-    "css",
-    "motion"
+    "css"
    ],
    "gpu_intensity": "low",
    "id": "react-bits-pointer-lit-cards",
@@ -3087,7 +4685,7 @@
     "react-bits:src/ts-tailwind/Components/BorderGlow/BorderGlow.tsx",
     "react-bits:src/ts-tailwind/Animations/GlareHover/GlareHover.tsx"
    ],
-   "summary": "Single-card hover effects driven by the pointer: SpotlightCard (follow spotlight), TiltedCard (3D tilt on motion), BorderGlow (mesh-gradient edge glow) and GlareHover (moving glare on any element).",
+   "summary": "Single-card hover effects driven by the pointer: SpotlightCard (follow spotlight), TiltedCard (3D tilt with glare), BorderGlow (mesh-gradient edge glow) and GlareHover (glare on any element).",
    "tags": [
     "cards",
     "hover",
@@ -3101,8 +4699,7 @@
   {
    "category": "scroll",
    "dependencies": [
-    "gsap",
-    "lenis"
+    "gsap"
    ],
    "frameworks": [
     "react",
@@ -3111,8 +4708,7 @@
     "javascript",
     "tailwind",
     "css",
-    "gsap",
-    "lenis"
+    "gsap"
    ],
    "gpu_intensity": "none",
    "id": "react-bits-scroll-driven-components",
@@ -3133,11 +4729,10 @@
     "react-bits:src/ts-tailwind/Animations/ScrollExpand/ScrollExpand.tsx",
     "react-bits:src/ts-tailwind/Components/ScrollStack/ScrollStack.tsx"
    ],
-   "summary": "Scroll-triggered wrappers and layouts: AnimatedContent and FadeContent (GSAP ScrollTrigger entrances), ScrollExpand (media frame growing to full bleed) and ScrollStack (overlapping cards on Lenis).",
+   "summary": "Scroll-triggered wrappers and layouts: AnimatedContent and FadeContent (GSAP entrances), ScrollExpand (media frame growing to full bleed) and ScrollStack (overlapping cards).",
    "tags": [
     "scroll",
     "gsap",
-    "lenis",
     "reveal",
     "scrolltrigger"
    ],
@@ -3177,7 +4772,7 @@
     "react-bits:src/ts-tailwind/Backgrounds/MicroSlats/MicroSlats.tsx",
     "react-bits:src/ts-tailwind/Backgrounds/GhostFibers/GhostFibers.tsx"
    ],
-   "summary": "Newer React Bits shader backgrounds that carry their own safeguards: pause offscreen and in hidden tabs, freeze under reduced motion, and expose paused, fps or pixel-ratio props (Plasma, PatternWaves, MicroSlats, GhostFibers, Threads, Iridescence).",
+   "summary": "React Bits shader backgrounds with pause and quality controls: stop offscreen and in hidden tabs, respect reduced motion and expose paused, quality or pixel-ratio props (Plasma, PatternWaves, MicroSlats, GhostFibers, Threads, Iridescence).",
    "tags": [
     "webgl",
     "shader",
@@ -3190,17 +4785,14 @@
   },
   {
    "category": "cursor",
-   "dependencies": [
-    "gsap"
-   ],
+   "dependencies": [],
    "frameworks": [
     "react",
     "nextjs",
     "typescript",
     "javascript",
     "tailwind",
-    "css",
-    "gsap"
+    "css"
    ],
    "gpu_intensity": "none",
    "id": "react-bits-target-cursor",
@@ -3219,10 +4811,9 @@
     "react-bits:src/ts-tailwind/Animations/TargetCursor/TargetCursor.tsx",
     "react-bits:src/ts-tailwind/Animations/Crosshair/Crosshair.tsx"
    ],
-   "summary": "Custom cursors that lock onto interactive elements: TargetCursor (four corners snapping to a selector, GSAP) and Crosshair (canvas crosshair with live coordinates that measures hovered links and buttons).",
+   "summary": "Custom cursors that lock onto interactive elements: TargetCursor (corner brackets snapping to a selector) and Crosshair (crosshair with live coordinates that measures hovered links and buttons).",
    "tags": [
     "cursor",
-    "gsap",
     "pointer",
     "interaction",
     "hover"
@@ -3232,11 +4823,7 @@
   {
    "category": "three-scene",
    "dependencies": [
-    "three",
-    "@react-three/fiber",
-    "@react-three/drei",
-    "@react-three/postprocessing",
-    "postprocessing"
+    "three"
    ],
    "frameworks": [
     "react",
@@ -3268,7 +4855,7 @@
     "react-bits:src/ts-tailwind/Backgrounds/Dither/Dither.tsx",
     "react-bits:src/ts-tailwind/Backgrounds/Hyperspeed/Hyperspeed.tsx"
    ],
-   "summary": "Backgrounds built on three.js or React Three Fiber (Beams, Silk, Dither, Hyperspeed, LiquidEther, Ballpit, GridScan, PixelBlast): heavier scenes with bloom, post-processing or simulation, installed as copy-in components.",
+   "summary": "The heavier React Bits backgrounds (Hyperspeed, Ballpit, LiquidEther, GridScan, PixelBlast, Beams, Silk, Dither): light trails, physics, fluid and post-processing looks, installed as copy-in components.",
    "tags": [
     "three",
     "r3f",
@@ -3277,12 +4864,11 @@
     "postprocessing",
     "3d"
    ],
-   "title": "React Bits three.js and R3F backgrounds"
+   "title": "React Bits heavy 3D-style and simulation backgrounds"
   },
   {
    "category": "cursor",
    "dependencies": [
-    "ogl",
     "three"
    ],
    "frameworks": [
@@ -3314,15 +4900,14 @@
     "react-bits:src/ts-tailwind/Animations/GhostCursor/GhostCursor.tsx",
     "react-bits:src/ts-tailwind/Animations/BlobCursor/BlobCursor.tsx"
    ],
-   "summary": "GPU cursor effects that follow the pointer: GlowCursor (OGL light trail), SplashCursor (fluid simulation), GhostCursor (three.js ghost with bloom) and BlobCursor (liquid-metal blob).",
+   "summary": "GPU cursor effects that follow the pointer: GlowCursor (light trail), SplashCursor (fluid simulation), GhostCursor (smoke ghost) and BlobCursor (liquid-metal blob on three.js).",
    "tags": [
     "cursor",
     "webgl",
     "fluid",
     "trail",
     "pointer",
-    "three",
-    "ogl"
+    "three"
    ],
    "title": "React Bits WebGL cursor trails"
   },
@@ -3357,7 +4942,7 @@
     "react-bits:src/ts-tailwind/Backgrounds/ShapeWaves/ShapeWaves.tsx",
     "react-bits:package.json"
    ],
-   "summary": "AeroShards and ShapeWaves, the two React Bits backgrounds written for WebGPU through the vgpu package, with paused and onError props, observer gating and runtime quality adaptation.",
+   "summary": "AeroShards and ShapeWaves, the two React Bits backgrounds written for WebGPU through the vgpu package, with paused and onError props and observer gating.",
    "tags": [
     "webgpu",
     "vgpu",
@@ -3450,6 +5035,158 @@
     "reference"
    ],
    "title": "UX Planet design styles article reference"
+  },
+  {
+   "category": "navigation",
+   "dependencies": [
+    "shadcn"
+   ],
+   "frameworks": [
+    "react",
+    "shadcn",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "none",
+   "id": "shadcn-app-sidebar",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/shadcn-ui.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "shadcn-ui"
+   ],
+   "source_paths": [
+    "shadcn-ui:apps/v4/registry/bases/base/ui/sidebar.tsx",
+    "shadcn-ui:apps/v4/registry/bases/base/hooks/use-mobile.ts"
+   ],
+   "summary": "A sidebar with provider state, a keyboard shortcut, a cookie that remembers open or closed, and a sheet on mobile, as the base of an app shell.",
+   "tags": [
+    "sidebar",
+    "app-shell",
+    "navigation",
+    "responsive",
+    "dashboard"
+   ],
+   "title": "Collapsible application sidebar"
+  },
+  {
+   "category": "navigation",
+   "dependencies": [
+    "cmdk"
+   ],
+   "frameworks": [
+    "react",
+    "shadcn",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "none",
+   "id": "shadcn-command-palette",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/shadcn-ui.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/shadcn-command-palette.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "shadcn-ui",
+    "cmdk"
+   ],
+   "source_paths": [
+    "cmdk:cmdk/src/index.tsx",
+    "cmdk:cmdk/src/command-score.ts",
+    "shadcn-ui:apps/v4/registry/bases/base/ui/command.tsx"
+   ],
+   "summary": "A keyboard opened, type to filter command menu: cmdk handles filtering, arrow keys, Home, End and listbox ARIA, placed in a titled dialog, with a visible trigger as well as the shortcut.",
+   "tags": [
+    "command-palette",
+    "cmdk",
+    "keyboard",
+    "search",
+    "quick-actions"
+   ],
+   "title": "Command palette with cmdk inside a dialog"
+  },
+  {
+   "category": "workflow",
+   "dependencies": [
+    "shadcn"
+   ],
+   "frameworks": [
+    "react",
+    "shadcn",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "none",
+   "id": "shadcn-registry-agent-install",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/shadcn-ui.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/shadcn-cli-mcp-agent-install.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "shadcn-ui"
+   ],
+   "source_paths": [
+    "shadcn-ui:skills/shadcn/SKILL.md",
+    "shadcn-ui:skills/shadcn/cli.md",
+    "shadcn-ui:skills/shadcn/mcp.md",
+    "shadcn-ui:packages/shadcn/src/mcp/index.ts"
+   ],
+   "summary": "Let an agent find, preview and add components from shadcn and third-party registries with the CLI or MCP server, reading the project base first and reviewing every added file.",
+   "tags": [
+    "shadcn",
+    "mcp",
+    "registry",
+    "cli",
+    "agent-workflow"
+   ],
+   "title": "Install components with the shadcn CLI, MCP server and skill"
+  },
+  {
+   "category": "data-visualization",
+   "dependencies": [
+    "recharts"
+   ],
+   "frameworks": [
+    "react",
+    "shadcn",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "low",
+   "id": "shadcn-themed-charts",
+   "implementation_status": "reference_only",
+   "knowledge_doc": "knowledge/components/shadcn-ui.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": null,
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "shadcn-ui"
+   ],
+   "source_paths": [
+    "shadcn-ui:apps/v4/registry/bases/base/ui/chart.tsx",
+    "shadcn-ui:apps/v4/content/docs/components/base/chart.mdx"
+   ],
+   "summary": "Compose Recharts charts inside ChartContainer so each series takes a CSS colour variable, with tooltips, legends and the Recharts accessibility layer for keyboard and screen reader access.",
+   "tags": [
+    "charts",
+    "recharts",
+    "dashboard",
+    "theming",
+    "dataviz"
+   ],
+   "title": "Theme aware charts with Recharts and ChartContainer"
   },
   {
    "category": "gradient",
@@ -3778,7 +5515,7 @@
     "lenis:packages/core/lenis.css",
     "lenis:README.md"
    ],
-   "summary": "Wheel-driven smooth scrolling that keeps the browser's native scroll position, so sticky, anchors and keyboard scrolling keep working; includes a reduced-motion policy and cleanup.",
+   "summary": "Wheel-driven smooth scrolling (keyboard smoothing opt-in) that keeps the browser's native scroll position, so sticky, anchors and keyboard scrolling keep working; includes a reduced-motion policy and cleanup.",
    "tags": [
     "smooth-scroll",
     "inertia",
@@ -3787,6 +5524,43 @@
     "scroll-feel"
    ],
    "title": "Smooth scroll with Lenis"
+  },
+  {
+   "category": "design-system",
+   "dependencies": [
+    "sonner"
+   ],
+   "frameworks": [
+    "react",
+    "nextjs"
+   ],
+   "gpu_intensity": "low",
+   "id": "sonner-toast-feedback",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/sonner.md",
+   "license_status": "verified",
+   "motion": "subtle",
+   "recipe": "knowledge/implementation-recipes/toast-feedback-accessible.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": true,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "sonner"
+   ],
+   "source_paths": [
+    "sonner:src/index.tsx",
+    "sonner:src/state.ts",
+    "sonner:src/styles.css"
+   ],
+   "summary": "One Toaster and a toast() call for success, error, loading and promise messages, with pause on hover and hidden tab, swipe dismissal and reduced motion handled in CSS.",
+   "tags": [
+    "toast",
+    "notifications",
+    "feedback",
+    "promise",
+    "undo"
+   ],
+   "title": "Toast feedback with Sonner"
   },
   {
    "category": "design-style",
@@ -4146,7 +5920,7 @@
     "react-bits"
    ],
    "source_paths": [
-    "react-bits:src/tools/texture-lab/shaders.js",
+    "react-bits:src/tools/texture-lab/effects/gradient.js",
     "react-bits:src/content/Animations/HalftoneReveal/HalftoneReveal.jsx",
     "react-bits:src/content/Animations/DitherVeil/DitherVeil.jsx",
     "fancy:src/fancy/components/filter/gooey-svg-filter.tsx"
@@ -4444,7 +6218,7 @@
     "vengeance-ui:src/components/ui/ascii-glitch-ripple.tsx",
     "react-bits:src/content/TextAnimations/GlitchText/GlitchText.css",
     "react-bits:src/content/TextAnimations/FuzzyText/FuzzyText.jsx",
-    "react-bits:src/tools/texture-lab/shaders.js"
+    "react-bits:src/tools/texture-lab/effects/glitch.js"
    ],
    "summary": "Deliberate signal failure as an aesthetic: RGB channel splits, slice displacement, corrupted characters and scanlines. Used as short bursts over a clean text layer, with WCAG 2.3.1 flash limits, a reduced-motion state and a stable accessible string.",
    "tags": [
@@ -4485,7 +6259,7 @@
    "source_paths": [
     "react-bits:src/content/Animations/Noise/Noise.jsx",
     "react-bits:src/content/Backgrounds/Grainient/Grainient.jsx",
-    "react-bits:src/tools/texture-lab/types.js",
+    "react-bits:src/tools/texture-lab/effects/index.js",
     "shadergradient:packages/shadergradient/src/types.ts",
     "taste-skill:skills/soft-skill/SKILL.md"
    ],
@@ -5168,7 +6942,7 @@
    "source_paths": [
     "react-bits:src/content/Animations/Noise/Noise.jsx",
     "react-bits:src/content/Backgrounds/CRTWarp/CRTWarp.jsx",
-    "react-bits:src/tools/texture-lab/types.js",
+    "react-bits:src/tools/texture-lab/looks.js",
     "taste-skill:skills/brutalist-skill/SKILL.md"
    ],
    "summary": "Nostalgia from print and analogue production logic: spot-colour palettes on paper, era-specific type, badges and stamps, halftone and grain, mechanical motion. Commit to one era.",
@@ -5331,6 +7105,45 @@
     "iridescent"
    ],
    "title": "Y2K"
+  },
+  {
+   "category": "design-system",
+   "dependencies": [
+    "tailwindcss"
+   ],
+   "frameworks": [
+    "css",
+    "tailwindcss"
+   ],
+   "gpu_intensity": "none",
+   "id": "tailwind-v4-theme-tokens",
+   "implementation_status": "recipe_available",
+   "knowledge_doc": "knowledge/components/tailwind-v4-tokens.md",
+   "license_status": "verified",
+   "motion": "none",
+   "recipe": "knowledge/implementation-recipes/tailwind-v4-oklch-theme-tokens.md",
+   "redistribution_status": "redistributable_with_notice",
+   "reduced_motion_alternative": false,
+   "reuse": "copy_with_attribution",
+   "source_ids": [
+    "tailwindcss",
+    "shadcn-ui"
+   ],
+   "source_paths": [
+    "tailwindcss:packages/tailwindcss/theme.css",
+    "tailwindcss:packages/tailwindcss/src/index.ts",
+    "tailwindcss:packages/tailwindcss/src/theme.ts",
+    "shadcn-ui:skills/shadcn/customization.md"
+   ],
+   "summary": "Declare colours, type, spacing, radius and easing as CSS variables in @theme so utilities are generated from them, map semantic tokens with @theme inline and switch themes by redefining variables.",
+   "tags": [
+    "design-tokens",
+    "theming",
+    "tailwind-v4",
+    "css-variables",
+    "dark-mode"
+   ],
+   "title": "Design tokens with Tailwind v4 @theme"
   },
   {
    "category": "workflow",

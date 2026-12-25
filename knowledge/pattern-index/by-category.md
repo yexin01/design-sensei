@@ -2,10 +2,16 @@
 
 # Patterns by category
 
-## animation (10)
+## animation (24)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
+| `anime-draggable-snap` | Draggable elements with snap points in Anime.js | createDraggable() gives drag, throw and snap behaviour with container bounds, spring release and grab, release, settle and snap callbacks i… | animejs | verified | copy_with_attribution | reference_only |
+| `anime-svg-line-draw` | Animate SVG strokes with Anime.js createDrawable | Draw logos, diagrams and icons stroke by stroke by animating the draw property of createDrawable proxies, with staggered paths and a drawn-… | animejs | verified | copy_with_attribution | recipe_available |
+| `anime-svg-shape-morph` | Morph SVG shapes with Anime.js morphTo | Tween the d or points attribute from one path or polygon to another with morphTo(), for icon state changes and organic blob shapes. | animejs | verified | copy_with_attribution | reference_only |
+| `auto-animate-list-transition` | One line add, remove and move animation with AutoAnimate | Attach AutoAnimate to a parent so direct children animate on add, remove and reorder with a default 250 ms ease, and nothing runs when the… | auto-animate | verified | copy_with_attribution | reference_only |
+| `base-css-enter-exit` | CSS enter and exit transitions on Base UI popups | Animate dialogs, popovers and menus without a JavaScript library by styling data-starting-style and data-ending-style; Base UI keeps the po… | base-ui | verified | copy_with_attribution | recipe_available |
+| `base-stacked-toasts` | Stacked toasts with a toast manager | Queue notifications with a Base UI toast manager: stacked and expandable toasts, promise states, priority, swipe to dismiss, a labelled liv… | base-ui | verified | copy_with_attribution | recipe_available |
 | `fancy-matter-gravity` | Matter.js gravity and attractor wrappers for DOM elements (Fancy) | Wrapper components turn DOM children into Matter.js bodies (rectangle, circle or SVG path), sync their transforms every frame and make them… | fancy | verified | copy_with_attribution | recipe_available |
 | `fancy-simple-marquee` | Frame-driven marquee with scroll and drag response (Fancy) | A marquee that moves repeated children with a per-frame loop: four directions, slow-down on hover, speed that follows scroll velocity, iner… | fancy | verified | copy_with_attribution | reference_only |
 | `fancy-svg-filters` | Gooey and pixelate SVG filters (Fancy) | Two hidden SVG filter components applied through CSS filter url references: a gooey filter (Gaussian blur, colour matrix, composite) that m… | fancy | verified | copy_with_attribution | reference_only |
@@ -13,37 +19,49 @@
 | `gsap-match-media-reduced-motion` | gsap.matchMedia for responsive and reduced-motion branches | Branch GSAP animation on media queries such as prefers-reduced-motion and viewport size with gsap.matchMedia, so each branch is reverted an… | gsap | custom_terms | license_review_required | recipe_available |
 | `gsap-stagger-reveal` | Staggered scroll reveal with ScrollTrigger.batch | Reveal rows of cards or list items in short staggered groups as they enter the viewport, using ScrollTrigger.batch with a capped stagger an… | gsap | custom_terms | license_review_required | recipe_available |
 | `gsap-timeline-choreography` | GSAP timeline choreography | Sequence an intro with a GSAP timeline using shared defaults, labels and relative position strings, so steps overlap deliberately instead o… | gsap | custom_terms | license_review_required | recipe_available |
+| `magicui-animated-beam` | Animated connector beams between nodes | SVG curves between two element refs, measured with ResizeObserver, with a gradient that travels along them to show integrations or data flo… | magicui | verified | copy_with_attribution | reference_only |
+| `magicui-border-beam` | Border beam highlight around a card | A small gradient light that travels along the border of one card or call to action, built with a CSS offset path animated by Motion and hid… | magicui | verified | copy_with_attribution | recipe_available |
+| `magicui-live-activity-feed` | Animated arriving activity list | Items appear one at a time with a spring and layout shift, like incoming notifications; suited to product demos, not to real event logs. | magicui | verified | copy_with_attribution | reference_only |
+| `magicui-marquee-logo-wall` | CSS marquee for logos and quotes | A CSS keyframe marquee that repeats its children, hides the copies from assistive technology, can pause on hover or focus and stops under r… | magicui | verified | copy_with_attribution | reference_only |
+| `motion-drag-reorder` | Drag to reorder lists with Motion Reorder | Sortable lists and boards using Reorder.Group and Reorder.Item, with layout animation of the other items and built-in keyboard grab and mov… | motion | verified | copy_with_attribution | recipe_available |
+| `motion-layout-animation` | Automatic layout animation with the layout prop | Elements tween from their old box to their new one when React re-renders (reorder, filter, expand, resize) using the layout prop and measur… | motion | verified | copy_with_attribution | reference_only |
+| `motion-presence-exit` | Exit animations with Motion AnimatePresence | Animate React elements as they leave the DOM: keyed children, sync, wait or popLayout modes, and exiting elements made inert, for toasts, f… | motion | verified | copy_with_attribution | recipe_available |
 | `motion-principles` | Motion principles for interfaces | Project-authored guidance on duration and easing bands, choreography, stagger rules, restraint, performance, a reduced-motion policy and a… | original | verified | original | reference_only |
+| `motion-spring-presets` | Shared spring and transition presets | Define a few named spring or tween transitions (stiffness and damping, or bounce and visualDuration) and apply them through MotionConfig so… | motion | verified | copy_with_attribution | reference_only |
 | `r3f-frame-loop-animation` | Animate with useFrame and refs instead of React state | Drive continuous animation by mutating three.js objects inside useFrame with clamped frame deltas instead of calling setState, so animation… | react-three-fiber | verified | copy_with_attribution | recipe_available |
-| `react-bits-canvas-grid-backgrounds` | React Bits canvas and DOM grid backgrounds | Backgrounds without a shader: DotGrid (canvas with GSAP inertia), LetterGlitch (canvas) and GridMotion (DOM tile wall), cheaper than WebGL… | react-bits | custom_terms | license_review_required | recipe_available |
+| `react-bits-canvas-grid-backgrounds` | React Bits grid and tile backgrounds | Texture backdrops: DotGrid and LetterGlitch (now WebGL2 canvas) and GridMotion (DOM tile wall) for pointer reaction and pattern without a f… | react-bits | custom_terms | license_review_required | recipe_available |
 
 ## background-shader (5)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | `glsl-background-fundamentals` | GLSL background fundamentals for UI | Original guide to fragment-shader UI backgrounds: one oversized triangle, uniforms for resolution, time and pointer, DPR and size caps, Res… | liquid-logo, liquid-glass-js, shadergradient | unknown | license_review_required | recipe_available |
-| `react-bits-ogl-shader-backgrounds` | React Bits OGL shader backgrounds | Full-bleed fragment-shader backdrops on the small OGL WebGL library (Aurora, DarkVeil, Galaxy, LiquidChrome and about 30 more backgrounds),… | react-bits | custom_terms | license_review_required | recipe_available |
-| `react-bits-self-pausing-shader-backgrounds` | React Bits self-pausing shader backgrounds | Newer React Bits shader backgrounds that carry their own safeguards: pause offscreen and in hidden tabs, freeze under reduced motion, and e… | react-bits | custom_terms | license_review_required | recipe_available |
-| `react-bits-webgpu-backgrounds` | React Bits WebGPU backgrounds | AeroShards and ShapeWaves, the two React Bits backgrounds written for WebGPU through the vgpu package, with paused and onError props, obser… | react-bits | custom_terms | license_review_required | recipe_available |
+| `react-bits-ogl-shader-backgrounds` | React Bits shader backgrounds | Full-bleed fragment-shader backdrops (Aurora, DarkVeil, Galaxy, LiquidChrome and dozens more), now mostly hand-written WebGL2 with a few on… | react-bits | custom_terms | license_review_required | recipe_available |
+| `react-bits-self-pausing-shader-backgrounds` | React Bits self-pausing shader backgrounds | React Bits shader backgrounds with pause and quality controls: stop offscreen and in hidden tabs, respect reduced motion and expose paused,… | react-bits | custom_terms | license_review_required | recipe_available |
+| `react-bits-webgpu-backgrounds` | React Bits WebGPU backgrounds | AeroShards and ShapeWaves, the two React Bits backgrounds written for WebGPU through the vgpu package, with paused and onError props and ob… | react-bits | custom_terms | license_review_required | recipe_available |
 | `webgl-effect-fallback-and-reduced-motion` | WebGL effect fallback, reduced motion and teardown | Make any WebGL visual resilient: ask for a hardware context, keep an img or CSS fallback underneath, show a still frame for reduced motion,… | liquid-logo, shadergradient | unknown | license_review_required | recipe_available |
 
-## button (5)
+## button (7)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | `astryx-button-family` | Astryx button family (Button, IconButton, ToggleButton, ButtonGroup) | Button, IconButton, ToggleButton, ButtonGroup and ToggleButtonGroup share one surface contract: required accessible label, sm, md and lg si… | astryx | verified | copy_with_attribution | reference_only |
+| `dotlottie-state-machine-interaction` | Interactive Lottie with dotLottie state machines | Play a .lottie file whose state machine reacts to clicks and pointer events, selected with stateMachineId, so designers own the interaction… | dotlottie-web | verified | copy_with_attribution | reference_only |
 | `liquid-glass-button` | WebGL liquid glass button | A pill, circle or rounded glass button that extends the glass container with a text overlay and click handler, and optionally nested glass… | liquid-glass-js | verified | copy_with_attribution | reference_only |
-| `react-bits-micro-spring-controls` | React Bits micro-interaction controls | Form-level micro-interactions added in September 2026: SquishSwitch, HoldButton, SlideCommit and CodeSlots, built on motion springs with AR… | react-bits | custom_terms | license_review_required | recipe_available |
+| `motion-gesture-feedback` | Press, hover and drag feedback with gestures | whileHover, whileTap and whileFocus or the vanilla hover() and press() functions give tactile feedback; hover ignores touch pointers and pr… | motion | verified | copy_with_attribution | reference_only |
+| `react-bits-micro-spring-controls` | React Bits micro-interaction controls | Form-level micro-interactions: SquishSwitch, HoldButton, SlideCommit and CodeSlots, built on motion springs or CSS with ARIA, keyboard and… | react-bits | custom_terms | license_review_required | recipe_available |
 | `vengeance-ui-animated-cta-buttons` | Animated call-to-action buttons (shine, glow, candy) | Animated call-to-action buttons: a framer-motion button with a looping shine mask and border sweep, a radial-gradient candy button, a CSS-o… | vengeance-ui | verified | copy_with_attribution | recipe_available |
 | `vengeance-ui-liquid-metal-button` | Liquid metal shader button | Pill button whose border is a live WebGL liquid-metal shader from the Paper Design shaders package, with size variants, an icon slot and sh… | vengeance-ui | verified | copy_with_attribution | recipe_available |
 
-## card-grid (5)
+## card-grid (7)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
+| `anime-auto-layout-transition` | Layout transitions with Anime.js createLayout | Animate added, removed, moved and resized elements in vanilla DOM code by wrapping the change in layout.update(), with enterFrom and leaveT… | animejs | verified | copy_with_attribution | reference_only |
 | `astryx-card-and-grid-collections` | Astryx cards in responsive grids | Card for discrete items, ClickableCard for navigation targets and SelectableCard for pick-one or pick-many options, laid out with Grid intr… | astryx | verified | copy_with_attribution | recipe_available |
-| `react-bits-bento-and-card-grids` | React Bits bento and card grids | Grid layouts with motion: MagicBento (bento tiles with spotlight, border glow, particles and tilt), ChromaGrid (greyscale tiles regaining c… | react-bits | custom_terms | license_review_required | recipe_available |
-| `react-bits-pointer-lit-cards` | React Bits pointer-lit cards | Single-card hover effects driven by the pointer: SpotlightCard (follow spotlight), TiltedCard (3D tilt on motion), BorderGlow (mesh-gradien… | react-bits | custom_terms | license_review_required | recipe_available |
+| `primitives-morphing-dialog` | Card that morphs into a dialog | A card or image expands into a modal through shared layoutId animation, with portal, Escape, focus wrap and click outside; the upstream ARI… | motion-primitives | verified | copy_with_attribution | recipe_available |
+| `react-bits-bento-and-card-grids` | React Bits bento and card grids | Grid layouts with motion: MagicBento (bento tiles with spotlight, edge light and click wave), ChromaGrid (greyscale tiles regaining colour)… | react-bits | custom_terms | license_review_required | recipe_available |
+| `react-bits-pointer-lit-cards` | React Bits pointer-lit cards | Single-card hover effects driven by the pointer: SpotlightCard (follow spotlight), TiltedCard (3D tilt with glare), BorderGlow (mesh-gradie… | react-bits | custom_terms | license_review_required | recipe_available |
 | `skiper-ui-stepped-feature-card` | Stepped feature card with timed cross-fades (Skiper UI clone, reference only) | Idea reference only. A dark feature card whose stacked screenshots cross-fade between four states on a timer or on click, with a three-item… | skiper-ui | not_found | reimplement_only | reference_only |
 | `vengeance-ui-bento-grids` | Animated bento grids with micro-interactions | Bento-style card grids with micro-interactions: an agent workspace grid, an expandable grid whose cards open into a shared-layout overlay,… | vengeance-ui | verified | copy_with_attribution | recipe_available |
 
@@ -54,16 +72,18 @@
 | `fancy-cursor-proximity-text` | Cursor proximity text effects (Fancy) | Letters respond to pointer distance. One version interpolates any CSS properties between two values with linear, exponential or gaussian fa… | fancy | verified | copy_with_attribution | recipe_available |
 | `fancy-image-trail` | Image trail following the cursor (Fancy) | A pool of child elements (images, video, SVG or any markup) shown one after another along the pointer path once it has travelled a threshol… | fancy | verified | copy_with_attribution | reference_only |
 | `fancy-pixel-trail` | Pixel grid trail under the cursor (Fancy) | An absolutely positioned grid of div cells that each flash and fade when the pointer passes over them, giving a pixelated trail across a se… | fancy | verified | copy_with_attribution | reference_only |
-| `react-bits-target-cursor` | React Bits target and crosshair cursors | Custom cursors that lock onto interactive elements: TargetCursor (four corners snapping to a selector, GSAP) and Crosshair (canvas crosshai… | react-bits | custom_terms | license_review_required | recipe_available |
-| `react-bits-webgl-cursor-trails` | React Bits WebGL cursor trails | GPU cursor effects that follow the pointer: GlowCursor (OGL light trail), SplashCursor (fluid simulation), GhostCursor (three.js ghost with… | react-bits | custom_terms | license_review_required | recipe_available |
+| `react-bits-target-cursor` | React Bits target and crosshair cursors | Custom cursors that lock onto interactive elements: TargetCursor (corner brackets snapping to a selector) and Crosshair (crosshair with liv… | react-bits | custom_terms | license_review_required | recipe_available |
+| `react-bits-webgl-cursor-trails` | React Bits WebGL cursor trails | GPU cursor effects that follow the pointer: GlowCursor (light trail), SplashCursor (fluid simulation), GhostCursor (smoke ghost) and BlobCu… | react-bits | custom_terms | license_review_required | recipe_available |
 | `vengeance-ui-cursor-image-trails` | Cursor image trails and hover preview cards | Pointer-driven image effects: a framer-motion trail that spawns rotated images after a distance threshold and removes them on a timer, a sl… | vengeance-ui | verified | copy_with_attribution | recipe_available |
 
-## data-visualization (2)
+## data-visualization (4)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | `astryx-charts-config-model` | Astryx charts (config-model SVG charts on d3, canary) | A canary-only React chart library on d3 where marks (bar, line, area, dot, band, candlestick, error bar, reference line) are config objects… | astryx | verified | copy_with_attribution | recipe_available |
 | `astryx-kpi-stat-row` | Astryx KPI tile row (Grid and Card, or lab Stat) | A row of metric tiles built from Grid and Card, or the experimental lab Stat, showing a metric name, tabular-number value, sentiment-aware… | astryx | verified | copy_with_attribution | recipe_available |
+| `number-flow-kpi-transition` | Animated KPI values with NumberFlow | Dashboard figures roll from the old value to the new one with Intl.NumberFormat formatting, prefix and suffix, and no animation when reduce… | number-flow | verified | copy_with_attribution | recipe_available |
+| `shadcn-themed-charts` | Theme aware charts with Recharts and ChartContainer | Compose Recharts charts inside ChartContainer so each series takes a CSS colour variable, with tooltips, legends and the Recharts accessibi… | shadcn-ui | verified | copy_with_attribution | reference_only |
 
 ## design-style (41)
 
@@ -111,29 +131,37 @@
 | `style-vaporwave` | Vaporwave | Ironic 1980s-90s digital nostalgia: pastel pink, cyan and purple, perspective grids, sunsets, retro-OS windows and VHS artefacts. Keep asse… | original | verified | original | reference_only |
 | `style-y2k` | Y2K | Late-1990s and early-2000s digital optimism: candy plastics, chrome, bubbles, holographic foils and pastel bases, with controlled contrast… | astryx, react-bits | custom_terms | license_review_required | reference_only |
 
-## design-system (5)
+## design-system (9)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | `astryx-design-system-react` | Astryx design system (React 19, StyleX, prebuilt CSS) | A React 19 component library with semantic tokens, themes, dark mode and an agent-oriented CLI, delivered as typed components plus one preb… | astryx | verified | copy_with_attribution | recipe_available |
-| `astryx-theme-token-system` | Astryx semantic tokens, defineTheme and Theme provider | A vocabulary of 188 core tokens (colour with light-dark(), spacing, size, radius, shadow, motion, type, focus ring) plus defineTheme and a… | astryx | verified | copy_with_attribution | recipe_available |
+| `astryx-theme-token-system` | Astryx semantic tokens, defineTheme and Theme provider | A vocabulary of 213 core tokens (colour with light-dark(), spacing, size, radius, shadow, motion, type, focus ring) plus defineTheme and a… | astryx | verified | copy_with_attribution | recipe_available |
+| `base-async-combobox` | Combobox with server side search | A searchable select that fetches options as the user types: filtering disabled, the selected item kept in the list, stale requests ignored… | base-ui | verified | copy_with_attribution | reference_only |
+| `base-form-field-validation` | Accessible form fields and errors with Base UI | Field and Form parts connect label, description and error to the control, run sync or async validation on submit, blur or change, and map s… | base-ui | verified | copy_with_attribution | reference_only |
 | `design-md-spec` | DESIGN.md design-system file | A plain-text design system for coding agents that pairs YAML design tokens (colors, typography, rounded, spacing, components) with eight or… | design-md | verified | copy_with_attribution | recipe_available |
+| `sonner-toast-feedback` | Toast feedback with Sonner | One Toaster and a toast() call for success, error, loading and promise messages, with pause on hover and hidden tab, swipe dismissal and re… | sonner | verified | copy_with_attribution | recipe_available |
+| `tailwind-v4-theme-tokens` | Design tokens with Tailwind v4 @theme | Declare colours, type, spacing, radius and easing as CSS variables in @theme so utilities are generated from them, map semantic tokens with… | tailwindcss, shadcn-ui | verified | copy_with_attribution | recipe_available |
 | `taste-skill-three-dials` | Three dials for art direction | Three 1-10 dials (design variance, motion intensity, visual density) that turn a vague brief into concrete layout, motion and spacing decis… | taste-skill | verified | copy_with_attribution | recipe_available |
 | `vengeance-ui-theme-token-layer` | Two-layer CSS token theme for copy-paste components | Two-layer CSS variable theme: semantic --vng-* tokens for colour, radius, spacing and transition speed feed the shadcn-style tokens through… | vengeance-ui | verified | copy_with_attribution | reference_only |
 
-## gradient (4)
+## gradient (6)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | `fancy-animated-gradient-svg` | Animated blurred SVG gradient background (Fancy) | A full-bleed background of coloured SVG circles at random positions and sizes, blurred with Tailwind utilities and drifting along CSS keyfr… | fancy | verified | copy_with_attribution | reference_only |
+| `oklch-token-ramp` | OKLCH colour ramps with light and dark pairs | Build a brand ramp in OKLCH by stepping lightness at a fixed hue, derive semantic foreground and background pairs for light and dark, and v… | tailwindcss | verified | copy_with_attribution | recipe_available |
+| `primitives-progressive-blur` | Progressive blur edge | Stacked backdrop-filter layers with gradient masks create a blur that grows towards one edge, for headers, image captions and scroll contai… | motion-primitives | verified | copy_with_attribution | reference_only |
 | `shader-gradient-background` | Animated shader gradient background | An animated full-bleed gradient drawn by a small fragment shader behind page content, with a matching CSS gradient fallback, a reduced-moti… | shadergradient | unknown | license_review_required | recipe_available |
 | `shader-gradient-react` | ShaderGradient in React | Render a moving 3D-noise gradient with the ShaderGradient React package: a ShaderGradientCanvas wrapping a ShaderGradient mesh (plane, sphe… | shadergradient | unknown | license_review_required | recipe_available |
 | `shader-gradient-vue` | ShaderGradient for Vue and Nuxt | The Vue 3 renderer for ShaderGradient on TresJS: an SSR-safe canvas with a fallback slot, automatic reduced-motion freezing, context releas… | shadergradient | unknown | license_review_required | reference_only |
 
-## hero (1)
+## hero (3)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
+| `dotlottie-lazy-offscreen-pause` | Lazy dotLottie player with offscreen freeze | Load a .lottie animation only when needed, let the default offscreen freeze stop rendering, show a still frame under reduced motion and des… | dotlottie-web | verified | copy_with_attribution | recipe_available |
+| `magicui-webgl-globe` | Interactive WebGL globe with cobe | A lightweight rotating globe with location markers and drag to spin on a canvas using cobe, for global reach sections; needs a static image… | magicui | verified | copy_with_attribution | reference_only |
 | `vengeance-ui-aurora-hero-backgrounds` | Aurora and SVG hero backgrounds | Decorative hero backgrounds: an aurora stripe gradient with a fluted-glass SVG displacement title, the same stripes as a background that ne… | vengeance-ui | verified | copy_with_attribution | recipe_available |
 
 ## image-to-3d (3)
@@ -156,31 +184,40 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | `liquid-glass-container` | WebGL liquid glass container | A glass panel drawn by a WebGL canvas that refracts, blurs and tints a one-time html2canvas snapshot of the page, with rounded-rectangle, c… | liquid-glass-js | verified | copy_with_attribution | reference_only |
 | `liquid-glass-css-fallback` | Frosted glass with plain CSS | Glass-style cards, nav pills and buttons in plain CSS: backdrop blur and saturation, a tint and dark scrim, a gradient lit rim, @supports a… | liquid-glass-js | verified | copy_with_attribution | recipe_available |
-| `react-bits-glass-surfaces` | React Bits glass surfaces | Glass looks: GlassSurface (SVG displacement filters with feature detection and fallbacks), SpecularButton (OGL shader rim light) and FluidG… | react-bits | custom_terms | license_review_required | recipe_available |
+| `react-bits-glass-surfaces` | React Bits glass surfaces | Glass looks: GlassSurface (WebGL2 repaint of the content behind it, with a backdrop-filter fallback), SpecularButton (rim-light button) and… | react-bits | custom_terms | license_review_required | recipe_available |
 
-## navigation (4)
+## navigation (11)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | `astryx-app-shell-navigation` | Astryx app shell with side, top and mobile navigation | AppShell frames an application with a skip link, banner and main landmarks, a TopNav, and a SideNav that moves into a MobileNav drawer belo… | astryx | verified | copy_with_attribution | reference_only |
+| `base-preview-card` | Hover preview card for links | A supplementary preview that opens when a sighted pointer user rests on a link; it must never be the only place information lives. | base-ui | verified | copy_with_attribution | reference_only |
+| `base-swipe-drawer` | Swipeable drawer with snap points | A bottom or side sheet with swipe to dismiss, snap points, a non-modal mode and keyboard aware input handling, built on the Base UI Drawer… | base-ui | verified | copy_with_attribution | recipe_available |
+| `motion-shared-layout-indicator` | Sliding tab indicator with Motion layoutId | A single highlight element that glides between tabs or menu items by sharing a layoutId, scoped with LayoutGroup so several tab bars stay i… | motion | verified | copy_with_attribution | recipe_available |
+| `primitives-direction-aware-panel` | Direction aware panel transitions | Swap panels keyed by index with enter, center and exit variants and pass the direction of travel through custom, so content slides the way… | motion-primitives | verified | copy_with_attribution | reference_only |
+| `primitives-expandable-toolbar` | Toolbar that expands into a panel | An icon row whose selected item opens a panel above it with a spring height animation and closes on outside click; the upstream file is a d… | motion-primitives | verified | copy_with_attribution | reference_only |
 | `react-bits-animated-navigation-menus` | React Bits animated navigation menus | Animated menus and bars: PillNav (sliding pill highlight), StaggeredMenu (layered slide-in panel), CardNav (expandable card panels) and Flo… | react-bits | custom_terms | license_review_required | recipe_available |
+| `shadcn-app-sidebar` | Collapsible application sidebar | A sidebar with provider state, a keyboard shortcut, a cookie that remembers open or closed, and a sheet on mobile, as the base of an app sh… | shadcn-ui | verified | copy_with_attribution | reference_only |
+| `shadcn-command-palette` | Command palette with cmdk inside a dialog | A keyboard opened, type to filter command menu: cmdk handles filtering, arrow keys, Home, End and listbox ARIA, placed in a titled dialog,… | shadcn-ui, cmdk | verified | copy_with_attribution | recipe_available |
 | `vengeance-ui-floating-dock-navigation` | Floating dock and expanding glass navigation | Floating navigation widgets driven by GSAP and framer-motion: a dock with morphing SVG icons, a bottom glass pill that expands into a mega… | vengeance-ui | verified | copy_with_attribution | reference_only |
 | `vengeance-ui-landing-navbars` | Landing navbars: spotlight pill, notch header, mega menu | Three landing-page navbars: a pill with a cursor-following spotlight and spring-moved active glow, a notch-cutout header drawn with SVG out… | vengeance-ui | verified | copy_with_attribution | reference_only |
 
-## page-transition (2)
+## page-transition (3)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
+| `motion-view-transition` | View transitions with Motion animateView and AnimateView | Wrap a DOM update in animateView() to run the browser View Transition API with Motion timing, or use AnimateView with React 19.3; unsupport… | motion | verified | copy_with_attribution | reference_only |
 | `page-transition-gsap` | Curtain page transition with GSAP | Original fetch-and-swap transition: a GSAP curtain covers the page, content is swapped and per-page animation rebuilt, then the curtain rev… | gsap, lenis | custom_terms | license_review_required | recipe_available |
 | `skiper-ui-theme-toggle-view-transition` | Theme toggle with View Transitions reveal (Skiper UI clone, reference only) | Idea reference only. A theme button injects transition rules for a circle, blurred circle, polygon or GIF-mask reveal, then runs the theme… | skiper-ui | not_found | reimplement_only | reference_only |
 
-## product-showcase (5)
+## product-showcase (6)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | `fancy-box-carousel` | 3D box carousel (Fancy) | A four-face rotating cube carousel of images or videos with drag, arrow-key navigation, ref methods, optional autoplay and transitions that… | fancy | verified | copy_with_attribution | reference_only |
+| `number-flow-grouped-price-toggle` | Monthly and yearly price toggle with NumberFlowGroup | Switch billing periods so price, discount and totals change together, using NumberFlowGroup and a real radio or switch control. | number-flow | verified | copy_with_attribution | recipe_available |
 | `r3f-product-showcase-scene` | Rotating product viewer scene in R3F | A draggable, slowly rotating product viewer with a GLTF model fitted to the view, studio lighting from a room environment, on-demand render… | react-three-fiber | verified | copy_with_attribution | recipe_available |
-| `react-bits-3d-image-galleries` | React Bits 3D image galleries | Image showcases with depth: CircularGallery (OGL orbit), DomeGallery (draggable hemisphere in CSS 3D), InfiniteMenu (draggable sphere on ra… | react-bits | custom_terms | license_review_required | recipe_available |
+| `react-bits-3d-image-galleries` | React Bits 3D image galleries | Image showcases with depth: CircularGallery (curved WebGL gallery), DomeGallery (draggable hemisphere in CSS 3D), InfiniteMenu (draggable s… | react-bits | custom_terms | license_review_required | recipe_available |
 | `skiper-ui-coverflow-card-carousel` | Coverflow card carousel on Swiper (Skiper UI clone, reference only) | Idea reference only. A centred, looping, autoplaying image carousel in a coverflow arrangement built on the Swiper library, set inside a ne… | skiper-ui | not_found | reimplement_only | reference_only |
 | `vengeance-ui-3d-image-carousels` | 3D and ring image carousels | Image carousels with depth: spring-driven perspective and diagonal carousels with ARIA region and arrow keys, a pure-CSS cylinder that rota… | vengeance-ui | verified | copy_with_attribution | recipe_available |
 
@@ -190,19 +227,24 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | `astryx-responsive-layout-primitives` | Astryx layout primitives and regions (Stack, Grid, Layout, Section) | Stack, HStack, VStack, Grid and Center arrange content with one numeric spacing scale; Grid gives intrinsic responsive columns, Layout a fi… | astryx | verified | copy_with_attribution | reference_only |
 
-## scroll (9)
+## scroll (14)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
+| `anime-scroll-observer` | Scroll triggered and scrubbed animation with onScroll | Pass onScroll() as autoplay to play an Anime.js animation when a target enters, or set sync to scrub it with the scroll position, with no e… | animejs | verified | copy_with_attribution | reference_only |
 | `fancy-stacking-cards` | Sticky stacking cards on scroll (Fancy) | Cards use position sticky with growing top offsets while a shared scroll-progress value scales earlier cards down as later cards arrive, bu… | fancy | verified | copy_with_attribution | recipe_available |
 | `gsap-scrolltrigger-pin-scrub` | ScrollTrigger pinned and scrubbed sequence | A section that pins in the viewport while a scrubbed timeline cross-fades several beats, with a stacked fallback for narrow, touch and redu… | gsap | custom_terms | license_review_required | recipe_available |
-| `lenis-gsap-scrolltrigger-sync` | Lenis and GSAP ScrollTrigger sync | One shared clock and one scroll position: GSAP's ticker drives Lenis, Lenis scroll events call ScrollTrigger.update, and lag smoothing is d… | lenis, gsap | custom_terms | license_review_required | recipe_available |
-| `lenis-nested-scroll-and-modals` | Modal scroll lock and nested scrollers in Lenis | Stop and start Lenis for modals and route changes, and keep nested scrollable areas native with data-lenis-prevent attributes, the prevent… | lenis | verified | copy_with_attribution | recipe_available |
+| `lenis-gsap-scrolltrigger-sync` | Lenis and GSAP ScrollTrigger sync | One scroll position: Lenis scroll events call ScrollTrigger.update, and exactly one frame-loop driver advances Lenis (its own autoRaf, or G… | lenis, gsap | custom_terms | license_review_required | recipe_available |
+| `lenis-nested-scroll-and-modals` | Modal scroll lock and nested scrollers in Lenis | Stop, lock or reset Lenis for modals and route changes, and keep nested scrollable areas native with data-lenis-prevent attributes, the pre… | lenis | verified | copy_with_attribution | recipe_available |
 | `lenis-react-provider` | Lenis React provider and hooks | ReactLenis component plus the useLenis hook from lenis/react, in root, asChild or wrapper mode, with the instance shared through context an… | lenis | verified | copy_with_attribution | recipe_available |
 | `lenis-scroll-snap` | Section snapping with lenis/snap | Proximity, mandatory or lock-style snapping to pixel offsets or element edges on top of Lenis, driven by virtual-scroll events because Leni… | lenis | verified | copy_with_attribution | recipe_available |
 | `lenis-vue-nuxt-module` | Lenis for Vue and Nuxt | VueLenis component, useLenis composable, a global plugin and a Nuxt module (lenis/nuxt) that registers the component and auto-imports the c… | lenis | verified | copy_with_attribution | reference_only |
-| `react-bits-scroll-driven-components` | React Bits scroll-driven reveals and stacks | Scroll-triggered wrappers and layouts: AnimatedContent and FadeContent (GSAP ScrollTrigger entrances), ScrollExpand (media frame growing to… | react-bits | custom_terms | license_review_required | recipe_available |
-| `smooth-scroll-lenis` | Smooth scroll with Lenis | Wheel-driven smooth scrolling that keeps the browser's native scroll position, so sticky, anchors and keyboard scrolling keep working; incl… | lenis | verified | copy_with_attribution | recipe_available |
+| `magicui-scroll-progress-bar` | Page reading progress bar component | A fixed hairline at the top of the page whose horizontal scale follows document scroll through Motion useScroll. | magicui | verified | copy_with_attribution | reference_only |
+| `motion-in-view-reveal` | Reveal content when it enters the viewport | Fade or slide sections in once with whileInView and viewport options, or drive logic with useInView or inView(); IntersectionObserver based… | motion | verified | copy_with_attribution | reference_only |
+| `motion-scroll-linked-progress` | Scroll-linked progress and transforms | Bind a progress bar, parallax or reveal to scroll position with useScroll or scroll(), which use a native scroll or view timeline when poss… | motion | verified | copy_with_attribution | recipe_available |
+| `primitives-in-view-reveal` | Variant based in view wrapper | A wrapper that switches hidden and visible variants with useInView, optionally once, so sections reveal consistently. | motion-primitives | verified | copy_with_attribution | reference_only |
+| `react-bits-scroll-driven-components` | React Bits scroll-driven reveals and stacks | Scroll-triggered wrappers and layouts: AnimatedContent and FadeContent (GSAP entrances), ScrollExpand (media frame growing to full bleed) a… | react-bits | custom_terms | license_review_required | recipe_available |
+| `smooth-scroll-lenis` | Smooth scroll with Lenis | Wheel-driven smooth scrolling (keyboard smoothing opt-in) that keeps the browser's native scroll position, so sticky, anchors and keyboard… | lenis | verified | copy_with_attribution | recipe_available |
 
 ## three-scene (9)
 
@@ -215,13 +257,14 @@
 | `r3f-lazy-canvas-webgl-fallback` | Lazy-mounted R3F canvas with WebGL detection and static fallback | Fetch the three.js and R3F chunk only when the section nears the viewport and WebGL works, idle rendering off-screen, and show a static pos… | react-three-fiber | verified | copy_with_attribution | recipe_available |
 | `r3f-on-demand-rendering` | On-demand rendering with frameloop demand and invalidate | Render only when something changes by setting frameloop to demand and calling invalidate after mutations made outside React, so idle 3D sce… | react-three-fiber | verified | copy_with_attribution | recipe_available |
 | `r3f-pointer-events-interaction` | Pointer events and interaction on R3F objects | Attach click, hover, wheel and pointer handlers directly to meshes while R3F handles raycasting, propagation, stopPropagation and pointer c… | react-three-fiber | verified | copy_with_attribution | reference_only |
-| `react-bits-three-r3f-backgrounds` | React Bits three.js and R3F backgrounds | Backgrounds built on three.js or React Three Fiber (Beams, Silk, Dither, Hyperspeed, LiquidEther, Ballpit, GridScan, PixelBlast): heavier s… | react-bits | custom_terms | license_review_required | recipe_available |
+| `react-bits-three-r3f-backgrounds` | React Bits heavy 3D-style and simulation backgrounds | The heavier React Bits backgrounds (Hyperspeed, Ballpit, LiquidEther, GridScan, PixelBlast, Beams, Silk, Dither): light trails, physics, fl… | react-bits | custom_terms | license_review_required | recipe_available |
 | `vengeance-ui-three-js-scenes` | Three.js and R3F interactive scenes | Interactive Three.js and react-three-fiber scenes packaged as components: a scroll-driven shader dissolve between two images, an image-samp… | vengeance-ui | verified | copy_with_attribution | recipe_available |
 
-## typography (12)
+## typography (17)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
+| `anime-text-split-stagger` | Split text and stagger lines, words or characters | splitText() wraps lines, words and characters, keeps a screen reader copy by default, and stagger() times the reveal; revert() restores the… | animejs | verified | copy_with_attribution | reference_only |
 | `astryx-typography-scale` | Astryx geometric type scale and semantic text roles | A base size and ratio expand into 12 raw sizes and semantic roles (heading 1-6, body, large, label, supporting, code, display 1-3) with 4px… | astryx | verified | copy_with_attribution | recipe_available |
 | `fancy-letter-swap-text` | Letter swap and roll text effects (Fancy) | Hover or focus effect where each letter of a short label rolls out of an overflow-hidden box while an identical copy rolls in, staggered. F… | fancy | verified | copy_with_attribution | recipe_available |
 | `fancy-scramble-text` | Scramble text on hover or on entry (Fancy) | Replaces letters with random characters that resolve into the real text, on hover (random or sequential reveal from start, end or centre) o… | fancy | verified | copy_with_attribution | reference_only |
@@ -230,25 +273,32 @@
 | `fancy-variable-font-text` | Variable-font weight and slant animation (Fancy) | Animates font-variation-settings per letter on hover, in sequence or random order, or continuously with Breathing Text, using stagger and s… | fancy | verified | copy_with_attribution | reference_only |
 | `fancy-vertical-cut-reveal` | Vertical cut text reveal (Fancy) | Text split into words, characters or lines that slide up from beneath an overflow-hidden mask, with a stagger origin of first, last, centre… | fancy | verified | copy_with_attribution | reference_only |
 | `gsap-split-text-reveal` | SplitText masked line reveal | Split a headline into masked lines with SplitText, animate them upward with a stagger, and let autoSplit re-split on resize and font load w… | gsap | custom_terms | license_review_required | recipe_available |
+| `magicui-number-ticker` | Count up numbers when they scroll into view | A spring driven counter that starts once the number is visible and writes formatted text, for headline statistics on marketing pages. | magicui | verified | copy_with_attribution | reference_only |
+| `number-flow-continuous-counter` | Counters and clocks with continuous digits | The continuous plugin makes digits pass through intermediate values, with digits limits for clocks and countdowns and a trend function to c… | number-flow | verified | copy_with_attribution | recipe_available |
+| `primitives-text-effect-presets` | Preset text entrance effects | Fade, slide, scale and blur presets that stagger a string by word, character or line, keeping a screen reader copy for word and character m… | motion-primitives | verified | copy_with_attribution | reference_only |
+| `primitives-text-shimmer` | Shimmer text for loading and thinking states | An infinite gradient sweep clipped to text, commonly used for AI thinking or loading labels. | motion-primitives | verified | copy_with_attribution | reference_only |
 | `react-bits-gsap-text-reveals` | React Bits GSAP text reveals | Scroll-triggered text reveals built on GSAP ScrollTrigger and SplitText (SplitText, ScrollReveal, ScrollFloat, Shuffle): staggered characte… | react-bits | custom_terms | license_review_required | recipe_available |
-| `react-bits-lightweight-text-effects` | React Bits lightweight text effects | Text effects that avoid GSAP: BlurText and DecryptedText on motion, ShinyText and GradientText with no packages at all, plus CountUp, Rotat… | react-bits | custom_terms | license_review_required | recipe_available |
+| `react-bits-lightweight-text-effects` | React Bits lightweight text effects | Text effects without GSAP: BlurText, DecryptedText, CountUp and RotatingText on motion, ShinyText and GradientText with no packages, plus s… | react-bits | custom_terms | license_review_required | recipe_available |
 | `vengeance-ui-gooey-text-reveal` | Gooey line-by-line text reveal (GSAP SplitText) | Line-by-line text reveal: GSAP SplitText splits headings or paragraphs into lines and an SVG colour-matrix goo filter plus blur resolves ea… | vengeance-ui | verified | copy_with_attribution | recipe_available |
 | `vengeance-ui-kinetic-text-effects` | Kinetic text effects (stagger, flip-fade, count-up, morph) | Small kinetic text components: masked word or letter slide-up on scroll, per-letter flip and fade word cycling, spring count-up stats, and… | vengeance-ui | verified | copy_with_attribution | recipe_available |
 
-## workflow (16)
+## workflow (19)
 
 | Pattern | Title | Summary | Sources | Licence status | Reuse | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | `astryx-accessibility-spec-contracts` | Accessibility as sourced contracts (Astryx a11y-spec method) | Each ARIA pattern becomes data: sourced expectations (WCAG 2.2, APG) with evidence layers, 29 completeness dimensions, exact known-failure… | astryx | verified | copy_with_attribution | reference_only |
-| `astryx-agent-ready-workflow` | Agent-ready design system workflow (AGENTS.md, doc files, CLI, MCP) | Make an AI coding agent build with a design system by reading its docs: a canonical AGENTS.md, per-component .doc.mjs files with do and do-… | astryx | verified | copy_with_attribution | recipe_available |
+| `astryx-agent-ready-workflow` | Agent-ready design system workflow (AGENTS.md, doc files, CLI, MCP, skill) | Make an AI coding agent build with a design system by reading its docs: a canonical AGENTS.md, per-component .doc.mjs files with do and do-… | astryx | verified | copy_with_attribution | recipe_available |
 | `awesome-opus-videos-prompt-mining` | Mine a prompt library for art-direction vocabulary | Filter a corpus of 513 creator-shared prompts to complete, long, distinct entries, classify the typography, colour, motion, camera and ligh… | awesome-opus-videos | verified | copy_with_attribution | reference_only |
 | `design-md-lint-and-export` | Lint a DESIGN.md and export its tokens | Validate a DESIGN.md with the official CLI (reference checks, WCAG contrast, section order) and export its tokens to Tailwind v3 JSON, a Ta… | design-md | verified | copy_with_attribution | recipe_available |
+| `gsap-skills-routing` | Route GSAP work to the official agent skills | For GSAP tasks, read the matching GreenSock skill (core, timeline, ScrollTrigger, React, performance) for API details, then apply Design Se… | gsap-skills, gsap | custom_terms | license_review_required | recipe_available |
 | `image-background-removal-for-logos` | Logo background removal for mask-based shaders | Prepare a logo for alpha-mask shader effects by making a plain black or white background transparent with a corner-sampled flood fill in a… | liquid-logo | verified | copy_with_attribution | reference_only |
 | `logo-video-export` | Export a WebGL canvas as PNG or MP4 | Export an animated WebGL canvas as a transparent PNG still or an MP4: WebCodecs VideoEncoder with a vendored mp4-muxer on desktop browsers… | liquid-logo | verified | copy_with_attribution | reference_only |
+| `motion-reduced-motion-policy` | Reduced motion policy for Motion apps | Motion animates fully by default; set MotionConfig reducedMotion to user at the root, add useReducedMotion branches for loops and video, an… | motion | verified | copy_with_attribution | recipe_available |
 | `r3f-test-renderer-unit-tests` | Unit-test R3F scenes with the test renderer | Test scene graphs, props, pointer events and useFrame logic in Node without WebGL using @react-three/test-renderer, with create, fireEvent,… | react-three-fiber | verified | copy_with_attribution | reference_only |
 | `reference-animmaster-lib` | Animmaster Lib reference | Link-only reference to Animmaster Lib, a paid animated component library whose terms prohibit resale and redistribution. Only its public ca… | animmaster-lib | proprietary_terms | reference_only | reference_only |
 | `reference-refero-styles` | Refero Styles reference | Link-only reference to Refero Styles, a library of real website styles with AI-readable DESIGN.md files. Not fetched or stored because its… | refero-styles | unknown | reference_only | reference_only |
 | `reference-uxplanet-design-styles` | UX Planet design styles article reference | Link-only reference to a UX Planet article on design styles for better prompting. Inspection was blocked and nothing was read or copied; th… | uxplanet-50-design-styles | unknown | reference_only | reference_only |
+| `shadcn-registry-agent-install` | Install components with the shadcn CLI, MCP server and skill | Let an agent find, preview and add components from shadcn and third-party registries with the CLI or MCP server, reading the project base f… | shadcn-ui | verified | copy_with_attribution | recipe_available |
 | `shader-gradient-url-config` | ShaderGradient settings from a customizer URL | Design a gradient visually on the vendor's customizer, then paste its URL into the component with control set to query and urlString; React… | shadergradient | unknown | license_review_required | reference_only |
 | `taste-skill-anti-generic-ui-checklist` | Anti-generic UI pre-flight checklist | A pre-flight review that checks generated UI against default-look rules (single accent, one radius system, hero limits, eyebrow and zigzag… | taste-skill | verified | copy_with_attribution | reference_only |
 | `taste-skill-image-to-code-workflow` | Image-first design-to-code workflow | Generate large per-section reference images first, analyse text, type, spacing, colour and components in detail, then implement the page to… | taste-skill | verified | copy_with_attribution | reference_only |

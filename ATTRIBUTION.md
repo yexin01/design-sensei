@@ -23,17 +23,34 @@ upstream license text before copying any code or assets.
 | [50 Design Styles Every Designer Should Know (UX Planet)](https://uxplanet.org/50-design-styles-every-designer-should-know-for-better-prompting-56c09d55db62) | article | NOASSERTION | unknown | reference_only | - |
 | [Liquid Logo](https://github.com/collidingScopes/liquid-logo) | git_repository | MIT | verified | redistributable_with_notice | `c733c38a0430` |
 | [Skiper UI](https://github.com/nischayhq/skiper-ui) | git_repository | NOASSERTION | not_found | unresolved | `f9dfd89bf03f` |
-| [Vengeance UI](https://github.com/Ashutoshx7/VengeanceUI) | git_repository | MIT | verified | redistributable_with_notice | `87f5a77651ce` |
-| [Fancy Components](https://github.com/danielpetho/fancy) | git_repository | MIT | verified | redistributable_with_notice | `f9f62c61207b` |
-| [React Bits](https://github.com/DavidHDev/react-bits) | git_repository | LicenseRef-MIT-Commons-Clause | custom_terms | license_specific | `d86fccbd4777` |
+| [Vengeance UI](https://github.com/Ashutoshx7/VengeanceUI) | git_repository | MIT | verified | redistributable_with_notice | `bef59e3bc95e` |
+| [Fancy Components](https://github.com/danielpetho/fancy) | git_repository | MIT | verified | redistributable_with_notice | `adde0decb77b` |
+| [React Bits](https://github.com/DavidHDev/react-bits) | git_repository | LicenseRef-MIT-Commons-Clause | custom_terms | license_specific | `fe3cfe817713` |
 | [Animmaster Lib](https://animmasterlib.dev) | website | LicenseRef-Proprietary-Animmaster | proprietary_terms | reference_only | - |
-| [Astryx design system](https://github.com/facebook/astryx) | git_repository | MIT | verified | redistributable_with_notice | `2531d8d238bc` |
+| [Astryx design system](https://github.com/facebook/astryx) | git_repository | MIT | verified | redistributable_with_notice | `5493a463ea85` |
+| [shadcn/ui](https://github.com/shadcn-ui/ui) | git_repository | MIT | verified | redistributable_with_notice | `3f0c4acdb926` |
+| [Base UI](https://github.com/mui/base-ui) | git_repository | MIT | verified | redistributable_with_notice | `7b123792a9af` |
+| [Magic UI](https://github.com/magicuidesign/magicui) | git_repository | MIT | verified | redistributable_with_notice | `278d890b2f76` |
+| [Motion-Primitives](https://github.com/ibelick/motion-primitives) | git_repository | MIT | verified | redistributable_with_notice | `120f64f6ca60` |
+| [Sonner](https://github.com/emilkowalski/sonner) | git_repository | MIT | verified | redistributable_with_notice | `0d32cb4cdab9` |
+| [cmdk](https://github.com/dip/cmdk) | git_repository | MIT | verified | redistributable_with_notice | `dd2250ed6084` |
+| [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) | git_repository | MIT | verified | redistributable_with_notice | `4a74dde2ee97` |
+| [Animate UI](https://github.com/imskyleen/animate-ui) | git_repository | LicenseRef-MIT-Commons-Clause | custom_terms | reference_only | `43ac1f4d356e` |
+| [Canvas UI](https://github.com/DavidHDev/canvas-ui) | git_repository | LicenseRef-MIT-Commons-Clause | custom_terms | reference_only | `004b8332a4cc` |
+| [transitions.dev](https://github.com/Jakubantalik/transitions.dev) | git_repository | NOASSERTION | custom_terms | reference_only | `fbd2aee22cc5` |
+| [Aceternity UI](https://ui.aceternity.com) | website | NOASSERTION | unknown | reference_only | - |
 | [React Three Fiber](https://github.com/pmndrs/react-three-fiber) | git_repository | MIT | verified | redistributable_with_notice | `d604b18bbda0` |
 | [Liquid Glass JS](https://github.com/dashersw/liquid-glass-js) | git_repository | MIT | verified | redistributable_with_notice | `78cb6ccb0b99` |
 | [ShaderGradient](https://github.com/ruucm/shadergradient) | git_repository | MIT | unknown | license_specific | `68bdd740037a` |
 | [img2threejs](https://github.com/img2threejs/img2threejs) | git_repository | Apache-2.0 | verified | redistributable_with_notice | `d508b596cb22` |
-| [Lenis](https://github.com/darkroomengineering/lenis) | git_repository | MIT | verified | redistributable_with_notice | `bc152f90d7c9` |
-| [GSAP (GreenSock Animation Platform)](https://github.com/greensock/gsap) | git_repository | LicenseRef-GSAP-Standard-No-Charge | custom_terms | license_specific | `13e2b7905464` |
+| [Lenis](https://github.com/darkroomengineering/lenis) | git_repository | MIT | verified | redistributable_with_notice | `49f9539f2974` |
+| [GSAP (GreenSock Animation Platform)](https://github.com/greensock/gsap) | git_repository | LicenseRef-GSAP-Standard-No-Charge | custom_terms | license_specific | `5e6c35ff8eed` |
+| [Motion](https://github.com/motiondivision/motion) | git_repository | MIT | verified | redistributable_with_notice | `95c12c662daf` |
+| [Anime.js](https://github.com/juliangarnier/anime) | git_repository | MIT | verified | redistributable_with_notice | `271ec6787976` |
+| [NumberFlow](https://github.com/barvian/number-flow) | git_repository | MIT | verified | redistributable_with_notice | `c5906cf35c86` |
+| [GSAP agent skills](https://github.com/greensock/gsap-skills) | git_repository | MIT | verified | redistributable_with_notice | `aed9cfd32777` |
+| [dotLottie Web](https://github.com/LottieFiles/dotlottie-web) | git_repository | MIT | verified | redistributable_with_notice | `032d33d6f282` |
+| [AutoAnimate](https://github.com/formkit/auto-animate) | git_repository | MIT | verified | redistributable_with_notice | `cdaef5660220` |
 
 ## Details
 
@@ -144,13 +161,15 @@ upstream license text before copying any code or assets.
 - Attribution: React Bits by David Haz (https://github.com/DavidHDev/react-bits), MIT + Commons Clause
 - License: `LicenseRef-MIT-Commons-Clause` (status: custom_terms)
 - Redistribution: license_specific - License has special terms: read the license text and the review notes before copying anything.
-- Acquisition: git_sparse (sparse: src, scripts)
+- Acquisition: git_sparse (sparse: src, scripts, skills)
 - License files at the pinned commit: `LICENSE.md`
 - Copyright notice: Copyright (c) 2026 David Haz
-- Restriction noted: Commons Clause: the software may not be sold, sublicensed or redistributed as such
+- Restriction noted: Commons Clause: components may not be sold, sublicensed or redistributed (alone, bundled or ported)
+- Restriction noted: The React Bits tools and sounds may not be sold, sublicensed or redistributed, nor offered as a hosted service
+- Restriction noted: Exports made with the tools may be used in products but not sold or redistributed on their own
 - Review status: needs human review
-- Review notes: LICENSE.md reads "MIT + Commons Clause License Condition v1.0": use in applications, websites and products is allowed, including commercial use, but selling, sublicensing or redistributing the components themselves (alone, in a bundle or as a port) is not. Design Sensei links to react-bits and describes it but never bundles or republishes its components.
-- Notes: LICENSE.md is "MIT + Commons Clause License Condition v1.0": free to use in an application, website or product, but not to sell, sublicense or redistribute the components themselves, alone, in a bundle or as a ported version. GitHub reports NOASSERTION. Never bundle or republish its components; sparse checkout skips public/ (about 4,000 media and registry files).
+- Review notes: LICENSE.md reads "MIT + Commons Clause License Condition v1.0": use in applications, websites and products is allowed, including commercial use, but selling, sublicensing or redistributing the components themselves (alone, in a bundle or as a port) is not; the same covers the tools and sounds, and tool exports may not be sold on their own. Design Sensei links to react-bits and describes it but never bundles or republishes its components, tools or sounds.
+- Notes: LICENSE.md is "MIT + Commons Clause License Condition v1.0": free to use in an application, website or product, but not to sell, sublicense or redistribute the components themselves, alone, in a bundle or as a ported version. Since the previous review the same restriction also covers the React Bits tools and sounds, and exports made with the tools may not be sold on their own. GitHub reports NOASSERTION. Never bundle or republish its components, tools or sounds; sparse checkout skips public/ and worker/.
 
 ### Animmaster Lib (`animmaster-lib`)
 
@@ -167,11 +186,129 @@ upstream license text before copying any code or assets.
 - Attribution: Astryx by Meta Platforms, Inc. and affiliates (https://github.com/facebook/astryx)
 - License: `MIT` (status: verified)
 - Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
-- Acquisition: git_sparse (sparse: docs, packages/core, packages/themes, packages/charts, packages/lab, packages/richtext, internal/a11y-spec, apps/docsite/src)
+- Acquisition: git_sparse (sparse: docs, packages/core, packages/themes, packages/charts, packages/lab, packages/richtext, packages/cli, plugins, internal/a11y-spec, apps/docsite/src)
 - License files at the pinned commit: `LICENSE`
 - Copyright notice: Copyright (c) 2026 Meta Platforms, Inc.
 - Review status: auto checked
-- Notes: An open source design system described by GitHub as fully customizable and agent ready. The repository is roughly 1.2 GB with about 7,000 files, so only the design-relevant directories are checked out (docs, core, themes, charts, lab, richtext, the accessibility spec and the docs site source). packages/cli, visual baselines, Storybook, test fixtures and the docs site media in apps/docsite/public (about 230 MB) are skipped.
+- Notes: An open source design system described by GitHub as fully customizable and agent ready. The repository is large, so only the design-relevant directories are checked out (docs, core, themes, charts, lab, richtext, the CLI, the plugin folder, the accessibility spec and the docs site source). Visual baselines, Storybook, the React Native packages and the docs site media in apps/docsite/public are skipped. The manifests now name github.com/meta/astryx; the facebook/astryx URL still resolves to it. Core is 0.7.36 at the pin and was published on npm as a canary of this commit (latest was 0.7.35 on 2026-12-24).
+
+### shadcn/ui (`shadcn-ui`)
+
+- URL: https://github.com/shadcn-ui/ui
+- Attribution: shadcn/ui by shadcn (https://github.com/shadcn-ui/ui)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: skills, packages/shadcn, apps/v4/registry/bases/base, apps/v4/content/docs)
+- License files at the pinned commit: `LICENSE.md`
+- Copyright notice: Copyright (c) 2023 shadcn
+- Review status: auto checked
+- Notes: Copy-in component registry, CLI and MCP server with official agent skills (skills/shadcn and skills/migrate-radix-to-base). Sparse checkout covers the skills, the CLI and MCP source, the Base UI based registry and the docs; the built registry JSON and the example apps are skipped.
+
+### Base UI (`base-ui`)
+
+- URL: https://github.com/mui/base-ui
+- Attribution: Base UI by MUI (https://github.com/mui/base-ui)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: packages/react/src, packages/utils/src, docs/src/app)
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright (c) 2019 Material-UI SAS
+- Review status: auto checked
+- Notes: Unstyled accessible React primitives (packages/react) with documentation and demos (docs/src/app). Default branch is master.
+
+### Magic UI (`magicui`)
+
+- URL: https://github.com/magicuidesign/magicui
+- Attribution: Magic UI (https://github.com/magicuidesign/magicui)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: apps/www/registry, apps/www/content/docs, skills)
+- License files at the pinned commit: `LICENSE.md`
+- Review status: auto checked
+- Notes: Animated copy-in components installed through the shadcn CLI, with an official agent skill (skills/magic-ui). Sparse checkout covers the registry, the docs and the skill; the site app and built registry JSON are skipped.
+
+### Motion-Primitives (`motion-primitives`)
+
+- URL: https://github.com/ibelick/motion-primitives
+- Attribution: Motion-Primitives by ibelick (https://github.com/ibelick/motion-primitives)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: app, components, hooks, lib)
+- License files at the pinned commit: `LICENCE.md`
+- Copyright notice: Copyright (c) 2024 ibelick
+- Review status: auto checked
+- Notes: Copy-in animated React components built on Motion (components/core). Sparse checkout skips public/ media. The licence file is spelled LICENCE.md.
+
+### Sonner (`sonner`)
+
+- URL: https://github.com/emilkowalski/sonner
+- Attribution: Sonner by Emil Kowalski (https://github.com/emilkowalski/sonner)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_shallow
+- License files at the pinned commit: `LICENSE.md`
+- Copyright notice: Copyright (c) 2023 Emil Kowalski
+- Review status: auto checked
+- Notes: Toast component for React (src/index.tsx, src/state.ts, src/styles.css).
+
+### cmdk (`cmdk`)
+
+- URL: https://github.com/dip/cmdk
+- Attribution: cmdk (https://github.com/dip/cmdk)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_shallow
+- License files at the pinned commit: `LICENSE.md`
+- Copyright notice: Copyright (c) 2022 Paco Coursey
+- Review status: auto checked
+- Notes: Unstyled command menu for React (cmdk/src). The pacocoursey/cmdk address resolves to the same commit.
+
+### Tailwind CSS (`tailwindcss`)
+
+- URL: https://github.com/tailwindlabs/tailwindcss
+- Attribution: Tailwind CSS by Tailwind Labs (https://github.com/tailwindlabs/tailwindcss)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: packages/tailwindcss)
+- License files at the pinned commit: `LICENSE`
+- Review status: auto checked
+- Notes: Tailwind CSS v4 engine. Sparse checkout covers packages/tailwindcss (theme.css, preflight and the theme variable implementation); the Rust crates and the other packages are skipped.
+
+### Animate UI (`animate-ui`)
+
+- URL: https://github.com/imskyleen/animate-ui
+- Attribution: Animate UI by Elliot Sutton (https://github.com/imskyleen/animate-ui) - link only
+- License: `LicenseRef-MIT-Commons-Clause` (status: custom_terms)
+- Redistribution: reference_only - Link and describe only: do not copy or redistribute any of its content.
+- Acquisition: reference_only
+- Notes: Animated drop-in primitives for Radix UI, Base UI and React Aria built with Motion (from its README). LICENSE.md read on 2026-12-24 is MIT plus the Commons Clause, so Design Sensei only links to it and describes it; it is never cloned or copied.
+
+### Canvas UI (`canvas-ui`)
+
+- URL: https://github.com/DavidHDev/canvas-ui
+- Attribution: Canvas UI by David Haz (https://github.com/DavidHDev/canvas-ui) - link only
+- License: `LicenseRef-MIT-Commons-Clause` (status: custom_terms)
+- Redistribution: reference_only - Link and describe only: do not copy or redistribute any of its content.
+- Acquisition: reference_only
+- Notes: Canvas effects (WebGL or WebGPU) over live HTML using the HTML-in-Canvas API, plus stand-alone GPU scenes (from its README). LICENSE.md read on 2026-12-24 is MIT plus the Commons Clause, so it is link only and never cloned or copied.
+
+### transitions.dev (`transitions-dev`)
+
+- URL: https://github.com/Jakubantalik/transitions.dev
+- Attribution: transitions.dev by Jakub Antalik (https://github.com/Jakubantalik/transitions.dev) - link only
+- License: `NOASSERTION` (status: custom_terms)
+- Redistribution: reference_only - Link and describe only: do not copy or redistribute any of its content.
+- Acquisition: reference_only
+- Notes: Collection of CSS transitions with agent skills. LICENSE read on 2026-12-24: the transitions and skills may be used and shipped in your own products but the library may not be redistributed as a competing product; the tooling directories are MIT; Pro transitions need a paid plan. Design Sensei links to it only and never clones or copies it.
+
+### Aceternity UI (`aceternity-ui`)
+
+- URL: https://ui.aceternity.com
+- Attribution: Aceternity UI (https://ui.aceternity.com) - link only
+- License: `NOASSERTION` (status: unknown)
+- Redistribution: reference_only - Link and describe only: do not copy or redistribute any of its content.
+- Acquisition: reference_only
+- Notes: Popular animated component site. It could not be inspected: the site is blocked in the environment used on 2026-12-24 and no official public source repository was found. Its terms were not read, so link to it and copy nothing.
 
 ### React Three Fiber (`react-three-fiber`)
 
@@ -232,7 +369,7 @@ upstream license text before copying any code or assets.
 - License files at the pinned commit: `LICENSE`
 - Copyright notice: Copyright (c) 2024 darkroom.engineering
 - Review status: auto checked
-- Notes: Smooth scroll library (packages/, playground/).
+- Notes: Smooth scroll library (packages/, playground/). At 1.3.32 the repository also ships an official agent skill (skills/lenis/SKILL.md) with a plugin manifest.
 
 ### GSAP (GreenSock Animation Platform) (`gsap`)
 
@@ -248,5 +385,77 @@ upstream license text before copying any code or assets.
 - Restriction noted: Terms may be amended by Webflow by posting revised terms
 - Restriction noted: No LICENSE file ships in the repository
 - Review status: needs human review
-- Review notes: Terms page https://gsap.com/standard-license read on 2026-10-09 (summary and legal text quoted loosely above). Use the published npm package; never copy or bundle GSAP source into other repositories. A person must review the current terms before relying on this summary.
-- Notes: The GitHub repository is greensock/GSAP (canonical casing); the supplied lowercase URL redirects to it. There is no LICENSE file in the repository: package.json states "Standard 'no charge' license: https://gsap.com/standard-license" and the README links the same page. That license is custom, not an OSI open source license, so GitHub reports no license. The terms page was read on 2026-10-09: it grants a non-exclusive license to use GSAP on websites and applications, prohibits use in visual no-code animation builders that compete with Webflow, and states that Webflow owns the software and may amend the terms. Use the published npm package, do not copy or bundle GSAP source into other repositories, and read the current terms at gsap.com/standard-license.
+- Review notes: Terms page https://gsap.com/standard-license read on 2026-10-09 (summary and legal text quoted loosely above); it could not be re-read on 2026-12-24 because gsap.com is blocked in the environment used for that update, while package.json and README at the pinned commit still point to it. Use the published npm package; never copy or bundle GSAP source into other repositories. A person must review the current terms before relying on this summary.
+- Notes: The GitHub repository is greensock/GSAP (canonical casing); the supplied lowercase URL redirects to it. There is no LICENSE file in the repository: package.json states "Standard 'no charge' license: https://gsap.com/standard-license" and the README links the same page. That license is custom, not an OSI open source license, so GitHub reports no license. The terms page was last read on 2026-10-09 (it could not be re-read on 2026-12-24 because gsap.com is blocked in the environment used for that update): it grants a non-exclusive license to use GSAP on websites and applications, prohibits use in visual no-code animation builders that compete with Webflow, and states that Webflow owns the software and may amend the terms. Use the published npm package, do not copy or bundle GSAP source into other repositories, and read the current terms at gsap.com/standard-license.
+
+### Motion (`motion`)
+
+- URL: https://github.com/motiondivision/motion
+- Attribution: Motion by Matt Perry and contributors (https://github.com/motiondivision/motion)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: packages/framer-motion, packages/motion-dom, packages/motion-utils, packages/motion)
+- License files at the pinned commit: `LICENSE.md`
+- Copyright notice: Copyright (c) 2024 [Motion](https://motion.dev) B.V.
+- Review status: auto checked
+- Notes: Animation library for React and plain JavaScript (formerly Framer Motion). Sparse checkout covers the framer-motion, motion-dom, motion-utils and motion packages; the dev apps and plans are skipped.
+
+### Anime.js (`animejs`)
+
+- URL: https://github.com/juliangarnier/anime
+- Attribution: Anime.js by Julian Garnier (https://github.com/juliangarnier/anime)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: src)
+- License files at the pinned commit: `LICENSE.md`
+- Copyright notice: Copyright (c) 2025 Julian Garnier
+- Review status: auto checked
+- Notes: JavaScript animation engine, version 5. Sparse checkout covers src/; dist, examples and tests are skipped. Default branch is master.
+
+### NumberFlow (`number-flow`)
+
+- URL: https://github.com/barvian/number-flow
+- Attribution: NumberFlow by Maxwell Barvian (https://github.com/barvian/number-flow)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: packages)
+- License files at the pinned commit: `LICENSE.md`
+- Copyright notice: Copyright (c) 2024 Maxwell Barvian
+- Review status: auto checked
+- Notes: Animated number component with React, Vue, Svelte and web component entry points (packages/). Sparse checkout skips the site/ documentation app.
+
+### GSAP agent skills (`gsap-skills`)
+
+- URL: https://github.com/greensock/gsap-skills
+- Attribution: GSAP skills by GreenSock (https://github.com/greensock/gsap-skills)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_shallow
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright (c) 2026 GreenSock
+- Review status: auto checked
+- Notes: Official GreenSock agent skills. The repository is MIT licensed; the licence covers the skill text only, not the GSAP library (see the gsap source).
+
+### dotLottie Web (`dotlottie-web`)
+
+- URL: https://github.com/LottieFiles/dotlottie-web
+- Attribution: dotLottie Web by LottieFiles (https://github.com/LottieFiles/dotlottie-web)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_sparse (sparse: packages/web, packages/react)
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright (c) 2023 LottieFiles.com
+- Review status: auto checked
+- Notes: Lottie and dotLottie player rendering through a WASM engine. Sparse checkout covers the web and React packages; fixtures and other wrappers are skipped.
+
+### AutoAnimate (`auto-animate`)
+
+- URL: https://github.com/formkit/auto-animate
+- Attribution: AutoAnimate by FormKit (https://github.com/formkit/auto-animate)
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- Acquisition: git_shallow
+- License files at the pinned commit: `LICENSE`
+- Copyright notice: Copyright 2022 FormKit Inc.
+- Review status: auto checked
+- Notes: Zero-config animation for elements added, removed or moved inside a parent. Default branch is master.
