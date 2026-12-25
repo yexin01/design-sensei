@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+import stat
 from pathlib import Path
 from typing import Dict, List, NamedTuple, Optional
 
@@ -143,6 +144,17 @@ def is_supported(path: Path) -> bool:
     return path.suffix.lower() in EXTS
 
 
+def _decode(raw: bytes) -> Optional[str]:
+    """The text of a source file: UTF-8, or UTF-16 when a byte order mark says so; None when it is not text."""
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        text = raw.decode("utf-16", errors="replace")
+    elif b"\0" in raw[:4096]:
+        return None
+    else:
+        text = raw.decode("utf-8", errors="replace")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
 def load_project(target: Path) -> Project:
     """Read up to MAX_FILES supported files below ``target`` (or ``target`` itself). Unsupported files are ignored."""
     paths = []  # type: List[Path]
@@ -163,16 +175,19 @@ def load_project(target: Path) -> Project:
         rel = p.relative_to(base).as_posix()
         reason, text = "", ""
         try:
-            if p.stat().st_size > MAX_BYTES:
+            info = p.stat()
+            if not stat.S_ISREG(info.st_mode):  # reading a named pipe would wait forever
+                reason = "unreadable"
+            elif info.st_size > MAX_BYTES:
                 reason = "too_large"
             else:
-                text = p.read_text(encoding="utf-8", errors="replace")
-                reason = "too_complex" if too_complex(p, text) else ""
+                text = _decode(p.read_bytes())
+                reason = "unreadable" if text is None else "too_complex" if too_complex(p, text) else ""
         except OSError:
             reason = "unreadable"
         if reason:
             skipped[reason] += 1
             skipped_files.append({"path": rel, "reason": reason})
             continue
-        sources.append(SourceFile(p, rel, text.lstrip("\ufeff")))
+        sources.append(SourceFile(p, rel, (text or "").lstrip("\ufeff")))
     return Project(target, sources, skipped, len(paths), skipped_files)

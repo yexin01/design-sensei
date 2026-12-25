@@ -46,10 +46,14 @@ def _indicators(entry: StyleEntry) -> List[cssscan.Decl]:
 
 
 _FOCUS_PSEUDO = re.compile(r":focus(?:-visible|-within)?(?![-\w])")
+_HAS_FOCUS = re.compile(r":has\(([^()]*:focus(?:-visible|-within)?(?![-\w])[^()]*)\)")
 
 
 def _focus_heads(candidate: str) -> List[Tuple[List[str], bool]]:
     """For each focus pseudo-class in ``candidate``: the elements that would carry it, and whether it is :focus-within."""
+    wrapper = _HAS_FOCUS.search(candidate)
+    if wrapper:  # .field:has(input:focus) draws on the wrapper when .field input has the focus
+        candidate = candidate[:wrapper.start()] + " " + wrapper.group(1).strip()
     pieces = re.split(r"(\s*[>+~]\s*|\s+)(?![^()]*\))", candidate.strip())
     heads = []  # type: List[Tuple[List[str], bool]]
     for i in range(0, len(pieces), 2):
@@ -272,6 +276,7 @@ def _clicks(ctx: Context) -> None:
 
 
 def _label_targets(ctx: Context):
+    """({(page or None, id)} named by a label, files with a computed target). A whole page labels only its own fields."""
     static, dynamic = set(), set()
     for source, node in ctx.nodes():
         if node.lname == "label" or node.name.endswith("Label"):
@@ -281,7 +286,7 @@ def _label_targets(ctx: Context):
                 if value is None:
                     dynamic.add(source.rel)
                 else:
-                    static.add(value)
+                    static.add((source.rel if source.is_document else None, value))
     return static, dynamic
 
 
@@ -304,7 +309,9 @@ def _names(ctx: Context) -> None:
                 ident = node.attr("id")
                 if ident is not None:
                     value = node.static("id")
-                    if (value is None and source.rel in dynamic_for) or (value is not None and value in static_for):
+                    labelled = value is not None and ((None, value) in static_for or (source.rel, value) in static_for
+                                                      or not source.is_document and any(v == value for _, v in static_for))
+                    if (value is None and source.rel in dynamic_for) or labelled:
                         continue
                     if value is None and source.dialect != "html":
                         continue  # generated ids are usually labelled by the caller

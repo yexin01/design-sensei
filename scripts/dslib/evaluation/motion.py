@@ -323,10 +323,13 @@ def raf_loop_line(code: str) -> int:
     return 0
 
 
+_PREFERENCE_QUERY = re.compile(r"\(\s*prefers-reduced-motion")  # as a media query is written, not as prose mentions it
+
+
 def _handles(source: SourceFile) -> bool:
     """The file consults the preference in code (a mention in a comment does not count)."""
     scan = source.scan
-    if any("prefers-reduced-motion" in value or "motion-safe:" in value or "motion-reduce:" in value for _, _, value in scan.strings):
+    if any(_PREFERENCE_QUERY.search(value) or "motion-safe:" in value or "motion-reduce:" in value for _, _, value in scan.strings):
         return True
     if _HANDLING_NAMES.search(scan.code):
         return True

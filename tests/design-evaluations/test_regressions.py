@@ -1,11 +1,14 @@
 """Regression tests for defects found by an audit of the static evaluator (B9-B13, B16)."""
 
 import json
+import os
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
 from tests import helpers
-from tests.helpers import make_source
+from tests.helpers import ROOT, make_source
 import design_eval as de
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -74,6 +77,46 @@ class B9FalseNegatives(Base):
             "b.jsx": "import {motion} from 'motion/react'; export const B=()=> <motion.div animate={{x: 10}}/>",
         })
         self.assertEqual({f.path for f in self.findings(site) if f.code == "MOT-001"}, {"b.jsx"})
+
+
+class SmallMisses(Base):
+    """Cheap ways a finding was missed or invented."""
+
+    def test_prose_that_mentions_the_preference_is_not_handling_it(self):
+        script = 'gsap.to(".a", { x: 100 })\n'
+        self.assertIn("MOT-001", self.codes(self.site({"a.js": 'const msg = "we ignore prefers-reduced-motion here"\n' + script}, "prose")))
+        self.assertNotIn("MOT-001", self.codes(self.site({"a.js": 'const calm = window.matchMedia("(prefers-reduced-motion: reduce)")\n' + script}, "query")))
+
+    def test_a_label_in_one_page_does_not_name_a_field_in_another(self):
+        head = "<!doctype html><html lang=en><head><title>t</title></head><body>"
+        root = self.site({"a.html": head + '<label for="email">E</label><input id="email"></body></html>', "b.html": head + '<input id="email"></body></html>'})
+        self.assertEqual([f.path for f in self.findings(root) if f.code == "A11Y-011"], ["b.html"])
+        split = self.site({"Label.jsx": 'export default () => <label htmlFor="email">E</label>\n', "Field.jsx": 'export default () => <input id="email" />\n'}, "split")
+        self.assertNotIn("A11Y-011", self.codes(split))  # components are assembled into one page
+
+    def test_a_focus_ring_drawn_by_a_wrapper_with_has_is_a_replacement(self):
+        for number, css in enumerate((".field input { outline: none } .field:has(input:focus-visible) { outline: 2px solid blue }",
+                                      "label > input { outline: none } label:has(> input:focus) { box-shadow: 0 0 0 2px blue }")):
+            with self.subTest(css):
+                self.assertNotIn("A11Y-002", self.codes(self.site({"a.css": css}, "has%d" % number)))
+        other = self.site({"a.css": ".field input { outline: none } .menu:has(a:focus-visible) { outline: 2px solid blue }"}, "other")
+        self.assertIn("A11Y-002", self.codes(other))
+
+    def test_a_utf16_file_is_read_and_one_that_is_not_text_is_reported(self):
+        root = self.site({"keep.css": "a { color: red }\n"}, "enc")
+        (root / "a.html").write_bytes("<!doctype html><html lang=en><head><title>t</title></head><body><img src=a></body></html>".encode("utf-16"))
+        (root / "b.css").write_bytes("a { outline: none }".encode("utf-16-le"))  # no byte order mark: not readable as text
+        project = de.load_project(root)
+        self.assertEqual(project.skipped_files, [{"path": "b.css", "reason": "unreadable"}])
+        self.assertIn("A11Y-001", {f.code for f in de.evaluate(project, dict(BASE_CONFIG), self.sources)})
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "needs named pipes")
+    def test_a_named_pipe_is_skipped_instead_of_waited_on(self):
+        root = self.site({"keep.css": "a { color: red }\n"}, "pipe")
+        os.mkfifo(str(root / "hang.css"))
+        done = subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "design_sensei.py"), "eval", str(root), "--json"],
+                              capture_output=True, text=True, timeout=60, cwd=str(ROOT))
+        self.assertEqual(json.loads(done.stdout)["skipped_files"], [{"path": "hang.css", "reason": "unreadable"}], done.stderr)
 
 
 class UnknownBackgrounds(Base):
