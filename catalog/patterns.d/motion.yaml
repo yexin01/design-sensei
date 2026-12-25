@@ -2,13 +2,13 @@
 #
 # Motion and scroll patterns: Lenis (smooth scroll, MIT) and GSAP (custom no-charge licence),
 # plus one original guidance pattern. Every source_paths entry was read in the pinned checkouts
-# (lenis bc152f9, gsap 13e2b79). GSAP code is never copied; recipes call its public npm API.
+# (lenis 49f9539, gsap 5e6c35f). GSAP code is never copied; recipes call its public npm API.
 schema_version: 1
 patterns:
   - id: smooth-scroll-lenis
     title: Smooth scroll with Lenis
     category: scroll
-    summary: "Wheel-driven smooth scrolling that keeps the browser's native scroll position, so sticky, anchors and keyboard scrolling keep working; includes a reduced-motion policy and cleanup."
+    summary: "Wheel-driven smooth scrolling (keyboard smoothing opt-in) that keeps the browser's native scroll position, so sticky, anchors and keyboard scrolling keep working; includes a reduced-motion policy and cleanup."
     provenance: upstream
     tags: [smooth-scroll, inertia, lerp, native-scroll, scroll-feel]
     source_ids: [lenis]
@@ -35,7 +35,7 @@ patterns:
     knowledge_doc: knowledge/animations/lenis.md
     recipe: knowledge/implementation-recipes/lenis-smooth-scroll-setup.md
     related: [lenis-react-provider, lenis-nested-scroll-and-modals, lenis-scroll-snap, lenis-gsap-scrolltrigger-sync]
-    notes: "Version 1.3.26 in the cloned source. Lenis 2 exists only as a roadmap (V2-ROADMAP.md) with renamed options and flipped defaults, so pin the version."
+    notes: "Version 1.3.32 in the cloned source, which also ships an official agent skill (skills/lenis/SKILL.md). Lenis 2 exists only as a roadmap (V2-ROADMAP.md) with renamed options and flipped defaults, so pin the version."
 
   - id: lenis-react-provider
     title: Lenis React provider and hooks
@@ -114,7 +114,7 @@ patterns:
     performance:
       gpu_intensity: none
       fallback_required: false
-      notes: "Debounced (500 ms by default) and triggered by wheel and touch input only, so keyboard scrolling is not snapped. Tear down with snap.destroy(); per-element unsubscribe functions do not disconnect observers."
+      notes: "Debounced (500 ms by default) and triggered by wheel and touch input, plus keys only when smoothKeyboard is on. Tear down with snap.destroy(), which destroys every element."
     accessibility:
       motion: moderate
       reduced_motion_alternative: true
@@ -132,7 +132,7 @@ patterns:
   - id: lenis-nested-scroll-and-modals
     title: Modal scroll lock and nested scrollers in Lenis
     category: scroll
-    summary: "Stop and start Lenis for modals and route changes, and keep nested scrollable areas native with data-lenis-prevent attributes, the prevent option or allowNestedScroll."
+    summary: "Stop, lock or reset Lenis for modals and route changes, and keep nested scrollable areas native with data-lenis-prevent attributes, the prevent option or allowNestedScroll."
     provenance: upstream
     tags: [modal, scroll-lock, nested-scroll, data-attributes, overflow]
     source_ids: [lenis]
@@ -163,7 +163,7 @@ patterns:
   - id: lenis-gsap-scrolltrigger-sync
     title: Lenis and GSAP ScrollTrigger sync
     category: scroll
-    summary: "One shared clock and one scroll position: GSAP's ticker drives Lenis, Lenis scroll events call ScrollTrigger.update, and lag smoothing is disabled so scrubbed and pinned animation stays glued to the page."
+    summary: "One scroll position: Lenis scroll events call ScrollTrigger.update, and exactly one frame-loop driver advances Lenis (its own autoRaf, or GSAP's ticker), so scrubbed and pinned animation stays glued to the page."
     provenance: mixed
     tags: [scrolltrigger, gsap-ticker, sync, scrub, pin]
     source_ids: [lenis, gsap]
@@ -183,6 +183,7 @@ patterns:
       notes: "Lenis stops smoothing under reduced motion by default. The recipe wraps GSAP animation in gsap.matchMedia with the no-preference query so reduced-motion visitors keep static content."
     source_paths:
       - lenis:README.md
+      - lenis:skills/lenis/SKILL.md
       - lenis:packages/react/README.md
       - lenis:playground/nuxt/app.vue
       - gsap:types/scroll-trigger.d.ts
@@ -190,7 +191,7 @@ patterns:
     knowledge_doc: knowledge/animations/scroll-storytelling.md
     recipe: knowledge/implementation-recipes/lenis-gsap-scrolltrigger-sync.md
     related: [smooth-scroll-lenis, gsap-scrolltrigger-pin-scrub, gsap-match-media-reduced-motion]
-    notes: "GSAP is under a custom no-charge licence: the recipe installs the npm package and quotes nothing. lenis V2-ROADMAP.md questions whether this integration step stays necessary, so re-read the README on upgrades."
+    notes: "GSAP is under a custom no-charge licence: the recipe installs the npm package and quotes nothing. The Lenis README and official skill now recommend autoRaf plus the scroll listener; the shared-ticker variant stays supported."
 
   - id: gsap-timeline-choreography
     title: GSAP timeline choreography

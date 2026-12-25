@@ -4,7 +4,7 @@ kind: recipe
 summary: "Adopt the Vengeance UI gooey text reveal as a hero or section headline in a Next.js and Tailwind project: install, use the immediate, scroll and scrub modes, keep props stable, handle reduced motion and Safari, and verify. The component skips animation itself when reduced motion is requested."
 source_ids: [vengeance-ui]
 pattern_ids: [vengeance-ui-gooey-text-reveal, vengeance-ui-kinetic-text-effects]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Gooey text hero reveal in Next.js
@@ -36,7 +36,7 @@ Props, from the docs entry in `vengeance-ui:src/lib/component-docs.ts`: `mode` (
 1. **Install.**
 
    ```bash
-   npx shadcn@latest add https://raw.githubusercontent.com/Ashutoshx7/VengeanceUI/main/public/r/gooey-text-reveal.json
+   npx shadcn@latest add https://raw.githubusercontent.com/Ashutoshx11/VengeanceUI/main/public/r/gooey-text-reveal.json
    npm install gsap @gsap/react
    node scripts/check-imports.mjs components/ui/gooey-text-reveal.tsx
    ```

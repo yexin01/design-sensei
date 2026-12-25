@@ -68,7 +68,7 @@ Retro design borrows the logic of printing and analogue media from roughly the 1
 
 ## How to build it
 - Pattern: `style-retro-vintage`. Tokens: paper, ink, three or four spot colours, one tileable texture under 64 KB, a halftone made from a CSS radial-gradient pattern or a pre-processed image.
-- Vocabulary for print-and-analogue treatments (grain, halftone, Bayer dither at 2, 4 and 8 sizes, scanlines, CRT, duotone, paper and dust overlays) is enumerated in `react-bits:src/tools/texture-lab/types.js`, which also holds named presets such as Analog Film, Newsprint, Risograph and Retro CRT. Reference only: react-bits is licence-restricted, so use it as a dependency per its terms and do not copy code.
+- Vocabulary for print-and-analogue treatments appears in the Texture Lab tool: effects such as halftone, dither (with 2, 4 and 8 cell Bayer patterns), grain, film, CRT and paper are registered in `react-bits:src/tools/texture-lab/effects/index.js`, and named looks such as Newsprint and Riso are defined in `react-bits:src/tools/texture-lab/looks.js`. Reference only: react-bits is licence-restricted, so use it under its terms and do not copy code.
 - A film-grain, dust, scratch and scanline overlay with a `fps` option that freezes under `prefers-reduced-motion` is `react-bits:src/content/Animations/Noise/Noise.jsx`; a CRT shader with `paused`, `fps` and `scanlineStrength` props is `react-bits:src/content/Backgrounds/CRTWarp/CRTWarp.jsx`.
 - CSS recipes for halftone dots with multiply blending and scanlines from a repeating linear gradient appear in the industrial section of `taste-skill-classics:skills/brutalist-skill/SKILL.md`.
 

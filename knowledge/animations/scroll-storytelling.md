@@ -4,7 +4,7 @@ kind: guide
 summary: "Original design guidance for scroll-led storytelling: beats and pacing, trigger versus scrub, pinning rules, mobile and reduced-motion strategy, performance and a test protocol, plus the verified Lenis to ScrollTrigger sync approach."
 source_ids: [lenis, gsap]
 pattern_ids: [lenis-gsap-scrolltrigger-sync, gsap-scrolltrigger-pin-scrub]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Scroll storytelling with Lenis and ScrollTrigger
@@ -32,13 +32,14 @@ real scroll position  <- Lenis writes it for smoothed wheel input; the browser w
 
 Lenis keeps native scroll, so ScrollTrigger needs no `scrollerProxy`. The upstream approach, shown in
 `lenis:README.md` (GSAP ScrollTrigger section), `lenis:packages/react/README.md`, `lenis:packages/vue/README.md` and
-`lenis:playground/nuxt/app.vue`, has four parts:
+`lenis:skills/lenis/SKILL.md`, has three parts:
 
-1. Lenis runs with `autoRaf` off (`lenis:packages/core/src/lenis.ts`: `autoRaf` starts its own loop, `raf` is the manual path).
+1. Exactly one driver advances Lenis: its own loop (`autoRaf: true`, the recommended default) or, as a variant, `autoRaf`
+   off with GSAP's ticker calling `lenis.raf(seconds * 1000)` (`lenis:packages/core/src/lenis.ts`).
 2. A `scroll` listener on Lenis calls `ScrollTrigger.update`. That static ignores `this` and arguments other than
-   `true` (`gsap:src/ScrollTrigger.js`, `gsap:types/scroll-trigger.d.ts`).
-3. GSAP's ticker drives Lenis: `lenis.raf(seconds * 1000)`. The ticker passes seconds and Lenis wants milliseconds.
-4. `gsap.ticker.lagSmoothing(0)` stops GSAP from shortening long frames, which would put timelines out of step with scroll.
+   `true`, so passing the function reference is safe (`gsap:src/ScrollTrigger.js`, `gsap:types/scroll-trigger.d.ts`).
+3. Do not add `gsap.ticker.lagSmoothing(0)` for Lenis: the official skill says it is not needed and it affects every other
+   GSAP animation (`lenis:skills/lenis/SKILL.md`). The older shared-ticker setups that use it remain in sync.
 
 Reasoning, not measured here: Lenis writes the scroll position inside a frame callback, and the browser delivers the
 matching native `scroll` event on a later frame. Calling `ScrollTrigger.update` from Lenis' own event keeps ScrollTrigger
@@ -142,7 +143,7 @@ A beat is one idea, one visual change and one or two sentences. Budget scroll di
 |---|---|---|
 | Pinned stage jitters | Two `raf` drivers, or `ScrollTrigger.update` not wired | One clock; wire the scroll listener. |
 | Triggers fire at wrong positions after load | Fonts or images changed layout | `ScrollTrigger.refresh()` after they settle. |
-| Scroll feels late | GSAP lag smoothing on, or heavy `onUpdate` | `lagSmoothing(0)`; slim the callbacks. |
+| Scroll feels late | `ScrollTrigger.update` not wired to Lenis, or heavy `onUpdate` | Wire the listener; slim the callbacks. |
 | Anchor lands off target | Pin spacers created after the anchor was computed | Refresh first, then scroll. |
 | Double smoothing | CSS `scroll-behavior: smooth` plus Lenis | Remove the CSS. |
 | Content invisible without script | Stylesheet hides it | Move the hidden state into the motion branch. |

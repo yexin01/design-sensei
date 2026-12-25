@@ -4,7 +4,7 @@ kind: recipe
 summary: "Install Lenis, load its CSS, start it in vanilla JavaScript or React with reduced-motion handling and cleanup, lock scroll for modals, keep nested scrollers working, and optionally add section snap."
 source_ids: [lenis]
 pattern_ids: [smooth-scroll-lenis, lenis-react-provider, lenis-scroll-snap, lenis-nested-scroll-and-modals]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Recipe: Lenis smooth scroll setup
@@ -22,10 +22,10 @@ only need smooth jumps to anchors, CSS `scroll-behavior: smooth` is enough.
 
 ## Prerequisites
 
-- `lenis` 1.3.26 (`lenis:package.json`): `npm i lenis`. No runtime dependencies.
+- `lenis` 1.3.32 (`lenis:package.json`): `npm i lenis`. No runtime dependencies.
 - Browser APIs used by the library: `matchMedia`, `ResizeObserver`, `requestAnimationFrame`.
 - React 17 or newer only for the `lenis/react` entry; it is an optional peer dependency. The build adds a `"use client"`
-  banner to that entry (`lenis:tsdown.config.ts`), so Next.js App Router layouts can render it.
+  banner to that entry (`lenis:vite.config.ts`), so Next.js App Router layouts can render it.
 - Do not set `scroll-behavior: smooth` on `html` while Lenis is active.
 
 ## Steps
@@ -242,10 +242,9 @@ export function addSectionSnap(lenis, sections) {
 ```
 
 Use `align: ['start', 'end']` for sections taller than the viewport so their content can be read. Snap reacts to Lenis
-`virtual-scroll` events, so only wheel and touch input triggers it; keyboard scrolling is not snapped. Tear down with
-`snap.destroy()` only: the unsubscribe function from `addElements` does not disconnect the elements' ResizeObservers
-(`lenis:packages/snap/src/snap.ts`, `lenis:packages/snap/src/element.ts`). Skipping Snap under reduced motion is the
-alternative defined here.
+`virtual-scroll` events, so wheel and touch input trigger it (keys too only when `smoothKeyboard` is on). `snap.destroy()`
+removes its listeners and destroys every element (`lenis:packages/snap/src/snap.ts`, `lenis:packages/snap/src/element.ts`).
+Skipping Snap under reduced motion is the alternative defined here.
 
 ### 7. Teardown
 

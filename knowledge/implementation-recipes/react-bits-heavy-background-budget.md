@@ -12,7 +12,7 @@ pattern_ids:
   - react-bits-webgl-cursor-trails
   - react-bits-3d-image-galleries
   - react-bits-glass-surfaces
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Budget and fall back for heavy React Bits backgrounds
@@ -23,34 +23,34 @@ Use a shader or WebGL React Bits component as a hero or section backdrop without
 
 ## When to use
 
-- Any row marked WebGL or WebGPU in `knowledge/components/react-bits-catalog.md`: the 53 GPU-driven backgrounds, plus GPU cursor trails, 3D galleries and glass components.
+- Any row marked WebGL or WebGPU in `knowledge/components/react-bits-catalog.md`: the 67 GPU-driven backgrounds, plus GPU cursor trails, 3D galleries and glass components.
 - You want a background on a marketing page and cannot test on low-end phones.
 - Do not use it for DOM-only components (text, menus, cards); `knowledge/implementation-recipes/react-bits-choose-variant-and-install.md` covers their reduced-motion gate.
 - Do not add a GPU background behind dense reading text or inside a modal that mounts and unmounts constantly.
 
 ## What the source gives you (and what it does not)
 
-A regular-expression scan of the 53 GPU-driven backgrounds (TS + Tailwind files, approximate):
+A regular-expression scan of the 67 GPU-driven backgrounds (TS + Tailwind files, approximate):
 
-| Engine (count) | Offscreen pause (IntersectionObserver) | Reduced motion | DPR cap | `paused` prop |
-|---|---|---|---|---|
-| OGL (34) | 17 | 4 | 21 | 7 |
-| three.js (10) | 5 | 1 | 9 | 1 |
-| three via R3F (3: Beams, Silk, Dither) | 0 | 0 | 2 | 0 |
-| raw WebGL (4) | 3 | 3 | 3 | 2 |
-| WebGPU via vgpu (2) | 2 | 2 | 2 | 2 |
+| Safeguard | Files that have it |
+|---|---|
+| Offscreen pause (IntersectionObserver) | 66 |
+| Hidden-tab listener (`visibilitychange`) | 59 |
+| Capped pixel ratio or pixel budget | 65 |
+| Reduced-motion check | 65 |
+| WebGL context-loss handler | 21 |
 
-26 of the 53 neither observe visibility nor listen for tab changes, including `react-bits:src/ts-tailwind/Backgrounds/Aurora/Aurora.tsx`, `react-bits:src/ts-tailwind/Backgrounds/DarkVeil/DarkVeil.tsx`, `react-bits:src/ts-tailwind/Backgrounds/Beams/Beams.tsx` and `react-bits:src/ts-tailwind/Backgrounds/Silk/Silk.tsx` (the last two force an always-on frame loop). Most create their renderer with no user-facing failure path. Treat all of them as "always on, no fallback" unless the notes below say otherwise.
+Only `react-bits:src/ts-tailwind/Backgrounds/EvilEye/EvilEye.tsx` has neither an observer nor a tab listener, and it does not read the motion preference. Safeguards reduce work but do not replace a fallback: most components create their renderer with no user-facing failure path, so without WebGL you get an empty box.
 
-Components with real safeguards worth preferring when the look fits:
+Components that are easy to budget:
 
-- `react-bits:src/ts-tailwind/Backgrounds/Plasma/Plasma.tsx`: props for internal render scale (default 0.55), max device pixel ratio (1.5), target frame rate (30) and iteration count; pauses offscreen and in hidden tabs; paints one static frame under reduced motion; handles context loss.
-- `react-bits:src/ts-tailwind/Backgrounds/AeroShards/AeroShards.tsx` and `react-bits:src/ts-tailwind/Backgrounds/ShapeWaves/ShapeWaves.tsx`: WebGPU, `paused` and `onError` props, observer and tab gating, reduced-motion freeze; AeroShards also chooses a quality tier from device memory, core count and canvas width and lowers it when frames run long.
+- `react-bits:src/ts-tailwind/Backgrounds/Plasma/Plasma.tsx`: `quality` (default 0.75, clamped 0.25 to 1), `dpr` (capped at 2) and `paused` props, an internal pixel-volume ceiling, observer and tab gating, and no time advance under reduced motion.
+- `react-bits:src/ts-tailwind/Backgrounds/AeroShards/AeroShards.tsx` and `react-bits:src/ts-tailwind/Backgrounds/ShapeWaves/ShapeWaves.tsx`: WebGPU, `paused` and `onError` props. AeroShards also takes `dpr` (default 2).
 - `react-bits:src/ts-tailwind/Backgrounds/PatternWaves/PatternWaves.tsx`, `react-bits:src/ts-tailwind/Backgrounds/MicroSlats/MicroSlats.tsx`, `react-bits:src/ts-tailwind/Backgrounds/GhostFibers/GhostFibers.tsx`: observer and tab gating, reduced-motion handling, `paused` prop.
-- `react-bits:src/ts-tailwind/Backgrounds/LightPillar/LightPillar.tsx`: low, medium and high tiers (lower iteration counts and pixel ratio on mobile user agents or four cores or fewer) and a visible unsupported-WebGL state. `react-bits:src/ts-tailwind/Backgrounds/DarkVeil/DarkVeil.tsx` has a resolution-scale prop and a pixel ratio cap of 2.
-- Avoid or strip: `react-bits:src/ts-tailwind/Backgrounds/PixelBlast/PixelBlast.tsx` (its offscreen-pause flag is never updated), `react-bits:src/ts-tailwind/Backgrounds/GridScan/GridScan.tsx` (downloads face-detection weights from a public CDN even with the webcam off), `react-bits:src/ts-tailwind/Animations/SplashCursor/SplashCursor.tsx` (no cleanup).
+- `react-bits:src/ts-tailwind/Backgrounds/LightPillar/LightPillar.tsx`: `quality` of `low`, `medium` or `high` (default `high`) and a `paused` prop.
+- Read before use: `react-bits:src/ts-tailwind/Backgrounds/GridScan/GridScan.tsx` loads face-detection code from a CDN and asks for the camera when `enableWebcam` is set.
 
-Upstream's own advice (`react-bits:src/docs/Introduction.jsx`): at most two or three animated components per page, static placeholders instead of heavy effects on mobile, test beyond your own device. The docs site gates its previews the same way (`react-bits:src/hooks/usePreviewMediaAllowed.js`, `react-bits:src/utils/renderGate.js`).
+Upstream's own advice (`react-bits:src/docs/Introduction.jsx`): two or three animated components per page, lighter versions or static images on small screens, test on real devices. The docs site gates its previews the same way (`react-bits:src/hooks/usePreviewMediaAllowed.js`, `react-bits:src/utils/renderGate.js`).
 
 ## Budget rules (original guidance, adjust per project)
 
@@ -58,16 +58,16 @@ Upstream's own advice (`react-bits:src/docs/Introduction.jsx`): at most two or t
 |---|---|
 | Count | one live GPU canvas in view, two mounted at most |
 | Resolution | cap pixel ratio at 1.5 for full-viewport raymarch or fluid shaders, 2 for the rest; use the component's own scale prop when it has one |
-| Frame rate | 30 fps is enough for slow ambient motion where a target-fps prop exists |
+| Frame rate | 30 fps is enough for slow ambient motion where an `fps` prop exists (CRTWarp has one) |
 | Offscreen and hidden tab | pause, or better unmount; do not rely on the component |
-| Touch and narrow screens | static layer below 768 px or without a fine pointer (policy choice; AeroShards only lowers quality below 640 px) |
+| Touch and narrow screens | static layer below 768 px or without a fine pointer (policy choice, not an upstream rule) |
 | Reduced motion, data-saver | static layer, no GPU work |
 | No WebGL or WebGPU, or a thrown error | static layer |
 | LCP | the static layer is the LCP candidate; load the effect after it |
 
 ## Steps
 
-1. **Pick by cost.** Prefer a self-pausing component (Plasma, PatternWaves, MicroSlats, GhostFibers, AeroShards) for always-visible heroes. Use older single-file shaders only behind the slot below.
+1. **Pick by cost.** Prefer a component with quality and pause props (Plasma, PatternWaves, MicroSlats, GhostFibers, AeroShards) for always-visible heroes, and keep every GPU background behind the slot below.
 2. **Install** the component as in `knowledge/implementation-recipes/react-bits-choose-variant-and-install.md`.
 3. **Add the effect-mode hook** (original code). It starts as `static` so nothing heavy runs before the client knows the device.
 
@@ -215,7 +215,7 @@ Upstream's own advice (`react-bits:src/docs/Introduction.jsx`): at most two or t
    }
    ```
 
-5. **Use it**, with the component lazy-loaded so its chunk (and `ogl`, `three` or `vgpu`) is fetched only when the slot goes live. Plasma's props below were read from its TS file; the static layer is a plain CSS gradient chosen to match the effect's palette.
+5. **Use it**, with the component lazy-loaded so its chunk (and `ogl`, `three` or `vgpu`) is fetched only when the slot goes live. Plasma's props below (`color`, `speed`, `mouseInteractive`, `quality`, `dpr`) were read from its TS file; the static layer is a plain CSS gradient chosen to match the effect's palette.
 
    ```tsx
    'use client';
@@ -239,7 +239,7 @@ Upstream's own advice (`react-bits:src/docs/Introduction.jsx`): at most two or t
          className="absolute inset-0 -z-10"
          fallback={staticLayer}
          effect={() => (
-           <Plasma color="#7c3aed" speed={0.5} mouseInteractive={false} renderScale={0.5} maxDpr={1.5} targetFps={30} />
+           <Plasma color="#7c3aed" speed={0.5} mouseInteractive={false} quality={0.5} dpr={1.5} />
          )}
        />
      );
@@ -273,7 +273,8 @@ Upstream's own advice (`react-bits:src/docs/Introduction.jsx`): at most two or t
 
 ## Upstream references
 
-- Backgrounds named above, all under `react-bits:src/ts-tailwind/Backgrounds/`, plus `react-bits:src/ts-tailwind/Animations/SplashCursor/SplashCursor.tsx`.
+- Backgrounds named above, all under `react-bits:src/ts-tailwind/Backgrounds/`.
+- Upstream performance guidance for agents: `react-bits:skills/react-bits/references/backgrounds.md`.
 - Gating examples used by the docs site: `react-bits:src/hooks/usePreviewMediaAllowed.js`, `react-bits:src/utils/renderGate.js`.
 - Upstream performance advice: `react-bits:src/docs/Introduction.jsx`.
 - Counts and per-component facts: `knowledge/components/react-bits.md`.

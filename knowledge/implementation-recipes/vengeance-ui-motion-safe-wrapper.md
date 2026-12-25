@@ -4,14 +4,14 @@ kind: recipe
 summary: "Put looping, scroll-driven or WebGL Vengeance UI components behind a small hook and wrapper that honours prefers-reduced-motion, skips heavy scenes on low-power devices or without WebGL, and renders a static fallback. Original code, per-family examples and a verification list."
 source_ids: [vengeance-ui]
 pattern_ids: [vengeance-ui-animated-cta-buttons, vengeance-ui-liquid-metal-button, vengeance-ui-kinetic-text-effects, vengeance-ui-bento-grids, vengeance-ui-3d-image-carousels, vengeance-ui-three-js-scenes, vengeance-ui-cursor-image-trails, vengeance-ui-aurora-hero-backgrounds]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Motion-safe wrapper for Vengeance UI components
 
 ## Goal
 
-Most Vengeance UI components animate without regard to the visitor's settings: only 7 of the 76 catalog components react to `prefers-reduced-motion`, and the site-wide CSS rule that covers the upstream's own pages is not installed with registry items (`knowledge/components/vengeance-ui.md`). This recipe adds one decision point in your project: a hook that says whether motion and heavy scenes are allowed, and a wrapper that swaps in a static fallback when they are not.
+Most Vengeance UI components animate without regard to the visitor's settings: only 12 of the 81 catalog components react to `prefers-reduced-motion`, and the site-wide CSS rule that covers the upstream's own pages is not installed with registry items (`knowledge/components/vengeance-ui.md`). This recipe adds one decision point in your project: a hook that says whether motion and heavy scenes are allowed, and a wrapper that swaps in a static fallback when they are not.
 
 ## When to use it
 
@@ -227,7 +227,7 @@ For one-shot reveals driven by framer-motion's initial hidden style (`stagger-te
 <h1 data-reveal><TextAnimation divideBy="word">{title}</TextAnimation></h1>
 ```
 
-Use it only on text wrappers, since `transform: none` would also remove layout transforms. Optionally wrap a whole framer-motion tree in framer-motion's `MotionConfig` with `reducedMotion="user"`; the upstream does not use it, so check the installed framer-motion version's docs, and remember it affects framer-motion only, not GSAP, CSS or WebGL.
+Use it only on text wrappers, since `transform: none` would also remove layout transforms. Optionally wrap a whole framer-motion tree in framer-motion's `MotionConfig` with `reducedMotion="user"` (the newer pricing components do this, `vengeance-ui:src/components/ui/pricing-tiers.tsx`); check the installed framer-motion version's docs, and remember it affects framer-motion only, not GSAP, CSS or WebGL.
 
 ## Pausing CSS loops offscreen
 

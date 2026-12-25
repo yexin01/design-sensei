@@ -4,7 +4,7 @@ kind: recipe
 summary: "Build a pinned, scroll-scrubbed section whose beats cross-fade on one timeline, with gsap.matchMedia branches for wide screens, compact screens and reduced motion, plus clean teardown."
 source_ids: [gsap, lenis]
 pattern_ids: [gsap-scrolltrigger-pin-scrub, gsap-match-media-reduced-motion]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Recipe: GSAP pinned section sequence
@@ -23,7 +23,7 @@ need to read at their own pace, for forms, or for anything long. Keep total pinn
 
 ## Prerequisites
 
-- `gsap` 3.15.0 (`gsap:package.json`) with ScrollTrigger (`gsap/ScrollTrigger`). GSAP's licence is custom: see
+- `gsap` 3.15.1 (`gsap:package.json`) with ScrollTrigger (`gsap/ScrollTrigger`). GSAP's licence is custom: see
   `knowledge/animations/gsap.md` and https://gsap.com/standard-license.
 - The shared registration module `lib/gsap` from `gsap-text-reveal-and-stagger`, with ScrollTrigger registered.
 - Optional Lenis smoothing. Lenis keeps native scroll, so pinning works unchanged once the sync from

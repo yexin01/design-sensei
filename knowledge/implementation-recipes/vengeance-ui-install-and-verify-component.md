@@ -4,7 +4,7 @@ kind: recipe
 summary: "Add one Vengeance UI component to a Next.js and Tailwind v4 project through the shadcn registry, then check npm imports, local modules, global CSS, dark mode, media and reduced motion before shipping. Includes a dependency check script and a table of gaps found in the upstream registry."
 source_ids: [vengeance-ui]
 pattern_ids: [vengeance-ui-registry-copy-paste-install, vengeance-ui-theme-token-layer]
-updated: "2026-10-09"
+updated: "2026-12-24"
 ---
 
 # Install and verify a Vengeance UI component
@@ -35,7 +35,7 @@ Get one component into your own project as source you control, with every npm pa
    ```json
    {
      "registries": {
-       "@vengeanceui": "https://raw.githubusercontent.com/Ashutoshx7/VengeanceUI/main/public/r/{name}.json"
+       "@vengeanceui": "https://raw.githubusercontent.com/Ashutoshx11/VengeanceUI/main/public/r/{name}.json"
      }
    }
    ```
@@ -43,7 +43,7 @@ Get one component into your own project as source you control, with every npm pa
 4. **Install** by URL or alias:
 
    ```bash
-   npx shadcn@latest add https://raw.githubusercontent.com/Ashutoshx7/VengeanceUI/main/public/r/gooey-text-reveal.json
+   npx shadcn@latest add https://raw.githubusercontent.com/Ashutoshx11/VengeanceUI/main/public/r/gooey-text-reveal.json
    npx shadcn@latest add @vengeanceui/gooey-text-reveal
    ```
 
@@ -109,7 +109,7 @@ Packages that the published payload imports but does not list (besides `class-va
 | liquid-text | `three` |
 | smooth-scroll | `lenis` |
 | social-flip-button, github-button, testinomial-card2 | `react-icons` |
-| morphing-disclosure | `zod` |
+| calendar | `react-day-picker` |
 | code-block | `shiki` (it also uses Node `fs` and `path`, so server-only) |
 | chart | `recharts` |
 | resizable | `react-resizable-panels` |
@@ -135,7 +135,7 @@ CSS the component needs but the registry item does not ship (all in `vengeance-u
 - [ ] `npx tsc --noEmit` is clean and `next build` passes.
 - [ ] Console is free of errors and hydration warnings at 320, 768 and 1280 px (`animated-rays` returns nothing until mounted, which can shift layout).
 - [ ] Light and dark both render; the theme toggle changes `.dark` on `html`.
-- [ ] Reduced motion: emulate `prefers-reduced-motion: reduce` in DevTools and confirm looping motion stops or a static alternative appears. Only 7 of 76 catalog components handle it themselves.
+- [ ] Reduced motion: emulate `prefers-reduced-motion: reduce` in DevTools and confirm looping motion stops or a static alternative appears. Only 12 of 81 catalog components handle it themselves.
 - [ ] Keyboard: every interactive part is reachable, focus is visible, Escape closes overlays. Check `pop-button`, `liquid-metal` and `faq-accordion`, which have no focus style.
 - [ ] Network tab: no unexpected third-party requests (Google Fonts `@import` in `morph-text` and `kinetic-text-loader`, hotlinked sample images).
 - [ ] Heavy items: scroll with 4x CPU throttling and confirm nothing keeps rendering offscreen (`wave-grid-background`, `liquid-text` and `twisting-ribbon` keep looping).
@@ -144,7 +144,7 @@ CSS the component needs but the registry item does not ship (all in `vengeance-u
 
 ## Agent route
 
-`npx vengeanceui init claude` writes a skill, an MCP entry and a CLAUDE.md block into the project; the tools then give search, props and the install command (`knowledge/components/vengeance-ui-agent-interfaces.md`). Run steps 5 to 7 anyway: the tool output copies the same incomplete dependency strings.
+`npx vengeanceui init claude` is the documented command for writing a skill, an MCP entry and a CLAUDE.md block into the project, but the npm registry had no `vengeanceui` package on 2026-12-24, so build the CLI from the repository; the tools then give search, props and the install command (`knowledge/components/vengeance-ui-agent-interfaces.md`). Run steps 5 to 7 anyway: the tool output copies the same incomplete dependency strings.
 
 ## Upstream references
 
