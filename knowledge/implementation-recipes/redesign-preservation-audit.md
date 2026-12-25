@@ -1,7 +1,7 @@
 ---
 title: "Redesign preservation inventory and triage"
 kind: recipe
-summary: "Original recipe that triages a redesign, inventories what must not change, and compares before and after HTML for links, form fields, ids and headings with a dependency-free script."
+summary: "Original recipe that triages a redesign, inventories what must not change, and compares links, form fields, ids, hooks and handlers before and after with a dependency-free script and a source grep."
 source_ids: [hallmark, taste-skill-classics, impeccable]
 pattern_ids: [redesign-preservation-inventory, triage-before-redesign]
 updated: "2026-12-24"
@@ -21,7 +21,7 @@ Use it before any restyle or redesign of a page that already has users. Skip the
 
 ## Prerequisites
 
-Node 18 or newer and the rendered HTML before and after (for client-rendered apps, save the DOM from the browser). No packages.
+Node 18 or newer and the rendered HTML before and after (for client-rendered apps, save the DOM from the browser), or the source files for the grep. No packages.
 
 ## Steps
 
@@ -52,35 +52,61 @@ Screenshots at 390 and 1440px, and the HTML.
 // keeplist.mjs - usage: node keeplist.mjs before.html after.html
 import { readFileSync } from "node:fs";
 
-const grab = (html, re) => new Set([...html.matchAll(re)].map((m) => m[1].replace(/\s+/g, " ").trim()));
+const Q = `("[^"]*"|'[^']*')`;
+const attr = (tags, name) => new RegExp(`<(?:${tags})\\b[^>]*?\\s${name}=${Q}`, "gi");
+const PATTERNS = {
+  links: attr("a|area", "href"),
+  fields: attr("input|select|textarea|button", "name"),
+  formTargets: attr("form", "action"),
+  ids: new RegExp(`\\sid=${Q}`, "g"),
+  dataHooks: new RegExp(`\\s(data-(?:test|analytics|track)[\\w-]*=${Q})`, "gi"),
+  handlers: new RegExp(`\\s(on[a-z]+=${Q})`, "gi"),
+  headings: /<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/gi,
+  title: /<title>([\s\S]*?)<\/title>/gi,
+  description: new RegExp(`<meta\\s+name=["']description["']\\s+content=${Q}`, "gi"),
+};
+
 const read = (path) => {
   const html = readFileSync(path, "utf8").replace(/<!--[\s\S]*?-->/g, "");
-  return {
-    links: grab(html, /<a\b[^>]*\bhref="([^"]*)"/gi),
-    fields: grab(html, /<(?:input|select|textarea)\b[^>]*\bname="([^"]*)"/gi),
-    ids: grab(html, /\bid="([^"]*)"/g),
-    dataHooks: grab(html, /\b(data-(?:test|testid|analytics|track)[\w-]*="[^"]*")/gi),
-    headings: grab(html, /<h[1-3]\b[^>]*>([\s\S]*?)<\/h[1-3]>/gi),
-    title: grab(html, /<title>([\s\S]*?)<\/title>/gi),
-    description: grab(html, /<meta\s+name="description"\s+content="([^"]*)"/gi),
-  };
+  const found = {};
+  for (const [key, re] of Object.entries(PATTERNS)) {
+    found[key] = new Map();
+    for (const m of html.matchAll(re)) {
+      const value = m[1].replace(/\s+/g, " ").replace(/^(["'])([\s\S]*)\1$/, "$2").trim();
+      found[key].set(value, (found[key].get(value) || 0) + 1);
+    }
+  }
+  return found;
 };
 
 const [before, after] = process.argv.slice(2).map(read);
 let lost = 0;
 for (const key of Object.keys(before)) {
-  const gone = [...before[key]].filter((v) => !after[key].has(v));
+  const gone = [...before[key]].filter(([v, n]) => (after[key].get(v) || 0) < n);
   if (gone.length) {
     lost += gone.length;
-    console.log(`${key}: removed or changed -> ${gone.join(" | ")}`);
+    const show = ([v, n]) => (n > 1 ? `${v} (${n} before, ${after[key].get(v) || 0} now)` : v);
+    console.log(`${key}: removed or changed -> ${gone.map(show).join(" | ")}`);
   }
 }
 console.log(lost ? `${lost} item(s) to confirm with the user` : "nothing from the keep-list was lost");
 process.exitCode = lost ? 1 : 0;
 ```
 
-The script uses patterns, not a DOM parser: attributes in single quotes, a `content` attribute before `name`, and links built
-by script are missed. Check those by eye and with the running page.
+The script uses patterns, not a DOM parser: unquoted attributes, a `content` attribute before `name`, an attribute value
+containing `>`, and links or listeners added by script are missed. A saved DOM from a framework app has no handler attributes
+at all, so also compare the source:
+
+```bash
+inventory() {
+  grep -rhoiE "\b(href|to|src|action|method|name|id|type|autocomplete|data-[a-z-]+)=(\"[^\"]*\"|'[^']*'|\{[^}]*\}?)|\bon[a-z]+=(\"[^\"]*\"|'[^']*'|\{[^}]*\}?)?|addEventListener\([^,)]*" "$@" | sort | uniq -c
+}
+inventory src > ../keep.before    # before the first edit
+inventory src > ../keep.after     # after
+diff ../keep.before ../keep.after # explain every line
+```
+
+Check the rest by eye and with the running page.
 
 ### 5. Ask what the old page did better
 
@@ -92,7 +118,7 @@ If the redesign adds movement the old page did not have, give it a reduced-motio
 
 ## Verification checklist
 
-- [ ] Every removal reported by the script is intended and approved.
+- [ ] Every removal reported by the script and every line of the source diff is intended and approved.
 - [ ] Forms submit and analytics events still fire in the running page.
 - [ ] Old URLs and anchors still work, or have redirects.
 - [ ] No test files were edited to make the change pass.

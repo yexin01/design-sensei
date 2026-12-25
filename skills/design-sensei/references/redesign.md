@@ -36,14 +36,21 @@ Before editing, list what the screen does, not how it looks. Any item lost is a 
 - Content: every fact, price, date, claim and legal line. SEO: title, meta, headings, structured data.
 - Feature flags, permission checks, translation keys.
 
-Collect them mechanically, then compare after the change:
+Collect them mechanically **before the first edit**, keeping the values: a count of attribute names cannot show a renamed field,
+link or test id.
 
 ```bash
-grep -rnoE 'href=|to=|name=|data-testid=|data-analytics[^ =]*=|on[A-Z][a-zA-Z]+=|addEventListener\(' <files>
+inventory() {
+  grep -rhoiE "\b(href|to|src|action|method|name|id|type|autocomplete|data-[a-z-]+)=(\"[^\"]*\"|'[^']*'|\{[^}]*\}?)|\bon[a-z]+=(\"[^\"]*\"|'[^']*'|\{[^}]*\}?)?|addEventListener\([^,)]*" "$@" | sort | uniq -c
+}
+inventory <files> > ../keep.before     # after the change: > ../keep.after, then diff the two and explain every line
 ```
 
-Count before and after and explain every difference. Run existing tests before the first edit so later failures are yours to fix,
-and never edit a test to make a redesign pass.
+For HTML, or a saved DOM from before and after, also run the script in
+[the preservation recipe](../../../knowledge/implementation-recipes/redesign-preservation-audit.md)
+(`read recipe:redesign-preservation-audit --full`): it names every lost link, field, id, hook, handler and heading. Neither sees
+listeners added at run time, so exercise the controls in the running page. Run existing tests before the first edit so later
+failures are yours to fix, and never edit a test to make a redesign pass.
 
 ## Ordered passes
 
@@ -52,8 +59,9 @@ produces local taste instead of a system.
 
 | # | Pass | Check |
 | --- | --- | --- |
+| 0 | Floor failures | access, broken or missing states, overflow, invented or unverifiable content |
 | 1 | Spacing | one scale; groups closer inside than between |
-| 2 | Colour | neutrals from one ramp, one accent role, state colours, contrast |
+| 2 | Colour | neutrals from one ramp, one action accent, state colours, contrast |
 | 3 | Icons | one set, one stroke and size; no emoji as icons |
 | 4 | Copy | labels are verbs that say what happens; errors say how to fix; no invented claims |
 | 5 | Type | few sizes and weights from a scale; measure; tabular numerals |
@@ -76,13 +84,9 @@ library or icon set.
 Capture the same widths and states before and after, then answer: what did the old version do better? Name anything a user could
 find, read or do before that is now harder. Restore it or say why it went.
 
-```text
-Redesign: polish | restyle | rebuild
-Kept: links n/n, fields n/n, handlers n/n, test hooks n/n, analytics n/n
-Changed: <passes run, one line each>
-Dropped: <item and reason, or "none">
-For the owner: <claims to verify, copy proposals, follow-ups>
-```
+Report with the five-line close in [SKILL.md](../SKILL.md), step 5, not a second template: the verdict and passes go under
+`Changed`, `Kept: links n/n, fields n/n, handlers n/n, hooks n/n` under `Verified`, and dropped items, claims to check and copy
+proposals under `Open`.
 
 ## Checklist before saying done
 
