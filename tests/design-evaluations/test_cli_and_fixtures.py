@@ -163,8 +163,21 @@ class CliTests(TempDirTest):
 .d { transition: all 0.2s; }
 """, b__html="<!-- design-sensei-ignore A11Y-001, PERF-001 -->\n<img src=x.png>\n")
         data = self.report(root, "--ignore", "ART")[1]
+        # line 4 follows a comment that trails code, so it is not covered
         self.assertEqual([(f["rule"], f["line"]) for f in data["findings"]], [("MOT-005", 5), ("MOT-005", 7)])
         self.assertEqual(data["suppressed"], 4)
+
+    def test_only_a_real_comment_suppresses_and_only_a_lone_one_reaches_the_next_line(self):
+        root = self.project(a__css='.a { content: "/* design-sensei-ignore MOT-005 */"; transition: all 1s; }\n'
+                                   ".b { color: red } /* design-sensei-ignore MOT-005 */\n.c { transition: all 1s; }\n",
+                            b__html="<p>design-sensei-ignore A11Y-001</p>\n<img src=x.png width=1 height=1>\n"
+                                    "<!-- design-sensei-ignore A11Y-001:\n  a tracking pixel -->\n<img src=y.png width=1 height=1>\n",
+                            c__jsx='const a = "// design-sensei-ignore A11Y-001";\n<img src={a} width="1" height="1" />\n'
+                                   'export default () => <>\n  {/* design-sensei-ignore A11Y-001 */}\n  <img src="z" width="1" height="1" />\n</>\n')
+        data = self.report(root, "--ignore", "ART,RESP,MOT-001")[1]
+        self.assertEqual(sorted((f["rule"], f["file"], f["line"]) for f in data["findings"]),
+                         [("A11Y-001", "b.html", 2), ("A11Y-001", "c.jsx", 2), ("MOT-005", "a.css", 1), ("MOT-005", "a.css", 3)])
+        self.assertEqual(data["suppressed"], 2)
 
     def test_json_schema(self):
         code, data = self.report(self.project(a__html="<img src=x.png>"))

@@ -17,17 +17,20 @@ _IGNORE = re.compile(r"design-sensei-ignore[ \t:]+([A-Z][A-Z0-9]*-\d{3}(?:[ \t,]
 
 
 def _suppress(project: Project, findings: List[Finding]) -> List[Finding]:
-    """Drop findings named by a ``design-sensei-ignore RULE-ID`` comment on the same or the previous line."""
+    """Drop findings named by a ``design-sensei-ignore RULE-ID`` comment: on its own lines, and on the next one when
+    the comment stands alone."""
     ignored = set()  # type: set
     for source in project.sources:
         if "design-sensei-ignore" not in source.text:
             continue
-        for number, line in enumerate(source.text.split("\n"), 1):
-            m = _IGNORE.search(line)
+        lines = source.text.split("\n")
+        for first, text in source.comments():
+            m = _IGNORE.search(text)
             if m:
-                for rule_id in re.split(r"[ \t,]+", m.group(1)):
-                    ignored.add((source.rel, number, rule_id))
-                    ignored.add((source.rel, number + 1, rule_id))
+                last = first + text.count("\n")
+                head, tail = lines[first - 1].lstrip(), lines[last - 1].rstrip()
+                alone = head.startswith("//") or head.startswith(("/*", "<!--", "{/*")) and tail.endswith(("*/", "-->", "*/}"))
+                ignored.update((source.rel, number, rule_id) for number in range(first, last + 1 + alone) for rule_id in re.split(r"[ \t,]+", m.group(1)))
     kept = [f for f in findings if (f.path, f.line, f.code) not in ignored]
     project.suppressed = len(findings) - len(kept)
     return kept

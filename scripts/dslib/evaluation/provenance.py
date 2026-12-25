@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Tuple
 
-from .. import catalog, cssscan
+from .. import catalog
 from .context import Context
 from .performance import read_dependencies
 from .project import SourceFile
@@ -30,29 +30,11 @@ _WORD_IDS = {"fancy"}  # ids that are also ordinary English words
 _RESTRICTED = ("reference_only", "reimplement_only", "license_review_required", "verify_first")
 _CREDIT = r"\b(?:adapted|copied|ported|taken|derived|forked|lifted|borrowed|based)\s+(?:(?:code|component|source|effect|shader)\s+)?(?:from|on|of)\s+"
 _NEGATION = re.compile(r"\b(?:not|no|nothing|never|neither|without)\b[^.;:\n]{0,40}$", re.IGNORECASE)
-_BLOCK_COMMENT = re.compile(r"/\*(.*?)\*/", re.DOTALL)
 _NOTICE_FILE = re.compile(r"^(third[-_ ]?party|attribution|notice)", re.IGNORECASE)
 # a project's own licence is not attribution: these count for a source only when they name it
 _LICENCE_FILE = re.compile(r"^(licen[cs]es?|copying)(?![a-z])", re.IGNORECASE)
 MAX_LICENCE_FILES = 40
 MAX_LICENCE_BYTES = 200_000
-
-
-def _comments(source: SourceFile) -> Iterator[Tuple[int, str]]:
-    if source.is_style:
-        lines = cssscan.Lines(source.text)  # counting from the start for every comment is quadratic
-        for m in _BLOCK_COMMENT.finditer(source.text):
-            yield lines.at(m.start()), m.group(1)
-        if source.ext != ".css":
-            for m in re.finditer(r"(?<![:\w])//([^\n]*)", source.text):
-                yield lines.at(m.start()), m.group(1)
-        return
-    for item in source.scan.comments:
-        yield item
-    for line, content, _ in source.scan.styles:
-        lines = cssscan.Lines(content, line)
-        for m in _BLOCK_COMMENT.finditer(content):
-            yield lines.at(m.start()), m.group(1)
 
 
 def _repository(url: str) -> str:
@@ -131,7 +113,7 @@ def check(ctx: Context) -> None:
     except OSError:
         notice, licences = False, ""
     dependencies = read_dependencies(ctx)
-    comments = [(source, line, text) for source in ctx.sources for line, text in _comments(source) if re.search(_CREDIT, text, re.IGNORECASE)]
+    comments = [(source, line, text) for source in ctx.sources for line, text in source.comments() if re.search(_CREDIT, text, re.IGNORECASE)]
     loads = [(source, line, url) for source in ctx.sources for url, line in _load_urls(source)]
     for sid, src in sorted(ctx.catalog.items()):
         reuse, guidance = catalog.reuse_for(str(src["redistribution_status"]))

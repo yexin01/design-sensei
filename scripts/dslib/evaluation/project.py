@@ -7,7 +7,7 @@ import re
 import stat
 from fnmatch import fnmatchcase
 from pathlib import Path
-from typing import Dict, List, NamedTuple, Optional, Sequence
+from typing import Dict, Iterator, List, NamedTuple, Optional, Sequence, Tuple
 
 from .. import cssscan, htmlscan
 
@@ -27,6 +27,18 @@ MAX_BLOCKS = 20_000  # "{" in a stylesheet, or in the <style> elements of a page
 _NOT_PRODUCT = re.compile(r"(?:^|/)(?:__tests__|__mocks__|__fixtures__|__generated__|tests?|e2e|cypress|playwright|fixtures|mocks|generated)/"
                           r"|\.(?:test|spec|stories|story|cy|e2e|mock|fixture|generated|gen|min)\.[A-Za-z]+$", re.IGNORECASE)
 _GENERATED_MARK = re.compile(r"@generated\b|\bDO NOT EDIT\b|\bCode generated\b")
+
+
+# a string (so that "/*" inside one opens nothing), a block comment, or a line comment as SCSS and Less have them
+_CSS_COMMENT = re.compile(r""""(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|/\*(.*?)(?:\*/|\Z)|(?<![:\w])//([^\n]*)""", re.DOTALL)
+
+
+def _css_comments(text: str, first: int, line_comments: bool) -> Iterator[Tuple[int, str]]:
+    lines = cssscan.Lines(text, first)
+    for m in _CSS_COMMENT.finditer(text):
+        body = m.group(1) if m.group(1) is not None else m.group(2) if line_comments else None
+        if body is not None:
+            yield lines.at(m.start()), body
 
 
 class Sheet(NamedTuple):
@@ -64,6 +76,18 @@ class SourceFile(object):
         if self.dialect == "astro":
             return has
         return has or self.scan.has_doctype or any(True for _ in self.scan.find("html"))
+
+    def comments(self) -> Iterator[Tuple[int, str]]:
+        """(line, text) of every comment of the file's own languages, without the delimiters."""
+        if self.is_style:
+            yield from _css_comments(self.text, 1, self.ext != ".css")
+            return
+        yield from self.scan.comments
+        for line, content, attrs in self.scan.styles:
+            yield from _css_comments(content, line, attrs.get("lang", "css") in ("scss", "less"))
+        for line, tag, content in self.scan.templates:
+            if tag:
+                yield from _css_comments(content, line, False)
 
     @property
     def sheets(self) -> List[Sheet]:
