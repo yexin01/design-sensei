@@ -47,7 +47,8 @@ def not_statically_checkable(config: Dict[str, Any]) -> List[str]:
 
 
 def as_json(target: str, project: Project, findings: Sequence[Finding], config: Dict[str, Any]) -> Dict[str, Any]:
-    return {"schema_version": 2, "target": target, "scanned_files": len(project.files), "skipped": project.skipped, "suppressed": project.suppressed,
+    return {"schema_version": 2, "target": target, "scanned_files": len(project.files), "skipped": project.skipped,
+            "skipped_files": project.skipped_files, "suppressed": project.suppressed,
             "unverified": {"contrast": project.unverified_contrast},
             "summary": summarize(findings), "scores": scores(findings), "not_statically_checkable": not_statically_checkable(config),
             "findings": [f.as_dict() for f in findings]}

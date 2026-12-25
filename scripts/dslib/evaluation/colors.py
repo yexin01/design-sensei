@@ -59,13 +59,22 @@ _TEXT_SIZES = {"text-xs": 12.0, "text-sm": 14.0, "text-base": 16.0, "text-lg": 1
                "text-4xl": 36.0, "text-5xl": 48.0, "text-6xl": 60.0, "text-7xl": 72.0, "text-8xl": 96.0, "text-9xl": 128.0}
 
 
-def resolve(value: str, variables: Dict[str, str], depth: int = 0) -> Optional[str]:
-    """Substitute ``var()`` references; None when one cannot be resolved."""
+MAX_VALUE = 4000  # characters of a value while its var() references are substituted
+MAX_SUBSTITUTIONS = 200
+
+
+def resolve(value: str, variables: Dict[str, str]) -> Optional[str]:
+    """Substitute ``var()`` references; None when one cannot be resolved (or expands past the limits above)."""
+    return _substitute(value, variables, 0, [MAX_SUBSTITUTIONS])
+
+
+def _substitute(value: str, variables: Dict[str, str], depth: int, left: List[int]) -> Optional[str]:
     while True:
         m = _VAR.search(value)
         if not m:
             return value
-        if depth > 8:
+        left[0] -= 1
+        if depth > 8 or left[0] < 0 or len(value) > MAX_VALUE:
             return None
         level, i = 1, m.end()
         while i < len(value):
@@ -79,7 +88,7 @@ def resolve(value: str, variables: Dict[str, str], depth: int = 0) -> Optional[s
             if not rest.startswith(","):
                 return None
             replacement = rest[1:].strip()
-        replacement = resolve(replacement, variables, depth + 1)
+        replacement = _substitute(replacement, variables, depth + 1, left)
         if replacement is None:
             return None
         value = value[:m.start()] + replacement + value[i + 1:]

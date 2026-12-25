@@ -269,12 +269,15 @@ def _eyebrows(ctx: Context) -> None:
     uppercase = [sel for e in ctx.entries if any(d.prop == "text-transform" and d.value == "uppercase" for d in e.rule.decls) for sel in e.rule.selectors]
     for source in ctx.scripted():
         headings, labelled = 0, []
+        position = {}  # type: Dict[int, int]  # of every child, so a flat page stays linear
         for node in source.scan.nodes:
             if node.lname not in ("h1", "h2") or node.parent is None:
                 continue
             headings += 1
             siblings = node.parent.children
-            at = siblings.index(node) if node in siblings else 0
+            if id(node) not in position:
+                position.update((id(child), i) for i, child in enumerate(siblings))
+            at = position.get(id(node), 0)
             if at and _is_eyebrow(ctx, siblings[at - 1], uppercase):
                 labelled.append(node.line)
         if len(labelled) >= 3 and len(labelled) >= 0.75 * headings:

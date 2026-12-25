@@ -2,7 +2,8 @@
 """Static design evaluation of a project or file (heuristic, read-only).
 
 ``design-sensei eval <path>`` scans HTML, CSS/SCSS/Less, JS/TS, JSX/TSX, Vue, Svelte and
-Astro files (at most 600 files of at most 600 kB each; anything left out is reported) and
+Astro files (at most 600 files of at most 600 kB, 20,000 elements and 20,000 style blocks
+each; anything left out is reported by name) and
 lists findings for accessibility (including computed text contrast), motion,
 performance, responsive behaviour, typography, art direction, source provenance,
 technical hygiene and advisory "AI-slop" style tells. Every finding has a rule id, a
@@ -19,7 +20,8 @@ Silence one finding with a comment on the same or the previous line:
 ``design-sensei-ignore A11Y-001`` (in any comment syntax).
 
 Exit codes: 0 nothing at the failing level, 1 errors (with ``--strict`` or
-``--fail-on warning`` also warnings), 2 usage error. Advisory findings never fail a run.
+``--fail-on warning`` also warnings), 2 usage error or nothing could be scanned.
+Advisory findings never fail a run.
 
 This is a *linter*, not a judge: it can show that something obviously required is
 missing, never that a design is good. It cannot see rendered output, layout quality or
@@ -100,7 +102,7 @@ def cmd_eval(layout: Layout, args: argparse.Namespace) -> int:
     elif not target.is_dir():
         return fail("not a regular file or directory: %s" % target, EXIT_USAGE)
     project = load_project(target.resolve())
-    if not project.files:
+    if not project.files and not project.skipped_files:
         return fail("no HTML/CSS/JS/TS/JSX/TSX/Vue/Svelte/Astro files found under %s" % target, EXIT_USAGE)
     config, _, problems = effective_config(layout, target if target.is_dir() else target.parent)
     if problems:
@@ -116,6 +118,8 @@ def cmd_eval(layout: Layout, args: argparse.Namespace) -> int:
             print(report.as_github(project, findings))
     else:
         print(report.as_text(str(target), project, findings, config, args.verbose))
+    if not project.files:  # everything was skipped (the report says why): that is not a pass
+        return EXIT_USAGE
     fail_on = args.fail_on or ("warning" if args.strict else "error")
     levels = {"error": ("error",), "warning": ("error", "warning"), "never": ()}[fail_on]
     return EXIT_FAILURE if any(f.level in levels for f in findings) else EXIT_OK

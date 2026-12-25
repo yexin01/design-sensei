@@ -7,6 +7,7 @@ import re
 from typing import Dict, List, Optional, Set, Tuple
 from urllib.parse import parse_qs, urlsplit
 
+from .. import cssscan
 from ..htmlscan import Node
 from .common import Selector, inline_decls, is_dom, matches, parse_selector, split_variants
 from .context import Context
@@ -195,8 +196,9 @@ def _webgl(ctx: Context, dependencies: Set[str]) -> None:
                     receivers.add(m.group(1))
                     canvases.append((source.rel, line, "getContext(%s)" % value))
         for first, block in scan.code_blocks:
+            lines = cssscan.Lines(block, first)
             for m in re.finditer(r"\bnew\s+(?:THREE\.)?WebGLRenderer\s*\(|\bnew\s+PIXI\.Application\s*\(|\bVANTA\.\w+\s*\(", block):
-                canvases.append((source.rel, first + block.count("\n", 0, m.start()), m.group(0).rstrip("( ")))
+                canvases.append((source.rel, lines.at(m.start()), m.group(0).rstrip("( ")))
         imported = [(spec, line) for spec, line in scan.imports if WEBGL_PACKAGES.match(spec)]
         specs = {spec for spec, _ in scan.imports}
         for node in scan.nodes:

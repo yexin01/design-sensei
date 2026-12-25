@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, Iterator, List, Tuple
 
-from .. import catalog
+from .. import catalog, cssscan
 from .context import Context
 from .performance import read_dependencies
 from .project import SourceFile
@@ -35,17 +35,19 @@ _NOTICE_FILE = re.compile(r"^(third[-_ ]?party|attribution|notice|licenses?)", r
 
 def _comments(source: SourceFile) -> Iterator[Tuple[int, str]]:
     if source.is_style:
+        lines = cssscan.Lines(source.text)  # counting from the start for every comment is quadratic
         for m in _BLOCK_COMMENT.finditer(source.text):
-            yield source.text.count("\n", 0, m.start()) + 1, m.group(1)
+            yield lines.at(m.start()), m.group(1)
         if source.ext != ".css":
             for m in re.finditer(r"(?<![:\w])//([^\n]*)", source.text):
-                yield source.text.count("\n", 0, m.start()) + 1, m.group(1)
+                yield lines.at(m.start()), m.group(1)
         return
     for item in source.scan.comments:
         yield item
     for line, content, _ in source.scan.styles:
+        lines = cssscan.Lines(content, line)
         for m in _BLOCK_COMMENT.finditer(content):
-            yield line + content.count("\n", 0, m.start()), m.group(1)
+            yield lines.at(m.start()), m.group(1)
 
 
 def _repository(url: str) -> str:
