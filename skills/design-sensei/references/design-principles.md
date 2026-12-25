@@ -60,8 +60,8 @@ Mathematically centred is not visually centred.
 - Triangles (play icons) and arrows need a nudge toward their pointed side.
 - Large display type has side bearings; pull it a few hundredths of an em toward the edge and check by eye.
 - Circles and rounded shapes look smaller than squares of equal size; give them slightly more.
-- Text in buttons often sits low or high because of font metrics; adjust padding (or `text-box-trim`, limited support: check
-  Baseline).
+- Text in buttons often sits low or high because of font metrics; adjust padding, or use
+  `text-box: trim-both cap alphabetic` (Baseline newly 2026-08) with the padding as the fallback.
 - **Concentric radii:** an inner rounded element inside padding needs `inner = outer - padding` (never negative). Matching radii at
   both levels looks wrong.
 

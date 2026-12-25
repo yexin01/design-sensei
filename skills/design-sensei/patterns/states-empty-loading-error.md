@@ -58,7 +58,8 @@ irreversible.
 ```html
 <section aria-labelledby="inv-h" aria-busy="false">
   <h2 id="inv-h">Invoices</h2>
-  <p role="status">Couldn't load invoices. Your data is safe. <button type="button">Try again</button></p>
+  <p role="alert">Couldn't load invoices. Your data is safe.</p>
+  <button type="button">Try again</button>
 </section>
 ```
 

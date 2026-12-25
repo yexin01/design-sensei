@@ -60,13 +60,15 @@ keystroke, or every tick of a timer. Toasts that carry an action must stay until
 | --- | --- |
 | Body text | 4.5:1 |
 | Large text (24 px, or 18.66 px bold) | 3:1 |
-| Control boundaries, meaningful icons and chart marks, focus indicator | 3:1 |
+| What identifies a control or its state (a field's edge), meaningful icons and chart marks, focus indicator | 3:1 |
 
 - Check rest, hover, pressed, focus and selected in every scheme, on the final composited background.
 - Never colour alone for state or meaning.
 - Text survives 200% zoom, 320 px reflow (1.4.10) and user text spacing (1.4.12). `rem` sizes; never `user-scalable=no`
   (A11Y-005). Inputs 16 px or larger where iOS zoom matters.
 - Text over image, gradient or video: measure the worst region and frame; add a scrim.
+- Older or low-vision audiences (beyond AA, by choice): body 18 px or more at weight 400 or more, body contrast 7:1, targets 44 px,
+  labelled icons, no time limits.
 
 ## User preferences
 
@@ -86,8 +88,9 @@ components react to it): treat an unchecked component as unsupported
 
 ## Canvas, WebGL, glass and split text
 
-- Decorative canvas: `aria-hidden="true"`, `pointer-events: none`, unfocusable. Informative canvas: `role="img"` with a label and a
-  text or table equivalent. Under `reduce`, render a still frame; missing WebGL shows a designed static layer.
+- Decorative canvas: `aria-hidden="true"`, `pointer-events: none`, unfocusable. Informative canvas: `role="img"` with a label
+  (`role="group"` if something in it takes focus) and a text or table equivalent. Under `reduce`, render a still frame; missing
+  WebGL shows a designed static layer.
 - Orbit controls on a decorative canvas trap scroll and keyboard: keep them off. Never ask for camera or other permissions on mount.
 - Glass: contrast against the worst backdrop; solid fallback and visible edge; do not animate blur radius.
 - Split text reads as one string: a visually hidden full copy with `aria-hidden` glyphs, or `aria-label` on a heading (verify in the

@@ -12,7 +12,7 @@ updated: "2026-12-25"
 Kinetic typography makes letterforms the moving subject: letter, word or line reveals, weight and width changing along variable-font axes, scramble and decode effects, letters reacting to the cursor, text scrolling as bands or running along a path. One animated statement can make a page feel physical. Animated everywhere, it makes text unreadable, slow and inaccessible. Four rules hold throughout: keep the text real, keep the animated unit short, animate for a reason, and always ship a static state.
 
 ## Visual characteristics
-- Display type at 8-20vw as the main visual, often with one or two typefaces and a monochrome or two-colour scheme so motion is what you notice.
+- Very large display type as the main visual, often with one or two typefaces and a monochrome or two-colour scheme so motion is what you notice.
 - A motion vocabulary: stagger reveals, mask and cut reveals, scramble, letter swaps, axis morphing (weight, width, slant), cursor proximity, scroll-linked scale or skew, tickers, text on a path.
 - Tight leading, extreme scale contrast, outline-to-fill transitions, text masks over imagery.
 
@@ -23,7 +23,7 @@ Kinetic typography makes letterforms the moving subject: letter, word or line re
 
 ## Typography
 - Choose faces with the axes you will animate: variable fonts with `wght`, `wdth`, `slnt` or `opsz` (Roboto Flex, Bricolage Grotesque, Literata, Anybody, Recursive). Positional-only motion works with any display face.
-- Hero size `clamp(3rem, 12vw, 14rem)`, line-height 0.85-1.0, resting tracking -0.03 to -0.06em. Do not animate tracking over large ranges; it reflows lines.
+- Hero size `clamp(3rem, 1rem + 9vw, 7.5rem)` (a `rem` term keeps browser zoom working), line-height 0.85-1.0, resting tracking -0.03 to -0.06em. Do not animate tracking over large ranges; it reflows lines.
 - Animate axes only on short strings, inside fixed-width `inline-block` or `ch`-sized containers so neighbours do not shift.
 - Split and measure after fonts load (`document.fonts.ready`). Per-character `inline-block` spans break kerning, so split long strings by word.
 
@@ -40,7 +40,7 @@ Kinetic typography makes letterforms the moving subject: letter, word or line re
 - Touch screens have no hover. Cursor-proximity effects need a scroll-driven alternative or must simply not exist on touch.
 
 ## Interaction and motion
-- Per-unit entrances 400-900 ms; stagger 20-60 ms per character with the total capped near 800 ms (stagger by word for long strings); ease-out-expo such as `cubic-bezier(0.16, 1, 0.3, 1)` or a spring.
+- Per-unit entrances 400-900 ms; stagger characters so the whole spread stays near 500 ms (stagger by word for long strings); ease-out-expo such as `cubic-bezier(0.16, 1, 0.3, 1)` or a spring.
 - Triggers: when scrolled into view, on hover, or on scroll progress. Loops only if slow (cycles of four seconds or more) and pausable.
 - Reduced motion (required): render the final text immediately with no stagger, scramble or axis morph; replace scramble with a 150 ms opacity fade; turn tickers into static text or a manually scrollable row; leave scroll-linked effects off. Implement with `matchMedia('(prefers-reduced-motion: reduce)')`, Motion's `useReducedMotion`, or `gsap.matchMedia()`.
 

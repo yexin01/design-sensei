@@ -8,8 +8,8 @@ Add a real-time 3D scene only where it carries information, and ship it lazy-loa
 
 - Use where shape, finish or scale matters (hero object, product detail); immersive portfolios, explainers, data landscapes.
 - Do not use for content-heavy or SEO-critical pages, forms and checkout, low-power-first audiences without a lite mode, or a spinning shape with no tie to the message. A CSS or video background, a photo or a turntable video often does the job.
-- Gate by dials: `webgl_enabled: false` means do not build it (poster, video or CSS only). `allowed_dependencies` none/existing: no `three`/R3F unless installed. `motion_intensity` <= 4: static pose with manual drag only ([budgets](../references/motion-design.md)). `performance_budget` (initial JS, LCP, CLS, `max_webgl_canvases`) outranks the effect; default allows one canvas.
-- Typical AI output to avoid: a rotating wireframe torus knot or glass blob with `OrbitControls`, a stock environment preset and bloom, whatever the product.
+- Gate by dials: `webgl_enabled: false` rules it out (poster, video or CSS only). `allowed_dependencies` none/existing: no `three`/R3F unless installed. `motion_intensity` <= 4: static pose with manual drag only ([budgets](../references/motion-design.md)). `performance_budget` (initial JS, LCP, CLS, `max_webgl_canvases`) outranks the effect; default allows one canvas.
+- Avoid the reflex: a rotating wireframe torus knot or glass blob with `OrbitControls`, a stock environment preset and bloom, whatever the product.
 
 ## Pick the approach
 
@@ -34,7 +34,7 @@ Add a real-time 3D scene only where it carries information, and ship it lazy-loa
 | Scene built from a reference image | [[image-to-3d-img2threejs-pipeline]] | copy_with_attribution (Apache-2.0) | See [image to 3D](image-to-3d.md). |
 | Animated shader backdrop instead of geometry | see [background shaders](background-shaders.md) | | Cheaper than a full scene. |
 
-Defaults: `model-viewer` for one product; otherwise R3F with plain three.js add-ons, drei only for helpers you need. One `Canvas` per page; track several views from it if more are needed.
+Defaults: `model-viewer` for one product; otherwise R3F with plain three.js add-ons, drei only as needed. One `Canvas` per page; track several views from it.
 
 ## Search commands
 
@@ -47,7 +47,7 @@ design-sensei search "scene" --category three-scene --max-gpu medium --reduced-m
 
 1. Art direction first: the one object, its light (neutral pre-filtered environment plus one or two accents), material, camera, restrained palette. DOM text sits over the canvas, never 3D text for headings (one display word at most, mirrored in the DOM). Reserve text zones with a scrim and check the worst frame.
 2. Asset budget: compressed GLB (Draco or Meshopt, KTX2 textures where supported), a poster image from the same camera and aspect ratio (avoids visual jump), models you may publish (example-app models in R3F are not cleared).
-3. Shell from the [canvas recipe](../../../knowledge/implementation-recipes/r3f-canvas-in-a-page-with-fallback.md): poster on server and first render; `hasWebGL()` probe; `IntersectionObserver`; `React.lazy` chunk; error boundary; context-loss handler returning to the poster. Mark the wrapper `role="img"` with an `aria-label`, or `aria-hidden` if decorative.
+3. Shell from the [canvas recipe](../../../knowledge/implementation-recipes/r3f-canvas-in-a-page-with-fallback.md): poster on server and first render; `hasWebGL()` probe; `IntersectionObserver`; `React.lazy` chunk; error boundary; context-loss handler returning to the poster. Label the wrapper: `role="img"` if nothing inside takes focus, `role="group"` if something does; `aria-hidden` if decorative.
 4. Scene: `dpr={[1, 1.5]}` (default is `[1, 2]`), `frameloop="demand"` unless something animates, refs plus clamped `delta` in `useFrame`, vectors allocated once, shared geometry/material, `visible` toggles instead of remounting heavy subtrees. `dispose={null}` on groups of shared assets; `<primitive>` is never auto-disposed.
 5. Reduced motion: R3F does not read it. Skip mutation in `useFrame`, `frameloop="demand"`, keep drag working via `invalidate()`, offer a pause control; replace scroll-linked camera moves with a still per section.
 6. Interaction: damped controls need per-frame `update()`, which defeats `demand` mode; leave damping off or accept `always`. Disable wheel zoom unless needed so page scroll is not captured; do not hijack scroll on touch. Make the viewer focusable with keyboard rotation (arrow keys) and a visible focus ring.

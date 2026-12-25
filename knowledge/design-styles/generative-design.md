@@ -25,7 +25,7 @@ In generative design the designer authors a system (a palette, a set of constrai
 
 ## Typography
 - Let the generated layer carry interest and keep type neutral: a grotesque (the project's face, Public Sans, IBM Plex Sans) with mono labels (JetBrains Mono, IBM Plex Mono).
-- Expose the system: small mono captions such as `seed 4172 / density 0.62` at 11-13 px with tabular numerals make the origin explicit.
+- Expose the system: small mono captions such as `seed 4172 / density 0.62` at 12-13 px with tabular numerals make the origin explicit.
 - Place text on calm areas. Mask quiet zones in the generated layer or use a solid panel.
 - Display sizes 48-120 px; do not apply the generative effect to the text itself unless a legible fallback exists.
 

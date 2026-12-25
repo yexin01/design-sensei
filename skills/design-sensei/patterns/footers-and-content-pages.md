@@ -12,13 +12,13 @@ Design reading surfaces (articles, docs, help, legal, long pages) and the footer
 
 ## Reading column
 
-- Measure about 60-75 characters (`max-width: 65ch`), body 16-19 px, leading 1.55-1.7, paragraph spacing near one line.
+- Measure about 60-75 characters (`max-width: 55ch`), body 16-19 px, leading 1.55-1.7, paragraph spacing near one line.
 - Left-aligned, ragged right; `hyphens: auto` with `lang` for narrow columns; `text-wrap: pretty` (check Baseline).
 - Heading space above larger than below; a clear difference between levels by size and space, not only colour.
 - Wide elements (code, tables, images) may break out of the text column in a named grid column, and must scroll inside themselves.
 
 ```css
-.article { display: grid; grid-template-columns: [full-start] minmax(1rem, 1fr) [text-start] min(65ch, 100% - 2rem) [text-end] minmax(1rem, 1fr) [full-end]; }
+.article { display: grid; grid-template-columns: [full-start] minmax(1rem, 1fr) [text-start] min(55ch, 100% - 2rem) [text-end] minmax(1rem, 1fr) [full-end]; }
 .article > * { grid-column: text; }
 .article > .wide { grid-column: full; }
 ```

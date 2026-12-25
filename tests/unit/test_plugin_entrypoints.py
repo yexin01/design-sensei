@@ -1,7 +1,7 @@
 """Plugin entry points: slash commands (commands/*.md) and subagents (agents/*.md).
 
-Checks front matter, that every CLI command, flag, path and link they mention exists, and that the reviewer
-agent stays read-only and covers the whole design-qa rubric. Standard library only.
+Checks front matter, that every CLI command, flag, path and link they mention exists (the CLI mentions in skills/
+too), and that the reviewer agent stays read-only and covers the whole design-qa rubric. Standard library only.
 """
 
 import argparse
@@ -175,7 +175,7 @@ class CommandTests(unittest.TestCase):
 
     def test_every_cli_mention_is_a_real_command_and_flag(self):
         seen = 0
-        for path in self.files + markdown_files(AGENTS):
+        for path in self.files + markdown_files(AGENTS) + markdown_files(ROOT / "skills"):
             _, body, _ = load(path)
             for snippet in code_snippets(body):
                 for words, flags in cli_invocations(snippet):
