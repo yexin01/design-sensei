@@ -245,18 +245,72 @@ _FRAMEWORK_RE = re.compile(
 _NO_FRAMEWORK_RE = re.compile(r"(?<![a-z0-9])(?:vanilla(?:\s+(?:js|javascript))?|plain\s+(?:html|css|javascript|js)|(?:no|without(?:\s+a)?)\s+(?:js\s+|javascript\s+)?framework)(?![a-z0-9])")
 
 
+_CANT_RE = re.compile(r"(?<![a-z0-9])(?:can['\u2019]?t|cannot)(?![a-z0-9])", re.IGNORECASE)
+_WONT_RE = re.compile(r"(?<![a-z0-9])won['\u2019]?t(?![a-z0-9])", re.IGNORECASE)
 _CONTRACTION_RE = re.compile(r"(?<=[a-z])n['\u2019]t(?![a-z])", re.IGNORECASE)
-_BARE_CONTRACTION_RE = re.compile(r"(?<![a-z0-9])(?:(?:do|does|did|is|are|was|were|should|would|could|must|need|has|have|ca|wo)nt|cannot)(?![a-z0-9])", re.IGNORECASE)
+_BARE_CONTRACTION_RE = re.compile(r"(?<![a-z0-9])(do|does|did|is|are|was|were|should|would|could|must|need|has|have)nt(?![a-z0-9])", re.IGNORECASE)
 
 
 def expand_contractions(text: str) -> str:
     """"don't" -> "do not": the negation must survive tokenizing."""
-    return _BARE_CONTRACTION_RE.sub(" not ", _CONTRACTION_RE.sub(" not", text or ""))
+    text = _WONT_RE.sub("will not", _CANT_RE.sub("can not", text or ""))
+    return _BARE_CONTRACTION_RE.sub(r"\1 not", _CONTRACTION_RE.sub(" not", text))
+
+
+# A "not" or "no" that rules nothing out: in a question or a complaint about what happens, or about something
+# missing that the brief goes on to ask for.
+_AUXILIARY = r"(?:is|are|was|were|does|did|can|could|will|would|should|has|have|had)"
+_SOMEONE = r"(?=\s+(?:the|my|our|your|this|that|these|those|a|an|it|they|we|you|i|there)(?![a-z]))"
+_LIBRARY = r"(?=\s+(?:react|vue|svelte|next|angular|nuxt)(?![a-z]))"
+# "why won't the drawer open", "how come it doesn't snap", "why not use ...", "why is there no ..."
+_WHY_RE = re.compile(r"(?<![a-z])((?:why|how\s+come)(?![a-z])[^.?!;,]*?)(?<![a-z])(?:not|(?<=there\s)no)(?![a-z])", re.IGNORECASE)
+# "can't the toast stay longer?": the auxiliary stands before the subject, which "don't use ..." never does.
+# "don't react to scrolling" is a wish, so "do" is not an auxiliary before a library name.
+_START = r"(?:^|[.?!;:]\s*)(?:(?:and|so|but|also|hey)\s+)?"
+_INVERTED_RE = re.compile(r"(%s(?:%s|do))\s+not%s" % (_START, _AUXILIARY, _SOMEONE), re.IGNORECASE)
+_INVERTED_LIBRARY_RE = re.compile(r"(%s%s)\s+not%s" % (_START, _AUXILIARY, _LIBRARY), re.IGNORECASE)
+# "the cards aren't stacking", "the drawer won't open": behaviour, not something unwanted
+_HAPPENING_RE = re.compile(
+    r"(?<![a-z])(is|are|was|were)\s+not(?=\s+(?:[a-z]+ly\s+)?(?:open|clos|stay|stack|fir|work|load|scroll|appear|render|trigger|updat|mov|stick|snapp"
+    r"|play|runn|respond|fitt|align|wrapp|collaps|expand|dismiss|disappear|focus|transition|animat|start|stopp|fad|slid|resiz|scal)[a-z]*ing(?![a-z]))",
+    re.IGNORECASE)
+# not after "do": "do not open a modal" is a wish
+_HAPPENS_NOT_RE = re.compile(
+    r"(?<![a-z])(does|did|will|can|could)\s+not(?=\s+(?:open|close|stay|stack|fire|work(?!\s+with)|load|appear|render|trigger|update|stick|snap"
+    r"|run|respond|fit|align|wrap|collapse|expand|dismiss|disappear|focus|start|stop)s?(?![a-z]))", re.IGNORECASE)
+# these verbs name motion, so only of one definite thing: "we will not animate" is a wish, "the logo won't animate" a fault
+_WILL_NOT_MOVE_RE = re.compile(
+    r"(?<![a-z])((?:the|my|our|this|it)(?![a-z])[^.?!;,]{0,40}?(?<![a-z])(?:does|did|will|can|could))\s+not"
+    r"(?=\s+(?:animate|transition|move|play|scroll(?![\s-]*(?:jack|hijack)))s?(?![a-z]))", re.IGNORECASE)
+_MISSING_RE = re.compile(
+    r"(?<![a-z])(?:(?P<has_not>(?:does|do|did)\s+)not(?=\s+(?:yet\s+|currently\s+)?have(?!\s+(?:to|the\s+(?:time|budget)|time|budget|room|need)(?![a-z]))(?![a-z]))"
+    r"|(?P<has_no>(?:has|have)\s+)no(?!\s+(?:need|reason|room|budget|time|point|intention|use)(?![a-z]))(?![a-z])"
+    r"|(?P<there>there(?:'s|\u2019s|\s+is|\s+are)\s+(?:currently\s+|still\s+)?)no(?!\s+(?:need|reason|room|budget|time|point|way)(?![a-z]))(?![a-z]))",
+    re.IGNORECASE)
+_ASKS_FOR_IT_RE = re.compile(
+    r"(?<![a-z])(?<!not\s)(?<!never\s)"
+    r"(?:(?:add|include|want|wants|need|needs|asking\s+for|asks?\s+for|give\s+(?:us|me)|put\s+in)\s+(?:(?:us|me)\s+)?(?:one|it|them)(?![a-z])"
+    r"|(?:build|create|implement|design|ship|set\s+up)\s+(?:(?:us|me)\s+)?(?:one(?![a-z])|(?:it|them)(?![a-z])(?!\s+(?:with|in|using|without|from|as)(?![a-z]))))",
+    re.IGNORECASE)
+
+
+def ruling_text(brief: str) -> str:
+    """The brief with contractions spelled out and without the negators that rule nothing out."""
+    text = expand_contractions(brief)
+    for pattern in (_WHY_RE, _INVERTED_RE, _INVERTED_LIBRARY_RE, _HAPPENING_RE, _HAPPENS_NOT_RE, _WILL_NOT_MOVE_RE):
+        text = pattern.sub(r"\1", text)
+
+    def missing(match: "re.Match[str]") -> str:
+        if not _ASKS_FOR_IT_RE.search(match.string, match.end()):
+            return match.group()
+        return next(group for group in match.groups() if group)
+
+    return _MISSING_RE.sub(missing, text)
 
 
 def frameworks_in(brief: str) -> List[str]:
     """UI frameworks the brief asks for, in order; ``["javascript"]`` when it asks for none ("vanilla", "no react")."""
-    text = fold(expand_contractions(brief)).lower()
+    text = fold(ruling_text(brief)).lower()
     named, ruled_out = [], False  # type: List[str], bool
     for match in _FRAMEWORK_RE.finditer(text):
         if match.group("negated"):
@@ -401,7 +455,7 @@ def extract_intent(brief: str, names: Sequence[Tuple[str, ...]] = ()) -> Intent:
     ``names`` are further multi-word names (tokenized) that a negation covers as a whole.
     """
     intent = Intent()
-    tokens = tokenize(expand_contractions(brief))
+    tokens = tokenize(ruling_text(brief))
     kept, phrases = _split_negated(tokens, names)
     intent.negated_phrases = list(unique(phrases))  # type: ignore[arg-type]
     intent.negated = unique(word for phrase in phrases for word in phrase)

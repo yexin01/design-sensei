@@ -218,6 +218,48 @@ class IntentTests(unittest.TestCase):
                 self.assertIn(words, intent.negated_phrases)
                 self.assertFalse(set(words) & set(intent.tokens))
 
+    def test_a_question_or_a_complaint_rules_nothing_out(self):
+        for brief, wanted in (("can't the toast stay longer?", "toast"), ("why won't the drawer open on mobile", "drawer"),
+                              ("why aren't the cards stacking on scroll", "stacking"), ("why isn't the view transition firing?", "transition"),
+                              ("the cards aren't stacking on scroll", "stacking"), ("isn't the drawer supposed to close?", "drawer"),
+                              ("how come the carousel doesn't snap", "carousel"), ("why not use glassmorphism", "glassmorphism"),
+                              ("my page transition won't fire", "transition"), ("why is there no animation on my cards", "animation"),
+                              ("the logo won't animate", "animate")):
+            with self.subTest(brief=brief):
+                intent = textutil.extract_intent(brief)
+                self.assertEqual((intent.negated, intent.constraints), ([], []))
+                self.assertIn(wanted, intent.tokens)
+        for brief in ("why isn't react rendering my drawer", "why can't react animate this list", "can't react handle this?"):
+            with self.subTest(brief=brief):
+                self.assertEqual(textutil.frameworks_in(brief), ["react"])
+
+    def test_something_missing_that_is_asked_for_is_not_ruled_out(self):
+        for brief, wanted in (("we don't have a dark mode yet, add one", "dark"), ("our app doesn't have page transitions, add them", "transition"),
+                              ("there's no loading skeleton, add it", "skeleton"), ("the site does not have a command palette and users want it", "palette"),
+                              ("our docs have no search, we need one", "search")):
+            with self.subTest(brief=brief):
+                intent = textutil.extract_intent(brief)
+                self.assertEqual(intent.negated, [])
+                self.assertIn(wanted, intent.tokens)
+
+    def test_contractions_leave_no_stray_words(self):
+        for brief in ("can't the toast stay longer?", "why won't the drawer open", "cant the toast stay longer", "isnt the drawer supposed to close?"):
+            with self.subTest(brief=brief):
+                intent = textutil.extract_intent(brief)
+                self.assertFalse({"ca", "wo", "not", "cant", "isnt"} & set(intent.tokens))
+                self.assertEqual(intent.negated, [])
+
+    def test_preferences_still_rule_out_in_questions_and_next_to_requests(self):
+        for brief, word in (("there is no need for animation, build it with css", "animation"), ("can you build a landing page that doesn't use 3d?", "3d"),
+                            ("why is it slow? don't add parallax to it", "parallax"), ("can't we avoid gradients?", "gradient"),
+                            ("we don't have any 3d assets", "3d"), ("don't scroll-jack, add it below", "scroll"),
+                            ("we won't animate anything", "animate"), ("a site with no 3d, build it with css", "3d"),
+                            ("we don't have animation skills, build it with css", "animation"), ("we have no parallax and don't include it", "parallax"),
+
+                            ("do not add a modal, we want a page", "modal"), ("we do not use 3d", "3d")):
+            with self.subTest(brief=brief):
+                self.assertIn(word, textutil.extract_intent(brief).negated)
+
     def test_stopwords_only_means_nothing(self):
         intent = textutil.extract_intent("the a of")
         self.assertEqual((intent.tokens, intent.domains, intent.moods, intent.surfaces), ([], [], [], []))
@@ -274,6 +316,29 @@ class BehaviourTests(RealCatalog):
                     pattern = self.patterns[pid]
                     words = set(textutil.tokenize(" ".join([pid, pattern["title"], pattern["category"]] + pattern["tags"])))
                     self.assertFalse(ruled_out <= words, pid)
+
+    def test_questions_and_requests_for_missing_things_find_their_patterns(self):
+        for brief, pid in (("can't the toast stay longer?", "sonner-toast-feedback"), ("why won't the drawer open on mobile", "swipe-drawer"),
+                           ("why aren't the cards stacking on scroll", "fancy-stacking-cards"), ("why isn't the view transition firing?", "view-transition"),
+                           ("we don't have a dark mode yet, add one", "light-dark"), ("our app doesn't have page transitions, add them", "transition"),
+                           ("the site does not have a command palette and users want it", "command")):
+            with self.subTest(brief=brief):
+                self.assertTrue([i for i in self.ids(self.recommend(brief)) if pid in i], self.ids(self.recommend(brief)))
+
+    def test_what_was_ruled_out_is_said(self):
+        rec = self.recommend("saas landing, don't use glassmorphism")
+        self.assertTrue([n for n in rec["notes"] if "rules out" in n and "glassmorphism" in n], rec["notes"])
+
+    def test_an_empty_answer_says_why(self):
+        for brief, why in (("zzz hello world", "zzz"), ("no animation", "animation"), ("!!!", "no words")):
+            with self.subTest(brief=brief):
+                rec = self.recommend(brief)
+                self.assertEqual((rec["style"]["primary"], rec["patterns"]), (None, []))
+                notes = [n for n in rec["notes"] if n.startswith("no matches")]
+                self.assertTrue(notes and why in notes[0], rec["notes"])
+        rec = self.recommend("signup form", max_gpu="none", frameworks=["angular"])
+        if not rec["patterns"]:
+            self.assertTrue([n for n in rec["notes"] if n.startswith("no matches")], rec["notes"])
 
     def test_keyword_collisions_are_not_recommendations(self):
         self.assertNotIn("has-parent-state", self.ids(self.recommend("kindergarten parent portal")))  # parents, not parent elements
