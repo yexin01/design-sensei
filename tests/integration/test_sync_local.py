@@ -3,7 +3,6 @@
 import functools
 import json
 import os
-import shutil
 import unittest
 from unittest import mock
 
@@ -201,7 +200,7 @@ class OfflineAndFailureTests(SyncBase):
     def test_offline_never_calls_git_fetch(self):
         src = self.make()
         ss.sync_one(self.layout, src, self.opts)
-        shutil.rmtree(str(self.up.path))  # upstream disappears: any network use would fail loudly
+        helpers.rmtree(self.up.path)  # upstream disappears: any network use would fail loudly
         res = ss.sync_one(self.layout, src, ss.SyncOptions(allow_local_urls=True, offline=True, min_free_mb=1))
         self.assertEqual(res.status, ss.UP_TO_DATE)
 

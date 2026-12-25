@@ -1,7 +1,9 @@
 """Token-efficient output of `recommend` and `search`: detail levels, relative paths, +N more, truncation, config precedence."""
 
 import json
+import ntpath
 import unittest
+from unittest import mock
 
 from tests import helpers
 from tests.helpers import make_pattern, make_source
@@ -143,7 +145,7 @@ class FixtureTests(helpers.TempDirTest):
         out = self.search()
         self.assertEqual(out.count("knowledge/guides/a.md"), 1)
         self.assertIn("doc: same as #1", out)
-        self.assertEqual(self.search("--detail", "full").count("knowledge/guides/a.md".replace("knowledge", str(self.layout.root / "knowledge"))), 2)
+        self.assertEqual(self.search("--detail", "full").count(str(self.layout.root / "knowledge" / "guides" / "a.md")), 2)  # native separators
 
     def test_no_blank_decorative_lines_except_in_full(self):
         for detail in ("normal", "brief"):
@@ -203,6 +205,10 @@ class ClipTests(unittest.TestCase):
         self.assertEqual(compact.split_common_dir(["a/b/c.js", "a/b/d.js"]), ("a/b/", ["c.js", "d.js"]))
         self.assertEqual(compact.split_common_dir(["a/c.js", "b/d.js"]), ("", ["a/c.js", "b/d.js"]))
         self.assertEqual(compact.split_common_dir(["only/x.js"]), ("only/", ["x.js"]))
+
+    def test_common_dir_does_not_depend_on_the_platform(self):
+        with mock.patch("os.path", ntpath):  # what os.path is on Windows; these paths always use "/"
+            self.assertEqual(compact.split_common_dir(["a/b/c.js", "a/b/d.js"]), ("a/b/", ["c.js", "d.js"]))
 
 
 class ConfigPrecedenceTests(helpers.TempDirTest):

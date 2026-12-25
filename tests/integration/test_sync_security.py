@@ -544,7 +544,7 @@ class HostileCheckoutTests(SyncBase):
         self.assertEqual((info["state"], info["commit"]), ("not_git", None), "another repository was read through .git")
 
     def test_a_checkout_that_is_really_a_bare_repository(self):
-        shutil.rmtree(str(self.dest() / ".git"))
+        helpers.rmtree(self.dest() / ".git")
         git("init", "-q", "--bare", str(self.dest()))
         (self.dest() / ".git").mkdir()
         self.config_text = "[core]\n\tbare = false\n\tworktree = %s\n\tfsmonitor = %s\n" % (self.dest().as_posix(), (self.marks / "bare").as_posix())

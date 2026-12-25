@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import argparse
 import math
+import os
+import posixpath
 import re
 from pathlib import Path
 from typing import Any, Optional, Sequence
@@ -71,7 +73,7 @@ def rel_path(path: Any, root: Path, home: Optional[Path] = None) -> str:
 
 def root_header(root: Path, home: Optional[Path]) -> str:
     """The single ``root:`` line (plus ``lib:`` only when the library lives outside the toolkit)."""
-    if home is None or str(home) == str(root) or str(home).startswith(str(root) + "/"):
+    if home is None or str(home) == str(root) or str(home).startswith(str(root) + os.sep):
         return "root: %s" % root
     return "root: %s | %s = %s" % (root, LIB_PREFIX, home)
 
@@ -113,13 +115,14 @@ def read_pattern(pid: str) -> str:
 
 
 def split_common_dir(paths: Sequence[str]) -> "tuple":
-    """(prefix, short names): the directory shared by all paths (with trailing slash, or "") and the paths below it."""
-    import os
+    """(prefix, short names): the directory shared by all paths (with trailing slash, or "") and the paths below it.
+
+    The paths are printed ones, with "/" on every platform, so os.path (backslashes on Windows) must not split them."""
     if not paths:
         return "", []
-    dirs = [os.path.dirname(p) for p in paths]
+    dirs = [posixpath.dirname(p) for p in paths]
     try:
-        prefix = os.path.commonpath([d or "." for d in dirs]) if len(paths) > 1 else dirs[0]
+        prefix = posixpath.commonpath([d or "." for d in dirs]) if len(paths) > 1 else dirs[0]
     except ValueError:
         prefix = ""
     prefix = "" if prefix in (".", "/", "") else prefix.rstrip("/") + "/"
