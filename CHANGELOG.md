@@ -54,7 +54,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Knowledge: an anti-slop field guide and process notes, a UI stack decision guide, a WebGPU readiness note, native platform patterns (view transitions, scroll-driven animation, popovers and anchor positioning), WebGPU and 3D notes, motion engines and UI kits, and more recipes.
 - Sources: 51 more upstream sources (18 to 69 in total, 55 of them downloadable), covering design-intelligence skills and formats, UI kits and component primitives, animation engines, 3D, shader and platform projects, and several link-only references.
 - 12 design-style notes (40 in total).
-- `evals/`: 54 trigger queries and 9 behavioural evals; what was measured, and when, is recorded there.
+- `evals/`: 54 trigger queries, with measured trigger rates, and 9 behavioural evals, two of which were run once (no outcomes recorded).
 - An example built on native platform features (`examples/native-motion/`).
 - `make check`, `make lint` (ruff and mypy), `pyproject.toml`, `bin/design-sensei.cmd`, a Windows CI job and `claude plugin validate` in CI.
 

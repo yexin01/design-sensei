@@ -33,7 +33,7 @@ Choose and build animated or expressive text (reveals, swaps, scramble, variable
 | Letters follow the pointer | [[fancy-cursor-proximity-text]] | copy_with_attribution | See [cursor interactions](cursor-interactions.md). Large display text on desktop only. |
 | Counters and stats | stats-counter in [[vengeance-ui-kinetic-text-effects]] or CountUp in [[react-bits-lightweight-text-effects]] | mixed | Show the final value under reduced motion; use tabular numerals. |
 
-Dials: `motion_intensity` 1-3 allows underline or colour changes only; 4-6 one heading reveal per page, not one per section; 7+ allows a hero kinetic moment plus one hover effect. `design_variance` high favours display type at 8-20vw and axis motion; low favours plain fade-up of whole lines.
+Dials: `motion_intensity` 1-3 allows underline or colour changes only; 4-6 one heading reveal per page, not one per section; 7+ allows a hero kinetic moment plus one hover effect. `design_variance` high favours very large display type and axis motion; low favours plain fade-up of whole lines.
 
 ## Search commands
 
@@ -46,9 +46,9 @@ design-sensei search "kinetic typography" --scope docs
 
 ## Implementation steps
 
-1. Fix the static state: font families (with the axes you will animate), `clamp()` sizes, tracking, measure. Hero example from the note: `clamp(3rem, 12vw, 14rem)`, line-height 0.85 to 1.0.
+1. Fix the static state: font families (with the axes you will animate), `clamp()` sizes, tracking, measure. Hero example from the note: `clamp(3rem, 1rem + 9vw, 7.5rem)` (keep the `rem` term so zoom works), line-height 0.85 to 1.0.
 2. Load fonts with `font-display` and preload; split only after fonts are ready (`document.fonts.ready`), or let SplitText `autoSplit` re-split.
-3. Choose the unit: words for headings of more than a few words, characters only for strings under about 40 characters (heuristic from [[motion-principles]]). Stagger 20-60 ms per character with the total near 800 ms at most.
+3. Choose the unit: words for headings of more than a few words, characters only for strings under about 40 characters (heuristic from [[motion-principles]]). Stagger so the whole spread stays near 500 ms at most (as in [motion design](../references/motion-design.md)).
 4. Accessible output: render the full string once (`sr-only` text or `aria-label`) and mark fragments `aria-hidden`. For scramble, the accessible text is the final string.
 5. Reserve space (`min-height`, `ch` widths, inline-block with the heaviest weight) so swaps and axis changes cause no layout shift. Add vertical padding to reveal masks so descenders are not clipped.
 6. Reduced motion before motion: final text immediately, no stagger or scramble; replace with a 150 ms fade at most. Use `useReducedMotion`, `matchMedia` or `gsap.matchMedia()`, not only a CSS kill switch (see the `morph-text` warning in the [motion-safe recipe](../../../knowledge/implementation-recipes/vengeance-ui-motion-safe-wrapper.md)).

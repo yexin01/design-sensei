@@ -84,7 +84,7 @@ library or icon set.
 Capture the same widths and states before and after, then answer: what did the old version do better? Name anything a user could
 find, read or do before that is now harder. Restore it or say why it went.
 
-Report with the five-line close in [SKILL.md](../SKILL.md), step 5, not a second template: the verdict and passes go under
+Use the report block in [SKILL.md](../SKILL.md), step 5, not a second template: the verdict and passes go under
 `Changed`, `Kept: links n/n, fields n/n, handlers n/n, hooks n/n` under `Verified`, and dropped items, claims to check and copy
 proposals under `Open`.
 

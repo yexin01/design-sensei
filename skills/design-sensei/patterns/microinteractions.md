@@ -50,7 +50,7 @@ design-sensei search "spring" --category animation,button --max-gpu none
 
 ## Accessibility and performance gates
 
-- Contrast 4.5:1 for labels and 3:1 for control boundaries in every state, light and dark, including hover and pressed over the final background.
+- Contrast 4.5:1 for labels and 3:1 for what identifies a control or its state, in every state, light and dark, including hover and pressed over the final background.
 - Visible `:focus-visible` ring on every control; never `outline: none` without a replacement (`liquid-metal` and `faq-accordion` in Vengeance UI do this).
 - Target size at least 24 by 24 CSS px, 44 recommended.
 - Loops longer than 5 s need pause or removal (WCAG 2.2.2). Under reduced motion drop movement and loops; keep colour and focus feedback.
@@ -62,7 +62,7 @@ design-sensei search "spring" --category animation,button --max-gpu none
 
 - Infinite shine or glow on every call to action.
 - Bounce, elastic or overshoot on form controls and data UI.
-- Feedback slower than about 200 ms; entrances over 800 ms for a control.
+- Press and hover feedback slower than about 200 ms; entrances over 800 ms for a control.
 - Hover as the only way to reveal an action; hover effects firing on touch.
 - Natively disabling a button while pending, which drops keyboard focus.
 - Mixing GSAP, Motion and CSS keyframes for the same button.

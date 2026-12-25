@@ -26,7 +26,7 @@ Bauhaus was a German school of art, craft and design, founded in 1919 and closed
 
 ## Typography
 - Geometric sans-serifs with circular bowls: Jost, Josefin Sans, League Spartan, or Futura where licensed. Use a neutral system sans for body text if the display face is too distinctive for reading.
-- Display: weight 700-800, `clamp(3rem, 9vw, 8rem)`, line height 0.95, tracking -0.02em. Lowercase headings are a legitimate Bauhaus move (the school explored a single-case alphabet); keep sentences and body copy in normal case, and set `lang` correctly.
+- Display: weight 700-800, `clamp(3rem, 1rem + 7vw, 7.5rem)`, line height 0.95, tracking -0.02em. Lowercase headings are a legitimate Bauhaus move (the school explored a single-case alphabet); keep sentences and body copy in normal case, and set `lang` correctly.
 - Body 17-18 px at 1.5, measure 55-65 characters, flush left and ragged right.
 - Rotated labels via `writing-mode: vertical-rl` are good for margin captions of three or four words; never for paragraphs.
 - Use two weights, 400 and 800. Avoid novelty fonts that merely reference the period.
@@ -82,7 +82,7 @@ Bauhaus was a German school of art, craft and design, founded in 1919 and closed
 ```css
 :root { --paper: #F3ECDD; --ink: #111111; --red: #C8200E; --yellow: #F2B705; --blue: #0B3D91; --u: 8px; }
 body { background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.5 Jost, Futura, "Century Gothic", system-ui, sans-serif; }
-h1 { font-weight: 800; font-size: clamp(3rem, 9vw, 8rem); line-height: .95; letter-spacing: -.02em; text-transform: lowercase; }
+h1 { font-weight: 800; font-size: clamp(3rem, 1rem + 7vw, 7.5rem); line-height: .95; letter-spacing: -.02em; text-transform: lowercase; }
 .poster { display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--u); padding: calc(var(--u) * 3); }
 .panel { grid-column: 1 / span 6; background: var(--blue); color: #fff; padding: calc(var(--u) * 4); }
 .disc { grid-column: 8 / span 4; background: var(--red); border-radius: 50%; aspect-ratio: 1; }

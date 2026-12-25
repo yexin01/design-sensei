@@ -25,7 +25,7 @@ Pixel art is the visual language of early consoles and home computers: images bu
 
 ## Typography
 - Pixel fonts such as Press Start 2P, Silkscreen, VT323 and Pixelify Sans are display faces: titles, buttons, scores and short labels, 3-6 words at a time.
-- Set a pixel font only at sizes that match its grid. Press Start 2P is built on an 8 px grid, so use 8, 16, 24 or 32 px; odd sizes blur or distort the glyphs. Turn off letter-spacing tweaks and keep line height at 1.4-1.6 because glyphs are tall and dense.
+- Set a pixel font only at sizes that match its grid. Press Start 2P is built on an 8 px grid, so set text at 16, 24 or 32 px; odd sizes blur or distort the glyphs. Turn off letter-spacing tweaks and keep line height at 1.4-1.6 because glyphs are tall and dense.
 - Body copy and anything longer than a sentence goes in a readable text face (a clean sans or mono at 16-18 px). Large blocks of bitmap type are tiring and poorly suited to dyslexic readers.
 - Provide real text, not a screenshot of text; pixel fonts at 8-12 px are unreadable on small phones, so raise the base size on narrow screens.
 
