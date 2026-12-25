@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fixture: browser audit</title>
+  <style>
+    body { margin: 0; font: 16px/1.5 sans-serif; background: #ffffff; color: #111111; }
+    .bar { position: fixed; bottom: 0; left: 0; right: 0; height: 40vh; background: #222222; color: #ffffff; }
+    .backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+    .wide { width: 900px; height: 10px; background: #cccccc; }
+    .scroller { overflow-x: auto; } .scroller div { width: 1200px; height: 4px; }
+    .faint { color: #bbbbbb; }
+    .faint-ok { color: oklch(0.35 0.05 250); }
+    .over-gradient { background: linear-gradient(#000000, #ffffff); color: #777777; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); color: #eeeeee; }
+    .dots button { width: 12px; height: 12px; padding: 0; border: 0; margin: 0 1px; background: #333333; }
+    .lonely { width: 16px; height: 16px; padding: 0; border: 0; margin: 40px; background: #333333; }
+    .no-ring { outline: none; border: 0; background: #e8e8e8; min-height: 44px; }
+    .no-ring:focus, .no-ring:focus-visible { outline: none; }
+    .spin { width: 20px; height: 20px; background: #555555; animation: spin 2s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .pulse { animation: pulse 2s infinite; }
+    @keyframes pulse { 50% { opacity: 0.6; } }
+    @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+  </style>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+  <h2>Section without a page title</h2>
+  <h4>Skipped level</h4>
+  <p class="faint">Barely readable text</p>
+  <p class="faint-ok">Readable oklch text</p>
+  <p class="over-gradient">Text over a gradient</p>
+  <span class="sr-only">Screen reader text</span>
+  <p>A sentence with an <a href="#x">inline link</a> that is exempt from target size.</p>
+  <div class="wide"></div>
+  <div class="scroller"><div></div></div>
+  <div class="dots"><button type="button" aria-label="Slide one"></button><button type="button" aria-label="Slide two"></button></div>
+  <button type="button" class="lonely" aria-label="Spaced out"></button>
+  <button type="button" class="no-ring">No focus style</button>
+  <button type="button" class="with-ring">Default focus ring</button>
+  <img src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs=">
+  <input type="text">
+  <button type="button"></button>
+  <div class="spin"></div>
+  <p class="pulse">Opacity only</p>
+  <div class="bar">Cookie banner</div>
+</body>
+</html>
