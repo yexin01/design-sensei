@@ -16,7 +16,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -74,8 +74,8 @@ def check_layout(layout: Layout) -> List[Check]:
     for name in ("sources", "patterns", "licenses", "config", "knowledge-doc"):
         if not (layout.schemas_dir / ("%s.schema.json" % name)).is_file():
             out.append(Check(FAIL, "schemas", "missing catalog/schemas/%s.schema.json" % name))
-    probe = layout.home if layout.home.exists() else layout.home.parent
-    while not probe.exists() and probe.parent != probe:
+    probe = layout.home if os.path.exists(str(layout.home)) else layout.home.parent
+    while not os.path.exists(str(probe)) and probe.parent != probe:
         probe = probe.parent
     broken = layout.home_problem()
     if broken:
@@ -242,17 +242,32 @@ def check_config(layout: Layout) -> List[Check]:
     return [Check(OK, "config", "effective configuration valid%s" % ((" (overrides from: %s)" % ", ".join(layers)) if layers else " (defaults)"))]
 
 
+def _guarded(name: str, fn: Callable[[], List[Check]]) -> List[Check]:
+    """One unreadable file must not hide the results of every other check."""
+    try:
+        return fn()
+    except (OSError, UnicodeDecodeError) as exc:
+        detail = "%s: %s" % (exc.strerror, exc.filename) if isinstance(exc, OSError) and exc.filename else str(exc)
+        return [Check(FAIL, name, "cannot check: %s" % detail, "fix the permissions or the file, then run doctor again")]
+
+
 def run_doctor(layout: Layout, online: bool = False) -> Tuple[List[Check], Dict[str, Any]]:
+    present, downloadable = 0, 0
+
+    def sources() -> List[Check]:
+        nonlocal present, downloadable
+        found, present, downloadable = check_sources(layout)
+        return found
+
     checks = []  # type: List[Check]
     checks += check_python()
     checks += check_git(online)
-    checks += check_layout(layout)
-    checks += check_catalog(layout)
-    checks += check_bundle(layout) if layout.is_bundle() else check_plugin(layout)
-    source_checks, present, downloadable = check_sources(layout)
-    checks += source_checks
-    checks += check_index(layout, present)
-    checks += check_config(layout)
+    checks += _guarded("library", lambda: check_layout(layout))
+    checks += _guarded("catalog", lambda: check_catalog(layout))
+    checks += _guarded("plugin", lambda: check_bundle(layout) if layout.is_bundle() else check_plugin(layout))
+    checks += _guarded("sources", sources)
+    checks += _guarded("index", lambda: check_index(layout, present))
+    checks += _guarded("config", lambda: check_config(layout))
     summary = {
         "toolkit": str(layout.root), "library": str(layout.home), "library_reason": layout.home_reason,
         "sources_present": present, "sources_downloadable": downloadable,

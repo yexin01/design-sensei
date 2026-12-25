@@ -165,7 +165,8 @@ def resolve_layout(
         home_path, reason = root_path, "development checkout (sources/ inside the repository, git-ignored)"
     else:
         home_path, reason = Path.home() / ".design-sensei", "default user library (~/.design-sensei)"
-    return Layout(root_path, home_path.resolve() if home_path.exists() else home_path.absolute(), reason)
+    # os.path.exists: an inaccessible home is reported by the command using it, not raised here
+    return Layout(root_path, home_path.resolve() if os.path.exists(str(home_path)) else home_path.absolute(), reason)
 
 
 def find_project_config(start: Optional[Path] = None) -> Optional[Path]:

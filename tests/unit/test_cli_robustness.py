@@ -133,6 +133,18 @@ class UserErrorTests(helpers.TempDirTest):
         self.assert_clean(["sources", "list"], 2, "not a directory", {"DESIGN_SENSEI_HOME": str(a_file)})
         self.assert_clean(["sources", "list", "--home", ""], 2, "--home")
 
+    def test_doctor_reports_an_inaccessible_home_instead_of_stopping(self):
+        locked = self.tmp / "locked"
+        locked.mkdir()
+        locked.chmod(0)
+        self.addCleanup(locked.chmod, 0o700)
+        if os.access(str(locked), os.W_OK):
+            self.skipTest("permissions are not enforced for this user")
+        got, out, err = run_bytes(["doctor", "--home", str(locked / "lib")])
+        self.assertNotIn("Traceback", err)
+        self.assertEqual(got, 1, err)
+        self.assertIn("[fail] library", out.decode("utf-8"))
+
     def test_output_to_a_directory_is_an_error_message(self):
         self.assert_clean(["licenses", "report", "--output", str(self.tmp)], 1, "error:")
         self.assert_clean(["licenses", "report", "--output", str(self.tmp / "no" / "such" / "dir" / "A.md")], 1, "error:")
