@@ -42,7 +42,7 @@ export function FilterSheet({ children }: { children: React.ReactNode }) {
           <Drawer.Popup className="sheet">
             <div className="sheet-handle" aria-hidden="true" />
             <Drawer.Title>Filters</Drawer.Title>
-            <Drawer.Content>{children}</Drawer.Content>
+            <Drawer.Content className="sheet-content">{children}</Drawer.Content>
             <Drawer.Close>Done</Drawer.Close>
           </Drawer.Popup>
         </Drawer.Viewport>
@@ -59,6 +59,8 @@ export function FilterSheet({ children }: { children: React.ReactNode }) {
 }
 .sheet-viewport { position: fixed; inset: 0; display: flex; align-items: flex-end; touch-action: none; }
 .sheet {
+  box-sizing: border-box;                 /* without this the padding adds to max-height and the snap points break */
+  display: flex; flex-direction: column;
   width: 100%; max-height: calc(100dvh - 1rem); padding: 1rem;
   background: Canvas; color: CanvasText; border-radius: 1rem 1rem 0 0;
   padding-bottom: max(1rem, calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y)));
@@ -71,28 +73,33 @@ export function FilterSheet({ children }: { children: React.ReactNode }) {
 .sheet[data-ending-style], .sheet-backdrop[data-ending-style] {
   transition-duration: calc(var(--drawer-swipe-strength) * 400ms);
 }
-.sheet-handle { width: 3rem; height: 0.25rem; margin: 0 auto 0.75rem; border-radius: 1rem; background: currentColor; opacity: 0.3; }
+.sheet-content { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: auto; }
+.sheet-handle { flex-shrink: 0; width: 3rem; height: 0.25rem; margin: 0 auto 0.75rem; border-radius: 1rem; background: currentColor; opacity: 0.3; }
 @media (prefers-reduced-motion: reduce) {
-  .sheet { transition-duration: 1ms; }
+  .sheet, .sheet[data-ending-style] { transition-duration: 1ms; }  /* the second selector beats the exit rule above */
 }
 ```
 
-For forms wrap the sheet in `Drawer.VirtualKeyboardProvider`.
+`Drawer.Content` is the only scrolling part; the title and "Done" stay outside it so they remain visible at every snap point.
+The viewport sets `touch-action: none` for the swipe, so the content sets `auto` again to stay scrollable by touch. For forms
+wrap the sheet in `Drawer.VirtualKeyboardProvider`.
 
 ## Reduced motion
 
-The sheet appears and snaps without sliding; dragging still follows the finger.
+The sheet appears, snaps and closes without sliding; dragging still follows the finger.
 
 ## Verification checklist
 
 - [ ] Swipe down closes; swipe up reaches full height.
 - [ ] Keyboard users can open, tab through and close it without swiping.
-- [ ] Content scrolls inside the sheet at full height.
+- [ ] With more content than fits (try 60 rows), the sheet opens at the peek height, the list scrolls inside it and "Done"
+      stays on screen.
 
 ## Upstream references
 
 `base-ui:docs/src/app/(docs)/react/components/drawer/page.mdx`,
-`base-ui:packages/react/src/drawer/root/DrawerRoot.tsx`.
+`base-ui:packages/react/src/drawer/root/DrawerRoot.tsx`; the flex layout follows
+`base-ui:docs/src/app/(docs)/react/components/drawer/demos/snap-points/tailwind/index.tsx`.
 
 ## Licence notes
 
