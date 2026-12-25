@@ -15,7 +15,7 @@ from __future__ import annotations
 import itertools
 import posixpath
 import re
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 from .. import cssscan
 from .common import (MAX_CANDIDATES, SelectorIndex, class_tokens, covers, inline_decls, last_value, parse_selector, seconds, specificity,
@@ -31,6 +31,7 @@ _STILL_PROP = re.compile(r"^(?:opacity|color|background(?:-color)?|fill|stroke|v
 _ANIM_KEYWORDS = {"ease", "ease-in", "ease-out", "ease-in-out", "linear", "step-start", "step-end", "infinite", "alternate", "alternate-reverse", "reverse",
                   "normal", "forwards", "backwards", "both", "none", "running", "paused", "initial", "inherit", "unset", "revert", "allow-discrete"}
 _UNIVERSAL = {"*", "*::before", "*::after", "*:before", "*:after", "html *", "body *", ":root *"}
+_REMOVES = ("display", "visibility", "content")  # these stop motion without touching the property that declares it
 
 
 def _animation_parts(value: str) -> List[Tuple[str, Optional[float], bool]]:
@@ -96,36 +97,30 @@ class _Motion(object):
             return not re.search(r"fade|colou?r|opacity|blink|shimmer|glow", name, re.IGNORECASE)
         return any(not _STILL_PROP.match(d.prop) for e in blocks for d in e.rule.decls)
 
-    def neutralizes(self, entry: StyleEntry, kind: str, important_only: bool = False) -> bool:
-        for d in entry.rule.decls:
-            if important_only and not d.important:
-                continue
-            value = d.value.lower()
-            if d.prop in ("display", "visibility") and value in ("none", "hidden") and kind != "scroll":
-                return True
-            if kind == "scroll":
-                if d.prop == "scroll-behavior" and value == "auto":
-                    return True
-            elif d.prop == kind + "-duration":
-                times = [seconds(v) for v in cssscan.split_list(value)]
-                if times and all(t is not None and t <= 0.02 for t in times):
-                    return True
-            elif kind == "animation":
-                if d.prop in ("animation", "animation-name") and value == "none":
-                    return True
-                if d.prop == "animation-play-state" and value == "paused":
-                    return True
-                if d.prop == "animation" and _animation_parts(value) and not any(self.keyframes_move(n) for n, _, _ in _animation_parts(value)):
-                    return True
-                if d.prop == "animation-name" and value in self.ctx.keyframes and not self.keyframes_move(value):
-                    return True
-            elif kind == "transition":
-                if d.prop in ("transition", "transition-property") and value == "none":
-                    return True
-                if d.prop == "transition-property" and all(_STILL_PROP.match(p) for p in cssscan.split_list(value)):
-                    return True
-                if d.prop == "transition" and _transition_parts(value) and all(_STILL_PROP.match(p) for p, _ in _transition_parts(value)):
-                    return True
+    def neutralizes(self, entry: StyleEntry, kind: str, important_only: bool = False) -> Set[str]:
+        """The properties of this rule that switch this kind of motion off."""
+        return {d.prop for d in entry.rule.decls if (d.important or not important_only) and self._stops(d, kind)}
+
+    def _stops(self, d: cssscan.Decl, kind: str) -> bool:
+        value = d.value.lower()
+        if d.prop in _REMOVES:
+            return value in ("none", "hidden") and kind != "scroll"
+        if kind == "scroll":
+            return d.prop == "scroll-behavior" and value == "auto"
+        if d.prop == kind + "-duration":
+            times = [seconds(v) for v in cssscan.split_list(value)]
+            return bool(times) and all(t is not None and t <= 0.02 for t in times)
+        if kind == "animation":
+            parts = _animation_parts(value) if d.prop == "animation" else []
+            return (d.prop in ("animation", "animation-name") and value == "none"
+                    or d.prop == "animation-play-state" and value == "paused"
+                    or bool(parts) and not any(self.keyframes_move(n) for n, _, _ in parts)
+                    or d.prop == "animation-name" and value in self.ctx.keyframes and not self.keyframes_move(value))
+        if d.prop == "transition-property":
+            return value == "none" or all(_STILL_PROP.match(p) for p in cssscan.split_list(value))
+        if d.prop == "transition":
+            items = _transition_parts(value)
+            return value == "none" or bool(items) and all(_STILL_PROP.match(p) for p, _ in items)
         return False
 
     def _universal_reset(self, kind: str) -> List[SourceFile]:
@@ -139,8 +134,9 @@ class _Motion(object):
         if (self.universal[kind] and not entry.sheet.scoped) or entry.source in self.universal[kind]:
             return True
         wanted = specificity(parse_selector(selector))
+        declared = {d.prop for d in entry.rule.decls}
         index = self._index(kind)
-        for read, (other, candidate, important) in enumerate(itertools.chain(index.candidates(selector), index.universal)):
+        for read, (other, candidate, important, stops) in enumerate(itertools.chain(index.candidates(selector), index.universal)):
             if read >= MAX_CANDIDATES:
                 return True
             if other.sheet is not entry.sheet and (other.sheet.scoped and other.source is not entry.source):
@@ -148,7 +144,8 @@ class _Motion(object):
             if candidate not in _UNIVERSAL and covers(candidate, selector):
                 weight = specificity(parse_selector(candidate))
                 later = other.sheet is not entry.sheet or other.rule.order > entry.rule.order
-                if important or weight > wanted or (weight == wanted and later):
+                # the cascade only weighs rules that set the same property
+                if important or weight > wanted or (weight == wanted and later) or any(p in _REMOVES and p not in declared for p in stops):
                     return True
             elif candidate in _UNIVERSAL and important:
                 return True
@@ -160,11 +157,12 @@ class _Motion(object):
         if found is None:
             pairs, universal = [], []
             for other in self.overrides:
-                if not self.neutralizes(other, kind):
+                stops = self.neutralizes(other, kind)
+                if not stops:
                     continue
-                important = self.neutralizes(other, kind, important_only=True)
+                important = bool(self.neutralizes(other, kind, important_only=True))
                 for candidate in other.rule.selectors:
-                    item = (other, candidate, important)
+                    item = (other, candidate, important, stops)
                     if candidate in _UNIVERSAL:
                         universal.append(item)
                     else:

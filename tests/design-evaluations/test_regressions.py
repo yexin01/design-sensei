@@ -512,6 +512,21 @@ class TruncatedScans(Base):
         self.assertEqual(self.codes(site), {"TECH-006"})
 
 
+class OwnGuidance(Base):
+    """Snippets the skill recommends must not be reported by its own tool."""
+
+    def test_only_a_downloaded_face_needs_font_display(self):
+        self.assertNotIn("TYPO-003", self.codes(self.site({"a.css": '@font-face { font-family: "F"; src: local("Arial"); size-adjust: 104%; }'})))
+        self.assertIn("TYPO-003", self.codes(self.site({"a.css": '@font-face { font-family: "F"; src: local("F"), url(f.woff2); }'}, name="b")))
+
+    def test_removing_the_element_for_reduced_motion_wins_whatever_the_specificity(self):
+        css = (".g:is(:hover, :focus-visible)::before { animation: tear 260ms 1; }\n@keyframes tear { to { transform: translateX(3px); } }\n"
+               "@media (prefers-reduced-motion: reduce), (forced-colors: active) { .g::before { %s } }\n")
+        for n, (rule, reported) in enumerate((("display: none", False), ("content: none", False), ("animation: none", True))):
+            with self.subTest(rule):
+                self.assertEqual("MOT-001" in self.codes(self.site({"a.css": css % rule}, name="m%d" % n)), reported)
+
+
 class B13PackageJson(Base):
     def test_odd_package_json_is_a_finding_not_a_crash(self):
         for i, text in enumerate(("[1,2]", '{"dependencies":"x"}', "not json", "null", '"s"')):

@@ -219,7 +219,8 @@ def _typography(ctx: Context) -> None:
         ctx.add("TYPO-002", fixed[10][0], fixed[10][1], "%d fixed px font sizes" % len(fixed))
 
     for entry in ctx.entries:
-        if entry.rule.selectors[0] == "@font-face" and not any(d.prop == "font-display" for d in entry.rule.decls):
+        if (entry.rule.selectors[0] == "@font-face" and not any(d.prop == "font-display" for d in entry.rule.decls)
+                and any(d.prop == "src" and "url(" in d.value for d in entry.rule.decls)):  # a local() face downloads nothing
             ctx.add("TYPO-003", entry.source.rel, entry.rule.line)
 
     for entry in ctx.entries:
