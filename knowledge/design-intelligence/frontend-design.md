@@ -11,7 +11,7 @@ updated: "2026-12-24"
 
 ## What it is
 
-A single short skill, 72 lines at the pin `719bc4d` of `anthropics/skills`
+A single short skill, 71 lines at the pin `719bc4d` of `anthropics/skills`
 (`anthropic-frontend-design:skills/frontend-design/SKILL.md`). It asks the agent to work like a studio lead whose client has
 rejected templated proposals. The licence sits in that folder (`anthropic-frontend-design:skills/frontend-design/LICENSE.txt`,
 Apache-2.0); the repository has no root licence file, so treat other skills in the repository as separately licensed and

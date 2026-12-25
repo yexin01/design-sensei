@@ -110,7 +110,7 @@ patterns:
       notes: "Renders extra samples and buffers; lower samples and resolution on weak devices."
     accessibility:
       motion: subtle
-      reduced_motion_alternative: true
+      reduced_motion_alternative: false
       notes: "Freeze rotation under reduced motion; provide a still image without WebGL."
     source_paths:
       - drei:src/core/MeshTransmissionMaterial.tsx

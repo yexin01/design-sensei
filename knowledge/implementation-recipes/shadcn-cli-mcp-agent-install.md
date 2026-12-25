@@ -31,8 +31,11 @@ Projects with `components.json`. In a project using another design system, do no
 6. Optional MCP server for Claude Code: `npx shadcn@latest mcp init --client claude` writes `.mcp.json`; the tools
    include search, view, examples, the add command and an audit checklist.
 
-Pin the CLI version in CI (`npx shadcn@4.24.1`) so results are repeatable. Third-party registries (`@name/item`) run
-nothing by themselves but their code runs in your app: read it.
+Pin the CLI version in CI (`npx shadcn@4.24.1`) so results are repeatable. Treat a third-party registry item (`@name/item`)
+as something you are installing, not as inert source: `add` applies the files, package dependencies, environment variables,
+CSS and Tailwind configuration the item declares (`shadcn-ui:apps/v4/content/docs/registry/api-reference.mdx`), and
+installing a dependency can run that package's install scripts (npm runs them by default). Run `add --dry-run` first, check
+every dependency and environment variable it lists, then read the code, which will run in your app.
 
 ## Reduced motion
 
@@ -40,7 +43,7 @@ The CLI adds code only. Check each added component for movement and add `motion-
 
 ## Verification checklist
 
-- [ ] `git diff` reviewed: new dependencies, global CSS changes, no unexpected files.
+- [ ] `git diff` reviewed: new dependencies, environment variables, global CSS changes, no unexpected files.
 - [ ] Imports and aliases resolve; type check passes.
 - [ ] Keyboard and screen reader pass for the new component.
 
