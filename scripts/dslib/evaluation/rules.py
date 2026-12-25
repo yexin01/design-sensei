@@ -90,7 +90,7 @@ _RULES = (
         ("ART-004", INFO, "many large, arbitrary z-index values", "define a small z-index scale (or use isolation/dialog/popover)"),
     ])
     + _table("provenance", [
-        ("PROV-001", WARNING, "code is credited to a catalog source but the project has no attribution/notice file", "add THIRD_PARTY_NOTICES.md with the upstream copyright and license text"),
+        ("PROV-001", WARNING, "code is credited to a catalog source but no notice, attribution or licence file covers it", "add THIRD_PARTY_NOTICES.md with the upstream copyright and license text"),
         ("PROV-002", WARNING, "code credited to, or loaded from, a source whose reuse class forbids copying", "confirm that only the idea was used and that the terms are followed"),
         ("PROV-003", INFO, "dependency on a source with special licence terms", "read the licence terms before shipping (design-sensei sources show <id>)"),
     ])

@@ -199,6 +199,24 @@ class B11Provenance(Base):
         site = self.site({"a.js": "// adapted from alpha\nexport const x = 1;\n"})
         self.assertIn("PROV-001", self.codes(site))
 
+    CREDIT = "// adapted from alpha\nexport const x = 1;\n"
+    OWN = "MIT License\n\nCopyright (c) 2026 Somebody Else\n\nPermission is hereby granted, free of charge...\n"
+
+    def test_the_projects_own_licence_file_is_not_attribution(self):
+        for number, name in enumerate(("LICENSE", "LICENSE.md", "licenses.txt", "LICENSES/MIT.txt")):
+            with self.subTest(name):
+                site = self.site({"a.js": self.CREDIT, name: self.OWN}, name="own%d" % number)
+                self.assertIn("PROV-001", self.codes(site))
+
+    def test_a_notice_file_or_a_licence_that_names_the_source_counts(self):
+        cases = [{"THIRD_PARTY_NOTICES.md": "x"}, {"ATTRIBUTION.md": "x"}, {"NOTICE": "x"}, {"third-party-licenses.txt": "x"},
+                 {"LICENSE": self.OWN + "\nPortions copyright the Alpha authors (MIT).\n"}, {"LICENSES/alpha.txt": self.OWN},
+                 {"LICENSES/MIT.txt": "used for: alpha\n" + self.OWN}]
+        for number, files in enumerate(cases):
+            with self.subTest(files=sorted(files)):
+                site = self.site(dict(files, **{"a.js": self.CREDIT}), name="named%d" % number)
+                self.assertNotIn("PROV-001", self.codes(site))
+
     def test_dependency_and_import_evidence(self):
         site = self.site({"a.js": "import gsap from 'gsap';\ngsap.to('.x', {x: 1});\n"})
         self.assertIn("PROV-003", self.codes(site))
