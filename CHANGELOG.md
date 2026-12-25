@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Upgrade notes
 
+- **Refresh the marketplace before updating the plugin:** `claude plugin marketplace update design-sensei`, then `claude plugin update design-sensei@design-sensei`, then restart. The second command alone can report 0.1.0 as the latest.
 - **Update your downloaded sources.** Ten sources moved to new commits. Run `design-sensei sources sync --all`, or `sources sync <id>` for the ones you use. It moves clean checkouts to the new pins and leaves locally modified ones untouched.
 - **`sources sync` needs ids or `--all`.** With neither it exits 2 and downloads nothing.
 - **Disk use.** A full library is now about 0.9 GB (it was about 300 MB). Downloading only the sources you use is the default.
