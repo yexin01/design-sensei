@@ -1,16 +1,15 @@
 ---
 name: design-sensei
 description: >-
-  Improves how web interfaces look, feel and move. Use when the user asks to design, redesign or polish a
-  website, landing page, dashboard, app screen or component; to make UI look better, less generic or less
-  AI-generated; to choose a visual style, palette or fonts; to set up a design system, design tokens or dark
-  mode; to style forms, tables, pricing, or empty, loading and error states; to fix visual hierarchy or
-  spacing; to run a design review or UI audit; or to add motion and graphics (page transitions, scroll
-  storytelling, Motion, GSAP, Lenis, shaders, WebGL, Three.js or React Three Fiber, 3D product viewers,
-  liquid glass, kinetic type, cursor effects), including making them fast on phones. Gives an art-direction,
-  divergence, build and critique workflow with a catalog of styles and licence-checked code patterns. Skip
-  for backend, data pipelines, tests, copy-only rewrites, explaining a library, non-visual refactors and
-  non-visual bugs.
+  Load this BEFORE reading project files or writing code for any web page or UI, even when the change looks small.
+  Use whenever the user asks to make, build, create, design, redesign or polish a website, site, web page, landing
+  or booking page, portfolio, dashboard, app screen, form or component, even a simple single-file one and even if
+  they never say "design"; to make UI look better, less generic or less AI-generated; to choose a style, palette
+  or fonts; to set up design tokens or dark mode; to style tables, pricing, or empty, loading and error states; to
+  fix hierarchy or spacing; to review a UI or a screenshot of one; or to add motion and graphics (smooth or
+  scroll-driven scrolling, page transitions, Motion, GSAP, Lenis, shaders, WebGL, Three.js or React Three Fiber,
+  3D viewers, liquid glass, kinetic type, cursor effects), including making them fast on phones. Skip for backend,
+  data pipelines, tests, copy-only rewrites, explaining a library, non-visual refactors and non-visual bugs.
 license: MIT
 compatibility: Claude Code. Needs python3 3.9+; git only when downloading upstream sources; a browser tool is optional for visual checks.
 allowed-tools:
