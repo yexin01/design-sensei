@@ -142,6 +142,8 @@ class LauncherTests(unittest.TestCase):
     def test_windows_launcher_is_next_to_the_unix_one(self):
         text = (helpers.ROOT / "bin" / "design-sensei.cmd").read_bytes()
         self.assertIn(b"\"%~dp0design-sensei\" %*", text)
+        # cmd.exe looks in the current folder first: a project could ship its own py.bat
+        self.assertLess(text.index(b"NoDefaultCurrentDirectoryInExePath=1"), text.index(b"where py"))
         self.assertEqual(text.count(b"\n"), text.count(b"\r\n"), "cmd.exe needs CRLF line endings (.gitattributes)")
 
     @unittest.skipUnless(os.name == "nt", "cmd.exe launcher")

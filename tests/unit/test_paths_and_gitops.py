@@ -1,4 +1,5 @@
 import os
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -149,6 +150,21 @@ class GitOpsTests(unittest.TestCase):
     def test_normalize_url(self):
         self.assertEqual(gitops.normalize_url("https://GitHub.com/A/B.git/"), "https://github.com/a/b")
         self.assertEqual(gitops.normalize_url("https://github.com/a/b"), gitops.normalize_url("https://github.com/A/B.git"))
+
+    def test_git_is_never_taken_from_the_current_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            planted = Path(tmp) / ("git.exe" if os.name == "nt" else "git")
+            planted.write_text("#!/bin/sh\n", encoding="utf-8")
+            planted.chmod(0o755)
+            before = os.getcwd()
+            os.chdir(tmp)
+            try:
+                with mock.patch.dict(os.environ, {"PATH": os.pathsep.join([".", ""])}):
+                    self.assertIsNone(gitops.git_executable())
+                with mock.patch.dict(os.environ, {"PATH": tmp}):
+                    self.assertEqual(os.path.normcase(gitops.git_executable()), os.path.normcase(os.path.join(tmp, planted.name)))
+            finally:
+                os.chdir(before)
 
     def test_missing_git_raises_clear_error(self):
         old = os.environ.get("PATH", "")

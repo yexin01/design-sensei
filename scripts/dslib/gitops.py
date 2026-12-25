@@ -119,7 +119,20 @@ class GitError(RuntimeError):
 
 
 def git_executable() -> Optional[str]:
-    return shutil.which("git")
+    """The git found through an absolute PATH entry.
+
+    shutil.which also looks in the current folder on Windows, so a git.exe shipped inside a project
+    would run during `sources status`, which the skill pre-approves."""
+    names = ("git.exe", "git.cmd", "git.bat") if os.name == "nt" else ("git",)
+    for entry in os.environ.get("PATH", os.defpath).split(os.pathsep):
+        entry = entry.strip('"')
+        if not os.path.isabs(entry):
+            continue
+        for name in names:
+            candidate = os.path.join(entry, name)
+            if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+                return candidate
+    return None
 
 
 def git_version() -> Optional[str]:
