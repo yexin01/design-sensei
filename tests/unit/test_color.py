@@ -1,6 +1,7 @@
 """Colour parsing and contrast maths against published reference values, and the `contrast` command."""
 
 import json
+import re
 import unittest
 
 from tests import helpers
@@ -92,7 +93,101 @@ class ContrastTests(unittest.TestCase):
         self.assertIsNone(color.suggest_foreground(color.parse_color("#888"), color.parse_color("#777"), 7.0))
 
 
+class OutOfGamutTests(unittest.TestCase):
+    """An OKLCH colour outside sRGB renders two ways: browsers clip each channel, CSS Color 4 reduces chroma."""
+
+    # Read from screenshots of solid boxes in Chromium 159 (tests/design-evaluations/test_color_rendering.py re-measures).
+    PAINTED = (("oklch(0.52 0.2 195)", "#00878c"), ("oklch(0.55 0.133 215)", "#0083a1"), ("oklch(0.7 0.4 150)", "#00d600"))
+
+    def test_clipped_rendering_is_what_chromium_paints(self):
+        for text, painted in self.PAINTED:
+            mapped, clipped = color.renderings(color.parse_color(text))
+            self.assertEqual(color.to_hex(clipped), painted, text)
+            self.assertNotEqual(mapped, clipped, text)
+            self.assertTrue(color.out_of_srgb(color.parse_color(text)), text)
+
+    def test_ratio_is_the_worse_rendering(self):
+        # gamut mapped this is about 5.3:1 (a false AA pass); the pixel Chromium paints is 4.34:1
+        self.assertAlmostEqual(ratio("oklch(0.52 0.2 195)", "#fff"), 4.34, 2)
+        self.assertAlmostEqual(ratio("#fff", "oklch(0.52 0.2 195)"), 4.34, 2)
+
+    def test_either_rendering_can_be_the_worse_one(self):
+        # clipped 4.97:1, gamut mapped 3.98:1
+        self.assertAlmostEqual(ratio("oklch(0.61 0.3 270)", "#fff"), 3.98, 2)
+
+    def test_in_gamut_colours_and_overshoots_below_one_8_bit_step_are_not_flagged(self):
+        for text in ("#00697b", "oklch(0.5 0.08 200)", "oklch(0.48 0.085 215)", "oklch(1 0 0)", "hsl(200 100% 50%)"):
+            parsed = color.parse_color(text)
+            self.assertFalse(color.out_of_srgb(parsed), text)
+            self.assertEqual(*color.renderings(parsed))
+
+    def test_translucent_colours_keep_both_renderings(self):
+        over = color.composite(color.parse_color("oklch(0.52 0.2 195 / 0.99)"), WHITE)
+        self.assertTrue(color.out_of_srgb(over))
+        self.assertLess(color.contrast_ratio(over, WHITE), 4.5)
+        under = color.composite(color.parse_color("rgb(0 0 0 / 10%)"), color.parse_color("oklch(0.7 0.4 150)"))
+        self.assertTrue(color.out_of_srgb(under))
+        self.assertFalse(color.out_of_srgb(color.composite(color.parse_color("#000"), color.parse_color("oklch(0.7 0.4 150)"))))
+
+    def test_suggestion_passes_under_both_renderings_of_the_background(self):
+        fg, bg = color.parse_color("#777"), color.parse_color("oklch(0.9 0.3 150)")
+        self.assertTrue(color.out_of_srgb(bg))
+        better = color.suggest_foreground(fg, bg, 4.5)
+        self.assertFalse(color.out_of_srgb(better))
+        for background in color.renderings(bg):
+            self.assertGreaterEqual(color.contrast_ratio(better, background), 4.5)
+
+
+class ColourSystemsReferenceTests(unittest.TestCase):
+    """The numbers references/color-systems.md states about its OKLCH ramp are recomputed here."""
+
+    def setUp(self):
+        self.text = (helpers.ROOT / "skills" / "design-sensei" / "references" / "color-systems.md").read_text(encoding="utf-8")
+        rows = {m.group(1): [float(v) for v in m.group(2).split("|")] for m in re.finditer(r"^\| (Step|L|C ×) \|(.+)\|$", self.text, re.M)}
+        self.anchor = float(re.search(r"the anchor chroma \(try ([0-9.]+)\)", self.text).group(1))
+        self.ramp = {int(step): (light, self.anchor * factor) for step, light, factor in zip(rows["Step"], rows["L"], rows["C ×"])}
+        self.assertEqual(len(self.ramp), 11)
+
+    def step(self, number, hue):
+        lightness, chroma = self.ramp[number]
+        return color.oklch_to_color(lightness, chroma, hue)
+
+    def test_the_recommended_ramp_is_inside_srgb_at_every_hue(self):
+        self.assertEqual([(s, h) for s in self.ramp for h in range(360) if color.out_of_srgb(self.step(s, h))], [])
+
+    def test_stated_ratios_on_white(self):
+        stated = re.search(r"600 on white is ([0-9.]+) to ([0-9.]+):1 and 500 is ([0-9.]+) to ([0-9.]+):1", self.text)
+        found = []
+        for number in (600, 500):
+            ratios = [color.contrast_ratio(self.step(number, hue), WHITE) for hue in range(360)]
+            found += [round(min(ratios), 2), round(max(ratios), 2)]
+        self.assertEqual([float(v) for v in stated.groups()], found)
+        self.assertGreaterEqual(found[0], 4.5)  # 600 carries body text on white at any hue
+
+
 class ContrastCommandTests(unittest.TestCase):
+    def test_out_of_srgb_is_flagged_and_judged_by_the_worse_rendering(self):
+        code, out, _ = helpers.call_main(contrast.main, ["oklch(0.52 0.2 195)", "#fff"])
+        self.assertEqual(code, 1, out)
+        for needle in ("#00878c", "4.34:1", "AA fail", "out of sRGB", "5.30:1", "suggested foreground"):
+            self.assertIn(needle, out)
+        code, out, _ = helpers.call_main(contrast.main, ["oklch(0.52 0.2 195)", "#fff", "--json"])
+        data = json.loads(out)
+        self.assertEqual((code, data["ratio"], data["meets_target"], data["out_of_srgb"]), (1, 4.34, False, True))
+        self.assertEqual(data["foreground"]["hex"], "#00878c")
+        self.assertTrue(data["foreground"]["out_of_srgb"])
+        self.assertFalse(data["background"]["out_of_srgb"])
+        self.assertEqual(data["foreground"]["renderings"], {"clipped": "#00878c", "gamut_mapped": "#007879"})
+        self.assertEqual(data["ratios"], {"clipped": 4.34, "gamut_mapped": 5.3})
+
+    def test_out_of_srgb_background_and_in_gamut_pair(self):
+        code, out, _ = helpers.call_main(contrast.main, ["white", "oklch(0.52 0.2 195)", "--json"])
+        self.assertEqual((code, json.loads(out)["ratio"]), (1, 4.34))
+        _, out, _ = helpers.call_main(contrast.main, ["#000", "#fff", "--json"])
+        self.assertFalse(json.loads(out)["out_of_srgb"])
+        _, out, _ = helpers.call_main(contrast.main, ["#000", "#fff"])
+        self.assertNotIn("out of sRGB", out)
+
     def test_failing_pair(self):
         code, out, _ = helpers.call_main(contrast.main, ["#777", "#fff"])
         self.assertEqual(code, 1)
