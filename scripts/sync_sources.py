@@ -193,7 +193,7 @@ def _fetch_commit(path: str, src: Dict[str, Any], sha: str, opts: SyncOptions) -
         _fetch(path, src, sha, opts)
         return
     except gitops.GitError as exc:
-        if exc.kind in ("network", "timeout", "auth", "missing_git"):
+        if exc.kind in ("network", "timeout", "auth", "missing_git", "interrupted"):
             raise
     branch = src.get("default_branch") or "HEAD"
     _fetch(path, src, branch, opts, depth=1)
@@ -458,10 +458,10 @@ def exit_code_for(results: Sequence[SyncResult]) -> int:
 
 def sync_many(layout: Layout, sources: List[Dict[str, Any]], opts: SyncOptions, jobs: int = 4, record: bool = True) -> List[SyncResult]:
     jobs = max(1, min(jobs, len(sources) or 1))
-    if jobs == 1:
-        results = [sync_one(layout, s, opts) for s in sources]
-    else:
-        try:
+    try:
+        if jobs == 1:
+            results = [sync_one(layout, s, opts) for s in sources]
+        else:
             with ThreadPoolExecutor(max_workers=jobs) as pool:
                 futures = [pool.submit(sync_one, layout, s, opts) for s in sources]
                 try:
@@ -472,12 +472,12 @@ def sync_many(layout: Layout, sources: List[Dict[str, Any]], opts: SyncOptions, 
                             future.result()  # a failure in any worker surfaces at once
                     results = [f.result() for f in futures]
                 except BaseException:  # Ctrl-C: start nothing new, neither downloads nor git commands
-                    gitops.CANCELLED.set()
+                    gitops.cancel()
                     for future in futures:
                         future.cancel()
                     raise
-        finally:  # reached after the workers have stopped
-            gitops.CANCELLED.clear()
+    finally:  # reached after the workers have stopped
+        gitops.CANCELLED.clear()
     if record and not opts.dry_run:
         by_source = catalog.by_id(sources)  # type: ignore[arg-type]  # by_id only reads the list
         for res in results:
@@ -598,8 +598,15 @@ def cmd_status(layout: Layout, args: argparse.Namespace) -> int:
         return fail(str(exc.args[0]), EXIT_USAGE)
     wants_upstream = args.check_upstream or args.fail_on_drift or args.markdown
     check = wants_upstream and not _offline_requested(layout, args)
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        infos = list(pool.map(lambda s: source_status(layout, s, check_upstream=check), selected))
+    try:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            try:
+                infos = list(pool.map(lambda s: source_status(layout, s, check_upstream=check), selected))
+            except BaseException:
+                gitops.cancel()
+                raise
+    finally:
+        gitops.CANCELLED.clear()
     if args.json:
         print_json(infos)
     elif args.markdown:
