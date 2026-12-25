@@ -19,7 +19,6 @@ from .common import (icon_imports, inline_decls, is_icon, length_px, matches, pa
 from .context import Context, StyleEntry
 from .project import SourceFile
 
-_PURPLE_HEX = re.compile(r"#(?:6366f1|8b5cf6|a855f7|7c3aed|4f46e5)\b", re.IGNORECASE)
 _GRADIENT_FUNC = re.compile(r"(?:linear|radial|conic)-gradient\(", re.IGNORECASE)
 _TW_FROM = re.compile(r"^from-(indigo|violet|purple|fuchsia)-[4-7]00$")
 _TW_TO = re.compile(r"^(?:to|via)-(indigo|violet|purple|fuchsia|pink|blue)-[4-7]00$")
@@ -454,16 +453,6 @@ def _new_defaults(ctx: Context, variables: Dict[str, str]) -> None:
 # --- art direction and theming ------------------------------------------------
 
 def _art_direction(ctx: Context, variables: Dict[str, str]) -> None:
-    hits = []  # type: List[Tuple[str, int]]
-    for entry, d in ctx.declarations():
-        hits.extend((entry.source.rel, d.line) for _ in _PURPLE_HEX.findall(d.value))
-    for source in ctx.scripted():
-        hits.extend((source.rel, line) for _, line, value in source.scan.strings for _ in _PURPLE_HEX.findall(value))
-        if source.dialect == "html":
-            hits.extend((source.rel, n.line) for n in source.scan.nodes for a in n.attrs for _ in _PURPLE_HEX.findall(a.value or ""))
-    if len(hits) >= 4:
-        ctx.add("ART-001", hits[3][0], hits[3][1], _heuristic("default Tailwind indigo/violet hex values used %d times" % len(hits)))
-
     custom = [d for _, d in ctx.declarations() if d.prop.startswith("--")]
     if len(ctx.entries) >= 3 and not custom and not ctx.project.partial and not ctx.uses_tailwind():
         first = ctx.entries[0]

@@ -104,7 +104,6 @@ CASES = {
     "TYPO-003": (css('@font-face { font-family: "A"; src: url(a.woff2); }'), css('@font-face { font-family: "A"; src: url(a.woff2); font-display: swap; }'), {}),
     "TYPO-004": (css("small { font-size: 10px; }"), css("small { font-size: 0.75rem; }\n.sr-only { font-size: 0; }"), {}),
     "TYPO-005": (css("body { font-family: Inter, sans-serif; }"), css('body { font-family: "Source Serif 4", serif; }'), {}),
-    "ART-001": (css(".a{color:#6366f1}.b{color:#8b5cf6}.c{color:#a855f7}.d{color:#4f46e5}"), css(".a{color:#0a5c36}.b{color:#8a3b12}"), {}),
     "ART-002": (css(".a{color:#123456}.b{margin:0}.c{padding:0}"), css(":root{--ink:#123456}.a{color:var(--ink)}.b{margin:0}.c{padding:0}"), {}),
     "ART-003": (css(ROOT_TOKENS + "".join(".c%d { color: #13579%x; }\n" % (i, i) for i in range(8))),
                 css(ROOT_TOKENS + "".join(".c%d { color: var(--ink); }\n" % i for i in range(8))), {}),

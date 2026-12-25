@@ -35,7 +35,7 @@ class GoodAndBadSiteTests(EvalBase):
     def test_problem_page_is_flagged_for_each_known_problem(self):
         codes = self.codes(FIXTURES / "bad-site")
         for expected in ("A11Y-001", "A11Y-002", "A11Y-003", "A11Y-004", "A11Y-005", "A11Y-007", "A11Y-008", "MOT-001", "MOT-004", "MOT-005", "MOT-006",
-                         "PERF-001", "PERF-003", "PERF-006", "PERF-008", "RESP-003", "TYPO-001", "TYPO-003", "TECH-001", "TECH-002", "ART-001"):
+                         "PERF-001", "PERF-003", "PERF-006", "PERF-008", "RESP-003", "TYPO-001", "TYPO-003", "TECH-001", "TECH-002", "ART-002"):
             self.assertIn(expected, codes)
 
     def test_findings_carry_file_line_and_hint(self):

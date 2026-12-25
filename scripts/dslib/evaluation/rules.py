@@ -1,6 +1,6 @@
 """The rule catalogue of ``design-sensei eval`` and the finding type.
 
-Rule ids are stable: never renumber or reuse one. ``PERF-002``, ``MOT-002`` and ``MOT-003``
+Rule ids are stable: never renumber or reuse one. ``PERF-002``, ``MOT-002``, ``MOT-003`` and ``ART-001``
 are deliberately unused. Severities: ``error`` (fails the run), ``warning`` (fails with
 ``--strict``), ``info`` (shown with ``--verbose``), ``advisory`` (heuristic style tells,
 shown, never fails anything).
@@ -84,7 +84,6 @@ _RULES = (
     ])
     + _table("art-direction", [
         ("TYPO-005", INFO, "only default or reflex UI fonts are used (heuristic)", "an intentional type pairing is one of the strongest art-direction levers"),
-        ("ART-001", INFO, "default Tailwind indigo/violet hex values used repeatedly (heuristic)", "check that the palette is a decision for this product, not a default"),
         ("ART-002", INFO, "no CSS custom properties (design tokens) found", "define colour, type and spacing tokens once and reuse them"),
         ("ART-003", INFO, "many hard-coded colours although the project defines colour tokens", "use var(--token) so themes stay consistent"),
         ("ART-004", INFO, "many large, arbitrary z-index values", "define a small z-index scale (or use isolation/dialog/popover)"),
