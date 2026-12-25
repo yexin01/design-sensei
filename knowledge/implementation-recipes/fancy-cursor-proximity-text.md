@@ -29,9 +29,11 @@ Differences in this recipe: letter centres are measured once with layout metrics
 
 ## Prerequisites
 
-- React and `motion` (only for `useReducedMotion`; `matchMedia` works too). Fancy pins `motion` ^12.23.24 (`fancy:package.json`).
-- Tailwind classes are optional; the CSS below is required.
-- Status: type-checked with TypeScript 5.9 against `motion` 12.38 and React 19 types, and exercised in a jsdom test with stubbed layout metrics (strength 1 under the pointer, falling to 0 at the radius, reset on leave, no listeners under reduced motion). Not run in a real browser.
+- React 18 or newer. No animation library: Fancy itself uses `motion`, this recipe does not need it.
+- The class names are Tailwind's (`relative`, `inline-block`, `whitespace-nowrap`, `sr-only`); write them in your CSS
+  if you do not run Tailwind. The CSS below is required.
+- Status: run in headless Chromium 159 with React 19.3 (Strict Mode) and Tailwind 4.3 on 2026-12-25, including a
+  web font that arrived late. Not run in Safari, Firefox or on a touch device (touch was emulated).
 
 ## Steps
 
@@ -40,8 +42,7 @@ Differences in this recipe: letter centres are measured once with layout metrics
 ```tsx
 "use client"
 
-import { useEffect, useMemo, useRef, type RefObject } from "react"
-import { useReducedMotion } from "motion/react"
+import { useEffect, useMemo, useRef, useSyncExternalStore, type RefObject } from "react"
 
 type Falloff = "linear" | "smooth" | "sharp"
 
@@ -60,6 +61,19 @@ function toGraphemes(text: string): string[] {
     return Array.from(segmenter.segment(text), (part) => part.segment)
   }
   return Array.from(text)
+}
+
+const REDUCED = "(prefers-reduced-motion: reduce)"
+
+function subscribeReduced(onChange: () => void) {
+  const query = window.matchMedia(REDUCED)
+  query.addEventListener("change", onChange)
+  return () => query.removeEventListener("change", onChange)
+}
+
+// Follows live changes. Motion's useReducedMotion() reads the preference once, when the component mounts.
+function useReducedMotion() {
+  return useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED).matches, () => false)
 }
 
 type ProximityTextProps = {
@@ -81,7 +95,7 @@ export function ProximityText({
 }: ProximityTextProps) {
   const rootRef = useRef<HTMLSpanElement>(null)
   const letterRefs = useRef<(HTMLSpanElement | null)[]>([])
-  const reduced = useReducedMotion() ?? false
+  const reduced = useReducedMotion()
   const words = useMemo(() => text.split(" ").map(toGraphemes), [text])
   const total = useMemo(() => words.reduce((sum, word) => sum + word.length, 0), [words])
 
@@ -188,7 +202,8 @@ export function ProximityText({
 
 ```css
 .prox-letter {
-  transform: translateY(calc(var(--prox, 0) * -0.12em)) scale(calc(1 + var(--prox, 0) * 0.35));
+  transform: translateY(calc(var(--prox, 0) * -0.12em)) scale(calc(1 + var(--prox, 0) * 0.2));
+  margin-inline: 0.03em; /* room for the scaled neighbours */
   transition: transform 120ms ease-out;
 }
 
@@ -221,13 +236,19 @@ const card = useRef<HTMLDivElement>(null)
 
 ## Verification checklist
 
-- Mouse: letters near the pointer respond, the response fades to zero at the radius, leaving the area resets all letters.
-- Idle pointer: the Performance panel shows no scripting frames while the mouse is still.
-- Reload with a web font: centres still match the glyphs after the font swaps in.
-- Emulate `prefers-reduced-motion: reduce` and a touch device: letters never change.
-- 200 percent zoom and a narrow viewport: words wrap as whole words.
-- Console: no errors on route change; in Chrome use `getEventListeners` on the container to confirm nothing is left behind.
-- Overlap: at full strength neighbouring letters should not collide; lower the scale or add letter spacing.
+Lines marked (run) behaved as written in the Chromium run above; repeat them in your app.
+
+- Mouse: letters near the pointer respond, the response fades to zero at the radius, leaving the area resets all letters
+  (run).
+- Idle pointer: no animation frames are requested while the mouse is still (run, by counting calls).
+- With a web font that arrives after first paint, the letter under the pointer is still the strongest (run).
+- Emulate `prefers-reduced-motion: reduce`, also with the page already open, and a touch device: letters never change
+  (run, emulated).
+- A narrow viewport at device scale factor 2: words wrap as whole words and a letter on a later line responds (run).
+  Browser zoom itself: not verified.
+- Unmounting removes both pointer listeners and a remount works; console clean (run).
+- Overlap: check neighbouring letters at full strength in your font. The original 0.35 scale without spacing collided in
+  the run above; 0.2 with 0.03em margins did not in a default sans-serif (one screenshot).
 
 ## Pitfalls
 

@@ -67,8 +67,8 @@ mm.revert()
 
 Without the matching condition nothing is created, so content is simply visible.
 
-The code in step 3 was run in headless Chromium 159 with `gsap` 3.15.1 on 2026-12-25, and inside `useGSAP`
-(`@gsap/react` 2.1.2, React 19.3 Strict Mode). The skill install commands in step 1 were not run.
+The code in step 3 was run in headless Chromium 159 with `gsap` 3.15.1 on 2026-12-25. For step 4 a smaller reveal was run
+inside `useGSAP` (`@gsap/react` 2.1.2, React 19.3 Strict Mode). The skill install commands in step 1 were not run.
 
 ## Verification checklist
 

@@ -27,9 +27,10 @@ Differences from upstream: one track per letter holds two stacked copies, so no 
 
 ## Prerequisites
 
-- React and `motion`. Fancy pins `motion` ^12.23.24 and React ^19.2.1 (`fancy:package.json`); the code uses `stagger`, `useAnimate` and `useReducedMotion` from `motion/react`, all of which Fancy components also import.
+- React and `motion`. Fancy pins `motion` ^12.23.24 and React ^19.2.1 (`fancy:package.json`); the code uses `stagger` and `useAnimate` from `motion/react`, which Fancy components also import.
 - Tailwind CSS for the class names (`sr-only`, `select-none`, `motion-reduce:`, `data-[active=true]:`). Use plain CSS if you do not run Tailwind.
-- Status: type-checked with TypeScript 5.9 against `motion` 12.38 and React 19 types, and exercised in a jsdom test for listener setup, teardown, state changes and the reduced-motion branch. It was not run in a real browser, so use the checklist below.
+- Status: run in headless Chromium 159 with `motion` 12.43, React 19.3 (server-rendered and hydrated, Strict Mode) and
+  Tailwind 4.3 on 2026-12-25. Not run in Safari, Firefox or on a phone (touch was emulated).
 
 ## Steps
 
@@ -39,14 +40,27 @@ Differences from upstream: one track per letter holds two stacked copies, so no 
 ```tsx
 "use client"
 
-import { useEffect, useMemo, useRef } from "react"
-import { stagger, useAnimate, useReducedMotion } from "motion/react"
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react"
+import { stagger, useAnimate } from "motion/react"
 
 type LetterSwapProps = {
   label: string
   /** Delay between neighbouring letters, in seconds. */
   step?: number
   className?: string
+}
+
+const REDUCED = "(prefers-reduced-motion: reduce)"
+
+function subscribeReduced(onChange: () => void) {
+  const query = window.matchMedia(REDUCED)
+  query.addEventListener("change", onChange)
+  return () => query.removeEventListener("change", onChange)
+}
+
+// Follows live changes. Motion's useReducedMotion() reads the preference once, when the component mounts.
+function useReducedMotion() {
+  return useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED).matches, () => false)
 }
 
 // Keep emoji and combined characters in one piece.
@@ -60,7 +74,7 @@ function toGraphemes(text: string): string[] {
 
 export function LetterSwap({ label, step = 0.03, className }: LetterSwapProps) {
   const [scope, animate] = useAnimate<HTMLSpanElement>()
-  const reduced = useReducedMotion() ?? false
+  const reduced = useReducedMotion()
   const letters = useMemo(() => toGraphemes(label), [label])
   const playback = useRef<ReturnType<typeof animate> | null>(null)
 
@@ -71,7 +85,12 @@ export function LetterSwap({ label, step = 0.03, className }: LetterSwapProps) {
     // Listen on the closest link or button so keyboard focus triggers the swap too.
     const host = root.closest<HTMLElement>("a, button, [role='button']") ?? root
 
+    // the preference may have been switched on while the letters were swapped
+    if (reduced) playback.current = animate(".swap-track", { y: "0%" }, { duration: 0 })
+
     const setActive = (active: boolean) => {
+      // removing a focused link fires focusout after React has already cleared the ref
+      if (!scope.current) return
       root.dataset.active = String(active) // styling hook, also used by the reduced-motion cue
       if (reduced) return // reduced motion: no movement at all
       playback.current?.stop()
@@ -83,16 +102,20 @@ export function LetterSwap({ label, step = 0.03, className }: LetterSwapProps) {
     }
     const on = () => setActive(true)
     const off = () => setActive(false)
+    // keyboard focus only: a tap also focuses, and would leave the letters swapped on a phone
+    const onFocus = (event: FocusEvent) => {
+      if ((event.target as Element).matches(":focus-visible")) setActive(true)
+    }
 
     host.addEventListener("pointerenter", on)
     host.addEventListener("pointerleave", off)
-    host.addEventListener("focusin", on)
+    host.addEventListener("focusin", onFocus)
     host.addEventListener("focusout", off)
 
     return () => {
       host.removeEventListener("pointerenter", on)
       host.removeEventListener("pointerleave", off)
-      host.removeEventListener("focusin", on)
+      host.removeEventListener("focusin", onFocus)
       host.removeEventListener("focusout", off)
       playback.current?.stop()
     }
@@ -144,20 +167,25 @@ export function LetterSwap({ label, step = 0.03, className }: LetterSwapProps) {
 
 - Each glyph sits in an `overflow-hidden` box one line high. Inside it a flex column holds two identical copies; moving the column up by 50 percent brings the second copy into view.
 - `stagger(step)` delays each glyph to make the wave. Leaving or blurring animates the same value back to 0.
-- The component finds the closest link or button and listens there with `pointerenter`, `pointerleave`, `focusin` and `focusout`. If there is none it listens on itself.
+- The component finds the closest link or button and listens there with `pointerenter`, `pointerleave`, `focusin` and `focusout`. If there is none it listens on itself. Focus counts only when it matches `:focus-visible`.
 - `data-active` mirrors the state on the root. Under `prefers-reduced-motion: reduce` nothing moves; the CSS variant only dims the label slightly while it is hovered or focused.
 - Screen readers get one `sr-only` label and the glyph layers are `aria-hidden`, the same approach Fancy uses. `select-none` stops users selecting the doubled glyphs.
 - Cleanup: the effect removes all four listeners and stops the running animation.
 
 ## Verification checklist
 
-- Hover and Tab focus both trigger the effect; leaving or blurring reverses it; fast in-and-out never strands letters half way.
-- DevTools, Rendering panel, emulate `prefers-reduced-motion: reduce`: no movement, label dims on hover and focus.
-- Accessibility tree: the label appears once and no doubled letters can be selected.
-- 200 percent zoom and a narrow viewport: no wrapping and no clipped descenders or accents. Test with your real font.
-- Console: no hydration warnings (server markup equals client markup) and no errors after navigating away.
-- Performance: only `transform` is animated; with dozens of instances nothing runs until a link is hovered or focused.
-- On a phone: tapping a link should not leave letters stuck in the swapped state.
+Lines marked (run) behaved as written in the Chromium run above; repeat them in your app.
+
+- Hover and Tab focus both trigger the effect; leaving or blurring reverses it; fast in-and-out never strands letters half
+  way (run).
+- Emulate `prefers-reduced-motion: reduce`, also with the page already open: no movement, label dims on hover and focus
+  (run). Motion prints a development warning while the preference is on.
+- Accessibility tree: the label appears once, and selecting the link returns it once (run). Screen reader: not verified.
+- A narrow viewport: no wrapping (run). Clipped descenders or accents and 200 percent zoom: not verified, test with your
+  real font.
+- Console: no hydration warnings, and no errors when the component is unmounted while focused (run).
+- Idle instances run no animations until hovered or focused (run). Performance with dozens of instances: not verified.
+- Tapping a link or a button does not leave the letters swapped (run, emulated touch).
 
 ## Upstream references
 

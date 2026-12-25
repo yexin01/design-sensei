@@ -329,8 +329,8 @@ Lines marked (run) behaved as written in the Chromium run above; repeat them in 
 - [ ] Hash links scroll smoothly, update the URL and clear a fixed header through `scroll-margin-top` (run).
 - [ ] Emulate `prefers-reduced-motion: reduce` and back while the page is open: no smoothing, then smoothing again,
       including section snap (run).
-- [ ] Modal open: the page behind does not move and the panel scrolls, also if the preference changes while it is open;
-      close: page scrolls again (run, wheel and keyboard).
+- [ ] Modal open: the page behind does not move and the panel scrolls; it stays locked if the preference changes while
+      it is open; close: page scrolls again (run with the wheel; page keys were also tried with Lenis active).
 - [ ] A nested scroller with `data-lenis-prevent` scrolls on wheel without moving the page (run).
 - [ ] Touch keeps native scrolling (`syncTouch` off): with synthetic touch events no `touchmove` was cancelled (run).
       Momentum on a real phone: not verified.
