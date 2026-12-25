@@ -191,6 +191,9 @@ class ClipTests(unittest.TestCase):
         from pathlib import Path
         self.assertEqual(compact.more(5, 3), " +2 more")
         self.assertEqual(compact.more(3, 3), "")
+        self.assertEqual(compact.capped(["a", "b", "c"], 2), "a, b +1 more")
+        self.assertEqual(compact.capped(["a", "b"], 2), "a, b")
+        self.assertEqual(compact.capped([], 2), "")
         self.assertEqual(compact.rel_path("/a/b/c/d.md", Path("/a/b")), "c/d.md")
         self.assertEqual(compact.rel_path("/x/y.md", Path("/a/b")), "/x/y.md")
         self.assertEqual(compact.rel_path("/h/sources/s/f.js", Path("/a/b"), Path("/h")), "@lib/sources/s/f.js")

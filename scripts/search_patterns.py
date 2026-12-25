@@ -275,7 +275,8 @@ def _deps_gpu_line(r: Dict[str, Any]) -> str:
     reduced = acc.get("reduced_motion_alternative")
     return "gpu %s | motion %s%s | deps %s | fw %s | %s" % (
         perf.get("gpu_intensity", "?"), acc.get("motion", "?"), " +reduced-motion alt" if reduced else " (no reduced-motion alt)",
-        ", ".join(r.get("dependencies", [])) or "-", ", ".join(r.get("frameworks", [])) or "-", r.get("implementation_status"))
+        compact.capped(r.get("dependencies", []), compact.MAX_DEPENDENCIES) or "-", compact.capped(r.get("frameworks", []), compact.MAX_FRAMEWORKS) or "-",
+        r.get("implementation_status"))
 
 
 def _format_compact(rank: int, r: Dict[str, Any], detail: str, root: Path, seen: Optional[Dict[str, int]] = None, home: Optional[Path] = None) -> str:
@@ -288,7 +289,7 @@ def _format_compact(rank: int, r: Dict[str, Any], detail: str, root: Path, seen:
         if brief:
             deps = ", ".join(r.get("dependencies", [])) or "-"
             return "%s | reuse %s | gpu %s | deps %s" % (head, r["reuse"], perf.get("gpu_intensity", "?"), deps)
-        lines = [head, "   " + compact.clip(r.get("summary", ""))]
+        lines = [head, "   " + compact.clip(r.get("summary", ""), compact.RESULT_SUMMARY_LIMIT)]
         src = ", ".join("%s %s" % (s["id"], s["license"]) for s in r["sources"]) or "original"
         status = "" if r.get("license_status") == "verified" else " | license %s" % r.get("license_status")
         lines.append("   %s | reuse: %s%s | %s" % (src, r["reuse"], status, _deps_gpu_line(r)))
