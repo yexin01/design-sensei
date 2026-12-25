@@ -41,10 +41,15 @@ def as_json(target: str, project: Project, findings: Sequence[Finding], config: 
             "findings": [f.as_dict() for f in findings]}
 
 
+def _one_line(text: str) -> str:
+    """A file or folder name may hold a line break; it must not start a line of the report."""
+    return text.replace("\r", "\\r").replace("\n", "\\n")
+
+
 def as_text(target: str, project: Project, findings: Sequence[Finding], config: Dict[str, Any], verbose: bool) -> str:
-    lines = ["scanned %d file(s) in %s" % (len(project.files), target)]
+    lines = ["scanned %d file(s) in %s" % (len(project.files), _one_line(target))]
     if skipped_summary(project):
-        lines.append("INCOMPLETE: " + skipped_summary(project))
+        lines.append("INCOMPLETE: " + _one_line(skipped_summary(project)))
     if project.skipped["excluded"]:
         lines.append("not read: %d test, story, fixture, mock, generated, minified or excluded file(s); name a file to read it" % project.skipped["excluded"])
     summary = summarize(findings)
@@ -62,12 +67,12 @@ def as_text(target: str, project: Project, findings: Sequence[Finding], config: 
         shown[key] = shown.get(key, 0) + 1
         if shown[key] > MAX_PER_RULE_AND_FILE and not verbose:
             if shown[key] == MAX_PER_RULE_AND_FILE + 1:
-                lines.append("          ... %d more %s in %s (--verbose or --json lists all)" % (totals[key] - MAX_PER_RULE_AND_FILE, f.code, f.path))
+                lines.append("          ... %d more %s in %s (--verbose or --json lists all)" % (totals[key] - MAX_PER_RULE_AND_FILE, f.code, _one_line(f.path)))
             continue
         if f.category != current:
             current = f.category
             lines.append("\n== %s ==%s" % (current, "  (heuristic style tells; advisory, never fails a run)" if current == "ai-slop" else ""))
-        lines.append("  %-7s %s:%d  [%s] %s" % (_LABEL[f.level], f.path, f.line, f.code, f.message))
+        lines.append("  %-7s %s:%d  [%s] %s" % (_LABEL[f.level], _one_line(f.path), f.line, f.code, _one_line(f.message)))
         if f.hint:
             lines.append("          fix: %s" % f.hint)
     if hidden:

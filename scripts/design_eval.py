@@ -58,13 +58,13 @@ __all__ = ["CATEGORIES", "MAX_BYTES", "MAX_FILES", "RULES", "Finding", "evaluate
 
 
 def _rule_ids(value: str) -> Set[str]:
-    """Expand a comma list of rule ids and prefixes (SLOP, A11Y-01...); raise ValueError for unknown ones."""
+    """Expand a comma list of rule ids and prefixes (SLOP, A11Y-01...); raise ValueError for unknown or no ids."""
     out = set()  # type: Set[str]
-    for item in csv_list(value):
+    for item in csv_list(value) or [value]:
         wanted = item.upper()
-        matched = {rid for rid in RULES if rid == wanted or rid.startswith(wanted + "-")}
+        matched = {rid for rid in RULES if rid == wanted or rid.startswith(wanted + "-") or "-" in wanted and rid.startswith(wanted)}
         if not matched:
-            raise ValueError("unknown rule id or prefix: %s (see design-sensei eval --rules)" % item)
+            raise ValueError("unknown rule id or prefix: %r (see design-sensei eval --rules)" % item)
         out |= matched
     return out
 
@@ -84,14 +84,16 @@ def _print_rules(as_json: bool) -> int:
 
 
 def cmd_eval(layout: Layout, args: argparse.Namespace) -> int:
-    output = "json" if args.json else args.format
+    if args.json and args.format not in (None, "json"):
+        return fail("--json and --format %s cannot both be used" % args.format, EXIT_USAGE)
+    output = "json" if args.json else args.format or "text"
     if args.rules:
         return _print_rules(output == "json")
     if args.path is None:
         return fail("PATH is required (or use --rules)", EXIT_USAGE)
     try:
-        selected = _rule_ids(args.select) if args.select else set(RULES)
-        selected -= _rule_ids(args.ignore) if args.ignore else set()
+        selected = set(RULES) if args.select is None else _rule_ids(args.select)
+        selected -= set() if args.ignore is None else _rule_ids(args.ignore)
     except ValueError as exc:
         return fail(str(exc), EXIT_USAGE)
     target = Path(args.path).expanduser()
@@ -141,7 +143,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--fail-on", choices=("error", "warning", "never"), help="lowest severity that makes the exit code 1 (default: error)")
     parser.add_argument("--verbose", action="store_true", help="also print informational findings and every repeat")
     parser.add_argument("--json", action="store_true", help="same as --format json")
-    parser.add_argument("--format", choices=("text", "json", "sarif", "github"), default="text", help="output format (github: workflow annotations)")
+    parser.add_argument("--format", choices=("text", "json", "sarif", "github"), help="output format (default: text; github: workflow annotations)")
     parser.add_argument("--exclude", action="append", metavar="GLOB", help="also leave out matching files (repeatable; config key eval_exclude)")
     parser.add_argument("--select", metavar="RULE,...", help="report only these rule ids or prefixes (for example A11Y,MOT-001)")
     parser.add_argument("--ignore", metavar="RULE,...", help="leave out these rule ids or prefixes")

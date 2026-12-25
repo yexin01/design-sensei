@@ -179,6 +179,27 @@ class CliTests(TempDirTest):
                          [("A11Y-001", "b.html", 2), ("A11Y-001", "c.jsx", 2), ("MOT-005", "a.css", 1), ("MOT-005", "a.css", 3)])
         self.assertEqual(data["suppressed"], 2)
 
+    def test_options_that_would_check_nothing_or_clash_are_usage_errors(self):
+        root = self.project(a__html="<img src=x.png>")
+        for argv in (("--select", ","), ("--select", ""), ("--ignore", " , "), ("--select", "SL"), ("--json", "--format", "sarif")):
+            with self.subTest(argv):
+                code, out, err = self.run_eval(root, *argv)
+                self.assertEqual((code, out), (2, ""), err)
+        for argv in (("--json", "--format", "json"), ("--format", "json")):
+            code, out, err = self.run_eval(root, *argv)
+            self.assertEqual((code, json.loads(out)["scanned_files"]), (1, 1), err)
+        self.assertEqual({f["rule"] for f in self.report(root, "--select", "A11Y-00")[1]["findings"]} - {"A11Y-001", "A11Y-003", "A11Y-006", "A11Y-009"}, set())
+
+    def test_a_line_break_in_a_file_name_does_not_start_a_report_line(self):
+        root = self.project()
+        try:
+            (root / "a\nERROR evil.html").write_text("<img src=x.png>", encoding="utf-8")
+        except OSError:
+            self.skipTest("this file system refuses line breaks in names")
+        out = self.run_eval(root)[1]
+        self.assertIn("a\\nERROR evil.html", out)
+        self.assertEqual([line for line in out.split("\n") if line.startswith("ERROR")], [])
+
     def test_json_schema(self):
         code, data = self.report(self.project(a__html="<img src=x.png>"))
         self.assertEqual(code, 1)
