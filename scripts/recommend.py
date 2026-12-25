@@ -1129,13 +1129,15 @@ def next_steps(styles: Mapping[str, Any], patterns: Sequence[Mapping[str, Any]],
         if paths:
             steps.append("Read the fallback `%s`: %s" % (alt["id"], "; ".join(paths)))
     missing = []  # type: List[str]
+    outdated = []  # type: List[str]  # downloaded, but a cited file is not there: usually an old download
     present = 0
     for p in patterns:
         for f in p["source_paths"]:
-            if f["state"] == "not downloaded":
+            if f["state"] in ("not downloaded", "path not found in download"):
                 sid = catalog.split_source_path(f["ref"])[0]
-                if sid not in missing:
-                    missing.append(sid)
+                wanted = missing if f["state"] == "not downloaded" else outdated
+                if sid not in wanted:
+                    wanted.append(sid)
             elif f["present"]:
                 present += 1
     offline = settings["source_acquisition_mode"] == "offline" or os.environ.get("DESIGN_SENSEI_OFFLINE") == "1"
@@ -1143,6 +1145,8 @@ def next_steps(styles: Mapping[str, Any], patterns: Sequence[Mapping[str, Any]],
         steps.append("Sources not downloaded: %s. Offline mode: do not sync; work from the notes and recipes." % ", ".join(missing))
     elif missing:
         steps.append("Download missing sources (needs network and git; `design-sensei sources show <id>` first): design-sensei sources sync %s" % " ".join(missing))
+    if outdated and not offline:
+        steps.append("Some cited files are not in the download (older than the catalog?): design-sensei sources sync %s" % " ".join(outdated))
     if present:
         steps.append("Open the files marked (downloaded) above; they are the real implementations.")
     if patterns or notes:

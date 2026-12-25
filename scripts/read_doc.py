@@ -530,6 +530,8 @@ def resolve_source_file(layout: Layout, sid: str, rel: str) -> Resolved:
     target = base / rel
     if not target.exists():
         hint = "" if base.is_dir() else " (source not downloaded: design-sensei sources sync %s)" % sid
+        if base.is_dir() and catalog.stale_checkout(base, srcs[sid]):
+            hint = " (the download is older than the catalog: design-sensei sources sync %s)" % sid
         raise ReadError("%s:%s not found%s" % (sid, rel, hint))
     if not _within(target.resolve(), [base.resolve()]):
         raise ReadError("refused: %s:%s resolves outside the source" % (sid, rel), EXIT_USAGE)
