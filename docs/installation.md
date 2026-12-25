@@ -3,18 +3,22 @@
 Design Sensei has two parts that you install separately on purpose:
 
 1. **The toolkit** (plugin, skill, catalog, knowledge notes, CLI). Small, text only, safe to update.
-2. **The source library** (optional): shallow clones of the upstream projects, at pinned commits, stored *outside* the toolkit. Roughly 300 MB for all 15 downloadable sources; `design-sensei setup` downloads nothing by default.
+2. **The source library** (optional): shallow clones of the upstream projects, at pinned commits, stored *outside* the toolkit. About 0.9 GB for all 55 downloadable sources; `design-sensei setup` downloads nothing by default.
 
 ## Requirements
 
 | Needed | For | Notes |
 | --- | --- | --- |
-| Claude Code | the skill | plugin commands need a version that has `claude plugin ...` (developed against 2.1.295) |
+| Claude Code | the skill | plugin commands need a version that has `claude plugin ...` (0.2.0 developed against 2.1.358) |
 | Python 3.9 or newer | the CLI | standard library only, no `pip install` |
 | git | downloading sources | not needed to search the catalog |
 | A browser tool (Playwright MCP, Chrome DevTools, a headless browser skill) | visual verification | optional; the skill says so when it is missing |
 
-What has actually been tested: macOS (Darwin 25.6, Apple silicon) with Python 3.9.6 and 3.13 (the whole test suite passes on both), git 2.53, and Claude Code 2.1.295 (`claude plugin validate --strict`, `marketplace add`, `install` and `details` in an isolated config directory). Linux and Windows are **not** tested yet; the CLI is plain POSIX-friendly Python and the CI workflow targets Ubuntu and macOS, but treat both as unverified until CI has run.
+What has actually been tested:
+
+* **0.2.0:** Linux, Python 3.13 and 3.11 (test suite), git 2.43, Claude Code 2.1.358 (`claude plugin validate . --strict`).
+* **0.1.0:** macOS on Apple silicon with Python 3.9.6 and 3.13, and in CI on Ubuntu and macOS with Python 3.9 to 3.13. `marketplace add` and `install` were run in an isolated configuration directory with Claude Code 2.1.295.
+* **Windows** is untested. `bin/design-sensei.cmd` is a launcher for it that has never been run.
 
 ## Option A - install as a Claude Code plugin (recommended)
 
@@ -28,12 +32,15 @@ claude plugin list          # design-sensei@design-sensei  Status: enabled
 ```
 
 Inside a Claude Code session the same steps are `/plugin marketplace add ./design-sensei` and `/plugin install design-sensei@design-sensei`.
-Once the repository is published you can add it by GitHub name instead (`/plugin marketplace add <owner>/design-sensei`, as described in the Claude Code plugin documentation; not exercised against a published repository yet).
+You can also add it by GitHub name, without cloning: `claude plugin marketplace add yexin01/design-sensei` (documented by Claude Code; not exercised for this release).
 To try it for one session without installing, Claude Code documents `claude --plugin-dir ./design-sensei`.
+
+The claude.ai web app and Cowork do not install plugins that have a `bin/` directory. There, use the portable bundle below.
 
 What you get:
 
 * the **skill** `design-sensei` (Claude uses it automatically for UI design work, or run `/design-sensei:design-sensei`),
+* the commands `/design-sensei:brief`, `style`, `audit`, `design-system`, `review` and `sources`, and a read-only `design-reviewer` agent ([plugin-entrypoints.md](plugin-entrypoints.md)),
 * the command **`design-sensei`** on the Bash tool's `PATH` while the plugin is enabled (`bin/`),
 * nothing is copied into your application. You never copy this repository into a project.
 
@@ -65,7 +72,7 @@ cp -R dist/design-sensei ~/.claude/skills/               # personal skill, all p
 
 `package-skill [--out DIR] [--zip]` writes `DIR/design-sensei/` (default `DIR` is `dist/` in the checkout, which is git-ignored) and, with `--zip`, `DIR/design-sensei-skill-<version>.zip` plus its `.sha256`. It is also available as `python3 scripts/build_portable_skill.py`. Run it from a clone or plugin checkout, not from a bundle.
 
-What the folder contains (about 190 files, 2.2 MB; the zip is about 0.8 MB):
+What the folder contains (about 320 files, 3.5 MB; the zip is about 1.3 MB):
 
 ```
 design-sensei/
@@ -89,7 +96,7 @@ How it works:
 
 Verify a copy: `design-sensei doctor --brief`, `design-sensei catalog validate --strict` and `design-sensei search "liquid glass"` all work from the installed folder with `DESIGN_SENSEI_ROOT` unset.
 
-Limits: a bundle is a skill, not a plugin. It does not put `design-sensei` on the Bash tool's `PATH` (the skill calls `${CLAUDE_SKILL_DIR}/scripts/design-sensei`) and carries none of the plugin's other components. It is a snapshot: update it by building or downloading a newer bundle and replacing the folder (your library in `~/.design-sensei/` is untouched). Tools that unpack zips without Unix permissions (some GUI archivers, Python's `zipfile.extractall`) drop the launcher's executable bit; `doctor` reports it, and `chmod +x ~/.claude/skills/design-sensei/scripts/design-sensei` fixes it. Untested so far on Linux and Windows, like the rest of the project.
+Limits: a bundle is a skill, not a plugin. It does not put `design-sensei` on the Bash tool's `PATH` (the skill calls `${CLAUDE_SKILL_DIR}/scripts/design-sensei`) and carries none of the plugin's other components. It is a snapshot: update it by building or downloading a newer bundle and replacing the folder (your library in `~/.design-sensei/` is untouched). The bundle's documentation folder includes `examples/glass-hero/` only; the other example is in the repository. Tools that unpack zips without Unix permissions (some GUI archivers, Python's `zipfile.extractall`) drop the launcher's executable bit; `doctor` reports it, and `chmod +x ~/.claude/skills/design-sensei/scripts/design-sensei` fixes it. Untested on Windows, like the rest of the project.
 
 ## Option C - command line only
 
@@ -109,10 +116,12 @@ Add `bin/` to your `PATH` if you want to type `design-sensei` anywhere.
 ```bash
 design-sensei setup                      # light: catalog, notes and search only
 design-sensei setup --sources lenis,gsap # a few sources
-design-sensei setup --full               # all 15 downloadable sources (about 300 MB)
+design-sensei setup --full               # all 55 downloadable sources (about 0.9 GB)
 design-sensei sources sync react-bits    # add one later, on demand
 design-sensei sources status             # present / at pin / modified / missing
 ```
+
+After updating the toolkit, pins may have moved. Bring existing checkouts to them with `design-sensei sources sync --all` (it also downloads anything missing; name ids to update only those). Checkouts you have edited are left alone.
 
 Where the library lives (first match wins):
 
@@ -125,23 +134,23 @@ Where the library lives (first match wins):
 
 `design-sensei doctor` prints the location it chose and why. The library is deliberately **not** inside the plugin directory or a skill folder, because Claude Code replaces plugin directories on every update and a skill folder can be read-only.
 
-Sources are cloned shallow (`--depth 1`) at the exact commit pinned in `catalog/sources.yaml`; large repositories use a sparse checkout. Three sources are websites or articles and are never downloaded. See [source-management.md](source-management.md).
+Sources are cloned shallow (`--depth 1`) at the exact commit pinned in `catalog/sources.yaml`; large repositories use a sparse checkout. Fourteen catalog entries are websites, articles or restrictively licensed projects and are never downloaded. See [source-management.md](source-management.md).
 
 ### Source acquisition modes
 
-Set `source_acquisition_mode` in `~/.design-sensei/config.yaml` (user) or the project's `.design-sensei.yaml`:
+Set `source_acquisition_mode` in `config.yaml` in the library home (all projects) or the project's `.design-sensei.yaml`:
 
 | Mode | Behaviour |
 | --- | --- |
-| `on_demand` (default) | the skill downloads a source the first time a pattern needs it (the command asks for permission) |
+| `on_demand` (default) | the skill asks to download a source when a pattern needs it (the command needs your permission) |
 | `full` | you expect everything to be present; `doctor` reports what is missing |
 | `offline` | `sources sync` never touches the network; existing sources keep working |
 
 ## Using it in another application
 
 1. Open Claude Code in your application. Nothing needs to be copied or installed into it.
-2. Optional: `design-sensei config init` writes a commented `.design-sensei.yaml` (design variance, motion intensity, visual density, allowed dependencies, performance budget, WebGL on/off, reduced-motion policy).
-3. Ask for UI work ("redesign the landing page hero with a liquid glass look"). The skill inspects the project, writes an art-direction brief, searches the catalog, implements, and verifies.
+2. Optional: `design-sensei config init` writes a commented `.design-sensei.yaml` (design variance, motion intensity, visual density, allowed dependencies, performance budget, WebGL on/off, reduced-motion policy). Settings are read from the working directory up to the directory that contains `.git`, never from above your home directory.
+3. Ask for UI work ("redesign the landing page hero with a liquid glass look"). The skill inspects the project, writes down the art direction, searches the catalog, implements, and verifies what it can.
 
 ## Removing everything
 
