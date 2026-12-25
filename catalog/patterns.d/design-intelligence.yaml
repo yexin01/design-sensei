@@ -20,6 +20,8 @@ patterns:
       - persistent design context for coding agents
       - handing a brand or product design system to an AI agent
       - keeping generated UI consistent across sessions
+    fit:
+      surfaces: [theming, review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -55,6 +57,8 @@ patterns:
       - gate a DESIGN.md before agents use it
       - generate Tailwind or CSS variable tokens from the file
       - review token changes between two versions
+    fit:
+      surfaces: [theming, review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -78,7 +82,7 @@ patterns:
 
   - id: taste-skill-three-dials
     title: Three dials for art direction
-    category: design-system
+    category: workflow
     summary: Three 1-10 dials (design variance, motion intensity, visual density) from the classic Taste Skill that turn a vague brief into layout, motion and spacing decisions. Design Sensei maps them to design_variance, motion_intensity and visual_density.
     provenance: mixed
     tags: [dials, art-direction, design-variance, motion-intensity, visual-density, brief-inference]
@@ -90,6 +94,8 @@ patterns:
       - turn mood words into measurable design decisions
       - calibrate motion and density for an audience
       - write a testable art-direction brief before coding
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -122,6 +128,8 @@ patterns:
       - review generated landing pages before delivery
       - spot template-looking output
       - add a don'ts list to an art-direction brief
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -153,6 +161,8 @@ patterns:
       - visually led landing pages when an image generator is available
       - extract a design system from generated section comps
       - keep implementation faithful to an approved visual
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -183,6 +193,8 @@ patterns:
       - upgrade an existing site without breaking it
       - decide between targeted evolution and a full redesign
       - protect SEO, analytics and accessibility during visual changes
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -212,6 +224,8 @@ patterns:
       - build a glossary of motion and art-direction terms
       - learn how creators structure long design briefs
       - find direction language for motion and 3D scenes
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false

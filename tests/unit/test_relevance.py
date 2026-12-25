@@ -1,0 +1,316 @@
+"""Relevance of `recommend` on the real catalog: the golden briefs, the metadata behind them, intent, dials and explanations."""
+
+import json
+import unittest
+from pathlib import Path
+
+from tests import helpers
+import recommend as rc
+from dslib import catalog, textutil
+from dslib.paths import Layout
+
+ROOT = Path(__file__).resolve().parents[2]
+GOLDEN = json.loads((ROOT / "tests" / "fixtures" / "relevance_briefs.json").read_text(encoding="utf-8"))
+
+
+class RealCatalog(helpers.TempDirTest):
+    """The real catalog with nothing downloaded and an empty project (no configuration, no package.json)."""
+
+    def setUp(self):
+        super().setUp()
+        self.layout = Layout(ROOT, self.tmp / "library home", "test")
+        self.project = self.tmp / "project"
+        self.project.mkdir()
+        self.patterns = catalog.by_id(catalog.load_patterns(self.layout))
+
+    def recommend(self, brief, config=None, **options):
+        path = self.project / ".design-sensei.yaml"
+        if config is None:
+            if path.exists():
+                path.unlink()
+        else:
+            path.write_text(config, encoding="utf-8")
+        return rc.recommend(self.layout, brief, rc.Options(project=self.project, **options))
+
+    def primary(self, brief, config=None):
+        style = self.recommend(brief, config)["style"]["primary"]
+        return style["slug"] if style else None
+
+    def ids(self, rec):
+        return [p["id"] for p in rec["patterns"]]
+
+
+class GoldenBriefTests(RealCatalog):
+    def test_the_set_is_large_and_names_real_styles(self):
+        self.assertGreaterEqual(len(GOLDEN["briefs"]), 30)
+        slugs = {rc.style_slug(p) for p in self.patterns.values() if p["category"] == "design-style"}
+        for case in GOLDEN["briefs"]:
+            for slug in case["primary"] + case["forbidden"]:
+                self.assertIn(slug, slugs, case["brief"])
+            self.assertFalse(set(case["primary"]) & set(case["forbidden"]), case["brief"])
+
+    def test_golden_briefs(self):
+        for case in GOLDEN["briefs"]:
+            with self.subTest(brief=case["brief"]):
+                self.check(case)
+
+    def check(self, case):
+        rec = self.recommend(case["brief"])
+        primary, supporting = rec["style"]["primary"], rec["style"]["supporting"]
+        if case["primary"]:
+            self.assertIsNotNone(primary, "no primary style (closest: %s)" % rec["style"]["closest"])
+            self.assertIn(primary["slug"], case["primary"])
+        else:
+            self.assertIsNone(primary)
+            self.assertEqual(rec["style"]["confidence"], "none")
+        for style in (primary, supporting):
+            if style:
+                self.assertNotIn(style["slug"], case["forbidden"])
+
+        rules = case["patterns"]
+        shown = rec["patterns"]
+        ids = self.ids(rec)
+        entries = [self.patterns[i] for i in ids]
+        surfaces = [rc.pattern_surfaces(p) for p in entries]
+        self.assertGreaterEqual(len(shown), rules.get("min", 0), ids)
+        self.assertLessEqual(len(shown), rules.get("max", 3), ids)
+        for pid in GOLDEN["defaults"]["forbidden_pattern_ids"] + rules.get("forbidden_ids", []):
+            self.assertNotIn(pid, ids)
+        for p in shown:
+            self.assertNotIn(p["gpu_intensity"], rules.get("no_gpu", []), p["id"])
+            self.assertNotIn(p["motion"], rules.get("no_motion", []), p["id"])
+            self.assertNotIn(p["category"], rules.get("no_categories", []) + ["design-style"], p["id"])
+        for category in rules.get("categories", []):
+            self.assertIn(category, [p["category"] for p in shown], ids)
+        for pid in rules.get("ids", []):
+            self.assertIn(pid, ids)
+        if "surface" in rules:
+            self.assertTrue(any(rules["surface"] in s for s in surfaces), "no %s pattern in %s" % (rules["surface"], ids))
+        if "first_surface_in" in rules:
+            self.assertTrue(set(surfaces[0]) & set(rules["first_surface_in"]), ids)
+
+    def test_ranking_is_deterministic(self):
+        for brief in ("music festival, loud psychedelic", "kids learning app", "crypto trading"):
+            self.assertEqual(self.recommend(brief), self.recommend(brief))
+
+
+class MetadataTests(RealCatalog):
+    def styles(self):
+        return [p for p in self.patterns.values() if p["category"] == "design-style"]
+
+    def test_every_style_states_where_it_fits_and_where_it_does_not(self):
+        for p in self.styles():
+            with self.subTest(style=p["id"]):
+                fit = p.get("fit") or {}
+                self.assertTrue(fit.get("avoid_for"), "no avoid_for")
+                self.assertTrue(fit.get("domains") or fit.get("moods"), "no domains or moods")
+                for key in ("variance", "density", "motion"):
+                    low, high = fit[key]
+                    self.assertLessEqual(low, high, key)
+                for key in ("domains", "moods", "audiences", "surfaces"):
+                    self.assertFalse(set(fit.get(key, [])) & set(fit["avoid_for"]), "%s both wanted and avoided" % key)
+
+    def test_stated_motion_range_agrees_with_the_accessibility_level(self):
+        for p in self.styles():
+            level = p["accessibility"]["motion"]
+            low, high = p["fit"]["motion"]
+            if level in ("none", "subtle"):
+                self.assertLessEqual(low, 3, p["id"])
+            if level == "intense":
+                self.assertGreaterEqual(high, 8, p["id"])
+
+    def test_every_implementation_pattern_states_its_surfaces(self):
+        for p in self.patterns.values():
+            if p["category"] != "design-style":
+                self.assertTrue((p.get("fit") or {}).get("surfaces"), p["id"])
+
+    def test_design_style_category_holds_only_styles(self):
+        for p in self.styles():
+            self.assertTrue(p["id"].startswith("style-"), "%s is listed as a design style" % p["id"])
+        self.assertEqual(self.patterns["astryx-theme-presets"]["category"], "design-system")
+
+    def test_schema_terms_and_vocabulary_are_the_same_lists(self):
+        schema = json.loads((ROOT / "catalog" / "schemas" / "patterns.schema.json").read_text(encoding="utf-8"))["definitions"]
+        terms = lambda name: set(schema[name]["items"]["enum"])  # noqa: E731
+        self.assertEqual(terms("domain_terms"), set(textutil.DOMAIN_WORDS))
+        self.assertEqual(terms("mood_terms"), set(textutil.MOOD_WORDS))
+        self.assertEqual(terms("audience_terms"), set(textutil.AUDIENCE_WORDS))
+        self.assertEqual(terms("surface_terms"), set(textutil.SURFACE_WORDS))
+        self.assertEqual(terms("avoid_terms"), set(textutil.DOMAIN_WORDS) | set(textutil.MOOD_WORDS) | set(textutil.AUDIENCE_WORDS) | set(textutil.SURFACE_WORDS) | {"accessible"})
+        for surfaces in textutil.DOMAIN_SURFACES.values():
+            self.assertTrue(set(surfaces) <= set(textutil.SURFACE_WORDS))
+        self.assertEqual(set(textutil.DOMAIN_SURFACES), set(textutil.DOMAIN_WORDS))
+
+
+class IntentTests(unittest.TestCase):
+    def test_industry_audience_and_mood_words(self):
+        intent = textutil.extract_intent("Attorneys wanting a serene, trustworthy website for senior clients")
+        self.assertEqual(intent.domains, ["law"])
+        self.assertEqual(intent.moods, ["calm", "trustworthy"])
+        self.assertEqual(intent.audiences, ["older-adults"])
+        self.assertIn("accessible", intent.constraints)
+        self.assertTrue(intent.restrained)
+
+    def test_phrases_and_compounds(self):
+        self.assertEqual(textutil.extract_intent("long-form reading").surfaces, [])  # not a form
+        self.assertNotIn("culture", textutil.extract_intent("art deco bar").domains)
+        self.assertEqual(textutil.extract_intent("public sector e-commerce").domains, ["government", "ecommerce"])
+
+    def test_negation(self):
+        intent = textutil.extract_intent("minimal shop, no 3d or animation, not playful")
+        self.assertNotIn("3d", intent.surfaces)
+        self.assertNotIn("motion", intent.surfaces)
+        self.assertNotIn("playful", intent.moods)
+        self.assertIn("playful", intent.negated_terms)
+        self.assertTrue({"no-webgl", "no-motion"} <= set(intent.constraints))
+        self.assertNotIn("playful", intent.tokens)
+
+    def test_stopwords_only_means_nothing(self):
+        intent = textutil.extract_intent("the a of")
+        self.assertEqual((intent.tokens, intent.domains, intent.moods, intent.surfaces), ([], [], [], []))
+
+    def test_a_fixed_phrase_does_not_hide_the_mood_it_names(self):
+        intent = textutil.extract_intent("old school barbershop")
+        self.assertEqual((intent.moods, intent.domains), (["retro"], ["craft"]))
+        self.assertIn("publishing", textutil.extract_intent("long-form essays").domains)
+
+    def test_eight_bit_and_accents(self):
+        self.assertIn("8bit", textutil.tokenize("8-bit sprites"))
+        self.assertEqual(textutil.tokenize("Café déco"), ["cafe", "deco"])
+
+
+class BehaviourTests(RealCatalog):
+    def test_no_confident_match_is_said_plainly(self):
+        rec = self.recommend("zzz hello world")
+        self.assertEqual((rec["style"]["primary"], rec["style"]["confidence"], rec["patterns"]), (None, "none", []))
+        text = rc.render_text(rec, "normal", self.layout.root, self.layout.home)
+        self.assertIn("no design style matched with confidence", text)
+        self.assertIn("mood", text)
+
+    def test_surface_only_brief_gets_patterns_but_no_invented_style(self):
+        rec = self.recommend("signup form")
+        self.assertIsNone(rec["style"]["primary"])
+        self.assertTrue(rec["patterns"])
+        self.assertTrue(all("form" in rc.pattern_surfaces(self.patterns[i]) for i in self.ids(rec)[:2]))
+
+    def test_asking_for_a_style_by_name_overrides_poor_fit_with_a_warning(self):
+        rec = self.recommend("brutalist law firm")
+        self.assertEqual(rec["style"]["primary"]["slug"], "brutalism")
+        self.assertTrue(any("poor fit for law" in n for n in rec["notes"]), rec["notes"])
+
+    def test_longest_style_name_wins(self):
+        self.assertEqual(self.primary("neo brutalism tool"), "neo-brutalism")
+
+    def test_negated_things_are_left_out(self):
+        rec = self.recommend("3d product viewer, no webgl")
+        self.assertNotEqual((rec["style"]["primary"] or {}).get("slug"), "experimental-3d")
+        for pid in self.ids(rec):
+            self.assertFalse(rc.uses_webgl(self.patterns[pid]), pid)
+        self.assertNotEqual(self.primary("music festival, not playful"), "memphis")
+
+    def test_cursor_effects_appear_only_when_asked_for(self):
+        self.assertTrue(any(self.patterns[i]["category"] == "cursor" for i in self.ids(self.recommend("cursor trail for a playful portfolio"))))
+        for brief in ("playful portfolio", "bold agency site", "fun festival"):
+            self.assertFalse([i for i in self.ids(self.recommend(brief)) if self.patterns[i]["category"] == "cursor"], brief)
+
+    def test_fallback_is_never_a_process_checklist(self):
+        for brief in ("playful 3d product showcase", "liquid glass hero for a fintech"):
+            alternative = (self.recommend(brief)["fallback"] or {}).get("alternative")
+            if alternative:
+                self.assertNotIn("review", rc.pattern_surfaces(self.patterns[alternative["id"]]), brief)
+
+    def test_a_3d_first_style_needs_a_3d_or_immersive_brief(self):
+        self.assertNotEqual(self.primary("hardware online store"), "experimental-3d")
+        self.assertEqual(self.primary("hardware product configurator, 3d"), "experimental-3d")
+
+    def test_without_a_mood_the_familiar_style_wins_over_the_experimental_one(self):
+        rec = self.recommend("university website")
+        self.assertLessEqual(sum(self.patterns[rec["style"]["primary"]["id"]]["fit"]["variance"]) / 2, 5)
+        # the penalty is not applied once a mood is asked for
+        self.assertNotIn("no mood stated", " ".join(self.recommend("loud university website")["style"]["primary"]["why"]))
+
+    def test_one_shared_word_is_too_weak_for_a_decorative_effect(self):
+        for brief in ("university admissions portal", "portal for tenants"):
+            self.assertNotIn("vengeance-ui-cursor-image-trails", self.ids(self.recommend(brief)), brief)
+
+    def test_process_checklists_are_not_used_as_padding(self):
+        for brief in ("skincare brand, clean and premium", "note taking app, focused and quiet"):
+            self.assertFalse([p for p in self.recommend(brief)["patterns"] if p["category"] == "workflow"], brief)
+
+    def test_why_names_the_signals(self):
+        rec = self.recommend("law firm website, trustworthy and conservative")
+        why = " ".join(rec["style"]["primary"]["why"])
+        self.assertIn("domain:law", why)
+        self.assertIn("mood:trustworthy", why)
+        self.assertTrue(all(p["why"] for p in rec["patterns"]))
+        self.assertEqual(rec["intent"]["domains"], ["law"])
+        plain = rc.render_text(rec, "normal", self.layout.root, self.layout.home)
+        explained = rc.render_text(rec, "normal", self.layout.root, self.layout.home, explain=True)
+        self.assertNotIn("why:", plain)
+        self.assertIn("why: ", explained)
+        for detail in ("brief", "full"):
+            self.assertIn("why: ", rc.render_text(rec, detail, self.layout.root, self.layout.home, explain=True))
+
+    def test_explain_flag(self):
+        code, out, err = helpers.call_main(rc.main, ["kids learning app", "--explain", "--root", str(ROOT), "--home", str(self.tmp / "h"), "--project", str(self.project)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("why: ", out)
+
+
+class DialTests(RealCatalog):
+    def dials(self, rec):
+        return rec["filters"]["dials"]
+
+    def test_built_in_defaults_do_not_count(self):
+        rec = self.recommend("portfolio")
+        self.assertFalse(any(d["applied"] for d in self.dials(rec).values()))
+        self.assertNotIn("(config)", rc.render_text(rec, "normal", self.layout.root, self.layout.home))
+
+    def test_configured_dials_are_reported(self):
+        rec = self.recommend("portfolio", "motion_intensity: 2\n")
+        self.assertEqual((self.dials(rec)["motion_intensity"]["applied"], self.dials(rec)["motion_intensity"]["origin"]), (True, "project"))
+        self.assertFalse(self.dials(rec)["design_variance"]["applied"])
+        for detail in ("brief", "normal", "full"):
+            self.assertIn("motion_intensity=2", rc.render_text(rec, detail, self.layout.root, self.layout.home))
+
+    def test_low_motion_intensity_removes_moving_patterns(self):
+        moving = lambda rec: [p["id"] for p in rec["patterns"] if p["motion"] in ("moderate", "intense")]  # noqa: E731
+        self.assertTrue(moving(self.recommend("editorial scroll storytelling")))
+        self.assertEqual(moving(self.recommend("editorial scroll storytelling", "motion_intensity: 2\n")), [])
+        self.assertEqual([p["id"] for p in self.recommend("editorial scroll storytelling", "motion_intensity: 3\n")["patterns"] if p["motion"] == "intense"], [])
+
+    def test_low_motion_intensity_prefers_calmer_styles(self):
+        brief = "music festival, loud psychedelic"
+        before = self.patterns["style-" + self.primary(brief)]["fit"]["motion"]
+        after = self.patterns["style-" + self.primary(brief, "motion_intensity: 1\n")]["fit"]["motion"]
+        self.assertLess(after[0], before[0])
+
+    def test_design_variance_moves_between_familiar_and_experimental(self):
+        familiar = self.patterns["style-" + self.primary("portfolio", "design_variance: 1\n")]["fit"]["variance"]
+        experimental = self.patterns["style-" + self.primary("portfolio", "design_variance: 10\n")]["fit"]["variance"]
+        self.assertLess(sum(familiar), sum(experimental))
+
+    def test_visual_density_prefers_dense_or_airy_styles(self):
+        airy = self.patterns["style-" + self.primary("portfolio", "visual_density: 1\n")]["fit"]["density"]
+        dense = self.patterns["style-" + self.primary("portfolio", "visual_density: 10\n")]["fit"]["density"]
+        self.assertLess(sum(airy), sum(dense))
+
+    def test_dial_changes_are_explained(self):
+        rec = self.recommend("music festival, loud psychedelic", "motion_intensity: 3\n")
+        styles = [s for s in (rec["style"]["primary"], rec["style"]["supporting"]) if s]
+        why = " ".join(w for s in styles for w in s["why"]) + " ".join(w for p in rec["patterns"] for w in p["why"])
+        self.assertIn("motion_intensity 3", why)
+
+
+class SearchFitTests(RealCatalog):
+    def test_search_finds_styles_by_where_they_fit_not_by_where_they_do_not(self):
+        import search_patterns as sp
+        code, out, err = helpers.call_main(sp.main, ["wedding", "--json", "--root", str(ROOT), "--home", str(self.tmp / "h")])
+        self.assertEqual(code, 0, err)
+        ids = [r["id"] for r in json.loads(out)["results"]]
+        self.assertIn("style-art-deco", ids)
+        self.assertNotIn("style-product-led-saas", ids)  # lists wedding under avoid_for
+
+
+if __name__ == "__main__":
+    unittest.main()

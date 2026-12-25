@@ -16,6 +16,8 @@ patterns:
     dependencies: ["@astryxdesign/core", "@astryxdesign/theme-neutral", "@stylexjs/stylex", "react", "react-dom"]
     implementation_status: recipe_available
     use_cases: [application UI, dashboards and internal tools, settings and form pages, themeable product UI]
+    fit:
+      surfaces: [form, dashboard, theming]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -45,6 +47,8 @@ patterns:
     dependencies: ["@astryxdesign/core", "@stylexjs/stylex"]
     implementation_status: recipe_available
     use_cases: [brand theming, light and dark modes, token bridge to Tailwind or CSS modules, per-component restyling]
+    fit:
+      surfaces: [theming]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -65,7 +69,7 @@ patterns:
 
   - id: astryx-theme-presets
     title: Astryx shipped themes (neutral, butter, chocolate, gothic, matcha, stone, y2k)
-    category: design-style
+    category: design-system
     summary: "Seven theme packages restyle the same components through tokens and a few component overrides: grayscale, warm and earthy palettes, a dark-only gothic look and a square-cornered pop look, each with its own font pairing, radius, spacing density and motion tempo."
     provenance: upstream
     tags: [theme, palette, font-pairing, display-type, dark-only, sharp-corners, density]
@@ -74,6 +78,8 @@ patterns:
     dependencies: ["@astryxdesign/core", "@astryxdesign/theme-neutral", "@astryxdesign/theme-butter", "@astryxdesign/theme-chocolate", "@astryxdesign/theme-gothic", "@astryxdesign/theme-matcha", "@astryxdesign/theme-stone", "@astryxdesign/theme-y2k"]
     implementation_status: recipe_available
     use_cases: [pick a starting palette and type pairing, extend a preset into a brand theme, compare shape and density options]
+    fit:
+      surfaces: [theming]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -103,6 +109,8 @@ patterns:
     dependencies: ["@astryxdesign/core"]
     implementation_status: recipe_available
     use_cases: [dense dashboard type, editorial or airy type, display face for hero text, consistent heading hierarchy]
+    fit:
+      surfaces: [typography]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -132,6 +140,8 @@ patterns:
     dependencies: ["@astryxdesign/core"]
     implementation_status: reference_only
     use_cases: [page and dashboard layouts, auto-fill card grids, header content footer panels, settings and form regions]
+    fit:
+      surfaces: [layout, form]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -160,6 +170,8 @@ patterns:
     dependencies: ["@astryxdesign/core"]
     implementation_status: reference_only
     use_cases: [dashboards, admin consoles, multi-page web apps, documentation sites]
+    fit:
+      surfaces: [navigation, dashboard, docs]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -188,6 +200,8 @@ patterns:
     dependencies: ["@astryxdesign/core"]
     implementation_status: recipe_available
     use_cases: [product or profile galleries, plan pickers, option grids, metric tiles]
+    fit:
+      surfaces: [cards, gallery, pricing]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -217,6 +231,8 @@ patterns:
     dependencies: ["@astryxdesign/core"]
     implementation_status: reference_only
     use_cases: [primary and secondary actions, icon-only toolbars, persistent toggles, connected action groups]
+    fit:
+      surfaces: [button, form]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -245,6 +261,8 @@ patterns:
     dependencies: ["@astryxdesign/charts", "@astryxdesign/core", "@stylexjs/stylex"]
     implementation_status: recipe_available
     use_cases: [revenue and trend charts, dashboards, bar and line combinations, themed light and dark charts]
+    fit:
+      surfaces: [chart, dashboard]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -274,6 +292,8 @@ patterns:
     dependencies: ["@astryxdesign/core", "@astryxdesign/lab"]
     implementation_status: recipe_available
     use_cases: [dashboard summary rows, report headers, admin overview pages]
+    fit:
+      surfaces: [dashboard]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -303,6 +323,8 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: [design a component accessibility test plan, review a custom component, record known accessibility debt]
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -331,6 +353,8 @@ patterns:
     dependencies: ["@astryxdesign/cli"]
     implementation_status: recipe_available
     use_cases: [onboard a coding agent to a design system, reduce hallucinated props, enforce conventions in CI]
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false

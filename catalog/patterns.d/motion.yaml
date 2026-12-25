@@ -16,6 +16,8 @@ patterns:
     dependencies: [lenis]
     implementation_status: recipe_available
     use_cases: [marketing sites, portfolio pages, editorial long reads, scroll-synced canvases]
+    fit:
+      surfaces: [story]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -46,6 +48,8 @@ patterns:
     dependencies: [lenis, react]
     implementation_status: recipe_available
     use_cases: [Next.js marketing sites, React single-page apps, scroll-driven React components]
+    fit:
+      surfaces: [story]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -75,6 +79,8 @@ patterns:
     dependencies: [lenis, vue]
     implementation_status: reference_only
     use_cases: [Nuxt marketing sites, Vue single-page apps]
+    fit:
+      surfaces: [story]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -103,6 +109,8 @@ patterns:
     dependencies: [lenis]
     implementation_status: recipe_available
     use_cases: [full-height section pages, slideshow-style sections, step-by-step product tours]
+    fit:
+      surfaces: [story]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -132,6 +140,8 @@ patterns:
     dependencies: [lenis]
     implementation_status: recipe_available
     use_cases: [modals and drawers, chat panels and code boxes, route transitions]
+    fit:
+      surfaces: [layout, navigation]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -161,6 +171,8 @@ patterns:
     dependencies: [lenis, gsap]
     implementation_status: recipe_available
     use_cases: [scroll storytelling, pinned product sections, scroll-linked parallax]
+    fit:
+      surfaces: [story]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -191,6 +203,8 @@ patterns:
     dependencies: [gsap]
     implementation_status: recipe_available
     use_cases: [hero intros, feature section entrances, multi-step UI sequences]
+    fit:
+      surfaces: [motion, hero]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -220,6 +234,8 @@ patterns:
     dependencies: [gsap]
     implementation_status: recipe_available
     use_cases: [product walkthroughs, process explainers, case study sequences]
+    fit:
+      surfaces: [story]
     performance:
       gpu_intensity: low
       fallback_required: true
@@ -248,6 +264,8 @@ patterns:
     dependencies: [gsap]
     implementation_status: recipe_available
     use_cases: [feature grids, card lists, logo walls]
+    fit:
+      surfaces: [cards, motion]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -275,6 +293,8 @@ patterns:
     dependencies: [gsap]
     implementation_status: recipe_available
     use_cases: [hero headlines, section titles, editorial intros]
+    fit:
+      surfaces: [typography, hero]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -303,6 +323,8 @@ patterns:
     dependencies: [gsap]
     implementation_status: recipe_available
     use_cases: [reduced-motion fallbacks, desktop-only pinned sections, mobile variants]
+    fit:
+      surfaces: [motion]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -330,6 +352,8 @@ patterns:
     dependencies: [gsap]
     implementation_status: reference_only
     use_cases: [filterable grids, expanding cards, reordering lists, view toggles]
+    fit:
+      surfaces: [cards, gallery, motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -357,6 +381,8 @@ patterns:
     dependencies: [gsap]
     implementation_status: recipe_available
     use_cases: [multi-page marketing sites, portfolio navigation, small content sites]
+    fit:
+      surfaces: [transition]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -385,6 +411,8 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: [setting motion budgets, reviewing animation choices, defining reduced-motion alternatives]
+    fit:
+      surfaces: [motion, review]
     performance:
       gpu_intensity: none
       fallback_required: false

@@ -131,6 +131,83 @@ class SearchTests(helpers.TempDirTest):
         self.assertEqual(data["categories"]["scroll"], 1)
         self.assertIn("webgl", data["frameworks"])
 
+    # -- queries without searchable words (B1) ------------------------------------------------
+
+    def text(self, argv):
+        code, out, err = helpers.call_main(sp.main, list(argv) + ["--root", str(self.layout.root), "--home", str(self.layout.home)])
+        return code, out, err
+
+    def test_query_without_searchable_words_matches_nothing(self):
+        for query in ("\u9ad8\u7ea7", "a", "!!!", "the of a", "   ...   "):
+            with self.subTest(query=query):
+                self.assertEqual(self.ids([query]), [])
+                code, out, _ = self.text([query])
+                self.assertEqual(code, 0)
+                self.assertIn("no matches", out)
+                self.assertNotIn("liquid-glass-button", out)
+
+    def test_hint_explains_why_nothing_was_searched(self):
+        _, out, _ = self.text(["\u9ad8\u7ea7"])
+        self.assertIn("English", out)
+        _, out, _ = self.text(["!!!"])
+        self.assertIn("no searchable words", out)
+
+    def test_filters_do_not_rescue_an_unsearchable_query(self):
+        self.assertEqual(self.ids(["!!!", "--category", "scroll"]), [])
+        self.assertEqual(self.ids(["", "--category", "scroll"]), ["smooth-scroll"])  # no query words at all: listing by filter is fine
+        self.assertEqual(self.ids(["--category", "scroll"]), ["smooth-scroll"])
+
+    def test_non_ascii_words_match_literally(self):
+        items = patterns() + [make_pattern("style-ma", title="Ma \u9593 pause", category="design-style", summary="Designed pauses and quiet negative space for calm pages.",
+                                           provenance="original", source_ids=[], tags=["japanese"], frameworks=["css"])]
+        self.layout = helpers.make_toolkit(self.tmp, sources=[make_source("alpha"), make_source("beta"), make_source("gamma", license="NOASSERTION",
+                                           license_status="not_found", redistribution_status="unresolved")], patterns=items)
+        self.assertEqual(self.ids(["\u9593"]), ["style-ma"])
+        self.assertEqual(self.ids(["\u9ad8\u7ea7"]), [])
+
+    def test_accented_words_match_their_plain_form(self):
+        self.assertIn("liquid-glass-button", self.ids(["gl\u00e1ss b\u00fctton"]))
+
+    # -- content hits (B6) ----------------------------------------------------------------------
+
+    def test_content_hits_are_not_truncated_away_by_catalog_results(self):
+        items = [make_pattern("blur-%02d" % i, title="Blur thing %d" % i, tags=["blur"], source_ids=["alpha"]) for i in range(15)]
+        self.layout = helpers.make_toolkit(self.tmp, sources=[make_source("alpha"), make_source("beta")], patterns=items)
+        for sid in ("alpha", "beta"):
+            root = self.layout.sources_dir / sid
+            root.mkdir(parents=True)
+            for i in range(3):
+                (root / ("%s%d.css" % (sid, i))).write_text(".a { backdrop-filter: blur(4px); }\n")
+        results = self.run_search(["backdrop-filter: blur", "--content"])
+        hits = [r for r in results if r.get("kind") == "content-match"]
+        self.assertEqual(len(results), 10)  # --limit is still the maximum
+        self.assertEqual(len(hits), 5)  # half of the slots are kept for file hits
+        self.assertEqual({h["source_id"] for h in hits}, {"alpha", "beta"})  # sources take turns
+        _, out, _ = self.text(["backdrop-filter: blur", "--content"])
+        self.assertIn("[file]", out)
+        self.assertIn("more file match", out)
+        everything = self.run_search(["backdrop-filter: blur", "--content", "--limit", "100"])
+        self.assertEqual(len([r for r in everything if r.get("kind") == "content-match"]), 6)
+
+    def test_content_hits_respect_filters(self):
+        root = self.layout.sources_dir / "gamma"
+        root.mkdir(parents=True)
+        (root / "trail.js").write_text("// cursor trail effect\n")
+        hits = [r for r in self.run_search(["cursor trail", "--content"]) if r.get("kind") == "content-match"]
+        self.assertEqual([h["source_id"] for h in hits], ["gamma"])
+        hits = [r for r in self.run_search(["cursor trail", "--content", "--license-status", "verified"]) if r.get("kind") == "content-match"]
+        self.assertEqual(hits, [])
+
+    # -- --limit (B7) ---------------------------------------------------------------------------
+
+    def test_limit_below_one_is_a_usage_error(self):
+        for value in ("0", "-1", "-100"):
+            with self.subTest(limit=value):
+                code, out, err = self.text(["glass", "--limit", value])
+                self.assertEqual(code, 2)
+                self.assertIn("--limit must be at least 1", err)
+                self.assertEqual(out, "")
+
     def test_no_query_no_filter_is_a_usage_error(self):
         code, _, err = helpers.call_main(sp.main, ["--root", str(self.layout.root), "--home", str(self.layout.home)])
         self.assertEqual(code, 2)

@@ -17,6 +17,8 @@ patterns:
     dependencies: [motion]
     implementation_status: recipe_available
     use_cases: [navigation links, buttons, footer links, hero labels]
+    fit:
+      surfaces: [typography, navigation]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -45,6 +47,8 @@ patterns:
     dependencies: [motion, clsx, tailwind-merge]
     implementation_status: reference_only
     use_cases: [hero headlines, section titles, scroll reveals]
+    fit:
+      surfaces: [typography, hero]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -71,6 +75,8 @@ patterns:
     dependencies: [motion, clsx, tailwind-merge]
     implementation_status: reference_only
     use_cases: [hero headline with a changing word, value propositions, taglines]
+    fit:
+      surfaces: [typography, hero]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -97,6 +103,8 @@ patterns:
     dependencies: [motion, clsx, tailwind-merge]
     implementation_status: reference_only
     use_cases: [technical or terminal-styled headings, link hover states, loading labels]
+    fit:
+      surfaces: [typography]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -123,6 +131,8 @@ patterns:
     dependencies: [motion, lodash, clsx, tailwind-merge]
     implementation_status: reference_only
     use_cases: [expressive headlines, hover states on display type, brand wordmarks]
+    fit:
+      surfaces: [typography]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -150,6 +160,8 @@ patterns:
     dependencies: [motion, clsx, tailwind-merge]
     implementation_status: reference_only
     use_cases: [emphasis inside paragraphs, key phrases revealed on scroll, link emphasis]
+    fit:
+      surfaces: [typography]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -177,6 +189,8 @@ patterns:
     dependencies: [motion]
     implementation_status: recipe_available
     use_cases: [hero headlines on desktop, event posters, interactive display typography]
+    fit:
+      surfaces: [cursor, typography]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -205,6 +219,8 @@ patterns:
     dependencies: [motion, clsx, tailwind-merge]
     implementation_status: reference_only
     use_cases: [portfolio landing pages, gallery intros, brutalist hero sections]
+    fit:
+      surfaces: [cursor]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -231,6 +247,8 @@ patterns:
     dependencies: [motion, uuid, clsx, tailwind-merge]
     implementation_status: reference_only
     use_cases: [hero backgrounds, interactive section backgrounds, retro or pixel aesthetics]
+    fit:
+      surfaces: [cursor, background]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -258,6 +276,8 @@ patterns:
     dependencies: [matter-js, "@types/matter-js", motion]
     implementation_status: recipe_available
     use_cases: [playful footers, tech stack sections, hero toys]
+    fit:
+      surfaces: [motion]
     performance:
       gpu_intensity: low
       fallback_required: true
@@ -286,6 +306,8 @@ patterns:
     dependencies: [motion]
     implementation_status: recipe_available
     use_cases: [case study lists, feature walkthroughs, process steps]
+    fit:
+      surfaces: [story, cards]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -313,6 +335,8 @@ patterns:
     dependencies: [motion, clsx, tailwind-merge]
     implementation_status: reference_only
     use_cases: [logo strips, text tickers, scrolling galleries]
+    fit:
+      surfaces: [motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -340,6 +364,8 @@ patterns:
     dependencies: [motion, clsx, tailwind-merge]
     implementation_status: reference_only
     use_cases: [product showcases, portfolio media, feature galleries]
+    fit:
+      surfaces: [product, gallery]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -366,6 +392,8 @@ patterns:
     dependencies: [clsx, tailwind-merge]
     implementation_status: reference_only
     use_cases: [hero backgrounds, section backdrops, login screens]
+    fit:
+      surfaces: [background, hero]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -393,6 +421,8 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: [gooey menus, blobby buttons, pixelated image reveals]
+    fit:
+      surfaces: [motion]
     performance:
       gpu_intensity: unknown
       fallback_required: true
@@ -421,6 +451,8 @@ patterns:
     dependencies: [next-themes]
     implementation_status: reference_only
     use_cases: [dark mode toggle, theme switch animation, portfolio sites]
+    fit:
+      surfaces: [theming, transition]
     performance:
       gpu_intensity: unknown
       fallback_required: true
@@ -447,6 +479,8 @@ patterns:
     dependencies: [swiper]
     implementation_status: reference_only
     use_cases: [image showcases, template galleries, portfolio highlights]
+    fit:
+      surfaces: [gallery]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -473,6 +507,8 @@ patterns:
     dependencies: [motion, react-wrap-balancer]
     implementation_status: reference_only
     use_cases: [feature walkthroughs, product tour cards, landing page highlights]
+    fit:
+      surfaces: [cards, product]
     performance:
       gpu_intensity: low
       fallback_required: false

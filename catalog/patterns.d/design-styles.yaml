@@ -13,6 +13,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["magazine and publication sites", "long-form journalism and essays", "case studies and annual reports", "cultural institution sites"]
+    fit:
+      domains: [publishing, culture, law, nonprofit, photography, portfolio]
+      moods: [elegant, trustworthy, artistic]
+      surfaces: [story, typography, layout]
+      avoid_for: [dashboard, form, productivity]
+      names: [editorial]
+      variance: [3, 6]
+      density: [3, 6]
+      motion: [1, 4]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -40,6 +49,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["documentation and technical product sites", "research and institutional sites", "design and architecture studios", "event programmes and indexes"]
+    fit:
+      domains: [docs, science, architecture, culture, government, law, finance]
+      moods: [trustworthy, minimal, technical]
+      surfaces: [layout, docs, typography]
+      avoid_for: [playful, romantic, warm, hospitality, gaming, children]
+      names: [swiss]
+      variance: [2, 5]
+      density: [4, 7]
+      motion: [1, 3]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -66,6 +84,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["portfolios and single-message product pages", "focused tools, settings and forms", "documentation", "craft-led brands"]
+    fit:
+      domains: [portfolio, productivity, docs, craft, law, healthcare]
+      moods: [minimal, calm, elegant, trustworthy]
+      surfaces: [form, layout, product]
+      avoid_for: [dashboard, bold, playful, older-adults]
+      names: [minimalism, minimalist]
+      variance: [1, 4]
+      density: [1, 4]
+      motion: [1, 4]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -93,6 +120,16 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["art, music and culture projects", "independent publishers and zines", "designer portfolios and manifestos", "technical projects with an uncompromising tone"]
+    fit:
+      domains: [culture, publishing, portfolio, music]
+      moods: [edgy, bold, artistic]
+      audiences: [creators]
+      surfaces: [typography, layout]
+      avoid_for: [healthcare, finance, government, education, ecommerce, wellness, law, older-adults, trustworthy, calm]
+      names: [brutalism, brutalist]
+      variance: [7, 10]
+      density: [3, 8]
+      motion: [1, 3]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -118,6 +155,16 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["creator tools and communities", "consumer start-ups and education", "playful landing pages", "bento-style feature grids"]
+    fit:
+      domains: [software, education, ecommerce]
+      moods: [playful, bold, friendly]
+      audiences: [creators, youth]
+      surfaces: [cards, button, hero]
+      avoid_for: [enterprise, finance, healthcare, luxury, law, government, calm, elegant, luxurious]
+      names: [neo-brutalism, neo-brutalist, neubrutalism, neubrutalist, neobrutalism]
+      variance: [6, 8]
+      density: [4, 7]
+      motion: [3, 5]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -143,6 +190,16 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["fashion and streetwear drops", "music and festival sites", "creative studios and illustrator portfolios", "launch microsites"]
+    fit:
+      domains: [music, events, fashion, agency, portfolio]
+      moods: [bold, artistic, playful]
+      audiences: [youth, children]
+      surfaces: [gallery]
+      avoid_for: [dashboard, form, docs, productivity, healthcare, wellness, finance, law, government, calm, minimal, trustworthy]
+      names: [maximalism, maximalist]
+      variance: [8, 10]
+      density: [7, 10]
+      motion: [4, 8]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -169,6 +226,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["fashion houses and jewellery", "hotels, hospitality and premium property", "watches, fragrance and automotive launches", "galleries"]
+    fit:
+      domains: [fashion, luxury, hospitality, photography, architecture, culture]
+      moods: [luxurious, elegant, immersive]
+      surfaces: [gallery, product, story]
+      avoid_for: [productivity, dashboard, government, education, children, developer, software, crypto, playful]
+      names: [high-fashion, haute-couture]
+      variance: [5, 7]
+      density: [1, 3]
+      motion: [3, 6]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -195,6 +261,14 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["food, drink and hospitality brands", "record labels, venues and events", "publications and heritage brands", "retro games"]
+    fit:
+      domains: [food, fashion, hospitality, music, events, publishing, craft]
+      moods: [retro, warm, handmade]
+      surfaces: [typography, gallery]
+      avoid_for: [ai, developer, security, healthcare, finance, futuristic]
+      variance: [5, 7]
+      density: [4, 7]
+      motion: [1, 4]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -222,6 +296,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["music and fashion for younger audiences", "nostalgia campaigns and creator merch", "playful consumer apps", "events"]
+    fit:
+      domains: [music, fashion, events]
+      moods: [playful, retro, bold]
+      audiences: [youth]
+      avoid_for: [finance, healthcare, government, law, dashboard, developer, enterprise, trustworthy, calm]
+      names: [y2k]
+      variance: [7, 9]
+      density: [4, 7]
+      motion: [4, 7]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -249,6 +332,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["AI, robotics and aerospace products", "hardware and mobility launches", "games and esports", "research labs and conferences"]
+    fit:
+      domains: [ai, hardware, gaming, science, events]
+      moods: [futuristic, technical, immersive, bold]
+      surfaces: [hero, 3d, background]
+      avoid_for: [wellness, craft, government, law, healthcare, children, calm, handmade, warm]
+      names: [futurism]
+      variance: [6, 8]
+      density: [3, 6]
+      motion: [4, 7]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -277,6 +369,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["games and esports", "nightlife and music", "hacker and security events", "sci-fi promotion and art projects"]
+    fit:
+      domains: [gaming, security, music, events, crypto]
+      moods: [edgy, futuristic, bold]
+      audiences: [youth]
+      avoid_for: [healthcare, finance, children, government, law, wellness, trustworthy, calm, elegant]
+      names: [cyberpunk]
+      variance: [7, 10]
+      density: [4, 7]
+      motion: [5, 9]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -305,6 +406,14 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["overlays above rich imagery or gradients", "navigation bars, docks and media widgets", "hero cards and dashboards", "modals"]
+    fit:
+      moods: [futuristic, elegant]
+      surfaces: [navigation, hero, cards, background]
+      avoid_for: [government, older-adults, accessible, docs, publishing]
+      names: [glass, glassmorphism, glassmorphic, frosted]
+      variance: [4, 7]
+      density: [3, 6]
+      motion: [2, 5]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -334,6 +443,14 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["audio and smart-home control panels", "calculators and dial showpieces", "concept work with few large controls"]
+    fit:
+      domains: [music, hardware]
+      surfaces: [button]
+      avoid_for: [accessible, older-adults, government, healthcare, docs, publishing, form]
+      names: [neumorphism, neumorphic, soft-ui]
+      variance: [5, 8]
+      density: [1, 4]
+      motion: [1, 4]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -358,6 +475,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["product feature overviews", "dashboard summaries", "portfolio and case-study indexes", "about pages"]
+    fit:
+      domains: [software, ai, portfolio, productivity]
+      moods: [friendly, minimal]
+      surfaces: [cards, dashboard, hero, pricing]
+      avoid_for: [publishing, story]
+      names: [bento]
+      variance: [4, 6]
+      density: [5, 8]
+      motion: [2, 5]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -386,6 +512,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["hero statements and brand moments", "section openers and loaders", "campaign and event microsites", "portfolios"]
+    fit:
+      domains: [events, music, fashion, culture, agency, portfolio]
+      moods: [bold, artistic, immersive, playful]
+      surfaces: [typography, hero]
+      avoid_for: [form, docs, government, healthcare, law, calm, accessible]
+      names: [kinetic]
+      variance: [6, 8]
+      density: [2, 5]
+      motion: [6, 9]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -414,6 +549,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["identities that vary per item", "report covers and data art", "lab and studio backgrounds", "loaders"]
+    fit:
+      domains: [events, ai, developer, science, culture]
+      moods: [artistic, futuristic, technical]
+      surfaces: [background]
+      avoid_for: [healthcare, law]
+      names: [generative, procedural]
+      variance: [7, 9]
+      density: [3, 6]
+      motion: [3, 7]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -441,6 +585,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["product launches and configurators", "immersive portfolios and exhibitions", "3D explainers", "data landscapes"]
+    fit:
+      domains: [hardware, gaming, culture, ecommerce]
+      moods: [immersive, futuristic, artistic]
+      surfaces: [3d, product]
+      avoid_for: [form, docs, publishing, government, healthcare, law, productivity, accessible]
+      names: [experimental-3d]
+      variance: [8, 10]
+      density: [1, 4]
+      motion: [6, 9]
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -469,6 +622,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["logo and identity animation", "hero objects for launches", "loaders and posters", "brand moments"]
+    fit:
+      domains: [ai, music, fashion]
+      moods: [futuristic, artistic]
+      surfaces: [logo, hero, background]
+      avoid_for: [docs, publishing, form, government, healthcare, law, trustworthy, calm, accessible]
+      names: [liquid-materials, liquid-metal, chrome, molten]
+      variance: [7, 9]
+      density: [1, 4]
+      motion: [5, 8]
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -498,6 +660,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["product launches and campaigns", "annual reports and data stories", "long-form features", "case studies"]
+    fit:
+      domains: [events, publishing, nonprofit]
+      moods: [immersive, artistic]
+      surfaces: [story]
+      avoid_for: [form, dashboard, docs, productivity, government, accessible, calm]
+      names: [storytelling, scrollytelling, motion-led]
+      variance: [6, 8]
+      density: [2, 5]
+      motion: [7, 10]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -526,6 +697,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["food, wellness and parenting products", "education and craft marketplaces", "gentle consumer apps"]
+    fit:
+      domains: [food, wellness, education, craft, nature]
+      moods: [warm, calm, friendly, handmade]
+      audiences: [children]
+      avoid_for: [crypto, security, developer, dashboard, futuristic, technical]
+      names: [organic-tactile]
+      variance: [4, 6]
+      density: [2, 5]
+      motion: [2, 5]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -554,6 +734,16 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["B2B and B2C software sites", "developer tools and AI products", "pricing and feature pages"]
+    fit:
+      domains: [software, ai, developer, productivity]
+      moods: [trustworthy, friendly, minimal]
+      audiences: [enterprise, developers]
+      surfaces: [hero, pricing, product, cards]
+      avoid_for: [fashion, hospitality, craft, food, luxury, wedding, culture]
+      names: [product-led]
+      variance: [2, 5]
+      density: [4, 6]
+      motion: [2, 5]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -582,6 +772,16 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["developer tools and infrastructure sites", "observability and API documentation", "security consoles", "CLI product pages"]
+    fit:
+      domains: [developer, security, crypto, ai, science]
+      moods: [technical, minimal]
+      audiences: [developers]
+      surfaces: [dashboard, docs, chart, theming]
+      avoid_for: [children, wellness, food, wedding, hospitality, luxury, warm, romantic, playful]
+      names: [dark-technical, devtool, terminal]
+      variance: [2, 5]
+      density: [7, 9]
+      motion: [1, 4]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -610,6 +810,16 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["children's and education products", "onboarding and playful consumer apps", "illustrated marketing sections"]
+    fit:
+      domains: [education]
+      moods: [playful, friendly, warm]
+      audiences: [children, youth]
+      surfaces: [button, cards]
+      avoid_for: [enterprise, dashboard, developer, security, luxury, law, government, elegant, luxurious, technical]
+      names: [claymorphism, clay]
+      variance: [6, 8]
+      density: [2, 5]
+      motion: [3, 5]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -635,6 +845,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["hero backgrounds behind short headlines", "AI and software launches", "wellness and event pages", "section transitions"]
+    fit:
+      domains: [ai, software, wellness, events]
+      moods: [futuristic, calm, immersive]
+      surfaces: [hero, background]
+      avoid_for: [dashboard, chart, docs, publishing, government, law]
+      names: [aurora, gradient-mesh, mesh-gradient]
+      variance: [4, 6]
+      density: [1, 4]
+      motion: [2, 6]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -664,6 +883,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["audio and music tools", "instruments and calculators", "hardware companion apps", "tactile brand moments"]
+    fit:
+      domains: [music, hardware]
+      moods: [retro]
+      surfaces: [button]
+      avoid_for: [productivity, publishing, docs, accessible]
+      names: [skeuomorphism, skeuomorphic]
+      variance: [5, 8]
+      density: [4, 7]
+      motion: [2, 5]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -689,6 +917,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["bars, hotels, galas and weddings", "jewellery and premium spirits", "film and theatre promotion", "heritage boutiques"]
+    fit:
+      domains: [wedding, hospitality, luxury, culture, events]
+      moods: [luxurious, elegant, romantic, retro]
+      surfaces: [typography]
+      avoid_for: [developer, dashboard, software, ai, children, productivity]
+      names: [art-deco, deco, gatsby]
+      variance: [6, 8]
+      density: [3, 6]
+      motion: [1, 4]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -712,6 +949,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["music and art projects", "indie games", "merch drops and event posters", "ironic brand campaigns"]
+    fit:
+      domains: [music, gaming, events, fashion, culture]
+      moods: [retro, artistic, playful]
+      audiences: [youth]
+      avoid_for: [finance, healthcare, government, law, enterprise, publishing, accessible, trustworthy]
+      names: [vaporwave, synthwave]
+      variance: [8, 10]
+      density: [3, 6]
+      motion: [4, 7]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -735,6 +981,14 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["editorial and luxury finishing", "gradient banding removal", "retro and print looks", "photography and portfolio sites"]
+    fit:
+      moods: [warm, retro]
+      surfaces: [background]
+      avoid_for: [dashboard, chart, docs]
+      names: [grain, film-grain, texture]
+      variance: [3, 6]
+      density: [2, 6]
+      motion: [1, 3]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -763,6 +1017,8 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["website styles", "inspiration browsing"]
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -783,6 +1039,8 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["style vocabulary", "prompt briefing"]
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -803,6 +1061,8 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["effect category checklist", "commercial library evaluation"]
+    fit:
+      surfaces: [review]
     performance:
       gpu_intensity: none
       fallback_required: false

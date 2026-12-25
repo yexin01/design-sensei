@@ -13,6 +13,14 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["music, club and game launches", "experimental portfolios and art projects", "404, loading and section-transition moments", "editorial about data and surveillance"]
+    fit:
+      domains: [music, gaming, security, events]
+      moods: [edgy, futuristic, artistic, bold]
+      avoid_for: [healthcare, finance, government, children, law, wellness, trustworthy, calm, accessible, elegant]
+      names: [glitch, glitchy]
+      variance: [8, 10]
+      density: [3, 6]
+      motion: [7, 10]
     performance:
       gpu_intensity: low
       fallback_required: true
@@ -43,6 +51,15 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["icon systems and onboarding illustration", "architecture, design and craft brands", "diagrams and documentation", "editorial and portfolio pages"]
+    fit:
+      domains: [architecture, craft, docs, portfolio]
+      moods: [minimal, elegant]
+      surfaces: [docs]
+      avoid_for: [dashboard, bold, older-adults]
+      names: [line-art, outline]
+      variance: [3, 6]
+      density: [2, 4]
+      motion: [1, 4]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -67,6 +84,14 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["music and event posters", "editorial features and campaigns with mixed photography", "single-brand dashboards and reports", "mood imagery on product pages"]
+    fit:
+      domains: [music, events, publishing, portfolio, nonprofit]
+      moods: [artistic, minimal, bold]
+      avoid_for: [fashion, food, chart, healthcare]
+      names: [duotone, monochrome]
+      variance: [5, 7]
+      density: [3, 6]
+      motion: [1, 4]
     performance:
       gpu_intensity: low
       fallback_required: true
@@ -95,6 +120,14 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["ceramics, tea, stationery and craft brands", "ryokan, spa and hospitality", "architecture, interiors and cultural institutions", "photographers and essay sites"]
+    fit:
+      domains: [craft, hospitality, architecture, wellness, culture, photography]
+      moods: [calm, elegant, minimal, warm, handmade]
+      avoid_for: [dashboard, youth, bold, developer]
+      names: [japanese, wabi-sabi, zen]
+      variance: [3, 5]
+      density: [1, 3]
+      motion: [1, 3]
     performance:
       gpu_intensity: none
       fallback_required: false

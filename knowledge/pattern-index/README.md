@@ -5,7 +5,7 @@
 Browsable views of `catalog/patterns.yaml` (and `catalog/patterns.d/`) plus the knowledge notes.
 
 - 176 patterns, 115 knowledge notes, 34 sources
-- Categories: animation 11, background-shader 5, button 6, card-grid 5, cursor 6, data-visualization 2, design-style 41, design-system 8, gradient 4, hero 1, image-to-3d 3, interactive-logo 1, liquid-glass 3, navigation 5, page-transition 2, product-showcase 5, responsive-layout 2, scroll 9, three-scene 9, typography 13, workflow 35
+- Categories: animation 11, background-shader 5, button 6, card-grid 5, cursor 6, data-visualization 2, design-style 40, design-system 8, gradient 4, hero 1, image-to-3d 3, interactive-logo 1, liquid-glass 3, navigation 5, page-transition 2, product-showcase 5, responsive-layout 2, scroll 9, three-scene 9, typography 13, workflow 36
 
 | View | What it lists |
 | --- | --- |

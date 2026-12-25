@@ -17,6 +17,8 @@ patterns:
     dependencies: []
     implementation_status: recipe_available
     use_cases: ["animated logo in a hero", "brand intro or logo reveal", "liquid chrome logo for a landing page"]
+    fit:
+      surfaces: [logo, hero]
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -47,6 +49,8 @@ patterns:
     dependencies: []
     implementation_status: reference_only
     use_cases: ["clean a logo upload before a shader effect", "client-side image cleanup without a server"]
+    fit:
+      surfaces: [logo]
     performance:
       gpu_intensity: none
       fallback_required: false
@@ -73,6 +77,8 @@ patterns:
     dependencies: [mp4-muxer]
     implementation_status: reference_only
     use_cases: ["export a logo animation as video", "generate a poster still for a fallback image"]
+    fit:
+      surfaces: [logo]
     performance:
       gpu_intensity: low
       fallback_required: true
@@ -101,6 +107,8 @@ patterns:
     dependencies: [html2canvas]
     implementation_status: reference_only
     use_cases: ["hero glass panel over static imagery", "glass control panel for a prototype", "design exploration of glass parameters"]
+    fit:
+      surfaces: [hero, cards]
     performance:
       gpu_intensity: high
       fallback_required: true
@@ -130,6 +138,8 @@ patterns:
     dependencies: [html2canvas]
     implementation_status: reference_only
     use_cases: ["showcase glass button in a hero", "glass media controls over a static image"]
+    fit:
+      surfaces: [button, hero]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -158,6 +168,8 @@ patterns:
     dependencies: []
     implementation_status: recipe_available
     use_cases: ["navigation bar or toolbar over imagery", "cards and buttons with a glass look", "accessible fallback for WebGL glass"]
+    fit:
+      surfaces: [navigation, cards, button]
     performance:
       gpu_intensity: low
       fallback_required: true
@@ -186,6 +198,8 @@ patterns:
     dependencies: []
     implementation_status: recipe_available
     use_cases: ["hero background", "section backdrop", "ambient gradient behind text"]
+    fit:
+      surfaces: [background, hero]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -215,6 +229,8 @@ patterns:
     dependencies: ["@shadergradient/react", "@react-three/fiber", three, three-stdlib, camera-controls, react, react-dom]
     implementation_status: recipe_available
     use_cases: ["landing page hero background", "product page backdrop", "Next.js or Vite animated gradient"]
+    fit:
+      surfaces: [background, hero]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -246,6 +262,8 @@ patterns:
     dependencies: ["@shadergradient/vue", vue, "@tresjs/core", three]
     implementation_status: reference_only
     use_cases: ["Nuxt landing page background", "Vue hero gradient with a server-rendered fallback"]
+    fit:
+      surfaces: [background, hero]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -274,6 +292,8 @@ patterns:
     dependencies: ["@shadergradient/react"]
     implementation_status: reference_only
     use_cases: ["hand a designed gradient to developers as a URL", "reuse a customizer look without retyping props"]
+    fit:
+      surfaces: [background, review]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -302,6 +322,8 @@ patterns:
     dependencies: []
     implementation_status: recipe_available
     use_cases: ["start a shader background without a library", "review a shader effect for cost and robustness"]
+    fit:
+      surfaces: [background]
     performance:
       gpu_intensity: medium
       fallback_required: true
@@ -331,6 +353,8 @@ patterns:
     dependencies: []
     implementation_status: recipe_available
     use_cases: ["harden a hero WebGL effect", "add reduced-motion support to a shader background"]
+    fit:
+      surfaces: [background]
     performance:
       gpu_intensity: none
       fallback_required: false
