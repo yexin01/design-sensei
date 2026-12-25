@@ -45,6 +45,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - `sources status` gained `--markdown` (a drift report), `--fail-on-drift`, and compare links in `--json` output.
 - `eval` judges reduced motion per rule and per file instead of accepting one media query anywhere in the project.
 - `astryx-theme-presets` is filed as a design system and `taste-skill-three-dials` as a workflow.
+- `contrast` and `eval` judge OKLab and OKLCH colours outside sRGB by the worse of clipping and gamut mapping; `contrast --json` adds `out_of_srgb`, `ratios` and `schemes` (the light and dark values of `light-dark()`).
+- `eval --json` adds `unverified`, `skipped` and `skipped_files`; it exits 2 when nothing could be scanned, skips and names files with more than 20,000 elements or style blocks, and counts contrast it cannot resolve instead of guessing.
+- `recommend` returns fewer patterns: one generic word or a keyword collision no longer qualifies a pattern, and "don't use X" rules X out.
+- `read` substitutes the skill directory, resolves every id the skill mentions and refuses library paths that link outside the library.
 
 ### Fixed
 
@@ -54,7 +58,9 @@ All notable changes to this project are documented here. The format follows [Kee
 - CLI failures (encodings on Windows-style terminals, bad directories, closed pipes) print one line instead of a traceback; `--debug` shows it.
 - `doctor` reports unreadable paths as failed checks instead of stopping.
 - Ctrl-C during a parallel download stops it promptly.
-- The licence scanner recognises the zlib licence.
+- The licence scanner recognises the zlib licence and keeps copyright lines that carry no year.
+- Found by adversarial review before release: `eval` invented contrast failures from guessed backgrounds, could hang on small hostile files and echoed terminal control characters; a project's own `LICENSE` hid PROV-001; the browser audit misjudged overlapped and SVG text and skipped shadow roots.
+- Recipes that were run in a browser for the first time had live reduced-motion, focus, scrolling and crash defects; see each recipe's status line for what was and was not run.
 
 ### Security
 
@@ -62,6 +68,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - With `GIT_DIR` set, or a broken checkout inside a repository, `sources sync` could move that repository's `HEAD`. Git environment variables are ignored and git cannot climb into an enclosing repository.
 - `design-sensei read`, which the skill pre-approves, followed a symlinked note outside the toolkit. Reads stay inside the toolkit and library, and git internals and secret-looking files are refused.
 - Only `https` and `ssh` transports are used for downloads; hooks, submodules and LFS filters stay off.
+- `read --home` could print any file through a symlinked `sources/` directory, a long heading line could stall indexing, and a project config linking outside the project was echoed. All three are closed.
 
 ## [0.1.0] - 2026-10-09
 

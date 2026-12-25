@@ -145,8 +145,8 @@ remove what can cause discomfort (travel, scale, rotation, parallax, scroll-link
 | counters | final value |
 
 `reduced_motion: static_first` builds the still page first and adds motion only inside `(prefers-reduced-motion: no-preference)`.
-Libraries often ignore the setting: branch explicitly (`gsap.matchMedia()`, `useReducedMotion`, `matchMedia`) and react to live
-changes. Autoplaying motion over 5 s beside other content needs pause or stop (WCAG 2.2.2); nothing flashes more than three times a
+Libraries often ignore the setting: branch explicitly (`gsap.matchMedia()` or a `matchMedia` listener) and react to live
+changes (Motion's `useReducedMotion` reads only at mount). Autoplaying motion over 5 s beside other content needs pause or stop (WCAG 2.2.2); nothing flashes more than three times a
 second (2.3.1).
 
 ## Performance

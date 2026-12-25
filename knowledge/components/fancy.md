@@ -133,7 +133,7 @@ The docs site itself runs on React `^19.2.1`, Next.js `^16.4.6` and Tailwind `^4
 
 ## Reduced-motion alternatives (catalog guidance)
 
-Use `useReducedMotion()` from `motion/react` (or the CSS media query) in your own wrapper and switch as follows. Props named here exist in the source.
+Use the CSS media query, or a `matchMedia` listener, in your own wrapper (`useReducedMotion()` from `motion/react` reads the setting once, when the component mounts) and switch as follows. Props named here exist in the source.
 
 | Pattern | Alternative |
 |---|---|

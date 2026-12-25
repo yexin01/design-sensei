@@ -261,7 +261,7 @@ patterns:
   - id: motion-reduced-motion-policy
     title: Reduced motion policy for Motion apps
     category: workflow
-    summary: "Motion animates fully by default; set MotionConfig reducedMotion to user at the root, add useReducedMotion branches for loops and video, and pass reduceMotion to vanilla animate() yourself."
+    summary: "Motion animates fully by default; set MotionConfig reducedMotion to user at the root, add live media-query branches for loops and video, and pass reduceMotion to vanilla animate() yourself."
     provenance: mixed
     tags: [reduced-motion, accessibility, wcag, motionconfig, audit]
     source_ids: [motion]
