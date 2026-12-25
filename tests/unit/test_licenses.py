@@ -1,4 +1,5 @@
 import json
+import shutil
 import unittest
 
 from tests import helpers
@@ -27,6 +28,14 @@ ZLIB = ("Copyright (c) 2015 Foo\n\nThis software is provided 'as-is', without an
 CUSTOM = "You may look at this code. Do not use it for anything else.\nAll rights reserved.\n"
 
 
+# Synthetic excerpts: a title, a line of terms, and (as the real legal texts do) a closing remark that names CC0.
+CC_TAIL = "\nCreative Commons dedicates the text of its public licenses to the public domain under the CC0 Public Domain Dedication.\n"
+CC_BY = "Attribution 4.0 International\n\nCreative Commons Attribution 4.0 International Public License\nYou must give appropriate credit.\n" + CC_TAIL
+CC_BY_SA = "Creative Commons Attribution-ShareAlike 4.0 International Public License\nShare adaptations under the same terms.\n" + CC_TAIL
+CC_BY_NC = "Creative Commons Attribution-NonCommercial 4.0 International Public License\nFor NonCommercial purposes only.\n" + CC_TAIL
+CC_ZERO = "CC0 1.0 Universal\n\nStatement of Purpose\n\nThe Affirmer waives all copyright and related rights in the Work.\n"
+
+
 class DetectionTests(unittest.TestCase):
     def test_known_licenses(self):
         cases = {"MIT": MIT_TEXT, "Apache-2.0": APACHE, "BSD-3-Clause": BSD3, "ISC": ISC, "Zlib": ZLIB, "LicenseRef-MIT-Commons-Clause": COMMONS}
@@ -44,6 +53,15 @@ class DetectionTests(unittest.TestCase):
     def test_restriction_hints(self):
         self.assertTrue(any("Commons Clause" in h for h in cl.detect_spdx(COMMONS)[1]))
         self.assertTrue(any("non-commercial" in h for h in cl.detect_spdx("Creative Commons NonCommercial 4.0")[1]))
+
+    def test_creative_commons_texts_are_told_apart_although_they_all_mention_cc0(self):
+        for expected, text in (("CC-BY-4.0", CC_BY), ("CC-BY-SA-4.0", CC_BY_SA), ("CC-BY-NC-4.0", CC_BY_NC), ("CC0-1.0", CC_ZERO),
+                               ("CC0-1.0", "This dataset is released under Creative Commons CC0."),
+                               ("LicenseRef-Custom", "Creative Commons Attribution 3.0 Unported" + CC_TAIL)):
+            with self.subTest(expected=expected, text=text[:50]):
+                self.assertEqual(cl.detect_spdx(text)[0], expected)
+        self.assertEqual(cl.detect_spdx(CC_BY)[1], [])
+        self.assertEqual(cl.detect_spdx(CC_BY_NC)[1], ["non-commercial restriction"])
 
     def test_zlib_needs_the_full_grant_not_just_as_is(self):
         self.assertEqual(cl.detect_spdx("This software is provided 'as-is', for evaluation only.")[0], "LicenseRef-Custom")
@@ -124,6 +142,100 @@ class ScanTests(helpers.TempDirTest):
         site = make_source("site", type="website", acquisition_method="reference_only", pinned_commit=None, license="NOASSERTION", license_status="unknown", redistribution_status="reference_only")
         self.assertEqual({f.level for f in cl.check_source(layout, site, None, None)}, {"info"})
         self.assertEqual({f.code for f in cl.check_source(layout, make_source("alpha"), None, None)}, {"not_synced"})
+
+
+class FolderLicenseTests(helpers.TempDirTest):
+    def clone(self, files, **overrides):
+        src = make_source("alpha", license="Apache-2.0", license_status="unknown", redistribution_status="license_specific",
+                          license_file="skills/one/LICENSE.txt", **overrides)
+        layout = helpers.make_toolkit(self.tmp, sources=[src])
+        root = layout.sources_dir / "alpha"
+        shutil.rmtree(str(root), ignore_errors=True)
+        root.mkdir(parents=True)
+        for rel, text in files.items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(text, encoding="utf-8")
+        return layout, src
+
+    def test_the_named_folder_license_is_the_one_compared(self):
+        layout, src = self.clone({"skills/one/LICENSE.txt": APACHE, "skills/two/LICENSE.txt": CUSTOM})
+        scan = cl.scan_source(layout, src)
+        self.assertEqual([f["path"] for f in scan["license_files"]], ["skills/one/LICENSE.txt"])
+        self.assertEqual((scan["spdx_detected"], [n["path"] for n in scan["nested_license_files"]]), ("Apache-2.0", ["skills/two/LICENSE.txt"]))
+        found = {f.code: f for f in cl.check_source(layout, src, None, scan)}
+        self.assertNotIn("no_license_file", found)
+        self.assertEqual(found["candidate"].level, "info")  # reported, never changed by the tool
+        self.assertEqual(found["nested_licenses"].level, "warning")
+        self.assertIn("skills/two/LICENSE.txt", found["nested_licenses"].message)
+
+    def test_a_folder_license_that_disagrees_or_is_missing_is_an_error(self):
+        layout, src = self.clone({"skills/one/LICENSE.txt": MIT_TEXT})
+        found = {f.code: f for f in cl.check_source(layout, src, None, cl.scan_source(layout, src))}
+        self.assertEqual(found["mismatch"].level, "error")
+        layout, src = self.clone({"README.md": "x"})
+        found = {f.code: f for f in cl.check_source(layout, src, None, cl.scan_source(layout, src))}
+        self.assertEqual(found["license_file_missing"].level, "error")
+
+    def test_validation_wants_the_named_file_inside_the_download(self):
+        import validate_catalog as vc
+        layout, _ = self.clone({"skills/one/LICENSE.txt": APACHE})
+        self.assertEqual([e for e in vc.run_validation(layout).errors if "license_file" in e], [])
+        layout, _ = self.clone({"README.md": "x"})
+        self.assertTrue([e for e in vc.run_validation(layout).errors if "license_file" in e and "does not exist" in e])
+        layout, _ = self.clone({}, acquisition_method="git_sparse", sparse_paths=["docs"])
+        self.assertTrue([e for e in vc.run_validation(layout).errors if "outside sparse_paths" in e])
+
+    def test_source_code_about_licenses_is_not_a_license_file(self):
+        layout, src = self.clone({"skills/one/LICENSE.txt": APACHE, "tools/copyright-header.mjs": "export default 1", "tools/license.test.ts": "x"})
+        self.assertEqual(cl.scan_source(layout, src)["nested_license_files"], [])
+
+
+class ReviewedSituationTests(helpers.TempDirTest):
+    """Known, written-up situations become information; anything that differs from the review warns again."""
+
+    def clone(self, files, **overrides):
+        src = make_source("alpha", **overrides)
+        layout = helpers.make_toolkit(self.tmp, sources=[src])
+        root = layout.sources_dir / "alpha"
+        shutil.rmtree(str(root), ignore_errors=True)
+        for rel, text in files.items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(text, encoding="utf-8")
+        return layout, src
+
+    def levels(self, layout, src, review):
+        return {f.code: f.level for f in cl.check_source(layout, src, review, cl.scan_source(layout, src))}
+
+    def test_declared_without_a_file(self):
+        unverified = {"license": "Unlicense", "license_status": "unknown", "redistribution_status": "license_specific"}
+        layout, src = self.clone({"package.json": '{"license": "Unlicense"}'}, **unverified)
+        review = cl.merge_review(None, cl.scan_source(layout, src), src)
+        self.assertEqual(self.levels(layout, src, review), {"no_license_file": "warning", "declared_without_file": "warning"})  # nobody wrote it up
+        review["notes"] = "Declared in the manifest only."
+        self.assertEqual(self.levels(layout, src, review), {"no_license_file": "info", "declared_without_file": "info"})
+        layout, src = self.clone({"package.json": '{"license": "GPL-3.0"}'}, **unverified)  # the manifest changed: real disagreement
+        found = self.levels(layout, src, review)
+        self.assertEqual((found["manifest_differs"], found["no_license_file"]), ("warning", "warning"))
+
+    def test_custom_terms_and_manifest_pointers(self):
+        custom = {"license": "LicenseRef-W3C", "license_status": "custom_terms", "redistribution_status": "license_specific"}
+        layout, src = self.clone({"LICENSE.md": CUSTOM, "package.json": '{"license": "SEE LICENSE.md"}'}, **custom)
+        review = dict(cl.merge_review(None, cl.scan_source(layout, src), src), notes="Read: custom terms.")
+        self.assertEqual(self.levels(layout, src, review), {"needs_human_review": "info"})
+        (layout.sources_dir / "alpha" / "LICENSE.md").write_text(CUSTOM + "New clause.\n")
+        found = self.levels(layout, src, review)
+        self.assertEqual((found["needs_human_review"], found["license_changed"]), ("warning", "warning"))
+
+    def test_see_license_in_points_at_the_file_that_was_read(self):
+        layout, src = self.clone({"LICENSE": MIT_TEXT, "package.json": '{"license": "SEE LICENSE IN LICENSE"}'})
+        self.assertNotIn("manifest_differs", self.levels(layout, src, None))
+        layout, src = self.clone({"LICENSE": MIT_TEXT, "package.json": '{"license": "SEE LICENSE IN COMMERCIAL.md"}'})
+        self.assertEqual(self.levels(layout, src, None)["manifest_differs"], "warning")
+
+    def test_a_review_never_hides_a_mismatch(self):
+        layout, src = self.clone({"LICENSE": APACHE}, license="MIT", license_status="custom_terms", redistribution_status="license_specific")
+        review = dict(cl.merge_review(None, cl.scan_source(layout, src), src), notes="Looked at it.")
+        self.assertEqual(self.levels(layout, src, review)["mismatch"], "error")
 
 
 class LedgerTests(helpers.TempDirTest):

@@ -204,6 +204,15 @@ def validate_sources(report: Report, layout: Layout, data: Dict[str, Any], stric
                     report.error(where, "sparse path %r %s" % (rel, reason))
         elif src.get("sparse_paths"):
             report.error(where, "sparse_paths is only allowed with acquisition_method git_sparse")
+        license_file = src.get("license_file")
+        if license_file is not None:
+            reason = catalog.unsafe_relative_path(str(license_file))
+            if reason:
+                report.error(where, "license_file %r %s" % (license_file, reason))
+            elif method == "reference_only":
+                report.error(where, "license_file needs a downloadable source")
+            elif method == "git_sparse" and not _in_sparse_set(str(license_file), [str(p) for p in src.get("sparse_paths") or []]):
+                report.error(where, "license_file %s is outside sparse_paths, so it is never downloaded" % license_file)
         if method == "reference_only" and src.get("pinned_commit") and stype != "git_repository":
             report.error(where, "pinned_commit makes no sense for a %s" % stype)
         lic, lstatus, redis = src.get("license"), src.get("license_status"), src.get("redistribution_status")
@@ -401,6 +410,12 @@ def run_validation(layout: Layout, strict: bool = False, check_docs: bool = True
     sources = validate_sources(report, layout, sources_data, strict) if isinstance(sources_data, dict) else {}
     if check_files:
         report.stale = stale_checkouts(layout, sources)
+    for sid, src in sources.items():
+        rel = str(src.get("license_file") or "")
+        if rel and not catalog.unsafe_relative_path(rel) and src.get("acquisition_method") != "reference_only":
+            state, detail = check_path_reference(report, layout, sources, sid, rel)
+            if state == "missing":
+                report.error("sources.yaml[%s]" % sid, "license_file: %s" % detail)
     patterns = validate_patterns(report, layout, merged, sources) if merged["patterns"] else {}
     if check_docs and sources:
         validate_docs(report, layout, sources, patterns)

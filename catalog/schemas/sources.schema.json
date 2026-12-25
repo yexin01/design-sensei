@@ -53,6 +53,10 @@
           "description": "git_shallow = depth-1 clone; git_sparse = depth-1 sparse clone limited to sparse_paths; reference_only = never downloaded, URL and notes only.",
           "enum": ["git_shallow", "git_sparse", "reference_only"]
         },
+        "license_file": {
+          "description": "Path of the licence that covers the downloaded part, when it is below the repository root (per-folder licences). Must be inside sparse_paths for git_sparse.",
+          "$ref": "#/definitions/relative_path"
+        },
         "sparse_paths": {
           "description": "Directories to check out for git_sparse (cone mode; top-level files are always included).",
           "type": "array",

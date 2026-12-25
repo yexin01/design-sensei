@@ -196,10 +196,10 @@ upstream license text before copying any code or assets.
 - License: `Apache-2.0` (status: unknown)
 - Redistribution: license_specific - License has special terms: read the license text and the review notes before copying anything.
 - Acquisition: git_sparse (sparse: skills/frontend-design)
-- License files at the pinned commit: none found
-- Review status: needs human review
-- Review notes: Per-skill licence at skills/frontend-design/LICENSE.txt is Apache-2.0 (read at the pinned commit). No root licence file exists and other skills in the repository carry different terms, so the tooling cannot verify it; quote nothing until a person confirms.
-- Notes: Only skills/frontend-design is downloaded. The licence is per skill: skills/frontend-design/LICENSE.txt is Apache-2.0 (read at the pin). The repository has no root licence file and other skills carry different terms, and the licence tooling checks root files only, so status stays unknown and reuse needs review. Quote nothing.
+- License files at the pinned commit: `skills/frontend-design/LICENSE.txt`
+- Review status: auto checked
+- Review notes: Per-skill licence at skills/frontend-design/LICENSE.txt is Apache-2.0 (read at the pinned commit). No root licence file exists and other skills in the repository carry different terms, so license_file points the tooling at the folder licence; status stays unknown and nothing is quoted until a person confirms.
+- Notes: Only skills/frontend-design is downloaded. The licence is per skill: skills/frontend-design/LICENSE.txt is Apache-2.0 (read at the pin; license_file points the tooling at it). The repository has no root licence file and other skills carry different terms, so status stays unknown until a maintainer confirms it. Quote nothing.
 
 ### Emil Kowalski design engineering skills (`emil-skills`)
 
@@ -232,7 +232,7 @@ upstream license text before copying any code or assets.
 - License: `CC-BY-4.0` (status: pending_verification)
 - Redistribution: reference_only - Link and describe only: do not copy or redistribute any of its content.
 - Acquisition: reference_only
-- Notes: CC BY 4.0: any reuse must credit Damir Sokolovsky, link the repository and say what changed. Read at the pinned commit; not downloaded by Design Sensei because the licence detector currently reads the official CC BY 4.0 text as CC0 (its preamble mentions CC0). Covers redesigning AI-looking UI, right-to-left and CJK typography.
+- Notes: CC BY 4.0: any reuse must credit Damir Sokolovsky, link the repository and say what changed. Read at the pinned commit; registered reference-only, so Design Sensei does not download it. Covers redesigning AI-looking UI, right-to-left and CJK typography.
 
 ### ibelick UI skills (`ibelick-skills`)
 
