@@ -29,7 +29,7 @@ How the library is organised, installed and where it is fragile is in `knowledge
 
 ## How to read the tables
 
-- **Effect** is paraphrased from the metadata in `react-bits:src/constants/Information.js` and checked against the source where a prop, dependency or behaviour is named. Most components were rebuilt during late 2026, so older descriptions elsewhere may not match.
+- **Effect** was written for this project from each component's own source file (props, event handlers, shaders); upstream's description strings were not used as wording. It says what the code does, not how it looks on your machine: none of these rows was checked by rendering the component. Most components were rebuilt during late 2026, so older descriptions elsewhere may not match.
 - **Render** is read from the imports and context requests of the file: `WebGL (OGL)`, `WebGL (three)`, `WebGL (R3F)`, `WebGL (raw)` and `WebGPU` rows are GPU-driven and must be budgeted (`knowledge/implementation-recipes/react-bits-heavy-background-budget.md`). `Canvas 2D` and `DOM/CSS` rows do not need a GPU.
 - **File** is the TS + Tailwind copy, a single file per component. The same component exists as `react-bits:src/ts-default/` (TS + CSS, with a `.css` file for most), `react-bits:src/content/` (JS + CSS) and `react-bits:src/tailwind/` (JS + Tailwind) under the same `<Category>/<Name>/` path. Props, defaults and live controls are in `<Category>/<Name>Demo.jsx` under `react-bits:src/demo/`.
 - **npm imports** come from the import statements of the TS + Tailwind file, React excluded. The TS + CSS twin imports the same packages at this pin, but the variants are maintained by hand, so re-read the imports of the variant you install (`knowledge/implementation-recipes/react-bits-choose-variant-and-install.md`).
@@ -41,39 +41,39 @@ All rows in this section run on the GPU. Treat each as a budgeted resource, see 
 
 | Component | Effect | Render | File (TS + Tailwind) | npm imports | Pattern |
 |---|---|---|---|---|---|
-| Aurora | Soft aurora ribbons from colour stops that drift toward the pointer; `paused` and `dpr` props. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Aurora/Aurora.tsx` | none | `react-bits-ogl-shader-backgrounds` |
-| Balatro | Swirling paint-like shader in the style of a card game, pointer and click reactive. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Balatro/Balatro.tsx` | none | `react-bits-ogl-shader-backgrounds` |
-| DarkVeil | Dim drifting veil of light that bends around the pointer; `quality`, `dpr` and `paused` props. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/DarkVeil/DarkVeil.tsx` | none | `react-bits-ogl-shader-backgrounds` |
-| Galaxy | Flight through a twinkling starfield with warp jumps and pointer repulsion. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Galaxy/Galaxy.tsx` | none | `react-bits-ogl-shader-backgrounds` |
-| LiquidChrome | Flowing ribbons of liquid chrome that ripple under the pointer; handles context loss. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/LiquidChrome/LiquidChrome.tsx` | none | `react-bits-ogl-shader-backgrounds` |
-| LightRays | Volumetric rays from any edge; the pointer steers the beam. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/LightRays/LightRays.tsx` | none | `react-bits-ogl-shader-backgrounds` |
-| SoftAurora | Gentler borealis built from 3D noise and cosine gradient palettes. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/SoftAurora/SoftAurora.tsx` | none | `react-bits-ogl-shader-backgrounds` |
-| Orb | Glowing swirling ring that reacts to the pointer; `paused` prop. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Orb/Orb.tsx` | none | `react-bits-ogl-shader-backgrounds` |
-| Grainient | Grainy gradient flow that the pointer can stir; pauses offscreen. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Grainient/Grainient.tsx` | none | `react-bits-ogl-shader-backgrounds` |
-| Plasma | Folds of satin light; `quality`, `dpr` and `paused` props, caps pixel ratio and volume, holds still under reduced motion. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Plasma/Plasma.tsx` | none | `react-bits-self-pausing-shader-backgrounds` |
-| PatternWaves | Lit halftone surface of dots, lines or glyphs moving like cloth, `paused` prop. | WebGL (OGL) | `react-bits:src/ts-tailwind/Backgrounds/PatternWaves/PatternWaves.tsx` | `ogl` | `react-bits-self-pausing-shader-backgrounds` |
-| MicroSlats | Wall of small slats that becomes a rolling sea in perspective, `paused` prop. | WebGL (OGL) | `react-bits:src/ts-tailwind/Backgrounds/MicroSlats/MicroSlats.tsx` | `ogl` | `react-bits-self-pausing-shader-backgrounds` |
-| GhostFibers | Ribbons of fine glowing fibres with depth of field, `dpr` and `paused` props. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/GhostFibers/GhostFibers.tsx` | none | `react-bits-self-pausing-shader-backgrounds` |
-| Ferrofluid | Magnetic-fluid surface with spikes that rise toward the pointer. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Ferrofluid/Ferrofluid.tsx` | none | `react-bits-ogl-shader-backgrounds` |
-| Topography | 3D landscape drawn as glowing contour lines that lifts under the pointer. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Topography/Topography.tsx` | none | `react-bits-ogl-shader-backgrounds` |
-| GradientWaves | Lit satin waves rolling from a hazy horizon; `quality` and `paused` props. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/GradientWaves/GradientWaves.tsx` | none | `react-bits-ogl-shader-backgrounds` |
-| WebThreads | Glowing threads woven through pinch points that light up under the pointer. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/WebThreads/WebThreads.tsx` | none | `react-bits-ogl-shader-backgrounds` |
-| Iridescence | Iridescent liquid surface you can stir, `paused` prop, reduced-motion aware. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Iridescence/Iridescence.tsx` | none | `react-bits-self-pausing-shader-backgrounds` |
-| Threads | Fine flowing threads that part around the pointer, `paused` prop. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Threads/Threads.tsx` | none | `react-bits-self-pausing-shader-backgrounds` |
-| GridDistortion | Image that breaks into grid blocks under the pointer and settles back. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/GridDistortion/GridDistortion.tsx` | none | `react-bits-self-pausing-shader-backgrounds` |
-| Ballpit | Soft-lit pit of physics balls you can grab, throw and scatter. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Ballpit/Ballpit.tsx` | none | `react-bits-three-r3f-backgrounds` |
-| CRTWarp | Blocky plasma on a curved CRT with scanlines and a phosphor mask; `fps` and `paused` props. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/CRTWarp/CRTWarp.tsx` | none | `react-bits-three-r3f-backgrounds` |
-| FloatingLines | Ribbons of glowing lines that drift in waves and curl when clicked. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/FloatingLines/FloatingLines.tsx` | none | `react-bits-three-r3f-backgrounds` |
-| GridScan | 3D grid room swept by a scanning light; loads face-api.js from a CDN only when the webcam is enabled. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/GridScan/GridScan.tsx` | none | `react-bits-three-r3f-backgrounds` |
-| Hyperspeed | Night highway of light trails that speeds up while held; reduced-motion aware. | WebGL (three) | `react-bits:src/ts-tailwind/Backgrounds/Hyperspeed/Hyperspeed.tsx` | `three` | `react-bits-three-r3f-backgrounds` |
-| LightPillar | Swirling pillar of light with `quality` (low, medium, high) and `paused` props. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/LightPillar/LightPillar.tsx` | none | `react-bits-three-r3f-backgrounds` |
-| LiquidEther | Pointer-driven fluid simulation coloured by flow speed; handles context loss. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/LiquidEther/LiquidEther.tsx` | none | `react-bits-three-r3f-backgrounds` |
-| PixelBlast | Dithered pixel clouds with ripples and shapes; pauses offscreen by default (`autoPauseOffscreen`). | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/PixelBlast/PixelBlast.tsx` | none | `react-bits-three-r3f-backgrounds` |
-| Beams | Glossy ribbons lit by a light that follows the pointer; `quality`, `dpr` and `paused` props. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Beams/Beams.tsx` | none | `react-bits-three-r3f-backgrounds` |
-| Dither | Retro dithered waves with Bayer, halftone, line and noise patterns. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Dither/Dither.tsx` | none | `react-bits-three-r3f-backgrounds` |
-| Silk | Satin folds with glossy highlights that ripple on click; `dpr` and `paused` props. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Silk/Silk.tsx` | none | `react-bits-three-r3f-backgrounds` |
-| AeroShards | WebGPU streams of thick glass shards with depth; `paused`, `dpr` and `onError` props. | WebGPU | `react-bits:src/ts-tailwind/Backgrounds/AeroShards/AeroShards.tsx` | `vgpu` | `react-bits-webgpu-backgrounds` |
-| ShapeWaves | WebGPU field of triangles, circles or squares swelling along waves, optional text cutout, `onError`. | WebGPU | `react-bits:src/ts-tailwind/Backgrounds/ShapeWaves/ShapeWaves.tsx` | `vgpu` | `react-bits-webgpu-backgrounds` |
+| Aurora | Up to several noise-shaped curtains hung from the top or bottom edge, coloured by your stops and lifted locally where the cursor is; `paused` and `dpr` props. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Aurora/Aurora.tsx` | none | `react-bits-ogl-shader-backgrounds` |
+| Balatro | Three colours churned into a pixelated whirl, with an optional CRT look; dragging shoves the pigment around and a click twists it. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Balatro/Balatro.tsx` | none | `react-bits-ogl-shader-backgrounds` |
+| DarkVeil | Muted colour wash computed by a tiny fixed-weight neural network in the shader, distorted around the cursor; `quality`, `dpr` and `paused` props. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/DarkVeil/DarkVeil.tsx` | none | `react-bits-ogl-shader-backgrounds` |
+| Galaxy | Star layers at several depths coming at the viewer, twinkling and flaring; stars dodge the cursor and a click can trigger a speed burst. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Galaxy/Galaxy.tsx` | none | `react-bits-ogl-shader-backgrounds` |
+| LiquidChrome | Reflective metal sheet with rolling folds; pointer strokes leave wakes computed by a small wave simulation. Recovers from a lost WebGL context. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/LiquidChrome/LiquidChrome.tsx` | none | `react-bits-ogl-shader-backgrounds` |
+| LightRays | Fan of beams from a chosen edge or corner that can aim at the cursor, leave a shadow around it and pulse on click. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/LightRays/LightRays.tsx` | none | `react-bits-ogl-shader-backgrounds` |
+| SoftAurora | Two Perlin-noise glow bands tinted by two colours and a cosine palette; the cursor bends them and a click sends a ripple of brightness. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/SoftAurora/SoftAurora.tsx` | none | `react-bits-ogl-shader-backgrounds` |
+| Orb | Noise-distorted luminous ring that wobbles and spins on hover and can lean toward the cursor; `paused` prop. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Orb/Orb.tsx` | none | `react-bits-ogl-shader-backgrounds` |
+| Grainient | Multi-stop gradient warped by noise under film grain; dragging smears it, clicking twirls it, and drawing stops offscreen. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Grainient/Grainient.tsx` | none | `react-bits-ogl-shader-backgrounds` |
+| Plasma | Ray-marched twisting volume of light; `quality`, `dpr` and `paused` props, pixel ratio limited to 2, a ceiling on volume pixels, and a still picture under reduced motion. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Plasma/Plasma.tsx` | none | `react-bits-self-pausing-shader-backgrounds` |
+| PatternWaves | Grid of dots, lines or characters shaded as a heaving surface that reacts to the cursor; `paused` prop. | WebGL (OGL) | `react-bits:src/ts-tailwind/Backgrounds/PatternWaves/PatternWaves.tsx` | `ogl` | `react-bits-self-pausing-shader-backgrounds` |
+| MicroSlats | Field of tiny pill-shaped bars in perspective, rising and falling in swells and stirred by a fluid simulation; `paused` prop. | WebGL (OGL) | `react-bits:src/ts-tailwind/Backgrounds/MicroSlats/MicroSlats.tsx` | `ogl` | `react-bits-self-pausing-shader-backgrounds` |
+| GhostFibers | Twisting bundle of bead-drawn strands with focus blur and bloom; `dpr` and `paused` props. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/GhostFibers/GhostFibers.tsx` | none | `react-bits-self-pausing-shader-backgrounds` |
+| Ferrofluid | Glossy black-liquid look: a simulated sheet bristles into peaks near the cursor and under noise-driven magnet spots. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Ferrofluid/Ferrofluid.tsx` | none | `react-bits-ogl-shader-backgrounds` |
+| Topography | Perspective terrain traced by elevation lines; the pointer can raise, trace or light it, and a click sends a pulse. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Topography/Topography.tsx` | none | `react-bits-ogl-shader-backgrounds` |
+| GradientWaves | Ray-marched swell receding into a tinted haze, with parallax on pointer move; `quality` and `paused` props. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/GradientWaves/GradientWaves.tsx` | none | `react-bits-ogl-shader-backgrounds` |
+| WebThreads | Luminous lines gathered into pinch points; whichever one is closest to the cursor swells. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/WebThreads/WebThreads.tsx` | none | `react-bits-ogl-shader-backgrounds` |
+| Iridescence | Shifting oil-film colour field that the pointer drags; `paused` prop, honours reduced motion. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Iridescence/Iridescence.tsx` | none | `react-bits-self-pausing-shader-backgrounds` |
+| Threads | Stack of hair-thin noise-driven lines that bulge away from the cursor; `paused` prop. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Threads/Threads.tsx` | none | `react-bits-self-pausing-shader-backgrounds` |
+| GridDistortion | Your image cut into a grid whose cells are shoved by the pointer and ease back into place. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/GridDistortion/GridDistortion.tsx` | none | `react-bits-self-pausing-shader-backgrounds` |
+| Ballpit | Lit spheres (200 by default) under simple physics; grab one, throw it or shove the heap with the cursor. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Ballpit/Ballpit.tsx` | none | `react-bits-three-r3f-backgrounds` |
+| CRTWarp | Sine-wave colour field shown through a fake tube monitor (curvature, scanlines, mask, afterglow); `fps` and `paused` props. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/CRTWarp/CRTWarp.tsx` | none | `react-bits-three-r3f-backgrounds` |
+| FloatingLines | Three sets of glowing sine lines that bend toward the cursor, with a swirl on click. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/FloatingLines/FloatingLines.tsx` | none | `react-bits-three-r3f-backgrounds` |
+| GridScan | Perspective wireframe box with a plane of light sweeping through it; fetches face-api.js from a CDN only if you turn the webcam on. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/GridScan/GridScan.tsx` | none | `react-bits-three-r3f-backgrounds` |
+| Hyperspeed | Perspective highway of streaking tail lamps and headlamps; press and hold to accelerate. Checks reduced motion. | WebGL (three) | `react-bits:src/ts-tailwind/Backgrounds/Hyperspeed/Hyperspeed.tsx` | `three` | `react-bits-three-r3f-backgrounds` |
+| LightPillar | Ray-marched vertical column of twisting light; `quality` (low, medium, high) and `paused` props. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/LightPillar/LightPillar.tsx` | none | `react-bits-three-r3f-backgrounds` |
+| LiquidEther | Real-time fluid solver stirred by the pointer, painted from your palette by velocity; restores after context loss. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/LiquidEther/LiquidEther.tsx` | none | `react-bits-three-r3f-backgrounds` |
+| PixelBlast | Noise clouds rendered as dithered squares, circles and other stamp shapes, with click ripples; `autoPauseOffscreen` is on by default. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/PixelBlast/PixelBlast.tsx` | none | `react-bits-three-r3f-backgrounds` |
+| Beams | Parallel ray-marched ridges catching a lamp that tracks the cursor; `quality`, `dpr` and `paused` props. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Beams/Beams.tsx` | none | `react-bits-three-r3f-backgrounds` |
+| Dither | Noise swells thresholded into a few tones (Bayer matrix, halftone dots, hatching or grain), with a pointer trail. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Dither/Dither.tsx` | none | `react-bits-three-r3f-backgrounds` |
+| Silk | Folded-fabric shading with a moving highlight; a click drops a ripple; `dpr` and `paused` props. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/Silk/Silk.tsx` | none | `react-bits-three-r3f-backgrounds` |
+| AeroShards | Flock of thick, lit glass slivers flowing in 3D, drawn with WebGPU; `paused`, `dpr` and `onError` props. | WebGPU | `react-bits:src/ts-tailwind/Backgrounds/AeroShards/AeroShards.tsx` | `vgpu` | `react-bits-webgpu-backgrounds` |
+| ShapeWaves | WebGPU lattice of small shapes whose size follows moving noise, optionally masked by a word; `onError` prop. | WebGPU | `react-bits:src/ts-tailwind/Backgrounds/ShapeWaves/ShapeWaves.tsx` | `vgpu` | `react-bits-webgpu-backgrounds` |
 
 ## Backgrounds: texture and tile effects
 
@@ -81,103 +81,103 @@ DotGrid and LetterGlitch moved from canvas 2D to WebGL2 and are GPU-driven now; 
 
 | Component | Effect | Render | File (TS + Tailwind) | npm imports | Pattern |
 |---|---|---|---|---|---|
-| DotGrid | Springy dot grid the pointer flicks and drags, with click shockwaves. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/DotGrid/DotGrid.tsx` | none | `react-bits-canvas-grid-backgrounds` |
-| LetterGlitch | Calm field of letters that flicker and scramble, stirred by the pointer. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/LetterGlitch/LetterGlitch.tsx` | none | `react-bits-canvas-grid-backgrounds` |
-| GridMotion | Tilted wall of drifting tiles for images, words or JSX; pauses offscreen, reduced-motion aware. | DOM/CSS | `react-bits:src/ts-tailwind/Backgrounds/GridMotion/GridMotion.tsx` | none | `react-bits-canvas-grid-backgrounds` |
+| DotGrid | Dot matrix on spring physics: passing the cursor knocks dots about and a click sends out a shock ring. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/DotGrid/DotGrid.tsx` | none | `react-bits-canvas-grid-backgrounds` |
+| LetterGlitch | Monospace character grid that keeps swapping glyphs and colours, brighter around the cursor. | WebGL (raw) | `react-bits:src/ts-tailwind/Backgrounds/LetterGlitch/LetterGlitch.tsx` | none | `react-bits-canvas-grid-backgrounds` |
+| GridMotion | Angled rows of your tiles (images, words or JSX) creeping in opposite directions and reacting to the pointer; stops offscreen and checks reduced motion. | DOM/CSS | `react-bits:src/ts-tailwind/Backgrounds/GridMotion/GridMotion.tsx` | none | `react-bits-canvas-grid-backgrounds` |
 
 ## Text animations
 
 | Component | Effect | Render | File (TS + Tailwind) | npm imports | Pattern |
 |---|---|---|---|---|---|
-| SplitText | Splits text into characters or words and reveals them once in view; `text` is a string. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/SplitText/SplitText.tsx` | `@gsap/react`, `gsap` | `react-bits-gsap-text-reveals` |
-| ScrollReveal | Words fade and unblur while the block scrolls into view, driven by scroll. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/ScrollReveal/ScrollReveal.tsx` | `gsap` | `react-bits-gsap-text-reveals` |
-| ScrollFloat | Letters float up with parallax as you scroll. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/ScrollFloat/ScrollFloat.tsx` | `gsap` | `react-bits-gsap-text-reveals` |
-| Shuffle | Characters shuffle before settling, scroll-triggered. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/Shuffle/Shuffle.tsx` | `@gsap/react`, `gsap` | `react-bits-gsap-text-reveals` |
-| TextType | Typewriter effect with a caret and adjustable cadence. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/TextType/TextType.tsx` | `gsap` | `react-bits-gsap-text-reveals` |
-| ScrambledText | Letters near the pointer scramble and resolve back. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/ScrambledText/ScrambledText.tsx` | `gsap` | `react-bits-gsap-text-reveals` |
-| BlurText | Text resolves from blur once in view; keeps an `sr-only` copy. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/BlurText/BlurText.tsx` | `motion` | `react-bits-lightweight-text-effects` |
-| DecryptedText | Random glyphs resolve into the real text. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/DecryptedText/DecryptedText.tsx` | `motion` | `react-bits-lightweight-text-effects` |
-| ShinyText | Sheen sweeping across text, soft band to chrome-like reflection. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/ShinyText/ShinyText.tsx` | none | `react-bits-lightweight-text-effects` |
-| GradientText | Animated gradient fill (sliding, mesh or conic) with `paused` support. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/GradientText/GradientText.tsx` | none | `react-bits-lightweight-text-effects` |
-| CountUp | Animated number counter with formatting and decimals. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/CountUp/CountUp.tsx` | `motion` | `react-bits-lightweight-text-effects` |
-| RotatingText | Cycles through phrases with 3D flip transitions. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/RotatingText/RotatingText.tsx` | `motion` | `react-bits-lightweight-text-effects` |
-| ScrollVelocity | Marquee whose speed and distortion follow scroll velocity. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/ScrollVelocity/ScrollVelocity.tsx` | `motion` | `react-bits-lightweight-text-effects` |
-| VariableProximity | Letter weight changes with pointer distance (variable font). | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/VariableProximity/VariableProximity.tsx` | none | `react-bits-lightweight-text-effects` |
-| TextPressure | Variable-font letters stretch near the pointer; fetches a Google font by default. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/TextPressure/TextPressure.tsx` | none | `react-bits-lightweight-text-effects` |
-| GlitchText | Sliced RGB glitch over a copy of the text; `trigger` always, hover or click; still under reduced motion. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/GlitchText/GlitchText.tsx` | none | `react-bits-lightweight-text-effects` |
-| ASCIIText | Waving text drawn in ASCII glyphs that tilts toward the pointer. | WebGL (raw) | `react-bits:src/ts-tailwind/TextAnimations/ASCIIText/ASCIIText.tsx` | none |  |
-| WarpText | WebGL warp that bends and refracts text around the pointer. | WebGL (OGL) | `react-bits:src/ts-tailwind/TextAnimations/WarpText/WarpText.tsx` | `ogl` |  |
+| SplitText | Breaks the `text` string into letters or words and tweens them in, by default when it enters the viewport. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/SplitText/SplitText.tsx` | `@gsap/react`, `gsap` | `react-bits-gsap-text-reveals` |
+| ScrollReveal | Scroll position drives each word from dim, tilted and blurred to sharp. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/ScrollReveal/ScrollReveal.tsx` | `gsap` | `react-bits-gsap-text-reveals` |
+| ScrollFloat | Scroll position pulls each letter up into its place. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/ScrollFloat/ScrollFloat.tsx` | `gsap` | `react-bits-gsap-text-reveals` |
+| Shuffle | Each letter rolls through random characters before landing, triggered by scroll or hover. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/Shuffle/Shuffle.tsx` | `@gsap/react`, `gsap` | `react-bits-gsap-text-reveals` |
+| TextType | Types and deletes a list of strings behind a blinking cursor, with configurable speeds and optional typos. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/TextType/TextType.tsx` | `gsap` | `react-bits-gsap-text-reveals` |
+| ScrambledText | Characters within a radius of the cursor churn through random symbols, then settle. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/ScrambledText/ScrambledText.tsx` | `gsap` | `react-bits-gsap-text-reveals` |
+| BlurText | Words or letters sharpen out of a blur when seen, with an `sr-only` copy of the string. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/BlurText/BlurText.tsx` | `motion` | `react-bits-lightweight-text-effects` |
+| DecryptedText | Placeholder characters are replaced step by step by the real string, on view, hover or click. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/DecryptedText/DecryptedText.tsx` | `motion` | `react-bits-lightweight-text-effects` |
+| ShinyText | Band of highlight passing across the lettering, optionally steered by the pointer. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/ShinyText/ShinyText.tsx` | none | `react-bits-lightweight-text-effects` |
+| GradientText | Moving colour gradient clipped to the letters; no `paused` prop, but it holds still under reduced motion and can pause on hover. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/GradientText/GradientText.tsx` | none | `react-bits-lightweight-text-effects` |
+| CountUp | Rolls a number from one value to another, with separators, decimals, prefix and suffix. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/CountUp/CountUp.tsx` | `motion` | `react-bits-lightweight-text-effects` |
+| RotatingText | Swaps one phrase for the next on a timer, piece by piece, using a slide, flip, blur, scale or drop transition. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/RotatingText/RotatingText.tsx` | `motion` | `react-bits-lightweight-text-effects` |
+| ScrollVelocity | Endless text ticker that speeds up, skews or reverses with how fast you scroll, and can be dragged. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/ScrollVelocity/ScrollVelocity.tsx` | `motion` | `react-bits-lightweight-text-effects` |
+| VariableProximity | Interpolates variable-font axes per letter according to cursor distance. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/VariableProximity/VariableProximity.tsx` | none | `react-bits-lightweight-text-effects` |
+| TextPressure | Each glyph widens and thickens as the pointer nears; loads Roboto Flex from Google Fonts unless you pass `fontUrl`. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/TextPressure/TextPressure.tsx` | none | `react-bits-lightweight-text-effects` |
+| GlitchText | Offset colour-fringed clones of the word jitter in slices; `trigger` picks always, hover or click, and reduced motion is checked. | DOM/CSS | `react-bits:src/ts-tailwind/TextAnimations/GlitchText/GlitchText.tsx` | none | `react-bits-lightweight-text-effects` |
+| ASCIIText | Renders a word as animated character art with a waving surface that turns toward the cursor. | WebGL (raw) | `react-bits:src/ts-tailwind/TextAnimations/ASCIIText/ASCIIText.tsx` | none |  |
+| WarpText | Shader that bends lettering under the cursor like a lens, with colour fringing and click ripples. | WebGL (OGL) | `react-bits:src/ts-tailwind/TextAnimations/WarpText/WarpText.tsx` | `ogl` |  |
 
 ## Animations: cursor and pointer effects
 
 | Component | Effect | Render | File (TS + Tailwind) | npm imports | Pattern |
 |---|---|---|---|---|---|
-| TargetCursor | Corner brackets that snap around targets; hides the native cursor by default. | DOM/CSS | `react-bits:src/ts-tailwind/Animations/TargetCursor/TargetCursor.tsx` | none | `react-bits-target-cursor` |
-| Crosshair | Crosshair with live coordinates that locks onto links and buttons and measures them. | Canvas 2D | `react-bits:src/ts-tailwind/Animations/Crosshair/Crosshair.tsx` | none | `react-bits-target-cursor` |
-| GlowCursor | Light trail that pours from the pointer and fades. | WebGL (raw) | `react-bits:src/ts-tailwind/Animations/GlowCursor/GlowCursor.tsx` | none | `react-bits-webgl-cursor-trails` |
-| SplashCursor | Fluid ink simulation that trails the pointer and bursts on click. | WebGL (raw) | `react-bits:src/ts-tailwind/Animations/SplashCursor/SplashCursor.tsx` | none | `react-bits-webgl-cursor-trails` |
-| GhostCursor | Smoky ghost that floats after the pointer. | WebGL (raw) | `react-bits:src/ts-tailwind/Animations/GhostCursor/GhostCursor.tsx` | none | `react-bits-webgl-cursor-trails` |
-| BlobCursor | Liquid-metal blob that stretches and splits into droplets. | WebGL (three) | `react-bits:src/ts-tailwind/Animations/BlobCursor/BlobCursor.tsx` | `three` | `react-bits-webgl-cursor-trails` |
-| ImageTrail | Trail of images following the pointer, several variants. | DOM/CSS | `react-bits:src/ts-tailwind/Animations/ImageTrail/ImageTrail.tsx` | `gsap` |  |
-| ClickSpark | Burst of sparks at each click. | Canvas 2D | `react-bits:src/ts-tailwind/Animations/ClickSpark/ClickSpark.tsx` | none |  |
-| Magnet | Elements ease toward the pointer and spring back. | DOM/CSS | `react-bits:src/ts-tailwind/Animations/Magnet/Magnet.tsx` | none |  |
-| GlareHover | Glare streak across any element following pointer direction. | DOM/CSS | `react-bits:src/ts-tailwind/Animations/GlareHover/GlareHover.tsx` | none | `react-bits-pointer-lit-cards` |
-| StarBorder | A star travelling the outline of a button, pill or card. | Canvas 2D | `react-bits:src/ts-tailwind/Animations/StarBorder/StarBorder.tsx` | none |  |
-| ElectricBorder | Crackling electric strands around any element. | WebGL (raw) | `react-bits:src/ts-tailwind/Animations/ElectricBorder/ElectricBorder.tsx` | none |  |
-| Noise | Film-grain overlay with dust, scratches and scanlines; `fps` prop, reduced-motion aware. | Canvas 2D | `react-bits:src/ts-tailwind/Animations/Noise/Noise.tsx` | none |  |
-| LogoLoop | Seamless logo marquee that pauses on hover, reduced-motion aware. | DOM/CSS | `react-bits:src/ts-tailwind/Animations/LogoLoop/LogoLoop.tsx` | none |  |
+| TargetCursor | Four bracket corners replace the cursor (the native one is hidden by default) and clamp around matching elements. | DOM/CSS | `react-bits:src/ts-tailwind/Animations/TargetCursor/TargetCursor.tsx` | none | `react-bits-target-cursor` |
+| Crosshair | Full-width and full-height hairlines that follow the pointer, can print X/Y readouts and frame matching controls. | Canvas 2D | `react-bits:src/ts-tailwind/Animations/Crosshair/Crosshair.tsx` | none | `react-bits-target-cursor` |
+| GlowCursor | Luminous ribbon that lags behind the pointer and dies away. | WebGL (raw) | `react-bits:src/ts-tailwind/Animations/GlowCursor/GlowCursor.tsx` | none | `react-bits-webgl-cursor-trails` |
+| SplashCursor | Coloured dye in a fluid solver, injected by pointer movement, with a burst on click. | WebGL (raw) | `react-bits:src/ts-tailwind/Animations/SplashCursor/SplashCursor.tsx` | none | `react-bits-webgl-cursor-trails` |
+| GhostCursor | Wispy bloom-lit smoke that trails the pointer and fades when it rests. | WebGL (raw) | `react-bits:src/ts-tailwind/Animations/GhostCursor/GhostCursor.tsx` | none | `react-bits-webgl-cursor-trails` |
+| BlobCursor | Soft 3D metaball following the pointer (chrome by default, also jelly, pearl or ink) that stretches, drips and splashes. | WebGL (three) | `react-bits:src/ts-tailwind/Animations/BlobCursor/BlobCursor.tsx` | `three` | `react-bits-webgl-cursor-trails` |
+| ImageTrail | Drops your pictures along the cursor path, each one disappearing after a set lifetime. | DOM/CSS | `react-bits:src/ts-tailwind/Animations/ImageTrail/ImageTrail.tsx` | `gsap` |  |
+| ClickSpark | Short radial sparks drawn where you click inside the wrapper. | Canvas 2D | `react-bits:src/ts-tailwind/Animations/ClickSpark/ClickSpark.tsx` | none |  |
+| Magnet | Pulls its child toward a nearby pointer and lets it spring home. | DOM/CSS | `react-bits:src/ts-tailwind/Animations/Magnet/Magnet.tsx` | none |  |
+| GlareHover | Sweeping reflection over a box on hover or focus, tracking the pointer if you ask it to. | DOM/CSS | `react-bits:src/ts-tailwind/Animations/GlareHover/GlareHover.tsx` | none | `react-bits-pointer-lit-cards` |
+| StarBorder | One or more glowing comets circling the edge of a button, pill or card. | Canvas 2D | `react-bits:src/ts-tailwind/Animations/StarBorder/StarBorder.tsx` | none |  |
+| ElectricBorder | Jittering lightning-like filaments around the edge of an element. | WebGL (raw) | `react-bits:src/ts-tailwind/Animations/ElectricBorder/ElectricBorder.tsx` | none |  |
+| Noise | Grain layer with optional dust, scratches and scanlines; `fps` prop, checks reduced motion. | Canvas 2D | `react-bits:src/ts-tailwind/Animations/Noise/Noise.tsx` | none |  |
+| LogoLoop | Endless strip of logos that can slow on hover and be dragged; checks reduced motion. | DOM/CSS | `react-bits:src/ts-tailwind/Animations/LogoLoop/LogoLoop.tsx` | none |  |
 
 ## Animations: scroll and reveal
 
 | Component | Effect | Render | File (TS + Tailwind) | npm imports | Pattern |
 |---|---|---|---|---|---|
-| AnimatedContent | Wrapper that reveals children on scroll (slide, blur, tilt, wipe, stagger). | DOM/CSS | `react-bits:src/ts-tailwind/Animations/AnimatedContent/AnimatedContent.tsx` | `gsap` | `react-bits-scroll-driven-components` |
-| FadeContent | Fade-in wrapper with optional blur, grayscale, grain or pixel treatments. | DOM/CSS | `react-bits:src/ts-tailwind/Animations/FadeContent/FadeContent.tsx` | `gsap` | `react-bits-scroll-driven-components` |
-| ScrollExpand | Framed media that grows to full bleed while scrolling. | DOM/CSS | `react-bits:src/ts-tailwind/Animations/ScrollExpand/ScrollExpand.tsx` | none | `react-bits-scroll-driven-components` |
-| GradualBlur | Progressive edge blur for headers, footers and carousels; no reduced-motion check. | DOM/CSS | `react-bits:src/ts-tailwind/Animations/GradualBlur/GradualBlur.tsx` | none | `react-bits-scroll-driven-components` |
-| MetallicPaint | Liquid-chrome shader over an image or text. | WebGL (raw) | `react-bits:src/ts-tailwind/Animations/MetallicPaint/MetallicPaint.tsx` | none |  |
-| LaserFlow | Beam of light splashing onto content and pouring over its corners. | WebGL (raw) | `react-bits:src/ts-tailwind/Animations/LaserFlow/LaserFlow.tsx` | none |  |
+| AnimatedContent | Wrapper that brings its children in as they are scrolled to, by sliding, blurring, tilting, wiping or staggering. | DOM/CSS | `react-bits:src/ts-tailwind/Animations/AnimatedContent/AnimatedContent.tsx` | `gsap` | `react-bits-scroll-driven-components` |
+| FadeContent | Wrapper that fades children in, optionally through blur, grayscale, grain or pixelation. | DOM/CSS | `react-bits:src/ts-tailwind/Animations/FadeContent/FadeContent.tsx` | `gsap` | `react-bits-scroll-driven-components` |
+| ScrollExpand | Inset image or video that widens to fill the screen as the page scrolls. | DOM/CSS | `react-bits:src/ts-tailwind/Animations/ScrollExpand/ScrollExpand.tsx` | none | `react-bits-scroll-driven-components` |
+| GradualBlur | Stack of backdrop-filter strips that blurs content more the nearer it is to an edge; does not query reduced motion. | DOM/CSS | `react-bits:src/ts-tailwind/Animations/GradualBlur/GradualBlur.tsx` | none | `react-bits-scroll-driven-components` |
+| MetallicPaint | Turns a logo image or a word into flowing polished metal. | WebGL (raw) | `react-bits:src/ts-tailwind/Animations/MetallicPaint/MetallicPaint.tsx` | none |  |
+| LaserFlow | Vertical laser that strikes a surface and spills light and fog along it. | WebGL (raw) | `react-bits:src/ts-tailwind/Animations/LaserFlow/LaserFlow.tsx` | none |  |
 
 ## Components: navigation
 
 | Component | Effect | Render | File (TS + Tailwind) | npm imports | Pattern |
 |---|---|---|---|---|---|
-| PillNav | Pill navigation with a fill on hover and a sliding active dot; `linkComponent` prop for router links. | DOM/CSS | `react-bits:src/ts-tailwind/Components/PillNav/PillNav.tsx` | none | `react-bits-animated-navigation-menus` |
-| StaggeredMenu | Layered slide-in menu with staggered items; default logo path points at the upstream repo. | DOM/CSS | `react-bits:src/ts-tailwind/Components/StaggeredMenu/StaggeredMenu.tsx` | `gsap` | `react-bits-animated-navigation-menus` |
-| BubbleMenu | Floating toggle that expands into staggered bubble links; no reduced-motion check. | DOM/CSS | `react-bits:src/ts-tailwind/Components/BubbleMenu/BubbleMenu.tsx` | `gsap` | `react-bits-animated-navigation-menus` |
-| CardNav | Navigation bar that springs open into a row of link cards. | DOM/CSS | `react-bits:src/ts-tailwind/Components/CardNav/CardNav.tsx` | `@hugeicons/core-free-icons`, `@hugeicons/react` | `react-bits-animated-navigation-menus` |
-| FlowingMenu | Full-height menu with a liquid band that glides between rows. | DOM/CSS | `react-bits:src/ts-tailwind/Components/FlowingMenu/FlowingMenu.tsx` | `@hugeicons/core-free-icons`, `@hugeicons/react` | `react-bits-animated-navigation-menus` |
-| GooeyNav | Active pill that breaks into goo and flows to the chosen item. | WebGL (raw) | `react-bits:src/ts-tailwind/Components/GooeyNav/GooeyNav.tsx` | none | `react-bits-animated-navigation-menus` |
-| Dock | macOS-style dock with magnification, badges and context menu; keyboard and reduced-motion aware. | DOM/CSS | `react-bits:src/ts-tailwind/Components/Dock/Dock.tsx` | none | `react-bits-animated-navigation-menus` |
+| PillNav | Row of capsule links with a hover fill and an active marker; accepts your router link through `linkComponent`. | DOM/CSS | `react-bits:src/ts-tailwind/Components/PillNav/PillNav.tsx` | none | `react-bits-animated-navigation-menus` |
+| StaggeredMenu | Off-canvas panel preceded by coloured sheets, entries arriving one after another; its default logo points at a file in the upstream repository. | DOM/CSS | `react-bits:src/ts-tailwind/Components/StaggeredMenu/StaggeredMenu.tsx` | `gsap` | `react-bits-animated-navigation-menus` |
+| BubbleMenu | Round toggle that pops out a cluster of pill-shaped links; does not query reduced motion. | DOM/CSS | `react-bits:src/ts-tailwind/Components/BubbleMenu/BubbleMenu.tsx` | `gsap` | `react-bits-animated-navigation-menus` |
+| CardNav | Header bar that unfolds to reveal grouped link cards, on click or hover. | DOM/CSS | `react-bits:src/ts-tailwind/Components/CardNav/CardNav.tsx` | `@hugeicons/core-free-icons`, `@hugeicons/react` | `react-bits-animated-navigation-menus` |
+| FlowingMenu | Tall list where a coloured band with a ticker slides to whichever row the pointer is over. | DOM/CSS | `react-bits:src/ts-tailwind/Components/FlowingMenu/FlowingMenu.tsx` | `@hugeicons/core-free-icons`, `@hugeicons/react` | `react-bits-animated-navigation-menus` |
+| GooeyNav | The highlight behind the active item melts and reforms at the new one with particle blobs. | WebGL (raw) | `react-bits:src/ts-tailwind/Components/GooeyNav/GooeyNav.tsx` | none | `react-bits-animated-navigation-menus` |
+| Dock | Icon bar whose items grow near the pointer, with badges, context menus, keyboard handling and a reduced-motion check. | DOM/CSS | `react-bits:src/ts-tailwind/Components/Dock/Dock.tsx` | none | `react-bits-animated-navigation-menus` |
 
 ## Components: cards, grids, galleries and glass
 
 | Component | Effect | Render | File (TS + Tailwind) | npm imports | Pattern |
 |---|---|---|---|---|---|
-| MagicBento | Bento grid with spotlight, edge light and click wave; takes `items`. | DOM/CSS + Canvas 2D | `react-bits:src/ts-tailwind/Components/MagicBento/MagicBento.tsx` | `@hugeicons/core-free-icons`, `@hugeicons/react` | `react-bits-bento-and-card-grids` |
-| ChromaGrid | Grayscale cards where a spotlight brings colour back. | DOM/CSS | `react-bits:src/ts-tailwind/Components/ChromaGrid/ChromaGrid.tsx` | none | `react-bits-bento-and-card-grids` |
-| Masonry | Masonry gallery with spring reflow and lightbox. | DOM/CSS | `react-bits:src/ts-tailwind/Components/Masonry/Masonry.tsx` | `@hugeicons/core-free-icons`, `@hugeicons/react` | `react-bits-bento-and-card-grids` |
-| SpotlightCard | Card lit by a spotlight that can reach neighbouring cards. | DOM/CSS | `react-bits:src/ts-tailwind/Components/SpotlightCard/SpotlightCard.tsx` | none | `react-bits-pointer-lit-cards` |
-| TiltedCard | 3D tilt with glare, shadow, floating layers and a flip side. | DOM/CSS | `react-bits:src/ts-tailwind/Components/TiltedCard/TiltedCard.tsx` | none | `react-bits-pointer-lit-cards` |
-| BorderGlow | Mesh-gradient border glow that follows the pointer; no reduced-motion check. | DOM/CSS | `react-bits:src/ts-tailwind/Components/BorderGlow/BorderGlow.tsx` | none | `react-bits-pointer-lit-cards` |
-| CircularGallery | Curved gallery you drag, scroll or tab through, cards open full image. | WebGL (raw) | `react-bits:src/ts-tailwind/Components/CircularGallery/CircularGallery.tsx` | none | `react-bits-3d-image-galleries` |
-| DomeGallery | Images on a hemisphere you drag around (CSS 3D); no reduced-motion check. | DOM/CSS | `react-bits:src/ts-tailwind/Components/DomeGallery/DomeGallery.tsx` | `@use-gesture/react` | `react-bits-3d-image-galleries` |
-| InfiniteMenu | Draggable sphere of image tiles that snaps to the nearest. | WebGL (raw) | `react-bits:src/ts-tailwind/Components/InfiniteMenu/InfiniteMenu.tsx` | none | `react-bits-3d-image-galleries` |
-| ScrollStack | Cards pin and stack while scrolling (no Lenis dependency). | DOM/CSS | `react-bits:src/ts-tailwind/Components/ScrollStack/ScrollStack.tsx` | none | `react-bits-scroll-driven-components` |
-| GlassSurface | Glass that repaints content behind it into WebGL2, with a backdrop-filter fallback; very large file. | WebGL (raw) | `react-bits:src/ts-tailwind/Components/GlassSurface/GlassSurface.tsx` | none | `react-bits-glass-surfaces` |
-| FluidGlass | 3D glass shape that refracts a headline, image or video behind it (raw WebGL2). | WebGL (raw) | `react-bits:src/ts-tailwind/Components/FluidGlass/FluidGlass.tsx` | none | `react-bits-glass-surfaces` |
-| SpecularButton | Glass button with a rim highlight that follows the pointer. | WebGL (raw) | `react-bits:src/ts-tailwind/Components/SpecularButton/SpecularButton.tsx` | none | `react-bits-glass-surfaces` |
+| MagicBento | Uneven tile grid built from your `items`, with cursor spotlight, lit borders, particles, tilt and a ripple on click. | DOM/CSS + Canvas 2D | `react-bits:src/ts-tailwind/Components/MagicBento/MagicBento.tsx` | `@hugeicons/core-free-icons`, `@hugeicons/react` | `react-bits-bento-and-card-grids` |
+| ChromaGrid | Desaturated cards that regain colour inside a circle following the pointer. | DOM/CSS | `react-bits:src/ts-tailwind/Components/ChromaGrid/ChromaGrid.tsx` | none | `react-bits-bento-and-card-grids` |
+| Masonry | Column layout that animates items to their places, with drag reordering and an enlarged view. | DOM/CSS | `react-bits:src/ts-tailwind/Components/Masonry/Masonry.tsx` | `@hugeicons/core-free-icons`, `@hugeicons/react` | `react-bits-bento-and-card-grids` |
+| SpotlightCard | Surface and rim lit at the cursor (circle or beam), able to respond before the pointer arrives (`proximity`). | DOM/CSS | `react-bits:src/ts-tailwind/Components/SpotlightCard/SpotlightCard.tsx` | none | `react-bits-pointer-lit-cards` |
+| TiltedCard | Card that leans with the pointer, with glare, layered parallax and an optional back face. | DOM/CSS | `react-bits:src/ts-tailwind/Components/TiltedCard/TiltedCard.tsx` | none | `react-bits-pointer-lit-cards` |
+| BorderGlow | Coloured rim light that brightens on the side nearest the cursor; does not query reduced motion. | DOM/CSS | `react-bits:src/ts-tailwind/Components/BorderGlow/BorderGlow.tsx` | none | `react-bits-pointer-lit-cards` |
+| CircularGallery | Arched strip of pictures moved by drag, wheel or keys; clicking opens one large. | WebGL (raw) | `react-bits:src/ts-tailwind/Components/CircularGallery/CircularGallery.tsx` | none | `react-bits-3d-image-galleries` |
+| DomeGallery | Pictures tiled inside a CSS 3D sphere that you spin by dragging; does not query reduced motion. | DOM/CSS | `react-bits:src/ts-tailwind/Components/DomeGallery/DomeGallery.tsx` | `@use-gesture/react` | `react-bits-3d-image-galleries` |
+| InfiniteMenu | Globe of round or square thumbnails that you rotate and that settles on the closest one. | WebGL (raw) | `react-bits:src/ts-tailwind/Components/InfiniteMenu/InfiniteMenu.tsx` | none | `react-bits-3d-image-galleries` |
+| ScrollStack | Each card catches under the previous one as you scroll; no Lenis import. | DOM/CSS | `react-bits:src/ts-tailwind/Components/ScrollStack/ScrollStack.tsx` | none | `react-bits-scroll-driven-components` |
+| GlassSurface | Refracting pane that redraws the page behind it onto a canvas and bends it, falling back to CSS backdrop blur; very large file. | WebGL (raw) | `react-bits:src/ts-tailwind/Components/GlassSurface/GlassSurface.tsx` | none | `react-bits-glass-surfaces` |
+| FluidGlass | Glass lens that trails the pointer (or can be dragged) over your text, image or video, rendered with WebGL2. | WebGL (raw) | `react-bits:src/ts-tailwind/Components/FluidGlass/FluidGlass.tsx` | none | `react-bits-glass-surfaces` |
+| SpecularButton | Frosted button with a highlight along its edge that turns toward the pointer. | WebGL (raw) | `react-bits:src/ts-tailwind/Components/SpecularButton/SpecularButton.tsx` | none | `react-bits-glass-surfaces` |
 
 ## Micro-interactions
 
 | Component | Effect | Render | File (TS + Tailwind) | npm imports | Pattern |
 |---|---|---|---|---|---|
-| HoldButton | Hold-to-confirm button whose fill rises while pressed and snaps back. | DOM/CSS | `react-bits:src/ts-tailwind/Micro/HoldButton/HoldButton.tsx` | none | `react-bits-micro-spring-controls` |
-| SlideCommit | Slide-to-confirm handle that shows progress while the action runs. | DOM/CSS | `react-bits:src/ts-tailwind/Micro/SlideCommit/SlideCommit.tsx` | `@hugeicons/core-free-icons`, `@hugeicons/react`, `motion` | `react-bits-micro-spring-controls` |
-| SquishSwitch | Switch whose thumb stretches with speed. | DOM/CSS | `react-bits:src/ts-tailwind/Micro/SquishSwitch/SquishSwitch.tsx` | `motion` | `react-bits-micro-spring-controls` |
-| CodeSlots | One-time-code input with paste and SMS autofill. | DOM/CSS | `react-bits:src/ts-tailwind/Micro/CodeSlots/CodeSlots.tsx` | `@hugeicons/core-free-icons`, `@hugeicons/react`, `motion` | `react-bits-micro-spring-controls` |
-| PromptBar | Chat composer with sources, commands, model picker, dictation and attachments. | WebGL (raw) | `react-bits:src/ts-tailwind/Micro/PromptBar/PromptBar.tsx` | `@hugeicons/core-free-icons`, `@hugeicons/react`, `motion` |  |
-| SwipeToast | Toast that swipes down to dismiss and burns a timer fuse. | DOM/CSS | `react-bits:src/ts-tailwind/Micro/SwipeToast/SwipeToast.tsx` | `@hugeicons/core-free-icons`, `@hugeicons/react`, `motion` |  |
+| HoldButton | Confirms only after a sustained press; a wavy fill sweeps across and drains if you let go early. | DOM/CSS | `react-bits:src/ts-tailwind/Micro/HoldButton/HoldButton.tsx` | none | `react-bits-micro-spring-controls` |
+| SlideCommit | Drag the knob to the end to run `onConfirm`, with pending, success and error states. | DOM/CSS | `react-bits:src/ts-tailwind/Micro/SlideCommit/SlideCommit.tsx` | `@hugeicons/core-free-icons`, `@hugeicons/react`, `motion` | `react-bits-micro-spring-controls` |
+| SquishSwitch | Toggle whose knob deforms as it travels, with `role="switch"`. | DOM/CSS | `react-bits:src/ts-tailwind/Micro/SquishSwitch/SquishSwitch.tsx` | `motion` | `react-bits-micro-spring-controls` |
+| CodeSlots | Segmented verification-code field accepting paste and `one-time-code` autofill. | DOM/CSS | `react-bits:src/ts-tailwind/Micro/CodeSlots/CodeSlots.tsx` | `@hugeicons/core-free-icons`, `@hugeicons/react`, `motion` | `react-bits-micro-spring-controls` |
+| PromptBar | Message box for an assistant UI with menus for models and commands, plus attach and dictate buttons. | WebGL (raw) | `react-bits:src/ts-tailwind/Micro/PromptBar/PromptBar.tsx` | `@hugeicons/core-free-icons`, `@hugeicons/react`, `motion` |  |
+| SwipeToast | Notification with a countdown strip that you can flick downward to close. | DOM/CSS | `react-bits:src/ts-tailwind/Micro/SwipeToast/SwipeToast.tsx` | `@hugeicons/core-free-icons`, `@hugeicons/react`, `motion` |  |
 
 
 ## Choosing quickly

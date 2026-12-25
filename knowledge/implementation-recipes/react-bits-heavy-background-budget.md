@@ -50,7 +50,7 @@ Components that are easy to budget:
 - `react-bits:src/ts-tailwind/Backgrounds/LightPillar/LightPillar.tsx`: `quality` of `low`, `medium` or `high` (default `high`) and a `paused` prop.
 - Read before use: `react-bits:src/ts-tailwind/Backgrounds/GridScan/GridScan.tsx` loads face-detection code from a CDN and asks for the camera when `enableWebcam` is set.
 
-Upstream's own advice (`react-bits:src/docs/Introduction.jsx`): two or three animated components per page, lighter versions or static images on small screens, test on real devices. The docs site gates its previews the same way (`react-bits:src/hooks/usePreviewMediaAllowed.js`, `react-bits:src/utils/renderGate.js`).
+The upstream introduction also gives performance advice (`react-bits:src/docs/Introduction.jsx`). In our words: keep to a few animated pieces on any one page, give phones something cheaper (a light variant or a still), and check on physical hardware. The docs site gates its previews the same way (`react-bits:src/hooks/usePreviewMediaAllowed.js`, `react-bits:src/utils/renderGate.js`).
 
 ## Budget rules (original guidance, adjust per project)
 
