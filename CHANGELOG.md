@@ -57,7 +57,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The YAML and JSON Schema readers: several silent mis-parses and accepted invalid input.
 - CLI failures (encodings on Windows-style terminals, bad directories, closed pipes) print one line instead of a traceback; `--debug` shows it.
 - `doctor` reports unreadable paths as failed checks instead of stopping.
-- Ctrl-C during a parallel download stops it promptly.
+- Ctrl-C during a parallel download stops it promptly and can no longer hang the command or start new downloads; pressing it again after a second kills a `git` that ignored the first.
 - On Windows, compact `search` and `recommend` output repeated the whole folder of every source file.
 - The licence scanner recognises the zlib licence, keeps copyright lines that carry no year and reads NOTICE and nested package licence files.
 - Second review: `recommend` no longer lets a question rule out its own subject and says why when it returns nothing; `eval` counts what it cannot judge instead of guessing or skipping it (`unverified` counts are higher), and large or unusual files no longer exhaust time or memory; the browser audit reports what its size limits left out; `search` accepts several words.

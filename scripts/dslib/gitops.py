@@ -106,6 +106,16 @@ def cancel() -> None:
                 pass
 
 
+def kill_running() -> None:
+    """Kill the git processes that cancel() could only ask to stop. Safe to call from a signal handler."""
+    with _RUNNING_LOCK:
+        for proc in _RUNNING:
+            try:
+                proc.kill()
+            except OSError:  # already gone
+                pass
+
+
 def _interrupted() -> "GitError":
     return GitError("interrupted", 130, "", "interrupted")
 
