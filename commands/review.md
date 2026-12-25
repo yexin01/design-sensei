@@ -7,10 +7,15 @@ allowed-tools:
   - Glob
   - Agent
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei eval *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" eval *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei contrast *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" contrast *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei read *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" read *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei sources show *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" sources show *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei config show *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" config show *)
 ---
 
 Review target: $ARGUMENTS
@@ -19,7 +24,8 @@ If the target above is empty, review the project in the current directory and th
 
 This is step 5 of the `design-sensei` skill. It follows `${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/references/design-qa.md` (rubric, run order, browser procedure). It reviews and does not edit project files.
 
-In this file `design-sensei` means `${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei` (quote the path if it contains spaces).
+In this file `design-sensei` means `"${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei"`. Run it as that quoted full path, one command per Bash call: shell
+variables, `cd` and `&&` chains are not pre-approved.
 
 1. **Settings and brief.** Run `design-sensei config show --project .`. Find the art-direction brief (earlier in this conversation, `DESIGN.md`, or the project's tokens). The review is measured against it; with no brief, say so and judge against `${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/references/anti-slop.md`.
 2. **Project checks.** Run the project's own build, type-check, lint and test scripts. Quote exit codes and the tail of failing output.

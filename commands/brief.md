@@ -7,11 +7,17 @@ allowed-tools:
   - Grep
   - Glob
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei recommend *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" recommend *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei search *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" search *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei read *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" read *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei contrast *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" contrast *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei doctor *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" doctor *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei config show *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" config show *)
 ---
 
 Goal: $ARGUMENTS
@@ -20,7 +26,8 @@ If the goal above is empty, infer it from the conversation and the project. If y
 
 Run steps 1 and 2 of the `design-sensei` skill (inspect, art-direct) and then stop. In this command do not write, edit or generate any code, config or file, and do not install anything. The deliverable is a written brief in your reply.
 
-In this file `design-sensei` means `${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei` (quote the path if it contains spaces).
+In this file `design-sensei` means `"${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei"`. Run it as that quoted full path, one command per Bash call: shell
+variables, `cd` and `&&` chains are not pre-approved.
 
 1. **Settings.** Run `design-sensei doctor --brief` and `design-sensei config show --project .`: the dials, `reduced_motion`, `webgl_enabled`, `allowed_dependencies`.
 2. **Inspect.** Framework, styling system, existing tokens or `DESIGN.md`, installed motion and 3D libraries, constraints (step 1 of `${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/SKILL.md`). A `DESIGN.md` or token system outranks everything else; only fill the gaps it leaves.

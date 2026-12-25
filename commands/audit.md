@@ -7,16 +7,21 @@ allowed-tools:
   - Grep
   - Glob
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei eval *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" eval *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei contrast *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" contrast *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei read *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" read *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei config show *)
+  - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" config show *)
 ---
 
 Audit target: $ARGUMENTS
 
 If the target above is empty, audit the project in the current directory. This is for an interface that already exists. Audit first and change nothing until the user picks the passes.
 
-In this file `design-sensei` means `${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei` (quote the path if it contains spaces). Read `design-sensei read ref:redesign --full` before you start.
+In this file `design-sensei` means `"${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei"`. Run it as that quoted full path, one command per Bash call: shell
+variables, `cd` and `&&` chains are not pre-approved. Read `design-sensei read ref:redesign --full` before you start.
 
 1. **Scope and settings.** Name the screens in scope. Run `design-sensei config show --project .`; note existing tokens, `DESIGN.md`, component library and animation system. They are kept unless the user says otherwise.
 2. **Triage.** Look at the rendered screens at 375 and 1280 px (or say that no browser tool is available) and choose one verdict from the redesign reference: **Leave it** (say so), **Polish** (keep palette, type and layout), **Restyle** (keep structure and content) or **Rebuild** (structure fails the job). Say why. Do not inflate a good screen into a rebuild.
