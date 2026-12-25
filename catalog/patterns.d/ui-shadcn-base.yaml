@@ -1,0 +1,349 @@
+# yaml-language-server: $schema=../schemas/patterns.schema.json
+#
+# shadcn/ui, Base UI, cmdk, Sonner and Tailwind v4 token patterns. All sources are MIT. Paths were read at the
+# pins in catalog/sources.yaml; recipes call public APIs and copy no upstream code.
+schema_version: 1
+patterns:
+  - id: shadcn-registry-agent-install
+    title: Install components with the shadcn CLI, MCP server and skill
+    category: workflow
+    summary: "Let an agent find, preview and add components from shadcn and third-party registries with the CLI or MCP server, reading the project base first and reviewing every added file."
+    provenance: upstream
+    tags: [shadcn, mcp, registry, cli, agent-workflow]
+    source_ids: [shadcn-ui]
+    frameworks: [react, shadcn, tailwindcss]
+    dependencies: [shadcn]
+    implementation_status: recipe_available
+    use_cases: [adding a component safely, exploring registries, comparing local files with upstream]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "Build time tooling only."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: "Check the added component's keyboard behaviour and labels; the CLI does not."
+    source_paths:
+      - shadcn-ui:skills/shadcn/SKILL.md
+      - shadcn-ui:skills/shadcn/cli.md
+      - shadcn-ui:skills/shadcn/mcp.md
+      - shadcn-ui:packages/shadcn/src/mcp/index.ts
+    knowledge_doc: knowledge/components/shadcn-ui.md
+    recipe: knowledge/implementation-recipes/shadcn-cli-mcp-agent-install.md
+    related: [shadcn-command-palette]
+
+  - id: shadcn-command-palette
+    title: Command palette with cmdk inside a dialog
+    category: navigation
+    summary: "A keyboard opened, type to filter command menu: cmdk handles filtering, arrow keys, Home, End and listbox ARIA, placed in a titled dialog, with a visible trigger as well as the shortcut."
+    provenance: upstream
+    tags: [command-palette, cmdk, keyboard, search, quick-actions]
+    source_ids: [shadcn-ui, cmdk]
+    frameworks: [react, shadcn, tailwindcss]
+    dependencies: [cmdk]
+    implementation_status: recipe_available
+    use_cases: [app wide actions, documentation search, jumping between records]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "Filtering runs in the browser; for thousands of items filter on the server with shouldFilter false."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Give the dialog a title, keep a button that opens it and announce empty results; the recipe removes the dialog transition under reduced motion."
+    source_paths:
+      - cmdk:cmdk/src/index.tsx
+      - cmdk:cmdk/src/command-score.ts
+      - shadcn-ui:apps/v4/registry/bases/base/ui/command.tsx
+    knowledge_doc: knowledge/components/shadcn-ui.md
+    recipe: knowledge/implementation-recipes/shadcn-command-palette.md
+    related: [shadcn-app-sidebar, base-async-combobox]
+
+  - id: shadcn-app-sidebar
+    title: Collapsible application sidebar
+    category: navigation
+    summary: "A sidebar with provider state, a keyboard shortcut, a cookie that remembers open or closed, and a sheet on mobile, as the base of an app shell."
+    provenance: upstream
+    tags: [sidebar, app-shell, navigation, responsive, dashboard]
+    source_ids: [shadcn-ui]
+    frameworks: [react, shadcn, tailwindcss]
+    dependencies: [shadcn]
+    implementation_status: reference_only
+    use_cases: [admin apps, documentation shells, internal tools]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "CSS transitions of width; content reflows while it moves."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: false
+      notes: "Width transitions have no reduced motion guard in the component; add motion-reduce:transition-none. The mobile sheet has a hidden title."
+    source_paths:
+      - shadcn-ui:apps/v4/registry/bases/base/ui/sidebar.tsx
+      - shadcn-ui:apps/v4/registry/bases/base/hooks/use-mobile.ts
+    knowledge_doc: knowledge/components/shadcn-ui.md
+    related: [shadcn-command-palette, astryx-app-shell-navigation]
+
+  - id: shadcn-themed-charts
+    title: Theme aware charts with Recharts and ChartContainer
+    category: data-visualization
+    summary: "Compose Recharts charts inside ChartContainer so each series takes a CSS colour variable, with tooltips, legends and the Recharts accessibility layer for keyboard and screen reader access."
+    provenance: upstream
+    tags: [charts, recharts, dashboard, theming, dataviz]
+    source_ids: [shadcn-ui]
+    frameworks: [react, shadcn, tailwindcss]
+    dependencies: [recharts]
+    implementation_status: reference_only
+    use_cases: [dashboards, usage reports, admin analytics]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "SVG charts; downsample large series."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: false
+      notes: "Pass accessibilityLayer, label the chart, offer a table or summary and do not rely on colour alone."
+    source_paths:
+      - shadcn-ui:apps/v4/registry/bases/base/ui/chart.tsx
+      - shadcn-ui:apps/v4/content/docs/components/base/chart.mdx
+    knowledge_doc: knowledge/components/shadcn-ui.md
+    related: [astryx-charts-config-model, number-flow-kpi-transition]
+
+  - id: base-css-enter-exit
+    title: CSS enter and exit transitions on Base UI popups
+    category: animation
+    summary: "Animate dialogs, popovers and menus without a JavaScript library by styling data-starting-style and data-ending-style; Base UI keeps the popup mounted until the transition finishes."
+    provenance: upstream
+    tags: [css-transitions, enter-exit, data-starting-style, popover, dialog]
+    source_ids: [base-ui]
+    frameworks: [react, base-ui, typescript]
+    dependencies: ["@base-ui/react"]
+    implementation_status: recipe_available
+    use_cases: [dialogs and popovers, menus and tooltips, design system defaults]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Transitions on opacity and transform stay on the compositor."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Base UI manages focus; the recipe shortens or removes movement under prefers-reduced-motion."
+    source_paths:
+      - "base-ui:docs/src/app/(docs)/react/handbook/animation/page.mdx"
+      - base-ui:packages/react/src/internals/useTransitionStatus.ts
+      - base-ui:packages/react/src/internals/useAnimationsFinished.ts
+    knowledge_doc: knowledge/components/base-ui.md
+    recipe: knowledge/implementation-recipes/base-ui-css-enter-exit.md
+    related: [motion-presence-exit, base-swipe-drawer]
+
+  - id: base-swipe-drawer
+    title: Swipeable drawer with snap points
+    category: navigation
+    summary: "A bottom or side sheet with swipe to dismiss, snap points, a non-modal mode and keyboard aware input handling, built on the Base UI Drawer parts and styled with its swipe CSS variables."
+    provenance: upstream
+    tags: [drawer, bottom-sheet, snap-points, swipe, mobile]
+    source_ids: [base-ui]
+    frameworks: [react, base-ui, typescript]
+    dependencies: ["@base-ui/react"]
+    implementation_status: recipe_available
+    use_cases: [mobile filters and actions, map detail sheets, side panels]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Transform driven; drag updates are CSS variables."
+    accessibility:
+      motion: moderate
+      reduced_motion_alternative: true
+      notes: "Modal by default with focus management; give a title and a close button. The recipe removes the slide under reduced motion."
+    source_paths:
+      - base-ui:packages/react/src/drawer/root/DrawerRoot.tsx
+      - base-ui:packages/react/src/drawer/root/useDrawerSnapPoints.ts
+      - base-ui:packages/react/src/drawer/index.parts.ts
+      - "base-ui:docs/src/app/(docs)/react/components/drawer/page.mdx"
+    knowledge_doc: knowledge/components/base-ui.md
+    recipe: knowledge/implementation-recipes/base-ui-drawer-snap-points.md
+    related: [base-css-enter-exit]
+
+  - id: base-stacked-toasts
+    title: Stacked toasts with a toast manager
+    category: animation
+    summary: "Queue notifications with a Base UI toast manager: stacked and expandable toasts, promise states, priority, swipe to dismiss, a labelled live region and F6 to reach it."
+    provenance: upstream
+    tags: [toast, notifications, stacked, live-region, feedback]
+    source_ids: [base-ui]
+    frameworks: [react, base-ui, typescript]
+    dependencies: ["@base-ui/react"]
+    implementation_status: recipe_available
+    use_cases: [save and undo feedback, upload progress, background job results]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "A few transformed elements; limit defaults to 3 visible."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "High priority adds an assertive alert copy; timers pause on hover and focus. The recipe removes movement under reduced motion."
+    source_paths:
+      - base-ui:packages/react/src/toast/provider/ToastProvider.tsx
+      - base-ui:packages/react/src/toast/viewport/ToastViewport.tsx
+      - base-ui:packages/react/src/toast/useToastManager.ts
+    knowledge_doc: knowledge/components/base-ui.md
+    recipe: knowledge/implementation-recipes/toast-feedback-accessible.md
+    related: [sonner-toast-feedback]
+
+  - id: base-async-combobox
+    title: Combobox with server side search
+    category: design-system
+    summary: "A searchable select that fetches options as the user types: filtering disabled, the selected item kept in the list, stale requests ignored and loading or empty states announced."
+    provenance: upstream
+    tags: [combobox, autocomplete, async-search, select, forms]
+    source_ids: [base-ui]
+    frameworks: [react, base-ui, typescript]
+    dependencies: ["@base-ui/react"]
+    implementation_status: reference_only
+    use_cases: [picking users or projects, address and product lookup, large reference lists]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "Debounce requests and cap results, or virtualise long lists."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: false
+      notes: "Keep a visible label and the Status and Empty parts so changes are announced."
+    source_paths:
+      - base-ui:packages/react/src/combobox/root/ComboboxRoot.tsx
+      - "base-ui:docs/src/app/(docs)/react/components/combobox/demos/async-single/css-modules/index.tsx"
+    knowledge_doc: knowledge/components/base-ui.md
+    related: [shadcn-command-palette, base-form-field-validation]
+
+  - id: base-preview-card
+    title: Hover preview card for links
+    category: navigation
+    summary: "A supplementary preview that opens when a sighted pointer user rests on a link; it must never be the only place information lives."
+    provenance: upstream
+    tags: [hover-card, preview, link, progressive-enhancement]
+    source_ids: [base-ui]
+    frameworks: [react, base-ui, typescript]
+    dependencies: ["@base-ui/react"]
+    implementation_status: reference_only
+    use_cases: [author or reference previews, glossary links, issue links in dashboards]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "Load preview data lazily on intent."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: false
+      notes: "By design not reachable by touch, keyboard or screen reader; the link itself must carry the information."
+    source_paths:
+      - base-ui:packages/react/src/preview-card/root/PreviewCardRoot.tsx
+      - "base-ui:docs/src/app/(docs)/react/components/preview-card/page.mdx"
+    knowledge_doc: knowledge/components/base-ui.md
+    related: [base-css-enter-exit]
+
+  - id: base-form-field-validation
+    title: Accessible form fields and errors with Base UI
+    category: design-system
+    summary: "Field and Form parts connect label, description and error to the control, run sync or async validation on submit, blur or change, and map server errors back to named fields."
+    provenance: upstream
+    tags: [forms, validation, errors, labels, server-errors]
+    source_ids: [base-ui]
+    frameworks: [react, base-ui, typescript]
+    dependencies: ["@base-ui/react"]
+    implementation_status: reference_only
+    use_cases: [sign up and settings forms, server validated forms, multi field wizards]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "No animation and little script."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: "Field.Label and Field.Error are tied to the control; write error text that says how to fix the problem."
+    source_paths:
+      - base-ui:packages/react/src/field/root/FieldRoot.tsx
+      - base-ui:packages/react/src/field/error/FieldError.tsx
+      - base-ui:packages/react/src/form/Form.tsx
+    knowledge_doc: knowledge/components/base-ui.md
+    related: [base-async-combobox]
+
+  - id: sonner-toast-feedback
+    title: Toast feedback with Sonner
+    category: design-system
+    summary: "One Toaster and a toast() call for success, error, loading and promise messages, with pause on hover and hidden tab, swipe dismissal and reduced motion handled in CSS."
+    provenance: upstream
+    tags: [toast, notifications, feedback, promise, undo]
+    source_ids: [sonner]
+    frameworks: [react, nextjs]
+    dependencies: [sonner]
+    implementation_status: recipe_available
+    use_cases: [save confirmations, undo after delete, async action status]
+    performance:
+      gpu_intensity: low
+      fallback_required: false
+      notes: "CSS transitions; 3 visible toasts by default."
+    accessibility:
+      motion: subtle
+      reduced_motion_alternative: true
+      notes: "Polite live region with Alt+T to focus; transitions are removed under reduced motion. Do not put the only error report in a toast."
+    source_paths:
+      - sonner:src/index.tsx
+      - sonner:src/state.ts
+      - sonner:src/styles.css
+    knowledge_doc: knowledge/components/sonner.md
+    recipe: knowledge/implementation-recipes/toast-feedback-accessible.md
+    related: [base-stacked-toasts]
+
+  - id: tailwind-v4-theme-tokens
+    title: Design tokens with Tailwind v4 @theme
+    category: design-system
+    summary: "Declare colours, type, spacing, radius and easing as CSS variables in @theme so utilities are generated from them, map semantic tokens with @theme inline and switch themes by redefining variables."
+    provenance: upstream
+    tags: [design-tokens, theming, tailwind-v4, css-variables, dark-mode]
+    source_ids: [tailwindcss, shadcn-ui]
+    frameworks: [css, tailwindcss]
+    dependencies: [tailwindcss]
+    implementation_status: recipe_available
+    use_cases: [setting up a design system, dark mode, replacing hard coded colours]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "Compiled CSS only."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: "Check contrast of every foreground and background pair in both themes."
+    source_paths:
+      - tailwindcss:packages/tailwindcss/theme.css
+      - tailwindcss:packages/tailwindcss/src/index.ts
+      - tailwindcss:packages/tailwindcss/src/theme.ts
+      - shadcn-ui:skills/shadcn/customization.md
+    knowledge_doc: knowledge/components/tailwind-v4-tokens.md
+    recipe: knowledge/implementation-recipes/tailwind-v4-oklch-theme-tokens.md
+    related: [oklch-token-ramp, astryx-theme-token-system]
+
+  - id: oklch-token-ramp
+    title: OKLCH colour ramps with light and dark pairs
+    category: gradient
+    summary: "Build a brand ramp in OKLCH by stepping lightness at a fixed hue, derive semantic foreground and background pairs for light and dark, and verify contrast and gamut."
+    provenance: mixed
+    tags: [oklch, colour-system, palette, light-dark, contrast]
+    source_ids: [tailwindcss]
+    frameworks: [css, tailwindcss]
+    dependencies: []
+    implementation_status: recipe_available
+    use_cases: [brand palettes, accessible dark themes, perceptually even gradients]
+    performance:
+      gpu_intensity: none
+      fallback_required: false
+      notes: "Static CSS values."
+    accessibility:
+      motion: none
+      reduced_motion_alternative: false
+      notes: "Equal lightness steps do not guarantee contrast ratios; measure them."
+    source_paths:
+      - tailwindcss:packages/tailwindcss/theme.css
+      - tailwindcss:packages/tailwindcss/src/utilities.ts
+    knowledge_doc: knowledge/components/tailwind-v4-tokens.md
+    recipe: knowledge/implementation-recipes/tailwind-v4-oklch-theme-tokens.md
+    related: [tailwind-v4-theme-tokens]
