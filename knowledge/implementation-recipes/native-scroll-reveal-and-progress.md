@@ -38,16 +38,15 @@ Cards fade and slide in as they enter the viewport, and a thin bar at the top tr
 <title>Scroll reveal</title>
 <style>
   body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
-  .progress { position: fixed; inset-block-start: 0; inset-inline: 0; block-size: 4px; background: #3b5bdb; transform-origin: 0 50%; scale: 0 1; }
+  .progress { display: none; position: fixed; inset-block-start: 0; inset-inline: 0; block-size: 4px; background: #3b5bdb; transform-origin: 0 50%; }
   main { max-inline-size: 40rem; margin-inline: auto; padding: 2rem 1rem; }
   .card { margin-block: 2rem; padding: 2rem; border: 1px solid #ccc; border-radius: 12px; }
 
-  @supports (animation-timeline: scroll()) {
-    .progress { animation: grow linear both; animation-timeline: scroll(root block); }
-    @keyframes grow { from { scale: 0 1; } to { scale: 1 1; } }
-  }
-
   @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      .progress { display: block; animation: grow linear both; animation-timeline: scroll(root block); }
+      @keyframes grow { from { scale: 0 1; } to { scale: 1 1; } }
+    }
     @supports (animation-timeline: view()) {
       .card { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
       @keyframes reveal { from { opacity: 0; translate: 0 2.5rem; } to { opacity: 1; translate: 0 0; } }
@@ -75,11 +74,11 @@ Cards fade and slide in as they enter the viewport, and a thin bar at the top tr
 </html>
 ```
 
-The progress bar stays at scale 0 where the feature is missing. It is decorative and hidden from assistive technology, so nothing is lost; if progress must be visible everywhere, set the scale from an `IntersectionObserver` or a passive scroll listener instead.
+The progress bar is hidden where the feature is missing. It is decorative and hidden from assistive technology, so nothing is lost; if progress must be visible everywhere, set the scale from a passive scroll listener instead.
 
 ## Reduced-motion path
 
-The reveal rules live inside `prefers-reduced-motion: no-preference`, so reduced-motion visitors get the finished cards. The progress bar is a position indicator tied to the reader's own scrolling rather than autonomous motion, so it stays; move it into the same media query if your audience needs a completely still page.
+The reveal and the progress bar live inside `prefers-reduced-motion: no-preference`, so reduced-motion visitors get the finished cards and no moving bar (the scrollbar still shows position).
 
 ## Verification checklist
 

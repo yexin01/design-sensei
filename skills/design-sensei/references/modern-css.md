@@ -53,9 +53,9 @@ Container query and `:has()` ([[container-query-card]], [[has-parent-state]]):
 
 ```css
 .slot { container-type: inline-size; }
-.card { display: grid; gap: 1rem; }
+.card { display: grid; gap: 1rem; border: 2px solid transparent; }
 @container (inline-size > 28rem) { .card { grid-template-columns: 10rem 1fr; } }
-.card:has(input:checked) { border-color: var(--brand); }
+.card:has(input:checked) { border-color: var(--brand, Highlight); }
 ```
 
 Colour tokens ([[light-dark-oklch-tokens]]):
@@ -116,9 +116,13 @@ Every snippet needs a reduced-motion path, shown or noted.
     @keyframes reveal { from { opacity: 0; translate: 0 2.5rem; } }
   }
 }
-@supports (animation-timeline: scroll()) {
-  .progress { animation: grow linear both; animation-timeline: scroll(root block); transform-origin: 0 50%; }
-  @keyframes grow { from { scale: 0 1; } }
+.progress { display: none; }                     /* <div class="progress" aria-hidden="true"> */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .progress { display: block; position: fixed; inset: 0 0 auto; block-size: 4px; background: var(--brand, CanvasText);
+      transform-origin: 0 50%; animation: grow linear both; animation-timeline: scroll(root block); }
+    @keyframes grow { from { scale: 0 1; } }
+  }
 }
 ```
 
@@ -188,12 +192,13 @@ Engines without invoker commands (`'commandForElement' in HTMLButtonElement.prot
 [[css-spring-linear-easing]], [[stagger-sibling-index]]:
 
 ```css
-:root { --spring: linear(0, 0.221, 0.623, 0.949, 1.115, 1.144, 1.101, 1.043, 1, 0.981, 0.987, 1); }
-.knob { transition: translate 690ms var(--spring); }
-li { --delay: calc(var(--i, 0) * 60ms); animation: rise .4s ease-out var(--delay) both; }
-@supports (z-index: sibling-index()) { li { --delay: calc((sibling-index() - 1) * 60ms); } }
+:root { --spring: linear(0, 0.099, 0.307, 0.533, 0.728, 0.873, 0.967, 1.02, 1.043, 1.046, 1.04, 1.03, 1.019, 1.011, 1.005, 1.001, 1); }
+.knob { transition: translate 280ms var(--spring); }
+/* one list you choose, never bare li; the cap keeps a long list from waiting seconds */
+.stagger > li { --delay: min(calc(var(--i, 0) * 40ms), 400ms); animation: rise .4s ease-out var(--delay) both; }
+@supports (z-index: sibling-index()) { .stagger > li { --delay: min(calc((sibling-index() - 1) * 40ms), 400ms); } }
 @keyframes rise { from { opacity: 0; translate: 0 .75rem; } }
-@media (prefers-reduced-motion: reduce) { .knob { transition: none; } li { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .knob { transition: none; } .stagger > li { animation: none; } }
 ```
 
 Motion recipes, tested in Chromium 159: [view transition](../../../knowledge/implementation-recipes/native-view-transition-same-document.md), [cross-document](../../../knowledge/implementation-recipes/native-cross-document-view-transition.md), [popover menu](../../../knowledge/implementation-recipes/native-popover-menu-with-anchor.md), [dialog](../../../knowledge/implementation-recipes/native-dialog-with-invoker-commands.md), [spring and stagger](../../../knowledge/implementation-recipes/native-spring-easing-and-stagger.md). Notes: [scroll-driven](../../../knowledge/animations/css-scroll-driven-animations.md), [view transitions](../../../knowledge/animations/view-transitions.md), [enter and exit](../../../knowledge/animations/native-enter-exit-and-anchoring.md). GSAP stays the choice for pinned sequences: `knowledge/animations/gsap.md`.
