@@ -41,15 +41,17 @@ semantic tokens, never primitives or raw hex.
 OKLCH separates lightness, chroma and hue, so equal lightness steps look even and a hue change keeps contrast roughly stable.
 
 1. Pick an anchor hue and chroma from the subject.
-2. Build an 11-step ramp by fixed lightness and tapered chroma. Starting values, with `C` the anchor chroma (try 0.14):
+2. Build an 11-step ramp by fixed lightness and tapered chroma. Starting values, with `C` the anchor chroma (try 0.09):
 
 | Step | 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 950 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | L | .975 | .945 | .89 | .81 | .72 | .63 | .55 | .47 | .39 | .31 | .23 |
 | C × | .12 | .25 | .45 | .70 | .90 | 1.0 | .95 | .85 | .70 | .55 | .40 |
 
-With these steps, 600 on white measured 4.59 to 5.23:1 for hues 30, 100, 150, 215, 265 and 350; 500 failed. Measure your own.
-Chroma near the ends must fall or the colour leaves the sRGB gamut and clips.
+At `C` 0.09 every step is inside sRGB at every hue (the limit for this table is about 0.094). From Chromium pixels over all 360
+hues, 600 on white is 4.62 to 5.11:1 and 500 is 3.33 to 3.68:1, which fails. Some hues take more (150 holds the whole ramp at
+0.14), but most leave sRGB somewhere by then: at 0.14, 600 on white falls to 4.28:1 and fails for hues 162 to 225. Measure
+your own.
 3. Make neutrals the same way with `C` about 0.008 to 0.025.
 4. Map steps to semantic roles per scheme, then verify every pair.
 
@@ -98,6 +100,7 @@ Check every pair that actually renders: text on surface, raised, hover and selec
 both the control and the page. Run `design-sensei contrast <fg> <bg>` for token pairs, then measure computed styles in the browser.
 It reads hex, `rgb()`, `hsl()`, `oklch()`, `oklab()` and named colours (not `var()` or `color-mix()`); `--target 3` checks large
 text and UI parts. Exit 0 the target is met, 1 it is not (with a passing lightness suggested), 2 a colour could not be read.
+A colour outside sRGB is flagged `out of sRGB` and judged by its worse rendering (channels clipped or chroma reduced).
 Disabled controls are exempt from the ratios but must stay distinguishable from muted text. Useful anchors: `#767676` on white is
 4.54:1; `#9CA3AF` on white is 2.54:1 and fails.
 
@@ -114,7 +117,7 @@ Disabled controls are exempt from the ratios but must stay distinguishable from 
 ## Wide gamut
 
 Ship a colour that works in sRGB, then raise chroma for P3 screens. Do not rely on the browser to map out-of-gamut colours the way
-you expect.
+you expect: Chromium clips each channel, which changes lightness, hue and contrast, while CSS Color 4 specifies chroma reduction.
 
 ```css
 :root { --accent: oklch(0.62 0.15 150); }        /* inside sRGB */

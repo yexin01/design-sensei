@@ -159,8 +159,12 @@ class _Reporter(object):
         if key in self.done:
             return
         self.done.add(key)
-        self.ctx.add("A11Y-016", source.rel, line, "text contrast %.2f:1 (%s on %s) is below %g:1, %s" % (
-            colour.display_ratio(ratio), colour.to_hex(shown), colour.to_hex(bg), need, where))
+        mapped_ratio, clipped_ratio = colour.rendering_ratios(shown, bg)
+        worse = 1 if clipped_ratio < mapped_ratio else 0
+        outside = colour.out_of_srgb(shown) or colour.out_of_srgb(bg)
+        self.ctx.add("A11Y-016", source.rel, line, "text contrast %.2f:1 (%s on %s%s) is below %g:1, %s" % (
+            colour.display_ratio(ratio), colour.to_hex(colour.renderings(shown)[worse]), colour.to_hex(colour.renderings(bg)[worse]),
+            ", out of sRGB" if outside else "", need, where))
 
 
 # --- pass 1: documents ------------------------------------------------------

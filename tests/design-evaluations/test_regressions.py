@@ -76,6 +76,25 @@ class B9FalseNegatives(Base):
         self.assertEqual({f.path for f in self.findings(site) if f.code == "MOT-001"}, {"b.jsx"})
 
 
+class OutOfGamutContrast(Base):
+    """oklch(0.52 0.2 195) on white is 5.27:1 gamut mapped but 4.34:1 as Chromium paints it: it must be reported."""
+
+    RULE = ".x { color: oklch(0.52 0.2 195); background: #ffffff; }"
+
+    def a11y(self, files, name):
+        return [f.message for f in self.findings(self.site(files, name=name)) if f.code == "A11Y-016"]
+
+    def test_document_rule_and_component_passes_use_the_worse_rendering(self):
+        document = self.a11y({"index.html": "<!doctype html><html lang=en><style>%s</style><body><p class=x>Text</p></body></html>" % self.RULE}, "doc")
+        rule = self.a11y({"s.css": self.RULE}, "rule")
+        component = self.a11y({"A.jsx": "export default () => <p style={{color: 'oklch(0.52 0.2 195)', backgroundColor: '#ffffff'}}>Text</p>"}, "jsx")
+        for found in (document, rule, component):
+            self.assertEqual(len(found), 1, (document, rule, component))
+            self.assertIn("4.34:1", found[0])
+            self.assertIn("#00878c on #ffffff", found[0])
+            self.assertIn("out of sRGB", found[0])
+
+
 class B10FalsePositives(Base):
     def test_valid_jsx_and_comments_are_clean(self):
         site = self.site({"A.jsx": "export default function A() {\n  return (<div>\n    <img onLoad={() => x} alt=\"ok\" src=\"a.png\" width=\"1\" height=\"1\" />\n"
