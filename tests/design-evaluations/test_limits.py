@@ -37,6 +37,7 @@ CASES = {
     # an opening quote that no other closes must not be tried again from every later quote
     "unclosed-bound-class": ("a.vue", "<template><p :class=\"'" + "\\'" * 200000 + "\">x</p></template>"),
     "unclosed-bound-styles": ("a.vue", "<template>" + ("<p :style=\"{'" + "\\'" * 9000 + "}\">x</p>") * 25 + "</template>"),
+    "almost-a-mixin-call": ("a.less", "p{.a" + " " * 200000 + "x;.b" + " > .c" * 40000 + " d;color:red}"),
     "unclosed-svelte-block": ("a.svelte", "{#if '" + "\\'" * 200000 + "}<p>x</p>{/if}"),
 }
 
