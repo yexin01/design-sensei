@@ -4466,7 +4466,7 @@
     "motion:packages/motion-dom/src/animation/interfaces/visual-element-target.ts",
     "motion:packages/motion-dom/src/render/utils/keys-position.ts"
    ],
-   "summary": "Motion animates fully by default; set MotionConfig reducedMotion to user at the root, add useReducedMotion branches for loops and video, and pass reduceMotion to vanilla animate() yourself.",
+   "summary": "Motion animates fully by default; set MotionConfig reducedMotion to user at the root, add live media-query branches for loops and video, and pass reduceMotion to vanilla animate() yourself.",
    "tags": [
     "reduced-motion",
     "accessibility",

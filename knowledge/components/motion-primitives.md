@@ -19,7 +19,7 @@ and React 18 (`motion-primitives:package.json`); imports are from `motion/react`
 `<MotionConfig reducedMotion="user">` (which covers transforms and layout, not every effect) and add your own check for
 loops, blur and text effects.
 
-Alternatives to write when the user asks for less motion (branch on `useReducedMotion()`):
+Alternatives to write when the user asks for less motion (branch on a live `matchMedia` value; `useReducedMotion()` reads the setting once at mount):
 
 | Component | Alternative |
 |---|---|

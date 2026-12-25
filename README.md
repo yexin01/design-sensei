@@ -168,7 +168,7 @@ Contribution rules: [CONTRIBUTING.md](CONTRIBUTING.md), formats: [docs/contribut
 * **Platforms.** 0.2.0 was developed and tested on Linux. The CI workflow passed on Ubuntu and macOS for the 0.1.0 code; the 0.2.0 code had not run in CI when this was written. Windows is untested (there is a non-blocking CI job that has not run).
 * **The skill itself.** The trigger rate of the current description has not been measured, the behavioural evals have not been run, and the new commands and agent have not been exercised in an interactive session.
 * **Judgement.** `eval` and the browser audit are heuristics. They can show that something required is missing, never that a design is good.
-* **Recipes** were checked against the pinned source files. Only the native platform recipes and part of the 3D and shader recipes were exercised in a headless Chromium browser; others were type-checked, run in jsdom or not run at all, and many state which. Nothing was tested on real devices or in other browser engines.
+* **Recipes** were checked against the pinned source files. The native platform, 3D and shader, animation and form recipes were largely run in headless Chromium; copy-in component libraries (Fancy, Magic UI, Vengeance UI, React Bits) were run against small stand-ins, so the upstream components themselves were not executed. Only some recipes record this in the file itself. Nothing was tested on real devices or in other browser engines.
 * **Facts age.** Library behaviour, licences and Baseline status are as of the pinned commits. A weekly workflow reports upstream movement.
 * **claude.ai and Cowork** do not install plugins that have a `bin/` directory; there, use the skill bundle from `design-sensei package-skill`.
 

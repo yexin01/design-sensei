@@ -32,7 +32,7 @@ component files, 32 mention reduced motion at all; check each one you add rather
 
 ## Reduced-motion alternatives for the effects without one
 
-Read the preference with `useReducedMotion()` from `motion/react` (or a `matchMedia` check) and branch: render a static
+Read the preference with a `matchMedia` listener (`useReducedMotion()` from `motion/react` reads it once, when the component mounts) and branch: render a static
 globe image instead of the `Globe` canvas; render every activity item at once instead of `animated-list`; print the final
 formatted number instead of `number-ticker`; hide the decorative `scroll-progress` bar.
 

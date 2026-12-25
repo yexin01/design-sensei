@@ -25,7 +25,7 @@ patterns:
     performance:
       gpu_intensity: none
       fallback_required: false
-      notes: "No runtime cost. The cost is drift: item dependency arrays and docs install strings are hand-maintained, 24 ui items import packages they do not list, and 17 payloads differ from the in-tree files."
+      notes: "No runtime cost. The cost is drift: docs install strings are hand-maintained (ten omit an imported package) and 13 published payloads differ from the in-tree files."
     accessibility:
       motion: none
       reduced_motion_alternative: false
@@ -402,7 +402,7 @@ patterns:
     knowledge_doc: knowledge/components/vengeance-ui.md
     recipe: knowledge/implementation-recipes/vengeance-ui-motion-safe-wrapper.md
     related: [vengeance-ui-3d-image-carousels, vengeance-ui-aurora-hero-backgrounds]
-    notes: "interactive-particles and wave-grid-background name third-party demos as their origin; their terms were not checked. Registry dependency lists omit packages for liquid-ocean and liquid-text, so check imports."
+    notes: "interactive-particles and wave-grid-background name third-party demos as their origin; their terms were not checked. The docs install strings omit packages for liquid-ocean and liquid-text, so check imports."
 
   - id: vengeance-ui-cursor-image-trails
     title: "Cursor image trails and hover preview cards"
