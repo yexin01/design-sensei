@@ -35,6 +35,7 @@ ENV_HOME = "DESIGN_SENSEI_HOME"
 STATE_DIRNAME = ".state"
 SOURCES_DIRNAME = "sources"
 BUNDLE_MARKER = "bundle.json"  # present in toolkit/ of a portable skill bundle only
+HOME_FLAG = "--home option"
 
 
 class LayoutError(RuntimeError):
@@ -129,6 +130,38 @@ class Layout(object):
         """Directory of one source inside the local library."""
         return self.sources_dir / str(source.get("local_path") or source["id"])
 
+    # What --home and --root may reach. Both can be given to commands that run without a permission prompt, and
+    # can name a folder that came with an untrusted project.
+    def is_running_toolkit(self) -> bool:
+        return self.root.resolve() == default_root()
+
+    def own_skill_dir(self) -> Optional[Path]:
+        """``skill_dir`` when it is part of this toolkit, else None. Only the bundle that is running may claim its
+        parent folder: a ``bundle.json`` anywhere else must not open the folder above it."""
+        root = self.root.resolve()
+        try:
+            skill = self.skill_dir.resolve()
+        except (OSError, RuntimeError):
+            return None
+        if skill == root or root in skill.parents:
+            return skill
+        return skill if self.is_bundle() and skill == root.parent and root == default_root() else None
+
+    def leaves_toolkit(self, path: Path) -> bool:
+        """``path`` is reached through a link that leads out of a toolkit other than the running one."""
+        root = self.root.resolve()
+        if root == default_root():
+            return False
+        try:
+            real = Path(path).resolve()
+        except (OSError, RuntimeError):
+            return True
+        return real != root and root not in real.parents
+
+    def home_is_the_users_own(self) -> bool:
+        """The user chose this library: it is not named on the command line and is not a foreign --root."""
+        return self.home_reason != HOME_FLAG and (self.home != self.root or self.is_running_toolkit())
+
     def is_dev_checkout(self) -> bool:
         return (self.root / ".git").exists()
 
@@ -156,7 +189,7 @@ def resolve_layout(
             "Set %s to a checkout or plugin directory of design-sensei." % (root_path, ENV_ROOT)
         )
     if home:
-        home_path, reason = Path(home).expanduser(), "--home option"
+        home_path, reason = Path(home).expanduser(), HOME_FLAG
     elif env.get(ENV_HOME):
         home_path, reason = Path(env[ENV_HOME]).expanduser(), "%s environment variable" % ENV_HOME
     elif (root_path / BUNDLE_MARKER).is_file():

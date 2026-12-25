@@ -35,9 +35,16 @@ def load_layers(layout: Layout, project_dir: Optional[Path] = None) -> Tuple[Dic
             if origin == SOURCE_DEFAULT:
                 problems.append("missing defaults file %s" % path)
             continue
+        # a parse error quotes the file, so a cloned repository must not be able to point any layer elsewhere
+        left = None  # type: Optional[str]
         if origin == SOURCE_PROJECT and _leaves_project(path):
-            # a parse error quotes the file, so a cloned repository must not be able to point this anywhere
-            problems.append("%s is a link that leaves the project; not read" % path)
+            left = "project"
+        elif origin == SOURCE_USER and path.is_symlink() and not layout.home_is_the_users_own() and not _stays_in(path, layout.home):
+            left = "library home named on the command line"
+        elif origin == SOURCE_DEFAULT and layout.leaves_toolkit(path):
+            left = "toolkit"
+        if left:
+            problems.append("%s is a link that leaves the %s; not read" % (path, left))
             continue
         try:
             data = load_yaml(path) or {}
@@ -64,11 +71,15 @@ def _leaves_project(path: Path) -> bool:
     if not path.is_symlink():
         return False
     root = next((d for d in [path.parent] + list(path.parent.parents) if os.path.lexists(str(d / ".git"))), path.parent)
+    return not _stays_in(path, root)
+
+
+def _stays_in(path: Path, folder: Path) -> bool:
     try:
-        path.resolve().relative_to(root.resolve())
+        path.resolve().relative_to(folder.resolve())
     except (OSError, RuntimeError, ValueError):
-        return True
-    return False
+        return False
+    return True
 
 
 def effective_config(layout: Layout, project_dir: Optional[Path] = None) -> Tuple[Dict[str, Any], Dict[str, str], List[str]]:
