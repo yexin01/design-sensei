@@ -86,6 +86,11 @@ policy:
       requires:
         - paid license
         - no redistribution
+    LicenseRef-W3C-Software-and-Document:
+      class: restricted
+      requires:
+        - read the W3C Software and Document License before copying any text
+        - code and test suite are under the W3C 3-clause BSD licence per LICENSE.md
   unknown_handling: |
     A license that is missing, custom or not in this table is treated as reference only: the source may be read locally, but its code and assets must not be copied or redistributed until a person has read the license text and recorded the outcome in the review entry.
 reviews:
@@ -99,7 +104,7 @@ reviews:
     copyright:
       - Copyright (c) 2026 Leonxlnx
     package_manifest_licenses: []
-    reviewed_commit: 18dfc928b135629e0eddfdd445a06400d04ed439
+    reviewed_commit: bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb
     review_status: auto_checked
     attribution_required: true
     restrictions: []
@@ -112,7 +117,7 @@ reviews:
     detection: heuristic
     copyright: []
     package_manifest_licenses: []
-    reviewed_commit: 9bf8eae67128b6cc55ad9bf86665767deb4c11cd
+    reviewed_commit: 326ec860e51fce0241ce4d750df0fe880a374759
     review_status: auto_checked
     attribution_required: true
     restrictions: []
@@ -130,6 +135,177 @@ reviews:
     review_status: auto_checked
     attribution_required: true
     restrictions: []
+  - source_id: taste-skill-classics
+    license_files:
+      - path: LICENSE
+        sha256: 4575a543ab88dad12ccea7d97e563d0bce5b448b06072e65d3264497dad326df
+    license_url: null
+    spdx_detected: MIT
+    detection: heuristic
+    copyright:
+      - Copyright (c) 2026 Leonxlnx
+    package_manifest_licenses: []
+    reviewed_commit: 5e08c9383dc4ad7fc0df70e1ac8cfa09ec356305
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: imagegen-skills
+    license_files:
+      - path: LICENSE
+        sha256: 4575a543ab88dad12ccea7d97e563d0bce5b448b06072e65d3264497dad326df
+    license_url: null
+    spdx_detected: MIT
+    detection: heuristic
+    copyright:
+      - Copyright (c) 2026 Leonxlnx
+    package_manifest_licenses: []
+    reviewed_commit: beb16b0d0f4dae9a6f5cb04ea41e97b93a54ab8e
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: impeccable
+    license_files:
+      - path: LICENSE
+        sha256: 02bb8c3b4e70190e3986c0404ad2fd8d639b4f534252d82379cc1b502b6d1812
+      - path: NOTICE.md
+        sha256: 8c71f64b2cfcfedcb927ae7e3ef2220279f5c516611d3f5487b291add8cc1308
+    license_url: null
+    spdx_detected: Apache-2.0
+    detection: heuristic
+    copyright:
+      - Copyright 2025 Paul Bakaus
+    package_manifest_licenses:
+      - Apache-2.0
+    reviewed_commit: dfc1d237aa85aace4f0a0b5d3dfd14a41626803a
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: hallmark
+    license_files:
+      - path: LICENSE
+        sha256: 06088a8b94598626f27612dea42300154bf7be967c85d9d3eee4490cb056af7d
+    license_url: null
+    spdx_detected: MIT
+    detection: heuristic
+    copyright:
+      - Copyright (c) 2026 Hallmark contributors
+    package_manifest_licenses:
+      - MIT
+    reviewed_commit: 04977e15f3dfd6ee4b74c887dac3eb52665d6c92
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: anthropic-frontend-design
+    license_files: []
+    license_url: null
+    spdx_detected: NONE
+    detection: not_applicable
+    copyright: []
+    package_manifest_licenses: []
+    reviewed_commit: 719bc4d770751e89b8937629f83a2f87bcdef070
+    review_status: needs_human_review
+    attribution_required: true
+    restrictions: []
+    notes: "Per-skill licence at skills/frontend-design/LICENSE.txt is Apache-2.0 (read at the pinned commit). No root licence file exists and other skills in the repository carry different terms, so the tooling cannot verify it; quote nothing until a person confirms."
+  - source_id: emil-skills
+    license_files:
+      - path: LICENSE
+        sha256: 4ff5bdb7887ec1435c9cab0e8d1a7caee704d894d65c2a008ccc68b1cc2f260b
+    license_url: null
+    spdx_detected: MIT
+    detection: heuristic
+    copyright:
+      - Copyright (c) 2026 Emil Kowalski
+    package_manifest_licenses: []
+    reviewed_commit: 82d613b20ae1ef6e8c1951232d8f8edabf784f95
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: web-interface-guidelines
+    license_files:
+      - path: LICENSE
+        sha256: 6cd1609c9c12233507cdd2ce0d32e9a721e3c27494951be06b90090deeeb7af2
+    license_url: null
+    spdx_detected: MIT
+    detection: heuristic
+    copyright:
+      - Copyright (c) 2025 Vercel Labs
+    package_manifest_licenses: []
+    reviewed_commit: 434b7f91364665f2f733b310ec54809bf8f37937
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: ibelick-skills
+    license_files:
+      - path: LICENSE
+        sha256: c615621c4cc1676ccde194e7a01b6469ba477780251bd71e007fc473a49c2c2b
+    license_url: null
+    spdx_detected: MIT
+    detection: heuristic
+    copyright:
+      - Copyright (c) 2026 Julien Thibeaut
+    package_manifest_licenses: []
+    reviewed_commit: 301548b627b2415413756e85203f1cd1d47b77b4
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: stitch-skills
+    license_files:
+      - path: LICENSE
+        sha256: b4133a55232c0996713349891dc55469d46a16ec027c033c9e4108b2149abb42
+    license_url: null
+    spdx_detected: Apache-2.0
+    detection: heuristic
+    copyright: []
+    package_manifest_licenses: []
+    reviewed_commit: 5f0a59a4b58fd4e1eac60b95447bfb8005412902
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: refero-skill
+    license_files:
+      - path: LICENSE
+        sha256: 7b5d57a0e210289fa900a0e2ab0513442e439e9d20b96f0cf5cba0e1b31b665e
+    license_url: null
+    spdx_detected: MIT
+    detection: heuristic
+    copyright:
+      - Copyright (c) 2026 Refero
+    package_manifest_licenses: []
+    reviewed_commit: 89174b88275f271584e65c6ee121252de818e5a8
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: open-design
+    license_files:
+      - path: LICENSE
+        sha256: 9d95806a26532623360eb84bb17d298f394b55ef73fb4c0796d99b4319b2b0da
+    license_url: null
+    spdx_detected: Apache-2.0
+    detection: heuristic
+    copyright:
+      - Copyright 2026 Open Design contributors
+    package_manifest_licenses:
+      - Apache-2.0
+    reviewed_commit: d135716440d37817a35256debba056e291543eff
+    review_status: auto_checked
+    attribution_required: true
+    restrictions: []
+  - source_id: design-tokens
+    license_files:
+      - path: LICENSE.md
+        sha256: bf4cbbb7857eed7a71daf931386435bddf72a261610faa6a50c2e8016a8a028d
+    license_url: null
+    spdx_detected: LicenseRef-Custom
+    detection: heuristic
+    copyright: []
+    package_manifest_licenses:
+      - SEE LICENSE.md
+    reviewed_commit: 882ebd6716abef9a46d8ef5fb12e82009d6cee2e
+    review_status: needs_human_review
+    attribution_required: true
+    restrictions: []
+    notes: "LICENSE.md assigns the Reports to the W3C Software and Document License and test suites and software to the W3C 3-clause BSD License, by link only; neither text was read. Link to designtokens.org instead of copying."
   - source_id: liquid-logo
     license_files:
       - path: LICENSE.txt
@@ -192,7 +368,7 @@ reviews:
         sha256: f4c33af6739191537738662d223b68d77bc226f4b57ea883e16481d8cc5c73c9
     license_url: https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md
     spdx_detected: LicenseRef-MIT-Commons-Clause
-    detection: manual
+    detection: heuristic
     copyright:
       - Copyright (c) 2026 David Haz
     package_manifest_licenses: []
@@ -250,7 +426,7 @@ reviews:
     license_files: []
     license_url: null
     spdx_detected: NONE
-    detection: manual
+    detection: not_applicable
     copyright: []
     package_manifest_licenses:
       - MIT
@@ -294,7 +470,7 @@ reviews:
     license_files: []
     license_url: https://gsap.com/standard-license
     spdx_detected: NONE
-    detection: manual
+    detection: not_applicable
     copyright: []
     package_manifest_licenses:
       - "Standard 'no charge' license: https://gsap.com/standard-license."
