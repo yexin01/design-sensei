@@ -40,7 +40,7 @@ if __package__ in (None, ""):
 
 from dslib import (EXIT_ENVIRONMENT, EXIT_FAILURE, EXIT_OK, EXIT_PARTIAL, EXIT_USAGE)
 from dslib import catalog, filelock, gitops
-from dslib.cli import (add_global_options, eprint, fail, format_table, print_json, run_with_layout, short)
+from dslib.cli import (add_global_options, eprint, fail, format_table, print_json, printable, run_with_layout, short)
 from dslib.config import effective_config
 from dslib.paths import Layout
 
@@ -272,8 +272,12 @@ def _acquire_fresh(layout: Layout, src: Dict[str, Any], dest: Path, opts: SyncOp
     sha = resolve_target(src, opts)
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.parent / (".%s.partial-%d" % (dest.name, os.getpid()))
-    if tmp.exists():
+    if tmp.is_symlink():  # never initialise a repository through a link someone left here
+        tmp.unlink()
+    elif tmp.exists():
         _rmtree(str(tmp))
+    if os.path.lexists(str(tmp)):
+        return SyncResult(sid, FAILED, "%s is in the way; remove it" % tmp, kind="policy", path=dest)
     try:
         gitops.run_git(["init", "-q", str(tmp)])
         # Keep upstream bytes as committed, so licence checksums match on every platform.
@@ -298,6 +302,10 @@ def _sync_existing(layout: Layout, src: Dict[str, Any], dest: Path, opts: SyncOp
     sid = src["id"]
     if not dest.is_dir() or not gitops.is_repo(str(dest)):
         return SyncResult(sid, BLOCKED, "%s exists but is not a git checkout; move it away or change local_path (left untouched)" % dest, kind="policy", path=dest)
+    problem = gitops.checkout_problem(str(dest))  # before any git command: the settings in there could run one of theirs
+    if problem:
+        message = "%s: %s, so git is not run there; move it away and sync again (left untouched)" % (dest, problem)
+        return SyncResult(sid, BLOCKED, message, kind="policy", path=dest)
     remote = gitops.remote_url(str(dest))
     if remote is None or gitops.normalize_url(remote) != gitops.normalize_url(src["url"]):
         return SyncResult(sid, BLOCKED, "%s has remote %s, expected %s (left untouched)" % (dest, remote or "<none>", src["url"]), kind="policy", path=dest)
@@ -350,6 +358,12 @@ def source_status(layout: Layout, src: Dict[str, Any], check_upstream: bool = Fa
         if not gitops.is_repo(str(dest)):
             info["state"] = "not_git"
             return info
+        problem = gitops.checkout_problem(str(dest))
+        if problem:
+            info["problem"] = problem
+            if problem == ".git is not a folder":  # nothing is read through it
+                info["state"] = "not_git"
+                return info
         head = gitops.checked_out_commit(str(dest))
         info["commit"] = head
         try:
@@ -367,6 +381,8 @@ def source_status(layout: Layout, src: Dict[str, Any], check_upstream: bool = Fa
         remote = gitops.remote_url(str(dest))
         if remote and gitops.normalize_url(remote) != gitops.normalize_url(src["url"]):
             info["state"] = "remote_mismatch"
+        if problem:  # sync will not touch it
+            info["state"] = "custom_config"
     if check_upstream and gitops.git_executable():
         branch = src.get("default_branch")
         try:
@@ -619,7 +635,9 @@ def cmd_status(layout: Layout, args: argparse.Namespace) -> int:
         for i in infos:
             detail = i["state"]
             if i["dirty_files"]:
-                detail += " (%d modified)" % i["dirty_files"]
+                detail += " (%d modified)" % i["dirty_files"] if i["dirty_files"] > 0 else " (changes could not be read)"
+            if i.get("problem"):
+                detail += " (%s)" % printable(i["problem"])
             if i["upstream"]:
                 detail += "; upstream " + i["upstream"].replace("_", " ")
                 if i["upstream"] == "ahead_of_pin":
@@ -631,7 +649,7 @@ def cmd_status(layout: Layout, args: argparse.Namespace) -> int:
         print("\n%d of %d downloadable source(s) present in %s" % (present, clonable, layout.sources_dir))
         if not check and wants_upstream:
             print("(offline: upstream not checked)")
-    bad = [i for i in infos if i["state"] in ("not_git", "remote_mismatch")]
+    bad = [i for i in infos if i["state"] in ("not_git", "remote_mismatch", "custom_config")]
     if bad:
         return EXIT_FAILURE
     return drift_exit_code(infos) if args.fail_on_drift else EXIT_OK
@@ -671,6 +689,8 @@ def cmd_show(layout: Layout, args: argparse.Namespace) -> int:
     print("  frameworks:     %s" % (", ".join(src["frameworks"]) or "-"))
     print("  tags:           %s" % (", ".join(src["tags"]) or "-"))
     print("  local:          %s (%s)" % (status["state"], status["path"]))
+    if status.get("problem"):
+        print("  local problem:  %s" % printable(status["problem"]))
     if status["commit"]:
         print("  local commit:   %s" % status["commit"])
     if review:
