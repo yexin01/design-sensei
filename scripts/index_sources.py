@@ -25,7 +25,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from dslib import EXIT_OK, EXIT_USAGE
-from dslib import catalog, gitops
+from dslib import catalog, filelock, gitops
 from dslib.cli import add_global_options, fail, print_json, run_with_layout
 from dslib.paths import Layout
 from dslib.textutil import truncate
@@ -316,10 +316,7 @@ def unknown_ids(layout: Layout, ids: Sequence[str]) -> List[str]:
 
 
 def write_index(layout: Layout, index: Dict[str, Any]) -> Path:
-    layout.state_dir.mkdir(parents=True, exist_ok=True)
-    tmp = layout.source_index_path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(index, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(str(tmp), str(layout.source_index_path))
+    filelock.replace_text(layout.source_index_path, json.dumps(index, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
     return layout.source_index_path
 
 

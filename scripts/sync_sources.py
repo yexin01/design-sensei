@@ -22,6 +22,7 @@ Safety rules enforced here:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
 import json
 import os
@@ -38,7 +39,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from dslib import (EXIT_ENVIRONMENT, EXIT_FAILURE, EXIT_OK, EXIT_PARTIAL, EXIT_USAGE)
-from dslib import catalog, gitops
+from dslib import catalog, filelock, gitops
 from dslib.cli import (add_global_options, eprint, fail, format_table, print_json, run_with_layout, short)
 from dslib.config import effective_config
 from dslib.paths import Layout
@@ -106,22 +107,20 @@ def read_lock(layout: Layout) -> Dict[str, Any]:
 
 
 def write_lock(layout: Layout, lock: Dict[str, Any]) -> None:
-    layout.state_dir.mkdir(parents=True, exist_ok=True)
-    tmp = layout.lock_path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(lock, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    os.replace(str(tmp), str(layout.lock_path))
+    filelock.replace_text(layout.lock_path, json.dumps(lock, indent=2, sort_keys=True) + "\n")
 
 
 def record_lock(layout: Layout, src: Dict[str, Any], result: SyncResult) -> None:
-    lock = read_lock(layout)
-    lock["sources"][src["id"]] = {
-        "commit": result.commit,
-        "url": src["url"],
-        "method": src["acquisition_method"],
-        "sparse_paths": sorted(src.get("sparse_paths") or []),
-        "synced_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    }
-    write_lock(layout, lock)
+    with filelock.locked(layout.state_dir / "lock.json.lock"):  # another run may be recording its own source
+        lock = read_lock(layout)
+        lock["sources"][src["id"]] = {
+            "commit": result.commit,
+            "url": src["url"],
+            "method": src["acquisition_method"],
+            "sparse_paths": sorted(src.get("sparse_paths") or []),
+            "synced_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        write_lock(layout, lock)
 
 
 # ---------------------------------------------------------------------------
@@ -249,9 +248,12 @@ def sync_one(layout: Layout, src: Dict[str, Any], opts: SyncOptions) -> SyncResu
     try:
         if gitops.git_executable() is None and not (opts.offline and not dest.exists()):
             return SyncResult(sid, FAILED, "git is not installed or not on PATH", kind="missing_git")
-        if dest.exists() or dest.is_symlink():
-            return _sync_existing(layout, src, dest, opts)
-        return _acquire_fresh(layout, src, dest, opts)
+        changes = not (opts.dry_run or opts.offline)
+        lock = layout.state_dir / "locks" / ("%s.lock" % re.sub(r"[^\w.-]", "_", sid))
+        with filelock.locked(lock, gitops.stop_if_cancelled) if changes else contextlib.suppress():  # one run per source at a time
+            if dest.exists() or dest.is_symlink():
+                return _sync_existing(layout, src, dest, opts)
+            return _acquire_fresh(layout, src, dest, opts)
     except gitops.GitError as exc:
         return SyncResult(sid, FAILED, str(exc), kind=exc.kind, path=dest)
     except OSError as exc:
@@ -534,7 +536,8 @@ def refresh_index(layout: Layout, changed: Sequence[str]) -> None:
     if not changed or index_sources.load_index(layout) is None:
         return
     try:
-        index_sources.write_index(layout, index_sources.update_index(layout, changed))
+        with filelock.locked(layout.state_dir / "source-index.json.lock"):  # read, merge and write as one step
+            index_sources.write_index(layout, index_sources.update_index(layout, changed))
     except OSError as exc:
         eprint("the file index could not be refreshed (%s): run design-sensei index build" % exc)
 

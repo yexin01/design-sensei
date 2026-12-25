@@ -325,6 +325,39 @@ class CtrlCTests(SyncBase):
 
 
 @NEEDS_GIT
+class ConcurrentRunTests(SyncBase):
+    """Two terminals, two agents: separate processes working on one library at once."""
+
+    def parallel(self, snippet, count=4):
+        setup = ("import sys; from pathlib import Path; sys.path.insert(0, %r); from dslib.paths import Layout; from dslib import catalog\n"
+                 "import sync_sources as ss, index_sources\nlayout = Layout(Path(%r), Path(%r), 'test'); number = int(sys.argv[1])\n"
+                 % (str(helpers.SCRIPTS), str(self.layout.root), str(self.layout.home)))
+        running = [subprocess.Popen([sys.executable, "-B", "-c", setup + snippet, str(i)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+                   for i in range(count)]
+        out = []
+        for process in running:
+            stdout, stderr = process.communicate(timeout=120)
+            self.assertEqual(process.returncode, 0, stderr[-1500:])
+            out.append(stdout.strip())
+        return out
+
+    def test_parallel_syncs_of_one_source_all_succeed(self):
+        self.make()
+        out = self.parallel("opts = ss.SyncOptions(allow_local_urls=True, min_free_mb=1)\n"
+                            "res = ss.sync_many(layout, catalog.load_sources(layout), opts)[0]\nprint(res.status, res.message)")
+        self.assertEqual(sorted(line.split()[0] for line in out), sorted([ss.ACQUIRED] + [ss.UP_TO_DATE] * 3), out)
+        self.assertEqual(gitops.head_commit(str(self.dest())), self.c1)
+
+    def test_parallel_writers_of_the_lock_file_and_index_lose_nothing(self):
+        self.make()
+        self.parallel("for turn in range(25):\n"
+                      "    ss.record_lock(layout, {'id': 's%d-%d' % (number, turn), 'url': 'u', 'acquisition_method': 'git'}, ss.SyncResult('x', 'acquired', '', commit='c'))\n"
+                      "    index_sources.write_index(layout, {'version': index_sources.INDEX_VERSION, 'sources': {}})")
+        self.assertEqual(len(ss.read_lock(self.layout)["sources"]), 100)
+        self.assertEqual([p.name for p in self.layout.state_dir.iterdir() if p.name.endswith(".tmp")], [])
+
+
+@NEEDS_GIT
 class DriftReportTests(SyncBase):
     def status(self, *argv):
         base = ["--root", str(self.layout.root), "--home", str(self.layout.home)]
