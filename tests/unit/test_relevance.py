@@ -197,6 +197,27 @@ class IntentTests(unittest.TestCase):
         self.assertTrue({"no-webgl", "no-motion"} <= set(intent.constraints))
         self.assertNotIn("playful", intent.tokens)
 
+    def test_contractions_and_verbs_between_the_negator_and_the_thing(self):
+        for brief, word in (("saas landing, don't use glassmorphism", "glassmorphism"), ("we don\u2019t want animation", "animation"),
+                            ("it doesnt need any 3d", "3d"), ("we do not want to add parallax", "parallax"), ("a site that isn't playful", "playful"),
+                            ("never include gradients", "gradient"), ("you shouldn't be using a cursor effect", "cursor")):
+            with self.subTest(brief=brief):
+                intent = textutil.extract_intent(brief)
+                self.assertIn(word, intent.negated)
+                self.assertNotIn(word, intent.tokens)
+        self.assertIn("no-motion", textutil.extract_intent("we don't want animation on our law firm site").constraints)
+        self.assertEqual(textutil.frameworks_in("don't use react"), ["javascript"])
+        self.assertIn("software", textutil.extract_intent("no-code saas").domains)
+        self.assertIn("code", textutil.extract_intent("no-code saas").tokens)
+
+    def test_a_negated_phrase_is_negated_whole(self):
+        for brief, words in (("portfolio without liquid glass", ("liquid", "glass")), ("no scroll jacking", ("scroll", "jacking")),
+                             ("don't want dark mode", ("dark", "mode"))):
+            with self.subTest(brief=brief):
+                intent = textutil.extract_intent(brief)
+                self.assertIn(words, intent.negated_phrases)
+                self.assertFalse(set(words) & set(intent.tokens))
+
     def test_stopwords_only_means_nothing(self):
         intent = textutil.extract_intent("the a of")
         self.assertEqual((intent.tokens, intent.domains, intent.moods, intent.surfaces), ([], [], [], []))
@@ -239,6 +260,20 @@ class BehaviourTests(RealCatalog):
         for pid in self.ids(rec):
             self.assertFalse(rc.uses_webgl(self.patterns[pid]), pid)
         self.assertNotEqual(self.primary("music festival, not playful"), "memphis")
+
+    def test_a_style_or_technique_ruled_out_by_name_is_not_recommended(self):
+        for brief, ruled_out in (("saas landing, don't use glassmorphism", {"glassmorphism"}), ("portfolio without liquid glass", {"liquid", "glass"}),
+                                 ("product landing page, no gradients please", {"gradient"}), ("we don't want animation on our law firm site", {"animation"})):
+            with self.subTest(brief=brief):
+                rec = self.recommend(brief)
+                for style in (rec["style"]["primary"], rec["style"]["supporting"]):
+                    if style:
+                        self.assertFalse(ruled_out <= set(textutil.tokenize(style["slug"] + " " + " ".join(self.patterns[style["id"]]["tags"]))), style["slug"])
+                self.assertTrue(rec["patterns"])
+                for pid in self.ids(rec):
+                    pattern = self.patterns[pid]
+                    words = set(textutil.tokenize(" ".join([pid, pattern["title"], pattern["category"]] + pattern["tags"])))
+                    self.assertFalse(ruled_out <= words, pid)
 
     def test_cursor_effects_appear_only_when_asked_for(self):
         self.assertTrue(any(self.patterns[i]["category"] == "cursor" for i in self.ids(self.recommend("cursor trail for a playful portfolio"))))
