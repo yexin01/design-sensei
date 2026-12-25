@@ -32,13 +32,13 @@ All notable changes to this project are documented here. The format follows [Kee
 - Knowledge: an anti-slop field guide and process notes, a UI stack decision guide, a WebGPU readiness note, native platform patterns (view transitions, scroll-driven animation, popovers and anchor positioning), WebGPU and 3D notes, motion engines and UI kits, and more recipes.
 - Sources: 51 more upstream sources (18 to 69 in total, 55 of them downloadable), covering design-intelligence skills and formats, UI kits and component primitives, animation engines, 3D, shader and platform projects, and several link-only references.
 - 12 design-style notes (40 in total).
-- `evals/`: 40 trigger queries and 9 behavioural evals. They were not re-run for this release (see Known limitations in the README).
+- `evals/`: 40 trigger queries and 9 behavioural evals; what was measured, and when, is recorded there.
 - An example built on native platform features (`examples/native-motion/`).
 - `make check`, `make lint` (ruff and mypy), `pyproject.toml`, `bin/design-sensei.cmd`, a non-blocking Windows CI job and `claude plugin validate` in CI.
 
 ### Changed
 
-- SKILL.md rewritten around modes, tiered gates (floor, reflex, finish), a material inventory, a required divergence step and a closing report of what was and was not verified. Its description was rewritten again and its triggering has not been re-measured.
+- SKILL.md rewritten around modes, tiered gates (floor, reflex, finish), a material inventory, a required divergence step and a closing report of what was and was not verified. Its description was rewritten again; Claude loading it on its own is not guaranteed (see Limitations in the README).
 - References rewritten to teach a method instead of one house look; playbooks refreshed.
 - `recommend` ranks by intent, industry, mood and audience using new `fit` metadata, drops poor fits, keeps intense motion and heavy GPU styles out of calm and accessibility briefs, and applies the dials set in a configuration file.
 - `design-reviewer` can only read files; it returns a ship, fix or rebuild verdict with at most 8 findings, from evidence the caller supplies.

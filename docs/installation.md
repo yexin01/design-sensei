@@ -39,7 +39,7 @@ The claude.ai web app and Cowork do not install plugins that have a `bin/` direc
 
 What you get:
 
-* the **skill** `design-sensei` (Claude uses it automatically for UI design work, or run `/design-sensei:design-sensei`),
+* the **skill** `design-sensei` (Claude may load it on its own for UI work; to be sure, run `/design-sensei:design-sensei`),
 * the commands `/design-sensei:brief`, `style`, `audit`, `design-system`, `review` and `sources`, and a read-only `design-reviewer` agent ([plugin-entrypoints.md](plugin-entrypoints.md)),
 * the command **`design-sensei`** on the Bash tool's `PATH` while the plugin is enabled (`bin/`),
 * nothing is copied into your application. You never copy this repository into a project.

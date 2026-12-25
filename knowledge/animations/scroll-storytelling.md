@@ -152,9 +152,9 @@ A beat is one idea, one visual change and one or two sentences. Budget scroll di
 ## Config mapping
 
 `motion_intensity` budgets (maximum pinned sequences, beats and scrubbed effects) are in `motion-principles-for-ui`.
-In short: levels 1 to 3 use no scroll-linked motion, level 4 one passive indicator, level 5 light scrubbed accents and at
-most one three-beat pinned sequence, levels 6 to 8 one to three pinned sequences on desktop, levels 9 to 10 more with full
-fallbacks. `reduced_motion: static_first` means build the stacked, static page first and add the motion branch on top.
+In short: levels 1 to 3 use no scroll-linked motion; level 4 one passive indicator and no pin; levels 5 and 6 light
+scrubbed accents and at most one pinned sequence of three or four beats; levels 7 and 8 two or three pinned sequences on
+desktop; levels 9 and 10 four to six, with full fallbacks. Phones and coarse pointers count two levels lower. `reduced_motion: static_first` means build the stacked, static page first and add the motion branch on top.
 
 ## Related
 
