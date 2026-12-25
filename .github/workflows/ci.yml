@@ -50,8 +50,6 @@ jobs:
     name: tests (windows-latest, Python ${{ matrix.python }})
     runs-on: windows-latest
     timeout-minutes: 30
-    # Not yet proven on a real runner. Remove this line after the first green run so that it blocks merges.
-    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
