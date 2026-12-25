@@ -23,7 +23,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import index_sources
-from dslib import EXIT_FAILURE, EXIT_OK
+from dslib import EXIT_FAILURE, EXIT_OK, EXIT_USAGE
 from dslib import catalog, knowledge
 from dslib.cli import add_global_options, eprint, fail, run_with_layout
 from dslib.paths import Layout
@@ -173,8 +173,11 @@ def cmd_build(layout: Layout, args: argparse.Namespace) -> int:
         print("pattern index is up to date")
         return EXIT_OK
     status = 0
+    unknown = index_sources.unknown_ids(layout, args.ids)
+    if unknown:
+        return fail("unknown source id(s): %s" % ", ".join(unknown), EXIT_USAGE)
     if not args.docs_only:
-        index = index_sources.build_index(layout, args.ids)
+        index = index_sources.update_index(layout, args.ids)
         path = index_sources.write_index(layout, index)
         total = sum(e["file_count"] for e in index["sources"].values())
         print("source index: %d source(s), %d file(s) -> %s" % (len(index["sources"]), total, path))
