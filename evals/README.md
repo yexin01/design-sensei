@@ -4,13 +4,17 @@ Two kinds of evals for the `design-sensei` skill, both in the format used by Ant
 
 | File | What it is | Status |
 | --- | --- | --- |
-| `trigger-queries.json` | 40 realistic prompts (22 should trigger the skill, 18 near-misses that should not) | the first 24 were run once, with an earlier description; the other 16 never |
-| `results-trigger.md` | baseline vs final trigger rates, iteration table, chosen description | measured 2026-10-09 |
-| `evals.json` | 9 behavioural task prompts with verifiable expectations | authored, not run |
+| `trigger-queries.json` | 54 realistic prompts (27 should trigger the skill, 27 should not) | all run once against the current description; see `results-trigger.md` |
+| `results-trigger.md` | measured trigger rates | latest 2026-12-25 |
+| `evals.json` | 9 behavioural task prompts with verifiable expectations | 2 run once on 2026-12-25, without a no-skill baseline |
 | `run_eval-local-patch.diff` | the changes we made to skill-creator's `run_eval.py` (below) | reference |
 
-**Current status.** The skill description was rewritten for 0.2.0 after those measurements. Its trigger rate has **not** been
-measured, so none of the numbers in `results-trigger.md` describe the current skill.
+**Current status.** The current description was measured once per query with the plugin installed (`--plugin-dir`). It was
+written after seeing every query, so no number here is a held-out result.
+
+**Do not pass `--max-budget-usd` when measuring triggering.** The model can see the cap and skips loading the skill to save
+money: a first run with a 0.25 USD cap reported 4 of 22 for a text that scores 19 of 22 without it. Bound runs with
+`--max-turns` instead.
 
 `claude plugin eval` expects a different layout (`<case>/case.yaml` or `prompt.md` with `graders/`) and has no dry run that
 checks cases without model calls, so these files have not been converted to it.

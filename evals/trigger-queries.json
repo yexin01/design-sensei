@@ -158,5 +158,61 @@
   {
     "query": "what's the difference between css grid and flexbox? asking for a study group, no code changes",
     "should_trigger": false
+  },
+  {
+    "query": "i need a website for my dog grooming business, just one page with our services, opening hours and a phone number. a single html file is fine",
+    "should_trigger": true
+  },
+  {
+    "query": "can you build a landing page for our neighbourhood food co-op? plain html please",
+    "should_trigger": true
+  },
+  {
+    "query": "create a booking page for my barbershop where people pick a service and a time",
+    "should_trigger": true
+  },
+  {
+    "query": "make a portfolio site for my wedding photography",
+    "should_trigger": true
+  },
+  {
+    "query": "build me a simple web page that lists this month's events at our village hall",
+    "should_trigger": true
+  },
+  {
+    "query": "write a python script that collects the opening hours listed on a few local shop websites into a csv",
+    "should_trigger": false
+  },
+  {
+    "query": "make me a website uptime checker: a node cron job that pings five urls and emails me when one is down",
+    "should_trigger": false
+  },
+  {
+    "query": "the contact form on our landing page returns a 500 on submit, the express handler can't connect to postgres. fix it",
+    "should_trigger": false
+  },
+  {
+    "query": "the API's 404 response body says 'Resource not fund', fix the typo in src/app/projects/page.tsx's error handling",
+    "should_trigger": false
+  },
+  {
+    "query": "add a --verbose flag to our node CLI in scripts/sync.js so users can see progress lines while it runs",
+    "should_trigger": false
+  },
+  {
+    "query": "our nightly email job sends duplicate order confirmation emails to customers, find out why and fix it",
+    "should_trigger": false
+  },
+  {
+    "query": "the Pay button in components/CheckoutModal.vue does nothing when clicked, the console says this.pay is not a function. fix it",
+    "should_trigger": false
+  },
+  {
+    "query": "the date on the invoice page is one day off for users in New Zealand, fix the timezone bug",
+    "should_trigger": false
+  },
+  {
+    "query": "bump react to 19 in package.json and fix whatever type errors come out of it",
+    "should_trigger": false
   }
 ]
