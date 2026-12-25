@@ -298,5 +298,6 @@ class RealSkillTests(unittest.TestCase):
         refs = sorted(p.name for p in (skill.parent / "references").glob("*.md"))
         self.assertEqual(refs, sorted(["art-direction.md", "design-principles.md", "typography.md", "color-systems.md", "layout-composition.md",
                                        "component-selection.md", "motion-design.md", "shaders-and-webgl.md", "three-dimensional-design.md",
-                                       "responsive-design.md", "accessibility.md", "performance.md", "design-qa.md", "source-usage.md"]))
+                                       "responsive-design.md", "accessibility.md", "performance.md", "design-qa.md", "source-usage.md",
+                                       "modern-css.md"]))
         self.assertEqual(len(list((skill.parent / "patterns").glob("*.md"))), 15)
