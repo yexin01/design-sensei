@@ -278,7 +278,7 @@ def _outlines(ctx: Context) -> None:
             continue
         if token:
             ctx.add("A11Y-002", source.rel, node.line, "%s on <%s> with no visible focus: or focus-visible: replacement" % (token, node.name))
-        else:
+        elif inline:
             ctx.add("A11Y-002", source.rel, inline.line, "inline style removes the outline of <%s>; it cannot be restored from a stylesheet" % node.name)
     for source in ctx.scripted():
         _variant_definitions(ctx, source)

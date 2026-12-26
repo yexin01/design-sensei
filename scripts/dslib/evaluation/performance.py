@@ -159,14 +159,15 @@ def _fonts(ctx: Context) -> None:
     requests = [(source.rel, line, url.replace("&amp;", "&")) for source, line, url in font_requests(ctx)]
     for rel, line, url in requests:
         # icon fonts are better off without: while one loads, "swap" shows the name of each icon as text
-        families = [name for spec in parse_qs(urlsplit(url).query).get("family", []) for name in spec.split("|")]
-        if families and all(name.startswith(("Material Icons", "Material Symbols")) for name in families):
+        asked = [name for spec in parse_qs(urlsplit(url).query).get("family", []) for name in spec.split("|")]
+        if asked and all(name.startswith(("Material Icons", "Material Symbols")) for name in asked):
             continue
         # a URL put together at run time is not all here; display=block and auto are choices someone wrote
         if not re.search("[?&]display=|\\$\\{|\\{\\{|…|[?=&](?:var\\(--js-expr[\\w$-]*\\))?$", url):
             ctx.add("PERF-008", rel, line)
     for page in ctx.per_page(requests):
-        families, weights = set(), set()  # type: Set[str], Set[Tuple[str, str]]
+        families = set()  # type: Set[str]
+        weights = set()  # type: Set[Tuple[str, str]]
         for _, _, url in page:
             for spec in parse_qs(urlsplit(url).query).get("family", []):
                 for part in spec.split("|"):
@@ -221,7 +222,7 @@ def _webgl(ctx: Context, dependencies: Set[str]) -> None:
             lines = cssscan.Lines(block, first)
             for m in re.finditer(r"\bnew\s+(?:THREE\.)?WebGLRenderer\s*\(|\bnew\s+PIXI\.Application\s*\(|\bVANTA\.\w+\s*\(", block):
                 renderers.append((source.rel, lines.at(m.start()), m.group(0).rstrip("( ")))
-        canvases.extend(max(renderers, contexts, key=len))  # a renderer and the context it is given are one canvas
+        canvases.extend(renderers if len(renderers) >= len(contexts) else contexts)  # a renderer and the context it is given are one canvas
         types = {m.group(1) for m in _TYPE_IMPORT.finditer(source.text)}
         imported = [(spec, line) for spec, line in scan.imports if WEBGL_PACKAGES.match(spec) and spec not in types]
         specs = {spec for spec, _ in scan.imports}
@@ -259,7 +260,8 @@ def _pixel_ratio(ctx: Context) -> None:
         if re.search(r"""\bWebGLRenderer\b|getContext\(\s*["'](?:experimental-)?webgl""", source.text):
             used += r"|\.(?:width|height)\s*=\s*[^;\n]{0,80}RATIO"
         for node in source.scan.nodes:
-            if re.match(r"\s*%s(?:\s*\|\|\s*1)?\s*$" % ratio, node.attr("dpr").value or "" if node.has("dpr") else ""):
+            dpr = node.attr("dpr")
+            if dpr is not None and re.match(r"\s*%s(?:\s*\|\|\s*1)?\s*$" % ratio, dpr.value or ""):
                 ctx.add("PERF-006", source.rel, node.line)
         for first, block in source.scan.code_blocks:
             lines = cssscan.Lines(block, first)

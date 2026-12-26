@@ -383,9 +383,9 @@ def _page_background(ctx: Context, variables: Dict[str, str]) -> Optional[Tuple[
     page = None
     for entry in ctx.entries:
         if entry.is_base() and any(s in ("body", "html", ":root") for s in entry.rule.selectors):
-            kind, value, line = background_of(entry.rule.decls, variables)
-            if kind == "color":
-                page = (value, entry.source.rel, line)
+            found = background_of(entry.rule.decls, variables)
+            if found.color is not None:
+                page = (found.color, entry.source.rel, found.line)
     return page
 
 

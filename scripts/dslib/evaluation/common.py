@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Dict, Iterable, Iterator, List, NamedTuple, Optional, Sequence, Set, Tuple
+from typing import AbstractSet, Callable, Collection, Dict, Generic, Iterable, Iterator, List, NamedTuple, Optional, Sequence, Set, Tuple, TypeVar
 
 from .. import cssscan
 from ..htmlscan import Node
@@ -392,18 +392,21 @@ def covers(general: str, specific: str, ignore_pseudos: Sequence[str] = ()) -> b
 MAX_CANDIDATES = 200  # one lookup reads this many entries at most; a project with more is given the benefit of the doubt
 
 
-class SelectorIndex(object):
+T = TypeVar("T")
+
+
+class SelectorIndex(Generic[T]):
     """Items filed under one thing their selector requires of an element, so that asking what could ``cover`` a
     target reads only those, not every rule of the project."""
 
-    def __init__(self, items: Sequence[Tuple[str, object]]):
+    def __init__(self, items: Sequence[Tuple[str, T]]):
         """``items``: (selector, item) pairs."""
         last = [(parse_selector(selector).compounds[-1], item) for selector, item in items]
         rarity: Dict[str, int] = {}
         for compound, _ in last:
             for name in compound.classes:
                 rarity[name] = rarity.get(name, 0) + 1
-        self.buckets = {}  # type: Dict[str, List[object]]
+        self.buckets = {}  # type: Dict[str, List[T]]
         for compound, item in last:
             if compound.classes:
                 key = "." + min(compound.classes, key=lambda name: (rarity[name], name))
@@ -414,15 +417,15 @@ class SelectorIndex(object):
             else:
                 key = compound.tag
             self.buckets.setdefault(key, []).append(item)
-        self.universal = []  # type: List[object]  # for callers that keep "*" rules apart
+        self.universal = []  # type: List[T]  # for callers that keep "*" rules apart
 
-    def matching(self, node: Node, classes: Sequence[str]) -> Iterator[object]:
+    def matching(self, node: Node, classes: Sequence[str]) -> Iterator[T]:
         """What could match an element, by its class names, id or tag."""
         ident = node.static("id")
         for key in ["." + name for name in dict.fromkeys(classes)] + (["#" + ident] if ident else []) + [node.lname, ""]:
             yield from self.buckets.get(key, ())
 
-    def candidates(self, target: str) -> Iterator[object]:
+    def candidates(self, target: str) -> Iterator[T]:
         compound = parse_selector(target).compounds[-1]
         keys = ["." + name for name in compound.classes] + ["#" + name for name in compound.ids] + ["[" + spec for spec in compound.attrs]
         for key in keys + ([compound.tag, ""] if compound.tag else [""]):
@@ -443,7 +446,7 @@ def _attr_matches(node: Node, spec: str) -> bool:
             "^": value.startswith(want), "$": value.endswith(want), "*": want in value}[op]
 
 
-def compound_matches(node: Node, comp: Compound, classes: set) -> bool:
+def compound_matches(node: Node, comp: Compound, classes: AbstractSet[str]) -> bool:
     if comp.tag and node.lname != comp.tag:
         return False
     if comp.ids and not all((node.static("id") or "") == i for i in comp.ids):
@@ -465,14 +468,14 @@ def compound_matches(node: Node, comp: Compound, classes: set) -> bool:
     return True
 
 
-def matches(node: Node, selector: Selector, classes: set, tokens_of) -> bool:
+def matches(node: Node, selector: Selector, classes: AbstractSet[str], tokens_of: Callable[[Node], Collection[str]]) -> bool:
     """Whether ``node`` (with class names ``classes``) matches a selector with descendant/child combinators."""
     if not compound_matches(node, selector.compounds[-1], classes):
         return False
-    current = node
+    current: Optional[Node] = node
     for i in range(len(selector.compounds) - 2, -1, -1):
         compound, direct = selector.compounds[i], selector.combinators[i] == ">"
-        current = current.parent
+        current = current.parent if current is not None else None
         while current is not None:
             found = tokens_of(current) if compound.classes else frozenset()
             if compound_matches(current, compound, found if isinstance(found, frozenset) else set(found)):

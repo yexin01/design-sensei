@@ -233,8 +233,9 @@ class _Motion(object):
             if named and entry.rule.decls.index(named) > entry.rule.decls.index(d):  # it replaces the "all"
                 parts = [part for part in parts if part[0] != "all"]
         else:
-            durations = [seconds(v) for v in cssscan.split_list(last_value(entry.rule.decls, "transition-duration").value)] if last_value(entry.rule.decls, "transition-duration") else [None]
-            parts = [(p.lower(), durations[0]) for p in cssscan.split_list(d.value) if p.lower() not in ("none", "initial", "inherit", "unset")]
+            timed = last_value(entry.rule.decls, "transition-duration")
+            duration = seconds(cssscan.split_list(timed.value)[0]) if timed else None
+            parts = [(p.lower(), duration) for p in cssscan.split_list(d.value) if p.lower() not in ("none", "initial", "inherit", "unset")]
         layout, moving, slow = [], [], []  # type: List[str], List[str], List[float]
         for prop, duration in parts:
             if prop == "all":

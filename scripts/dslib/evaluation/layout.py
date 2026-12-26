@@ -9,7 +9,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 from .. import cssscan
 from ..htmlscan import Node
 from .colors import resolve, root_variables
-from .common import (MAX_CANDIDATES, SelectorIndex, covers, font_size_px, inline_decls, is_dom, last_value, length_px, matches, parse_selector, specificity,
+from .common import (MAX_CANDIDATES, Selector, SelectorIndex, covers, font_size_px, inline_decls, is_dom, last_value, length_px, matches, parse_selector, specificity,
                      split_variants)
 from .context import Context, StyleEntry
 from .project import SourceFile
@@ -146,7 +146,8 @@ class _Boxes(object):
 
     def __init__(self, ctx: Context):
         self.ctx = ctx
-        sized, layers = [], []  # type: List[Tuple[str, object]], List[Tuple[str, object]]
+        sized: List[Tuple[str, Tuple[int, StyleEntry, Selector]]] = []
+        layers: List[Tuple[str, str]] = []
         for order, entry in enumerate(ctx.entries):
             if entry.keyframes():
                 continue
@@ -154,22 +155,23 @@ class _Boxes(object):
             for text in entry.rule.selectors:
                 if parse_selector(text).compounds[-1].element:
                     if values.get("position") == "absolute" and any(_NEGATIVE.search(v) for p, v in values.items() if p.startswith(("inset", "top", "left", "right", "bottom", "margin"))):
-                        layers.append((re.sub(r"::?[\w-]+$", "", text) or "*", text))
+                        base = re.sub(r"::?[\w-]+$", "", text) or "*"
+                        layers.append((base, base))
                 elif any(re.match(r"(?:min-)?(?:width|height|inline-size|block-size)$|padding|display$", p) for p in values):
                     sized.append((text, (order, entry, parse_selector(text))))
         self.sized = SelectorIndex(sized)
-        self.layers = SelectorIndex([(base, base) for base, _ in layers])
+        self.layers = SelectorIndex(layers)
 
     def reaches_out(self, selector: str) -> bool:
         """Does a ::before or ::after of the same elements stick out of them and take the taps around them?"""
-        return any(covers(base, selector) for base in itertools.islice(self.layers.candidates(selector), MAX_CANDIDATES))  # type: ignore[arg-type]
+        return any(covers(base, selector) for base in itertools.islice(self.layers.candidates(selector), MAX_CANDIDATES))
 
     def size_of(self, source: SourceFile, node: Node, sheets: Optional[List[SourceFile]]) -> Tuple[Optional[StyleEntry], str, str]:
         """(the rule that sets the width, its selector, the size) when the matching rules add up to a small box."""
         classes = self.ctx.tokens(node)
         own = set(classes)
         found = []
-        for order, entry, selector in itertools.islice(self.sized.matching(node, classes), MAX_CANDIDATES):  # type: ignore[misc]
+        for order, entry, selector in itertools.islice(self.sized.matching(node, classes), MAX_CANDIDATES):
             if (entry.sheet.scoped and entry.source is not source or sheets is not None and entry.source not in sheets
                     or not matches(node, selector, own, self.ctx.tokens)):
                 continue

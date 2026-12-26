@@ -36,10 +36,10 @@ def _suppress(project: Project, findings: List[Finding]) -> List[Finding]:
     return kept
 
 
-def _failure(run: Callable[[], object]) -> str:
+def _failure(run: Callable[..., object], *args: object) -> str:
     """Why ``run`` raised, or "". One odd file must not end the whole run."""
     try:
-        run()
+        run(*args)
     except Exception as exc:
         return "%s: %s" % (type(exc).__name__, " ".join(str(exc).split())[:200])
     return ""
@@ -48,19 +48,19 @@ def _failure(run: Callable[[], object]) -> str:
 def _checked(project: Project, config: Dict[str, Any], catalog_sources: Dict[str, Dict[str, Any]]) -> Context:
     """Run every check, leaving out (and naming) whatever one of them cannot get through."""
     for source in list(project.sources):
-        why = _failure(lambda s=source: (s.scan, s.sheets))
+        why = _failure(lambda s: (s.scan, s.sheets), source)
         if why:
             project.give_up(source.rel, why)
     broken = set()  # type: set  # checks that fail although no single file makes them
     while True:
         ctx = Context(project, config, catalog_sources)
         for check in (c for c in CHECKS + (technical.check,) if c not in broken):
-            why = _failure(lambda c=check, x=ctx: c(x))
+            why = _failure(check, ctx)
             if why:
                 break
         else:
             return ctx
-        culprits = [s for s in project.sources if _failure(lambda s=s, c=check: c(Context(project.only(s), config, catalog_sources)))]
+        culprits = [s for s in project.sources if _failure(check, Context(project.only(s), config, catalog_sources))]
         for source in culprits:
             project.give_up(source.rel, why)
         if not culprits:

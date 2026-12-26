@@ -114,7 +114,7 @@ def load_licenses(layout: Layout) -> Dict[str, Any]:
     return data
 
 
-def by_id(items: List[Mapping[str, Any]], key: str = "id") -> Dict[str, Mapping[str, Any]]:
+def by_id(items: Iterable[Mapping[str, Any]], key: str = "id") -> Dict[str, Mapping[str, Any]]:
     return {str(item.get(key)): item for item in items if item.get(key) is not None}
 
 

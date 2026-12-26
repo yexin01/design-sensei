@@ -9,7 +9,7 @@ or a see-through backdrop fixed over the whole viewport, is no such thing.
 from __future__ import annotations
 
 import re
-from typing import Callable, Dict, Iterable, List, Sequence
+from typing import Callable, Dict, Iterable, List, Optional, Sequence
 
 from .. import color as colour
 from .. import cssscan
@@ -78,7 +78,7 @@ def covered_elements(nodes: Sequence[Node], stretched: Callable[[Node], bool], p
             covering.setdefault(id(node.parent), []).append(node)
 
     def covered(node: Node) -> bool:
-        current = node
+        current: Optional[Node] = node
         while current is not None and not opaque(current):
             beside = covering.get(id(current.parent), ()) if current.parent is not None else ()
             if beside and (len(beside) > 1 or beside[0] is not current):

@@ -45,7 +45,7 @@ def string_at(text: str, i: int, dead: Dict[str, int]) -> Optional["re.Match"]:
         return None
     found = _STRING.match(text, i)
     if found is None:
-        dead[quote] = _UNCLOSED[quote].match(text, i).end()
+        dead[quote] = _UNCLOSED[quote].match(text, i).end()  # type: ignore[union-attr]  # it begins with that quote
     return found
 
 
