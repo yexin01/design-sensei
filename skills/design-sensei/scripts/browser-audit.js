@@ -218,13 +218,7 @@
   };
 
   // Read once per element during the contrast pass, which changes nothing on the page.
-  const remember = (read) => {
-    const known = new Map();
-    return (node) => {
-      if (!known.has(node)) known.set(node, read(node));
-      return known.get(node);
-    };
-  };
+  const remember = (read, known = new Map()) => (node) => (known.has(node) ? known : known.set(node, read(node))).get(node);
   const MEDIA = /^(img|video|canvas|iframe|object|embed)$/;
   const SHAPES = /^(rect|circle|ellipse|path|polygon|polyline|line|image|use)$/;
   const pseudoLayer = (el, r) => ["::before", "::after"].some((which) => {
@@ -232,29 +226,33 @@
     return !/^(none|normal)$/.test(s.content) && /absolute|fixed/.test(s.position) && parseFloat(s.width) >= r.width / 2 && parseFloat(s.height) >= r.height / 2 &&
       (rgba(s.backgroundColor)[3] > 0 || s.backgroundImage !== "none");
   });
+  // Why what is drawn differs from the computed colours, if it does.
+  const altered = (s, alpha) => (s.mixBlendMode !== "normal" ? "blend mode" : s.filter !== "none" || (s.backdropFilter !== "none" && alpha < 0.999) ? "filter" : null);
+  // Elements whose colours are in motion: a reveal on scroll, a theme transition, a pulse.
+  const recolouring = () => new Set(ofDocument("getAnimations").filter((a) => a.playState === "running" && a.effect && !a.effect.pseudoElement &&
+    a.effect.getKeyframes().some((frame) => Object.keys(frame).some((key) => /^(opacity|color|background|filter|fill|visibility)/.test(key)))).map((a) => a.effect.target));
   const box = remember((node) => {
-    const s = css(node), r = rectOf(node);
-    return { r, contents: s.display === "contents", image: s.backgroundImage !== "none", colour: rgba(s.backgroundColor), opacity: parseFloat(s.opacity),
-      covered: s.display !== "contents" && pseudoLayer(node, r) };
+    const s = css(node), r = rectOf(node), colour = rgba(s.backgroundColor), image = s.backgroundImage !== "none";
+    return { r, contents: s.display === "contents", image, colour, paints: image || colour[3] > 0, opacity: parseFloat(s.opacity),
+      altered: altered(s, colour[3]), covered: s.display !== "contents" && pseudoLayer(node, r) };
   });
   const stacking = remember((node) => { // null for a box in the flow
+    if (matches(node, ":modal, :popover-open")) return Infinity; // the top layer
     const s = css(node);
     return s.position === "static" ? null : s.zIndex === "auto" ? 0 : parseInt(s.zIndex, 10);
   });
-  const depth = remember((node) => {
-    let n = 0;
-    for (let p = up(node); p && p.nodeType === 1; p = up(p)) n++;
-    return n;
-  });
+  const lineage = remember((node) => chain(node).reverse()); // from <html> down
 
   // The colour of a letter and of the background beside it, composited ancestor by ancestor so that the
-  // opacity of a group fades its background as well as its text. null over a background image.
-  const paint = (el, ink, under) => {
+  // opacity of a group fades its background as well as its text. A string says why they cannot be read.
+  const paint = (el, ink, under, moving) => {
     let text = ink, behind = [0, 0, 0, 0];
-    for (let node = el; node && node.nodeType === 1; node = up(node)) {
+    for (let node = el; node; node = up(node)) {
+      if (moving.has(node)) return "colours are animating";
       const b = box(node);
       if (b.contents) continue; // no box, so no background and no opacity
-      if (b.image && behind[3] < 0.999) return null;
+      if (b.altered) return b.altered;
+      if (b.image && behind[3] < 0.999) return "background image or gradient";
       text = composite(text, b.colour);
       behind = composite(behind, b.colour);
       text = [text[0], text[1], text[2], text[3] * b.opacity];
@@ -269,57 +267,41 @@
     if (r.width <= 1 || r.height <= 1 || el === doc) return false;
     const s = css(el);
     return (MEDIA.test(localName(el)) || (el instanceof SVGElement && SHAPES.test(localName(el)) && s.fill !== "none") ||
-      rgba(s.backgroundColor)[3] > 0.01 || s.backgroundImage !== "none" || pseudoLayer(el, r)) && shown(el);
+      rgba(s.backgroundColor)[3] > 0.01 || s.backgroundImage !== "none" || s.backdropFilter !== "none" || pseudoLayer(el, r)) && shown(el);
   };
   const meets = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+  const inside = (t, r) => {
+    const x = (t.left + t.right) / 2, y = (t.top + t.bottom) / 2;
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  };
   // Whether `other` is stacked below `ground`. Compares the two branches under their common ancestor by the level of the
   // outermost positioned box of each (negative, in flow, positioned, raised), then by document order.
   const isUnder = (other, ground) => {
-    let a = other, b = ground, x = -0.5, y = -0.5;
-    const climbA = () => {
-      x = stacking(a) ?? x;
-      a = up(a);
-    };
-    const climbB = () => {
-      y = stacking(b) ?? y;
-      b = up(b);
-    };
-    while (depth(a) > depth(b)) climbA();
-    while (depth(b) > depth(a)) climbB();
-    if (a === b) return false; // one holds the other
-    while (up(a) !== up(b)) {
-      climbA();
-      climbB();
-    }
-    x = stacking(a) ?? x;
-    y = stacking(b) ?? y;
-    return x < y || (x === y && Boolean(position(a, b) & Node.DOCUMENT_POSITION_FOLLOWING));
+    const a = lineage(other), b = lineage(ground);
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    if (i === a.length || i === b.length) return false; // one holds the other
+    const level = (branch) => branch.slice(i).map(stacking).find((z) => z !== null) ?? -0.5;
+    const x = level(a), y = level(b);
+    return x < y || (x === y && Boolean(position(a[i], b[i]) & Node.DOCUMENT_POSITION_FOLLOWING));
   };
   // True when the background colour cannot be read off the ancestors: the text lies outside a coloured one,
   // or something that is not an ancestor (a sibling, a child layer, a picture) is drawn in the same place.
   const overlapped = (el, rects, painters) => {
-    const own = new Set();
+    const own = new Set(chain(el));
     let ground = null; // the nearest opaque ancestor: what is wholly under it does not matter
-    for (let node = el; node && node.nodeType === 1; node = up(node)) {
-      own.add(node);
-    }
     for (const node of own) {
       // the background of <html>, or else of <body>, covers the whole canvas
-      if (node === doc || (node === body && !box(doc).image && !box(doc).colour[3])) break;
+      if (node === doc || (node === body && !box(doc).paints)) break;
       const b = box(node);
       if (b.contents) continue;
       if (b.covered) return true;
-      if ((b.colour[3] > 0 || b.image) && !(node instanceof SVGElement)) {
-        const outside = (t) => {
-          const x = (t.left + t.right) / 2, y = (t.top + t.bottom) / 2;
-          return x < b.r.left || x > b.r.right || y < b.r.top || y > b.r.bottom;
-        };
-        if (rects.some(outside)) return true;
+      if (b.paints && !(node instanceof SVGElement)) {
+        if (rects.some((t) => !inside(t, b.r))) return true;
         if (b.colour[3] >= 0.999 && !ground) ground = node;
       }
     }
-    const around = { left: Math.min(...rects.map((t) => t.left)), top: Math.min(...rects.map((t) => t.top)),
-      right: Math.max(...rects.map((t) => t.right)), bottom: Math.max(...rects.map((t) => t.bottom)) };
+    const around = rects.reduce(union);
     // latest in the document first: that is what lies on top, so a covered text is settled soonest
     for (let i = painters.length - 1; i >= 0; i--) {
       const { el: other, r } = painters[i];
@@ -330,15 +312,27 @@
     return false;
   };
 
-  const inkOf = (el, s) => {
-    if (el instanceof SVGElement) {
-      if (s.fill === "none" || s.fill.startsWith("url(")) return null;
-      const c = rgba(s.fill);
-      return [c[0], c[1], c[2], c[3] * parseFloat(s.fillOpacity)];
-    }
-    if (s.webkitBackgroundClip === "text") return null;
-    const fill = rgba(s.webkitTextFillColor); // the colour unless a page overrides it
-    return fill[3] === 0 ? null : fill;
+  const inkOf = (el, s, pseudo) => {
+    const svg = el instanceof SVGElement;
+    if (svg ? s.fill === "none" || s.fill.startsWith("url(") : s.webkitBackgroundClip === "text") return null;
+    const [r, g, b, a] = rgba(svg ? s.fill : s.webkitTextFillColor); // the text's colour unless a page overrides it
+    const alpha = a * (svg ? parseFloat(s.fillOpacity) : pseudo ? parseFloat(s.opacity) : 1);
+    return alpha ? [r, g, b, alpha] : null;
+  };
+
+  // What a form control shows as text without a text node: [what to report, the pseudo-element that draws it].
+  const typed = (el) => {
+    const tag = localName(el);
+    if (tag === "select") return el.selectedOptions[0] && [el.selectedOptions[0].label];
+    if (tag !== "textarea" && (tag !== "input" || /^(hidden|checkbox|radio|range|color|image|file)$/.test(el.type))) return;
+    if (/^(button|submit|reset)$/.test(el.type)) return [el.value || (el.type === "button" ? "" : el.type)];
+    if (el.value) return ["(entered value)"]; // not echoed: it may be private
+    if (/date|time|month|week/.test(el.type)) return ["(empty " + el.type + " field)"];
+    return el.placeholder ? [el.placeholder, "::placeholder"] : null;
+  };
+  const contentBox = (el) => { // where that text is: inside the padding, which is where icons are put
+    const s = css(el), r = rectOf(el), inset = (side) => px(s[`padding${side}`]) + px(s[`border${side}Width`]);
+    return area(r.left + inset("Left"), r.top + inset("Top"), r.right - inset("Right"), r.bottom - inset("Bottom"));
   };
 
   const contrast = () => {
@@ -350,39 +344,41 @@
       if (!textsOf.has(el)) textsOf.set(el, []);
       textsOf.get(el).push(node);
     }
-    const under = canvasColour();
-    const failures = [];
-    let checked = 0, total = 0, unverified = frames() + unseen.size;
-    for (const [el, nodes] of textsOf) {
+    const boxesOf = (node) => (range.selectNodeContents(node), [...range.getClientRects()]);
+    // [element, what to report, the boxes of its letters, pseudo-element]
+    const texts = [...textsOf].map(([el, nodes]) => [el, textContent(nodes[0]).trim(), () => nodes.flatMap(boxesOf)]);
+    for (const el of elements) {
+      const [text, pseudo] = typed(el) || [""];
+      if (LETTERS.test(text)) texts.push([el, text, () => [contentBox(el)], pseudo]);
+    }
+    const under = canvasColour(), moving = recolouring();
+    const failures = [], missed = tally();
+    missed.add("inside a frame", frames());
+    missed.add("past the element limit", unseen.size);
+    let checked = 0, total = 0;
+    for (const [el, text, boxes, pseudo] of texts) {
       const s = css(el);
       const own = rectOf(el);
       if (s.display !== "contents" && (own.width <= 1 || own.height <= 1)) continue;
-      const rects = nodes.flatMap((node) => {
-        range.selectNodeContents(node);
-        return [...range.getClientRects()];
-      }).filter((r) => r.width > 1 && r.height > 1);
+      const rects = boxes().filter((r) => r.width > 1 && r.height > 1);
       if (!rects.some(onPage) || !shown(el) || chain(el).some((n) => matches(n, ":disabled, [aria-disabled='true'], [inert]"))) continue;
-      const ink = checked < MAX_TEXTS && inkOf(el, s); // past the limit: counted, not judged
-      const colours = ink && paint(el, ink, under);
-      if (!colours || overlapped(el, rects, painters)) {
-        unverified++;
-        continue;
-      }
-      checked++;
+      if (checked >= MAX_TEXTS) { missed.add("past the text limit"); continue; }
+      const style = pseudo ? getComputedStyle(el, pseudo) : s;
+      const ink = inkOf(el, style, pseudo);
+      let colours = ink ? paint(el, ink, under, moving) : "text colour cannot be read";
+      if (typeof colours !== "string" && overlapped(el, rects, painters)) colours = "something else is drawn there";
+      if (typeof colours === "string") { missed.add(colours); continue; }
       const { fg, bg } = colours;
-      const scale = el instanceof SVGElement && el.getScreenCTM() ? el.getScreenCTM().a : 1;
+      const scale = el instanceof SVGElement && el.getScreenCTM() ? el.getScreenCTM().a : zoomOf(el);
       const size = parseFloat(s.fontSize) * scale;
-      const large = size >= 24 || (size >= 18.66 && parseInt(s.fontWeight, 10) >= 700);
-      const required = large ? 3 : 4.5;
+      const required = size >= 24 || (size >= 18.66 && parseInt(s.fontWeight, 10) >= 700) ? 3 : 4.5;
       const value = ratio(fg, bg);
-      if (value < required - 0.005) {
-        total++;
-        if (failures.length < LIMIT) {
-          failures.push({ selector: selector(el), text: textContent(nodes[0]).trim().slice(0, 40), ratio: Math.floor(value * 100) / 100, required, fg: hex(fg), bg: hex(bg) });
-        }
-      }
+      const fails = value < required - 0.005;
+      if (fails && (style.textShadow !== "none" || px(style.webkitTextStrokeWidth))) { missed.add("text shadow or outline"); continue; }
+      checked++;
+      if (fails && ++total <= LIMIT) failures.push({ selector: selector(el), text: text.slice(0, 40), ratio: Math.floor(value * 100) / 100, required, fg: hex(fg), bg: hex(bg) });
     }
-    return { checked, total, unverified, failures };
+    return { checked, total, ...missed.report(), failures };
   };
 
   // ---- tap targets (WCAG 2.2 SC 2.5.8) --------------------------------------
