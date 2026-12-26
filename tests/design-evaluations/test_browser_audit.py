@@ -15,7 +15,7 @@ from tests.helpers import ROOT
 HERE = Path(__file__).resolve().parent
 AUDIT = ROOT / "skills" / "design-sensei" / "scripts" / "browser-audit.js"
 PAGES = ("browser-audit", "bad-site", "good-site", "well-designed", "audit-cases", "app-shell", "many-elements", "huge-page")
-PAGES += ("audit-forms", "audit-broken", "audit-dark")
+PAGES += ("audit-forms", "audit-broken", "audit-dark", "audit-rtl")
 OTHER_PAGES = (("svg-page", "index.svg"),)
 UNAVAILABLE = 77
 
@@ -188,6 +188,12 @@ class BrowserAuditTests(unittest.TestCase):
         self.assertEqual(broken["summary"]["failedSections"], ["focus"])
         self.assertIsNone(broken["summary"]["noFocusStyle"])
         self.assertEqual(broken["summary"]["headingIssues"], 0)
+
+    def test_overflow_to_the_left_of_a_right_to_left_page(self):
+        overflow = self.report("audit-rtl")["overflow"]
+        self.assertTrue(overflow["overflows"])
+        self.assertEqual(self.selectors(overflow["offenders"]), "div.wide")
+        self.assertFalse(overflow["unexplained"])
 
     def test_good_sites_have_nothing_to_report(self):
         for page in ("good-site", "well-designed"):

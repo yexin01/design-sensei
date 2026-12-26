@@ -133,9 +133,13 @@
   // ---- horizontal overflow -------------------------------------------------
   const overflow = () => {
     const width = Math.max(doc.scrollWidth, root.scrollWidth);
+    // a right-to-left (or vertical-rl) page grows to the left
+    const flow = css(root);
+    const leftward = flow.writingMode === "horizontal-tb" ? flow.direction === "rtl" : flow.writingMode.endsWith("-rl");
+    const sticksOut = (left, right) => (leftward ? left + window.scrollX < -1 : right + window.scrollX > vw + 1);
     const clips = (el) => {
       let position = css(el).position;
-      for (let p = up(el); p && p !== document.body && p !== doc; p = up(p)) {
+      for (let p = up(el); p && p !== body && p !== doc; p = up(p)) {
         const s = css(p);
         if (s.display === "contents") continue;
         if (escapes(position, s)) continue;
@@ -145,19 +149,23 @@
       return false;
     };
     let offenders = [];
-    const name = (el, right, w) => ({ selector: selector(el), right: Math.round(right), width: Math.round(w) });
+    const name = (el, left, w) => ({ selector: selector(el), right: Math.round(left + w), width: Math.round(w), ...(leftward && { left: Math.round(left) }) });
     if (width > vw + 1) {
       const found = new Set();
       for (const el of elements) {
         const r = rectOf(el);
-        if (r.width === 0 || r.right <= vw + 1 || css(el).position === "fixed" || clips(el)) continue;
+        if (r.width === 0 || !sticksOut(r.left, r.right) || css(el).position === "fixed" || clips(el)) continue;
         found.add(el);
-        if (!found.has(up(el))) offenders.push(name(el, r.right, r.width));
+        if (!found.has(up(el))) offenders.push(name(el, r.left, r.width));
       }
       if (!offenders.length) {
         // nothing's box sticks out: look for content (a long word, say) spilling out of one that fits
-        const spilling = elements.filter((el) => scrollWidth(el) > clientWidth(el) + 1 && css(el).overflowX === "visible" && rectOf(el).left + scrollWidth(el) > vw + 1 && !clips(el));
-        offenders = spilling.filter((el) => !spilling.some((o) => o !== el && within(el, o))).map((el) => name(el, rectOf(el).left + scrollWidth(el), scrollWidth(el)));
+        const spilling = elements.filter((el) => {
+          const r = rectOf(el), w = scrollWidth(el);
+          return w > clientWidth(el) + 1 && css(el).overflowX === "visible" && sticksOut(r.right - w, r.left + w) && !clips(el);
+        });
+        offenders = spilling.filter((el) => !spilling.some((o) => o !== el && within(el, o)))
+          .map((el) => name(el, leftward ? rectOf(el).right - scrollWidth(el) : rectOf(el).left, scrollWidth(el)));
       }
     }
     return { documentWidth: width, viewportWidth: vw, overflows: width > vw + 1, offenders: offenders.slice(0, LIMIT), unexplained: width > vw + 1 && !offenders.length };
