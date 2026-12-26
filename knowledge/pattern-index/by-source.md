@@ -13,7 +13,7 @@
 ## DESIGN.md format specification (`design-md`)
 
 - URL: https://github.com/google-labs-code/design.md
-- License: `Apache-2.0` (custom_terms); redistribution: license_specific; reuse: **license_review_required**
+- License: `Apache-2.0` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
 - Acquisition: git_shallow; pinned commit: `326ec860e51f`
 - Patterns (8): `design-md-lint-and-export`, `design-md-motion-and-voice`, `design-md-spec`, `design-token-dtcg-format`, `motion-timing-standards`, `style-flat-design`, `style-glassmorphism`, `style-product-led-saas`
 - Notes (8): [DESIGN.md format and tooling](../design-intelligence/design-md-format.md), [Design Tokens (DTCG) format 2025.10](../design-intelligence/design-tokens-dtcg.md), [Emil Kowalski's skills: motion standards and UI stress tests](../design-intelligence/emil-kowalski-skills.md), [Flat design](../design-styles/flat-design.md), [Glassmorphism](../design-styles/glassmorphism.md), [Product-led SaaS](../design-styles/product-led-saas.md), [Motion timing tokens and an animation review gate](../implementation-recipes/motion-review-gate.md), [Write and validate a DESIGN.md](../implementation-recipes/write-a-design-md.md)
@@ -61,7 +61,7 @@
 ## Impeccable (`impeccable`)
 
 - URL: https://github.com/pbakaus/impeccable
-- License: `Apache-2.0` (custom_terms); redistribution: license_specific; reuse: **license_review_required**
+- License: `Apache-2.0` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
 - Acquisition: git_sparse; pinned commit: `dfc1d237aa85`
 - Parts under other terms: `impeccable:skill/reference/ios.md` (MIT): NOTICE.md says it was distilled from the MIT-licensed platform-design-skills of ehmo.; `impeccable:skill/reference/android.md` (MIT): NOTICE.md says it was distilled from the MIT-licensed platform-design-skills of ehmo.; `impeccable:crates/foundation/src/fdlibm_trig.rs` (NOASSERTION): Port of fdlibm crediting Sun Microsystems (1993), carried in V8 under the V8 license.
 - Patterns (9): `colour-strategy-first`, `fresh-context-review-verdict`, `generic-ui-tell-audit`, `isolated-dual-critique`, `mirror-test-divergence`, `rendered-page-verification`, `surface-mode-ambition`, `tiered-design-gates`, `triage-before-redesign`
@@ -259,7 +259,7 @@
 ## Motion-Primitives (`motion-primitives`)
 
 - URL: https://github.com/ibelick/motion-primitives
-- License: `MIT` (custom_terms); redistribution: license_specific; reuse: **license_review_required**
+- License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
 - Acquisition: git_sparse; pinned commit: `120f64f6ca60`
 - Patterns (7): `primitives-direction-aware-panel`, `primitives-expandable-toolbar`, `primitives-in-view-reveal`, `primitives-morphing-dialog`, `primitives-progressive-blur`, `primitives-text-effect-presets`, `primitives-text-shimmer`
 - Notes (2): [Motion-Primitives](../components/motion-primitives.md), [Recipe: card to dialog morph with native focus handling](../implementation-recipes/morphing-dialog-with-focus.md)

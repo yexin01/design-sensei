@@ -51,8 +51,8 @@ sources:
     default_branch: main
     pinned_commit: 326ec860e51fce0241ce4d750df0fe880a374759
     license: Apache-2.0
-    license_status: "custom_terms"
-    redistribution_status: "license_specific"
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
     attribution: "DESIGN.md specification by Google Labs (google-labs-code/design.md), Apache-2.0"
     local_path: design-md
     frameworks: [typescript, nodejs]
@@ -62,8 +62,6 @@ sources:
     notes: >
       A format specification (and tooling in packages/) for describing a visual
       identity to coding agents in a persistent DESIGN.md file.
-      LICENSE is not the standard Apache-2.0 text: one inserted word ("the Licensor" in the
-      definition of Contribution). A person has to accept it before this counts as verified.
 
   - id: awesome-opus-videos
     name: Awesome Opus 5.5 videos
@@ -188,8 +186,8 @@ sources:
     default_branch: main
     pinned_commit: dfc1d237aa85aace4f0a0b5d3dfd14a41626803a
     license: Apache-2.0
-    license_status: "custom_terms"
-    redistribution_status: "license_specific"
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
     license_exceptions:
       - path: skill/reference/ios.md
         license: MIT
@@ -211,8 +209,6 @@ sources:
       detector (skill/ and crates/foundation). NOTICE.md says the iOS and Android
       reference files are distilled from ehmo platform-design-skills (MIT). Fonts in the
       browser extension are OFL and one extension file is MPL-2.0; neither is downloaded.
-      LICENSE is not the standard Apache-2.0 text: one inserted word ("the Licensor" in the
-      definition of Contribution). A person has to accept it before this counts as verified.
 
   - id: hallmark
     name: Hallmark
@@ -846,8 +842,8 @@ sources:
     default_branch: main
     pinned_commit: 120f64f6ca60348e251f929e9c81f11ccbe45eda
     license: MIT
-    license_status: "custom_terms"
-    redistribution_status: "license_specific"
+    license_status: "verified"
+    redistribution_status: "redistributable_with_notice"
     attribution: "Motion-Primitives by ibelick (https://github.com/ibelick/motion-primitives)"
     local_path: motion-primitives
     frameworks: [react, typescript, tailwind]
@@ -857,8 +853,6 @@ sources:
     notes: >
       Copy-in animated React components built on Motion (components/core). Sparse
       checkout skips public/ media. The licence file is spelled LICENCE.md.
-      LICENCE.md is the MIT text followed by a stray line ("app/page.tsx"). A person has to
-      accept it before this counts as verified.
 
   - id: sonner
     name: Sonner

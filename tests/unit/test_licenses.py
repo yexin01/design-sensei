@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import time
 import unittest
@@ -482,6 +483,31 @@ class StrictDetectorTests(unittest.TestCase):
                                      "The above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n", ""))):
             with self.subTest(name):
                 self.assertEqual(cl.detect_spdx(text), (spdx, []))
+
+    def test_a_stray_file_path_is_noise(self):
+        for name, spdx, body in (("after MIT", "MIT", MIT_TEXT), ("after Apache", "Apache-2.0", APACHE)):
+            with self.subTest(name):
+                self.assertEqual(cl.detect_spdx(body + "\napp/page.tsx\n"), (spdx, []))
+
+    def test_a_single_word_can_be_a_condition(self):
+        lines = ("NON-COMMERCIAL", "noncommercial-only", "evaluation-only", "noncommercial", "noncommercial_only", "NoCommercialUse",
+                 "CC-BY-NC-4.0", "GPL-3.0", "UNLICENSED", "PROPRIETARY", "Confidential", "InternalUseOnly", "\u4ec5\u9650\u975e\u5546\u4e1a\u7528\u9014",
+                 "docs/NONCOMMERCIAL.md", "see/LICENSE-PRO.md", "docs/commercial_terms.pdf", "legal/EULA.txt", "x/" + "a" * 90 + ".md")
+        for line in lines:
+            with self.subTest(line):
+                self.assertEqual(cl.detect_spdx(MIT_TEXT + "\n" + line + "\n")[0], "LicenseRef-Custom")
+
+    def test_the_apache_copy_with_one_added_article(self):
+        def altered(text, before, after):
+            out, count = re.subn(r"\s+".join(before.split()), after, text)
+            self.assertEqual(count, 1, before)
+            return out
+
+        widespread = altered(APACHE, "submitted to Licensor for inclusion", "submitted to the Licensor for inclusion")
+        self.assertEqual(cl.detect_spdx(widespread), ("Apache-2.0", []))
+        # only that text: an article added anywhere else is still a change
+        for text in (APACHE, widespread):
+            self.assertEqual(cl.detect_spdx(altered(text, "on behalf of whom", "on behalf of the whom"))[0], "LicenseRef-Custom")
 
     def test_the_official_cc0_text_with_its_preamble(self):
         self.assertEqual(cl.detect_spdx(CC_ZERO), ("CC0-1.0", []))

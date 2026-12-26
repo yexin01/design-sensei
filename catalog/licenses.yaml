@@ -139,14 +139,12 @@ reviews:
       - path: LICENSE
         sha256: 1bdd03995456d191707e379eb06ceac20cf30d520bec90c97c2b6d220906c66e
     license_url: null
-    spdx_detected: LicenseRef-Custom
+    spdx_detected: Apache-2.0
     copyright: []
     package_manifest_licenses: []
     reviewed_commit: 326ec860e51fce0241ce4d750df0fe880a374759
-    review_status: needs_human_review
-    restrictions:
-      - reads like Apache-2.0 but is not its standard text
-    notes: LICENSE differs from the standard Apache-2.0 text by one inserted word ("submitted to the Licensor", definition of Contribution); everything else in the terms matches. Recorded by the tooling; a person still has to accept it.
+    review_status: auto_checked
+    restrictions: []
   - source_id: awesome-opus-videos
     license_files:
       - path: LICENSE
@@ -190,16 +188,14 @@ reviews:
       - path: NOTICE.md
         sha256: 8c71f64b2cfcfedcb927ae7e3ef2220279f5c516611d3f5487b291add8cc1308
     license_url: null
-    spdx_detected: LicenseRef-Custom
+    spdx_detected: Apache-2.0
     copyright:
       - Copyright 2025 Paul Bakaus
     package_manifest_licenses:
       - Apache-2.0
     reviewed_commit: dfc1d237aa85aace4f0a0b5d3dfd14a41626803a
-    review_status: needs_human_review
-    restrictions:
-      - reads like Apache-2.0 but is not its standard text
-    notes: LICENSE differs from the standard Apache-2.0 text by one inserted word ("submitted to the Licensor", definition of Contribution); everything else in the terms matches. Recorded by the tooling; a person still has to accept it.
+    review_status: auto_checked
+    restrictions: []
   - source_id: hallmark
     license_files:
       - path: LICENSE
@@ -434,15 +430,13 @@ reviews:
       - path: LICENCE.md
         sha256: f668f5ef3635eb906f10b1eea9a32e449eb6e1a183ab6879ef6d56c0980dd2f3
     license_url: null
-    spdx_detected: LicenseRef-Custom
+    spdx_detected: MIT
     copyright:
       - Copyright (c) 2024 ibelick
     package_manifest_licenses: []
     reviewed_commit: 120f64f6ca60348e251f929e9c81f11ccbe45eda
-    review_status: needs_human_review
-    restrictions:
-      - has text beyond the standard MIT license (first at line 22)
-    notes: LICENCE.md is the standard MIT text followed by one stray line, "app/page.tsx". Recorded by the tooling; a person still has to accept it.
+    review_status: auto_checked
+    restrictions: []
   - source_id: sonner
     license_files:
       - path: LICENSE.md

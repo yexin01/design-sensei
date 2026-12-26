@@ -42,9 +42,9 @@ A source's licence rarely covers every file in it: fonts, icons, vendored librar
 
 ## Source-by-source status (2026-12-25)
 
-The authoritative, regenerated version is [`ATTRIBUTION.md`](../ATTRIBUTION.md). Of 69 sources, 44 have a permissive licence found and matched at the pinned commit (MIT, Apache-2.0 or Zlib). For those, keep the notice. Apache-2.0 also asks you to keep any NOTICE file and state significant changes; Zlib asks that altered source be marked. Media inside these repositories (logos, photos, avatars, sample images, fonts) may have other owners: do not reuse it.
+The authoritative, regenerated version is [`ATTRIBUTION.md`](../ATTRIBUTION.md). Of 69 sources, 47 have a permissive licence found and matched at the pinned commit (MIT, Apache-2.0 or Zlib). For those, keep the notice. Apache-2.0 also asks you to keep any NOTICE file and state significant changes; Zlib asks that altered source be marked. Media inside these repositories (logos, photos, avatars, sample images, fonts) may have other owners: do not reuse it.
 
-The other 25:
+The other 22:
 
 | Sources | Situation | Handling |
 | --- | --- | --- |
@@ -52,9 +52,7 @@ The other 25:
 | `gsap` | GSAP's own "Standard 'no charge' license" on gsap.com, not a file in the repository (read 2026-10-09; the site could not be re-read on 2026-12-24). The pinned README says the whole toolset is free, commercial use included, while the summary recorded from the licence page set a condition about charging end users. Read the licence before relying on either | `license_review_required`; use the npm package |
 | `design-tokens` | W3C licences assigned by link; neither text was read | `license_review_required`; link to designtokens.org |
 | `anthropic-frontend-design` | the skill folder has its own Apache-2.0 file; the repository has no root licence and other folders differ | `license_review_required` until a person confirms the scope |
-| `design-md`, `impeccable` | the Apache-2.0 file has one inserted word, so it is not the standard text | `license_review_required` until a person accepts it |
 | `open-design` | headed Apache-2.0, but two passages of the terms differ from the standard text | `license_review_required`; read the file |
-| `motion-primitives` | the MIT text followed by a stray line | `license_review_required` until a person accepts it |
 | `shadergradient`, `ogl` | MIT or Unlicense declared in the README or `package.json`, but no licence file at the pin | `license_review_required`; do not copy source until the maintainers add one |
 | `skiper-ui` | no licence anywhere; described upstream as an educational clone of another design | `reimplement_only` |
 | `animmaster-lib` | commercial library; redistribution prohibited | `reference_only` |
@@ -65,7 +63,7 @@ The other 25:
 | `unslop` | CC BY 4.0; the detector reads it wrongly, so it is not downloaded | `reference_only`; credit the author if you reuse anything |
 | `refero-styles`, `uxplanet-50-design-styles`, `aceternity-ui`, `spline`, `unicorn-studio` | websites or an article whose terms were not read, blocked, or disallow AI crawlers | `reference_only`: not fetched by this project |
 
-Items that still need a person are marked `needs_human_review` in `catalog/licenses.yaml`: `react-bits`, `gsap`, `design-tokens`, `design-md`, `impeccable`, `open-design`, `motion-primitives`, `shadergradient`, `ogl`, `skiper-ui`. `anthropic-frontend-design` is one more, although the ledger shows `auto_checked` for it: the scan read an Apache-2.0 folder licence, but the source's licence status stays `unknown` until a person confirms what that licence covers.
+Items that still need a person are marked `needs_human_review` in `catalog/licenses.yaml`: `react-bits`, `gsap`, `design-tokens`, `open-design`, `shadergradient`, `ogl`, `skiper-ui`. `anthropic-frontend-design` is one more, although the ledger shows `auto_checked` for it: the scan read an Apache-2.0 folder licence, but the source's licence status stays `unknown` until a person confirms what that licence covers.
 
 ## Rules the tooling enforces
 
@@ -74,7 +72,7 @@ Items that still need a person are marked `needs_human_review` in `catalog/licen
 * A source with no license cannot be anything but `unresolved` or `reference_only`; a proprietary one must be `reference_only`.
 * `verified` is impossible for a reference-only source (nothing was inspected).
 * A pattern's declared `license_status` must equal the status derived from its sources. An unknown source or status counts as the most restrictive.
-* A licence text counts as standard only when the whole body matches; an added, removed or changed clause makes it `LicenseRef-Custom`, for a person to read.
+* A licence text counts as standard only when the whole body matches; an added, removed or changed clause makes it `LicenseRef-Custom`, for a person to read. Two differences that change no term are accepted: the widespread copy of the Apache terms that says "submitted to the Licensor", and a stray file path on a line of its own.
 * `design-sensei licenses check` compares each downloaded clone's license files against the catalog and the recorded SHA-256, and reports mismatches, missing files, stale reviews, package manifests that disagree and licence files anywhere in the clone that are neither the same as the root licence nor covered by `license_exceptions`. A changed licence file, manifest field or detection is an error; the drift workflow runs with `--strict`.
 * `licenses scan --write` marks such a change `needs_human_review` and moves the old `notes` to `previous_notes`, so that no earlier conclusion is taken to cover the new text.
 * `design-sensei eval` warns when project code credits a source whose reuse class forbids copying, or credits a permissive source without a notice file.

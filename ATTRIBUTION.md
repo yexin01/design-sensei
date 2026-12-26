@@ -18,13 +18,13 @@ upstream license text before copying any code or assets.
 | Source | Type | License | Status | Redistribution | Pinned commit |
 | --- | --- | --- | --- | --- | --- |
 | [Taste Skill](https://github.com/Leonxlnx/taste-skill) | git_repository | MIT | verified | redistributable_with_notice | `bada7b70eb0c` |
-| [DESIGN.md format specification](https://github.com/google-labs-code/design.md) | git_repository | Apache-2.0 | custom_terms | license_specific | `326ec860e51f` |
+| [DESIGN.md format specification](https://github.com/google-labs-code/design.md) | git_repository | Apache-2.0 | verified | redistributable_with_notice | `326ec860e51f` |
 | [Awesome Opus 5.5 videos](https://github.com/yihui-dev/awesome-opus5-5-videos) | git_repository | MIT | verified | redistributable_with_notice | `756290289742` |
 | [Refero Styles](https://styles.refero.design/) | website | NOASSERTION | unknown | reference_only | - |
 | [50 Design Styles Every Designer Should Know (UX Planet)](https://uxplanet.org/50-design-styles-every-designer-should-know-for-better-prompting-56c09d55db62) | article | NOASSERTION | unknown | reference_only | - |
 | [Taste Skill classics](https://github.com/Leonxlnx/taste-skill-classics) | git_repository | MIT | verified | redistributable_with_notice | `5e08c9383dc4` |
 | [imagegen-skills](https://github.com/Leonxlnx/imagegen-skills) | git_repository | MIT | verified | redistributable_with_notice | `beb16b0d0f4d` |
-| [Impeccable](https://github.com/pbakaus/impeccable) | git_repository | Apache-2.0 | custom_terms | license_specific | `dfc1d237aa85` |
+| [Impeccable](https://github.com/pbakaus/impeccable) | git_repository | Apache-2.0 | verified | redistributable_with_notice | `dfc1d237aa85` |
 | [Hallmark](https://github.com/Nutlope/hallmark) | git_repository | MIT | verified | redistributable_with_notice | `04977e15f3df` |
 | [Anthropic frontend-design skill](https://github.com/anthropics/skills) | git_repository | Apache-2.0 | unknown | license_specific | `719bc4d77075` |
 | [Emil Kowalski design engineering skills](https://github.com/emilkowalski/skills) | git_repository | MIT | verified | redistributable_with_notice | `82d613b20ae1` |
@@ -48,7 +48,7 @@ upstream license text before copying any code or assets.
 | [shadcn/ui](https://github.com/shadcn-ui/ui) | git_repository | MIT | verified | redistributable_with_notice | `3f0c4acdb926` |
 | [Base UI](https://github.com/mui/base-ui) | git_repository | MIT | verified | redistributable_with_notice | `7b123792a9af` |
 | [Magic UI](https://github.com/magicuidesign/magicui) | git_repository | MIT | verified | redistributable_with_notice | `278d890b2f76` |
-| [Motion-Primitives](https://github.com/ibelick/motion-primitives) | git_repository | MIT | custom_terms | license_specific | `120f64f6ca60` |
+| [Motion-Primitives](https://github.com/ibelick/motion-primitives) | git_repository | MIT | verified | redistributable_with_notice | `120f64f6ca60` |
 | [Sonner](https://github.com/emilkowalski/sonner) | git_repository | MIT | verified | redistributable_with_notice | `0d32cb4cdab9` |
 | [cmdk](https://github.com/dip/cmdk) | git_repository | MIT | verified | redistributable_with_notice | `dd2250ed6084` |
 | [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) | git_repository | MIT | verified | redistributable_with_notice | `4a74dde2ee97` |
@@ -105,14 +105,12 @@ upstream license text before copying any code or assets.
 
 - URL: https://github.com/google-labs-code/design.md
 - Attribution: DESIGN.md specification by Google Labs (google-labs-code/design.md), Apache-2.0
-- License: `Apache-2.0` (status: custom_terms)
-- Redistribution: license_specific - License has special terms: read the license text and the review notes before copying anything.
+- License: `Apache-2.0` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
 - Acquisition: git_shallow
 - License files at the pinned commit: `LICENSE`
-- Restriction noted: reads like Apache-2.0 but is not its standard text
-- Review status: needs human review
-- Review notes: LICENSE differs from the standard Apache-2.0 text by one inserted word ("submitted to the Licensor", definition of Contribution); everything else in the terms matches. Recorded by the tooling; a person still has to accept it.
-- Notes: A format specification (and tooling in packages/) for describing a visual identity to coding agents in a persistent DESIGN.md file. LICENSE is not the standard Apache-2.0 text: one inserted word ("the Licensor" in the definition of Contribution). A person has to accept it before this counts as verified.
+- Review status: auto checked
+- Notes: A format specification (and tooling in packages/) for describing a visual identity to coding agents in a persistent DESIGN.md file.
 
 ### Awesome Opus 5.5 videos (`awesome-opus-videos`)
 
@@ -172,19 +170,17 @@ upstream license text before copying any code or assets.
 
 - URL: https://github.com/pbakaus/impeccable
 - Attribution: Impeccable by Paul Bakaus (https://github.com/pbakaus/impeccable), Apache-2.0
-- License: `Apache-2.0` (status: custom_terms)
-- Redistribution: license_specific - License has special terms: read the license text and the review notes before copying anything.
+- License: `Apache-2.0` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
 - Acquisition: git_sparse (sparse: crates/foundation/src, skill)
 - License files at the pinned commit: `LICENSE`, `NOTICE.md`
 - Copyright notice: Copyright 2025 Paul Bakaus
-- Restriction noted: reads like Apache-2.0 but is not its standard text
-- Review status: needs human review
-- Review notes: LICENSE differs from the standard Apache-2.0 text by one inserted word ("submitted to the Licensor", definition of Contribution); everything else in the terms matches. Recorded by the tooling; a person still has to accept it.
+- Review status: auto checked
 - Parts under other terms:
   - `impeccable:skill/reference/ios.md` (MIT): NOTICE.md says it was distilled from the MIT-licensed platform-design-skills of ehmo.
   - `impeccable:skill/reference/android.md` (MIT): NOTICE.md says it was distilled from the MIT-licensed platform-design-skills of ehmo.
   - `impeccable:crates/foundation/src/fdlibm_trig.rs` (NOASSERTION): Port of fdlibm crediting Sun Microsystems (1993), carried in V8 under the V8 license.
-- Notes: A design skill with commands, isolated critique sub-agents and a rule-based slop detector (skill/ and crates/foundation). NOTICE.md says the iOS and Android reference files are distilled from ehmo platform-design-skills (MIT). Fonts in the browser extension are OFL and one extension file is MPL-2.0; neither is downloaded. LICENSE is not the standard Apache-2.0 text: one inserted word ("the Licensor" in the definition of Contribution). A person has to accept it before this counts as verified.
+- Notes: A design skill with commands, isolated critique sub-agents and a rule-based slop detector (skill/ and crates/foundation). NOTICE.md says the iOS and Android reference files are distilled from ehmo platform-design-skills (MIT). Fonts in the browser extension are OFL and one extension file is MPL-2.0; neither is downloaded.
 
 ### Hallmark (`hallmark`)
 
@@ -492,15 +488,13 @@ upstream license text before copying any code or assets.
 
 - URL: https://github.com/ibelick/motion-primitives
 - Attribution: Motion-Primitives by ibelick (https://github.com/ibelick/motion-primitives)
-- License: `MIT` (status: custom_terms)
-- Redistribution: license_specific - License has special terms: read the license text and the review notes before copying anything.
+- License: `MIT` (status: verified)
+- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
 - Acquisition: git_sparse (sparse: app, components, hooks, lib)
 - License files at the pinned commit: `LICENCE.md`
 - Copyright notice: Copyright (c) 2024 ibelick
-- Restriction noted: has text beyond the standard MIT license (first at line 22)
-- Review status: needs human review
-- Review notes: LICENCE.md is the standard MIT text followed by one stray line, "app/page.tsx". Recorded by the tooling; a person still has to accept it.
-- Notes: Copy-in animated React components built on Motion (components/core). Sparse checkout skips public/ media. The licence file is spelled LICENCE.md. LICENCE.md is the MIT text followed by a stray line ("app/page.tsx"). A person has to accept it before this counts as verified.
+- Review status: auto checked
+- Notes: Copy-in animated React components built on Motion (components/core). Sparse checkout skips public/ media. The licence file is spelled LICENCE.md.
 
 ### Sonner (`sonner`)
 

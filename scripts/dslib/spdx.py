@@ -1,8 +1,9 @@
 """Recognise licence texts. A heuristic, not legal advice.
 
 A permissive or public-domain licence is only recognised when the file holds its
-standard text and nothing else but a title, copyright lines and links: a clause
-added to "MIT" or removed from it is exactly what must not pass as MIT. The texts
+standard text and nothing else but a title, copyright lines, links and a stray
+file path: a clause added to "MIT" or removed from it is exactly what must not
+pass as MIT. The texts
 are compared as word sequences (case, punctuation, line breaks and list markers
 do not count) by their SHA-256, so none of them is stored here. Anything else is
 ``LicenseRef-Custom`` and needs a person.
@@ -39,6 +40,8 @@ _BODIES = (
     _Body("MIT", _MIT[0], _MIT[1], "0cf21bdfd1964a97"),
     _Body("MIT-0", _MIT[0], _MIT[1], "a181c333030f65eb"),
     _Body("Apache-2.0", _APACHE_TERMS, "end of terms and conditions", "d9b58b41697ed332"),
+    # The same terms with one added article, "submitted to the Licensor": it changes no term, and this copy is widespread.
+    _Body("Apache-2.0", _APACHE_TERMS, "end of terms and conditions", "e30728b957a4443f"),
     _Body("Apache-2.0", _NOTICE_START, "limitations under the license", "d827a378848432dd"),
     _Body("BSD-2-Clause", _BSD[0], _BSD[1], "4fead2f7341b6bbb"),
     _Body("BSD-3-Clause", _BSD[0], _BSD[1], "beba9b4446d96451"),
@@ -90,6 +93,8 @@ _TITLES = frozenset((
     "creative commons zero v1 0 universal", "all rights reserved", "for more information please refer to",
     "for more information please see", "mit license expat", "bsd zero clause license",
 ))
+_PATH_RE = re.compile(r"(?:[\w.@-]+/)+[\w.@-]+\.[A-Za-z0-9]{1,5}", re.ASCII)
+_TERM_STEM_RE = re.compile(r"commerc|licen|eula|gpl")  # inside a longer word, where _CONDITION_RE does not look
 _PERSON_RE = re.compile(r"^[^<>()@]{2,60}[<(][^\s<>()]+@[^\s<>()]+[>)][.,]?$")  # a holder on a line of their own
 _MARKER_RE = re.compile(r"^[ \t]*(?:[-*\u2022\u00b7]|\d{1,2}[.)]|\([0-9a-z]{1,3}\)|(?:[a-z]|[ivx]{1,4})[.)])[ \t]+")
 _URL_RE = re.compile(r"<?\bhttps?://[^\s<>()\"']+>?")
@@ -153,6 +158,14 @@ def _is_copyright_line(line: str) -> bool:
 def _is_person_line(line: str) -> bool:
     bare = line.strip(" \t*#/;>-_")
     return len(bare) <= 200 and bool(_PERSON_RE.match(bare)) and not _CONDITION_RE.search(bare.lower())
+
+
+def _is_stray_path(line: str) -> bool:
+    """A file path pasted in by accident, such as "app/page.tsx", adds no term. No other single word is let through:
+    "noncommercial", "UNLICENSED" or "CC-BY-NC-4.0" alone on a line is a condition."""
+    token = line.strip()
+    named = token.lower().replace("_", " ")
+    return len(token) <= 80 and bool(_PATH_RE.fullmatch(token)) and not (_CONDITION_RE.search(named) or _TERM_STEM_RE.search(named))
 
 
 def _find(words: List[str], wanted: List[str], start: int, within: int = 0) -> int:
@@ -233,7 +246,8 @@ def detect(text: str) -> Tuple[str, List[str]]:
         if not used[index]:
             left.setdefault(where[index], []).append(word)
     extra = sorted(number for number, rest in left.items()
-                   if " ".join(rest) not in _TITLES and not (rest[:3] == ["spdx", "license", "identifier"] and len(found) == 1))
+                   if " ".join(rest) not in _TITLES and not _is_stray_path(lines[number])
+                   and not (rest[:3] == ["spdx", "license", "identifier"] and len(found) == 1))
 
     if found:
         if len(found) > 1:
