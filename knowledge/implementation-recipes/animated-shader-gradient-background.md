@@ -298,7 +298,11 @@ Notes:
 - Throttle the CPU 4x and watch frame time; on a mid-range phone try `renderScale` 0.35 to 0.5 for route A.
 - A route A page with the module blocked or the context lost keeps the CSS gradient.
 
-I ran route A in headless Chrome on macOS with software rendering: it compiled and drew at the capped buffer size (a 1200 by 713 CSS-pixel hero at DPR 2 gave a 1200 by 713 buffer), reduced motion drew only the fixed still frame and requested no animation frames, and the palette contrast numbers above were measured on its output. Not checked: real GPUs, Safari, Firefox, phones, and all of route B.
+I ran route A in headless Chromium 159 with software rendering on 2026-12-25, with `requireHardware: false`: a 1200 by
+713 CSS-pixel hero at DPR 2 got a 900 by 535 buffer, reduced motion drew only the fixed still frame and requested no
+animation frames, a lost context stopped the loop until it was restored, and `stop()` followed by a second start on the same
+canvas animated again. The palette contrast numbers above were measured on its output. Not checked: real GPUs, Safari,
+Firefox, phones, and all of route B.
 
 ## Upstream references
 
