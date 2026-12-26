@@ -53,7 +53,7 @@ Always check `COMPILE_STATUS` and `LINK_STATUS` and print the info log; shader e
 ## Size, DPR and resize
 
 ```js
-const dpr = Math.min(window.devicePixelRatio || 1, 2) * renderScale;       // cap DPR; renderScale 0.5 to 1
+const dpr = Math.min(window.devicePixelRatio || 1, 1.5) * renderScale;     // cap: 1.5 full viewport, 2 small canvas
 const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
 const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
 if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
