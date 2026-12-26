@@ -49,6 +49,16 @@ class Base(helpers.TempDirTest):
         return helpers.call_main(de.main, list(argv) + self.base, root=self.layout.root)
 
 
+class ScanTests(Base):
+    @unittest.skipUnless(os.name == "posix", "needs symbolic links")
+    def test_links_in_a_project_are_not_followed(self):
+        site = self.site({"index.html": "<p>hello</p>"})
+        outside = self.site({"private.html": "<img src=x>", "deep/more.html": "<img src=x>", "LICENSE": "alpha"}, name="outside")
+        os.symlink(str(outside / "private.html"), str(site / "linked.html"))
+        os.symlink(str(outside / "deep"), str(site / "folder"))
+        self.assertEqual([s.rel for s in de.load_project(site).sources], ["index.html"])
+
+
 class B9FalseNegatives(Base):
     """A page with many real defects must not come out clean."""
 

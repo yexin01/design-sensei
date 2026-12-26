@@ -1,4 +1,5 @@
 import json
+import os
 import unittest
 
 from tests import helpers
@@ -50,6 +51,15 @@ class SearchTests(helpers.TempDirTest):
         self.assertIn("liquid-glass-button", self.ids(["frosted"]))
         self.assertIn("style-brutalism", self.ids(["brutal"]))
         self.assertIn("smooth-scroll", self.ids(["parallax"]))  # parallax -> scroll
+
+    @unittest.skipUnless(os.name == "posix", "needs symbolic links")
+    def test_content_search_does_not_follow_a_link_in_a_checkout(self):
+        folder = self.layout.sources_dir / "alpha"
+        folder.mkdir(parents=True)
+        (folder / "own.js").write_text("zebracrossing\n", encoding="utf-8")
+        (self.tmp / "private.js").write_text("zebracrossing\n", encoding="utf-8")
+        os.symlink(str(self.tmp / "private.js"), str(folder / "link.js"))
+        self.assertEqual(self.ids(["zebracrossing", "--content"]), ["alpha:own.js"])
 
     def test_stemming_matches_plurals(self):
         self.assertIn("shader-background", self.ids(["shaders"]))

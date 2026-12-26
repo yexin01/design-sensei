@@ -31,7 +31,6 @@ SKIP_DIRS = {
     ".github", ".vscode", ".husky", ".changeset", ".idea", ".storybook",
 }
 SKIP_FILES = {"package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb", "npm-shrinkwrap.json", ".DS_Store"}
-SECRET_FILE_RE = re.compile(r"(^\.env($|\.)|\.pem$|\.key$|id_rsa|credentials)", re.IGNORECASE)
 BINARY_EXTS = {
     ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".ico", ".bmp", ".tiff", ".mp4", ".webm", ".mov", ".mp3", ".wav",
     ".ogg", ".woff", ".woff2", ".ttf", ".otf", ".eot", ".zip", ".gz", ".tgz", ".wasm", ".pdf", ".glb", ".gltf", ".hdr",
@@ -230,7 +229,7 @@ def index_source(layout: Layout, src: Dict[str, Any]) -> Optional[Dict[str, Any]
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and d.isprintable() and not os.path.islink(os.path.join(dirpath, d)))
         for name in sorted(filenames):
             full = Path(dirpath) / name
-            if full.is_symlink() or name in SKIP_FILES or SECRET_FILE_RE.search(name) or not name.isprintable():
+            if full.is_symlink() or name in SKIP_FILES or not name.isprintable():
                 continue
             rel = full.relative_to(root).as_posix()
             ext = full.suffix.lower()

@@ -1,9 +1,11 @@
 """`design-sensei recommend`: styles, patterns, licence gate, fallback, filters, config, offline behaviour."""
 
 import json
+import os
 import socket
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests import helpers
 from tests.helpers import make_pattern, make_source, run_cli
@@ -301,6 +303,12 @@ class LicenseGateTests(RecommendBase):
         self.assertEqual(gate["review_sources"], ["delta"])
         self.assertIn("`design-sensei sources show delta`", gate["line"])
 
+    def test_every_class_that_limits_copying_names_the_terms_to_read(self):
+        for status, reuse in ((k, v[0]) for k, v in catalog.REUSE_GUIDANCE.items()):
+            with self.subTest(reuse):
+                gate = rc.license_gate([{"id": "p", "reuse": reuse, "license_status": "verified", "source_licenses": [{"id": "alpha", "redistribution_status": status}]}])
+                self.assertEqual("Read the terms first: `design-sensei sources show alpha`" in gate["line"], reuse != "copy_with_attribution")
+
     def test_strictest_class_wins_and_each_pattern_is_listed(self):
         d = self.data("glass cursor trail marquee", "--limit", "9")
         order = ["original", "copy_with_attribution", "license_review_required", "verify_first", "reimplement_only", "reference_only"]
@@ -452,6 +460,9 @@ class OfflineAndSourcesTests(RecommendBase):
         self.assertFalse([s for s in d["next_steps"] if "sources sync" in s])
 
     def test_offline_mode_never_suggests_a_download(self):
+        with mock.patch.dict(os.environ, {"DESIGN_SENSEI_OFFLINE": "yes"}):  # anything but 0 counts, as in the other commands
+            self.assertNotIn("sources sync", " ".join(self.data("glass")["next_steps"]))
+        self.assertIn("sources sync", " ".join(self.data("glass")["next_steps"]))
         (self.project / ".design-sensei.yaml").write_text("source_acquisition_mode: offline\n")
         steps = self.data("glass hero button", "--allowed-deps", "any")["next_steps"]
         self.assertFalse([s for s in steps if "sources sync" in s])

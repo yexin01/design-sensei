@@ -50,6 +50,11 @@ class OtherTermsTests(helpers.TempDirTest):
                          {"src/ported.js": "pending_verification", "icons": "pending_verification", "icons/logo.js": "pending_verification",  # ISC and CC are not in this policy
                           "lab": "redistributable_with_notice", "x": "license_specific"})
 
+    def test_of_several_terms_for_one_file_the_strictest_counts(self):
+        free, open_question = catalog.Part("x", "MIT", "a", "redistributable_with_notice"), catalog.Part("x", "NOASSERTION", "b", "pending_verification")
+        for parts in ([free, open_question], [open_question, free]):
+            self.assertEqual(catalog.combined_terms(parts).redistribution_status, "pending_verification")
+
     def test_read_states_the_terms_of_the_file(self):
         ported = self.run_cli("read", "alpha:src/ported.js")
         self.assertIn("licence of this file: NOASSERTION (the rest of alpha: MIT) | Ported from a demo; no licence is stated. | reuse: verify_first", ported)
@@ -64,6 +69,9 @@ class OtherTermsTests(helpers.TempDirTest):
         free = self.run_cli("search", "zebracrossing", "--content", "--limit", "9", "--redistribution", "redistributable_with_notice")
         self.assertIn("alpha:src/own.js", free)
         self.assertNotIn("alpha:src/ported.js", free)
+        unchecked = self.run_cli("search", "zebracrossing", "--content", "--limit", "9", "--redistribution", "pending_verification")
+        self.assertIn("alpha:src/ported.js", unchecked)  # although its source is not
+        self.assertNotIn("alpha:src/own.js", unchecked)
 
     def test_a_pattern_names_only_the_files_with_stricter_terms(self):
         for command in (["search", "glowing"], ["search", "glowing", "--detail", "full"], ["recommend", "glowing carousel gallery", "--project", str(self.tmp)]):

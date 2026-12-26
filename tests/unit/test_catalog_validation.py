@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 
 from tests import helpers
 from tests.helpers import make_pattern, make_source
@@ -254,9 +255,14 @@ class CliTests(helpers.TempDirTest):
         code, _, _ = helpers.call_main(vc.main, ["validate", "--strict", "--home", str(layout.home)], root=layout.root)
         self.assertEqual(code, 1)  # required upstream sources are missing in the fixture
 
-
-if __name__ == "__main__":
-    unittest.main()
+    def test_a_warning_fails_only_with_strict(self):
+        layout = helpers.make_toolkit(self.tmp)
+        report = vc.Report()
+        report.warn("somewhere", "something is odd")
+        with mock.patch.object(vc, "run_validation", return_value=report):
+            for flags, expected in (([], 0), (["--strict"], 1)):
+                with self.subTest(flags):
+                    self.assertEqual(helpers.call_main(vc.main, ["validate", "--home", str(layout.home)] + flags, root=layout.root)[0], expected)
 
 
 class SkillDocTests(helpers.TempDirTest):
@@ -505,3 +511,7 @@ class RealSkillTests(unittest.TestCase):
                                        "responsive-design.md", "accessibility.md", "performance.md", "design-qa.md", "source-usage.md",
                                        "anti-slop.md", "critique-loop.md", "redesign.md", "modern-css.md"]))
         self.assertEqual(len(list((skill.parent / "patterns").glob("*.md"))), 25)
+
+
+if __name__ == "__main__":
+    unittest.main()

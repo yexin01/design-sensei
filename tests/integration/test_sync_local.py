@@ -106,6 +106,21 @@ class AcquireTests(SyncBase):
         self.assertEqual(res.status, ss.WOULD_ACQUIRE)
         self.assertFalse(self.dest().exists())
         self.assertFalse(self.layout.lock_path.exists())
+        ss.sync_one(self.layout, src, self.opts)
+        res = ss.sync_one(self.layout, dict(src, pinned_commit=self.c2), opts)
+        self.assertEqual((res.status, gitops.head_commit(str(self.dest()))), (ss.WOULD_UPDATE, self.c1))
+
+    def test_a_checkout_that_did_not_reach_the_wanted_commit_is_a_failure(self):
+        src = self.make()
+        with mock.patch.object(ss, "_checkout"):  # git reports success and did nothing
+            self.assertEqual(ss.sync_one(self.layout, src, self.opts).status, ss.FAILED)
+            self.assertEqual(list(self.layout.sources_dir.iterdir()), [])
+        ss.sync_one(self.layout, src, self.opts)
+        newer = dict(src, pinned_commit=self.c2)
+        with mock.patch.object(ss, "_checkout"):
+            res = ss.sync_one(self.layout, newer, self.opts)
+        self.assertEqual((res.status, gitops.head_commit(str(self.dest()))), (ss.FAILED, self.c1), res.message)
+        self.assertEqual(ss.sync_one(self.layout, newer, self.opts).status, ss.UPDATED)
 
 
 class SafetyTests(SyncBase):

@@ -40,12 +40,14 @@ class IndexTests(helpers.TempDirTest):
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             (root / rel).write_text(text, encoding="utf-8")
         os.symlink(str(self.tmp), str(root / "link-to-outside"))
+        (self.tmp / "private.js").write_text("export const secret = 1\n", encoding="utf-8")
+        os.symlink(str(self.tmp / "private.js"), str(root / "src" / "link.js"))
         self.index = ix.build_index(self.layout)
         self.entry = self.index["sources"]["alpha"]
         self.paths = {f["path"]: f for f in self.entry["files"]}
 
     def test_excludes_dependencies_build_output_lockfiles_secrets_binaries_symlinks(self):
-        for bad in ("node_modules/dep/index.js", "dist/bundle.js", "package-lock.json", ".env", "id_rsa.key", "image.png", "link-to-outside", ".github/workflows/ci.yml"):
+        for bad in ("node_modules/dep/index.js", "dist/bundle.js", "package-lock.json", ".env", "id_rsa.key", "image.png", "link-to-outside", "src/link.js", ".github/workflows/ci.yml"):
             self.assertNotIn(bad, self.paths)
         self.assertEqual(self.entry["media_files"], {".png": 1})
 

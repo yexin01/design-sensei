@@ -1,8 +1,10 @@
 import json
+import os
 import re
 import shutil
 import time
 import unittest
+from pathlib import Path
 
 from tests import helpers
 from tests.helpers import make_source
@@ -584,6 +586,26 @@ class OtherLicenseMaterialTests(helpers.TempDirTest):
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             (root / rel).write_text(text, encoding="utf-8")
         return layout, src
+
+    @unittest.skipUnless(os.name == "posix", "needs symbolic links")
+    def test_licences_are_not_read_through_links(self):
+        layout, _ = self.clone()
+        root = layout.sources_dir / "alpha"
+        (self.tmp / "elsewhere").mkdir()
+        (self.tmp / "elsewhere" / "LICENSE").write_text(MIT_TEXT, encoding="utf-8")
+        os.symlink(str(self.tmp / "elsewhere"), str(root / "linked"))
+        os.symlink(str(root / "LICENSE"), str(root / "copy"))
+        (self.tmp / "elsewhere" / "package.json").write_text('{"license": "GPL-3.0-only"}', encoding="utf-8")
+        for name in ("LICENSE-2", "NOTICE", "docs/LICENSE", "docs/package.json"):
+            (root / name).parent.mkdir(exist_ok=True)
+            os.symlink(str(self.tmp / "elsewhere" / Path(name).name.replace("-2", "").replace("NOTICE", "LICENSE")), str(root / name))
+        for rel, found in (("LICENSE", True), ("linked/LICENSE", False), ("copy", False), ("../../elsewhere/LICENSE", False), ("missing", False)):
+            with self.subTest(rel):
+                self.assertEqual(cl.declared_license_file(root, {"license_file": rel}) is not None, found)
+        self.assertEqual([p.name for p in cl.find_license_files(root)], ["LICENSE"])
+        nested = [p.relative_to(root).as_posix() for p in cl.find_license_files(root, nested=True, notices=True) + cl.license_material(root, [])[0]]
+        self.assertFalse({"docs/LICENSE", "LICENSE-2", "NOTICE"} & set(nested), nested)
+        self.assertEqual(cl.manifest_licenses(root), [])
 
     def test_found_by_name_at_any_depth(self):
         layout, src = self.clone()
