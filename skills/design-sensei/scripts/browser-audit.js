@@ -33,7 +33,7 @@
   const [scrollWidth, clientWidth, scrollLeft, scrollTop, scrollTo] = ["scrollWidth", "clientWidth", "scrollLeft", "scrollTop", "scrollTo"].map((name) => native(Element, name));
   const zoomOf = "currentCSSZoom" in Element.prototype ? native(Element, "currentCSSZoom") : () => 1;
   const ofDocument = (name, ...args) => native(Document, name)(document, ...args);
-  const act = (el, name, options) => native(el instanceof SVGElement ? SVGElement : HTMLElement, name)(el, options);
+  const act = (el, name, options) => native([SVGElement, window.MathMLElement].find((type) => type && el instanceof type) || HTMLElement, name)(el, options);
   const animate = (el, frames, options) => native(Element, "animate")(el, frames, options);
   const hostOf = (node) => (node instanceof ShadowRoot ? node.host : null);
   const doc = ofDocument("documentElement");
@@ -556,16 +556,24 @@
       s.display, s.visibility, s.opacity, s.clipPath, effects(s.filter), [s.transform, s.translate, s.scale, s.rotate].filter((value) => !STILL.test(value)),
       node instanceof SVGElement && [s.fill, s.stroke, s.strokeWidth], which && [s.content, s.width, s.height, s.top, s.right, s.bottom, s.left]];
   };
-  const drawing = (nodes) => nodes.map((node) => visible(node) && JSON.stringify([rectOf(node), look(node), look(node, "::before"), look(node, "::after")])).join();
+  // All that is drawn for a node, part by part, its place first; no parts for one that cannot be seen.
+  const partsOf = (node) => (visible(node) ? [rectOf(node), ...look(node), look(node, "::before"), look(node, "::after")].map((part) => JSON.stringify(part)) : []);
+  const snapshot = (nodes) => new Map(nodes.map((node) => [node, partsOf(node)]));
+  const differing = (a, b) => [...Array(Math.max(a.length, b.length)).keys()].filter((part) => a[part] !== b[part]);
   // Scripts cannot read how the parts of these look, such as the thumb of a slider or the day in a date.
   const DRAWN_BY_BROWSER = "input:is([type=range], [type=color], [type=file], [type=date], [type=time], [type=month], [type=week], [type=datetime-local])";
   const MAX_DEPTH = 30; // boxes around a control: a change further out does not show where the focus is
+  const SLOW_MS = 250; // what a style gets to go away in
+  const MAX_EFFECT_MS = 1000; // an animation that takes longer is no focus style but the page's own, such as the countdown of a message
   const sheetsOf = (scope) => (scope === document ? ofDocument("adoptedStyleSheets") : scope.adoptedStyleSheets);
   const activeIn = (scope) => (scope === document ? ofDocument("activeElement") : scope.activeElement);
+  const openDialogs = () => scopes.flatMap((scope) => [...(scope === document ? ofDocument("querySelectorAll", "dialog[open]") : scope.querySelectorAll("dialog[open]"))]);
+  const attempt = (step) => { try { return step(); } catch (error) { return error; } };
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   // Lets the page react: scripts often style the focus in a promise, or in the next frame. A tab in the background draws
   // none and slows its timers down, but still delivers messages.
-  const turn = (frame) => new Promise((resolve) => {
-    if (frame && !ofDocument("hidden")) {
+  const nextFrame = () => new Promise((resolve) => {
+    if (!ofDocument("hidden")) {
       requestAnimationFrame(() => setTimeout(resolve));
       setTimeout(resolve, 100);
     } else {
@@ -574,50 +582,96 @@
       port2.postMessage(null);
     }
   });
-  // A ring may grow and an underline slide in: judge where they end, or half-way when they never do.
-  const finish = (known) => animations().filter((animation) => !known.has(animation) && animation.effect).forEach((animation) => {
-    const { iterations, delay, duration } = animation.effect.getComputedTiming();
-    try {
-      if (iterations === Infinity) animation.currentTime = delay + duration / 2;
-      else animation.finish();
-    } catch (error) { /* one that follows the scroll position has no end */ }
-  });
 
-  // Focuses a control and looks for what changes: true, false, or why that cannot be told.
-  const showsFocus = async (el) => {
+  // One control and what may show that it has the focus.
+  const subject = (el) => {
     // a hidden checkbox or radio is drawn by its label or by an element beside it
     const standIns = matches(el, "input") ? [el, ...labelsOf(el), ...siblings(el, next, 1)] : [el];
     const around = chain(el).slice(0, MAX_DEPTH);
-    const near = [...new Set([...standIns, ...siblings(el, previous, 1), ...siblings(el, next, 1), ...around.slice(1, 4), ...descendants(el, 10)])];
-    const known = new Set(animations()), resting = drawing(near);
+    const known = new Set(animations());
     // a date field, or the page, scrolls to what has the focus all the same: that moves everything, but shows nothing
     const scrolled = chain(el).map((node) => [node, scrollLeft(node), scrollTop(node)]);
-    const settle = () => {
-      finish(known);
-      for (const [node, left, top] of scrolled) if (scrollLeft(node) !== left || scrollTop(node) !== top) scrollTo(node, { left, top, behavior: "instant" });
+    return {
+      standIns,
+      near: () => [...new Set([...standIns, ...siblings(el, previous, 1), ...siblings(el, next, 1), ...around.slice(1, 4), ...descendants(el, 10)])],
+      // further away: any box around it, and what is beside one of the nearest
+      far: () => [...new Set([...standIns, ...around, ...around.slice(0, 4).flatMap((node) => [...siblings(node, previous, 8), ...siblings(node, next, 8)]), ...descendants(el, 60)])],
+      focus: () => act(el, "focus", { preventScroll: true, focusVisible: true }),
+      problem: () => {
+        if (activeIn(rootOf(el)) !== el || !matches(el, ":focus-visible")) return "could not be focused";
+        return standIns.some(visible) ? null : "not visible when focused";
+      },
+      // A ring may grow and an underline slide in: judge where they end, or half-way when they never do.
+      settle: (nodes) => {
+        for (const animation of animations()) {
+          if (known.has(animation) || !animation.effect || !nodes.includes(animation.effect.target)) continue;
+          const { iterations, delay, duration, endTime } = animation.effect.getComputedTiming();
+          attempt(() => { // one that follows the scroll position has no end
+            if (iterations === Infinity) animation.currentTime = delay + duration / 2;
+            else if (endTime <= MAX_EFFECT_MS) animation.finish();
+          });
+        }
+        for (const [node, left, top] of scrolled) if (scrollLeft(node) !== left || scrollTop(node) !== top) scrollTo(node, { left, top, behavior: "instant" });
+      },
     };
-    const focused = () => activeIn(rootOf(el)) === el && matches(el, ":focus-visible");
-    act(el, "focus", { preventScroll: true, focusVisible: true });
-    if (!focused()) return "could not be focused";
-    if (!standIns.some(visible)) return "not visible when focused";
-    settle();
-    if (drawing(near) !== resting || (visible(el) && css(el).outlineStyle === "auto" && px(css(el).outlineWidth) > 0)) return true;
-    if (matches(el, DRAWN_BY_BROWSER)) return "a part that the browser draws may show it";
-    // or does it show later, or further away: on any box around it, or beside one of the nearest?
-    await turn(true);
-    if (!focused()) return "could not be focused";
-    settle();
-    const late = drawing(near) !== resting;
-    const far = [...new Set([...around, ...around.slice(0, 4).flatMap((node) => [...siblings(node, previous, 8), ...siblings(node, next, 8)]), ...descendants(el, 60)])];
-    const during = drawing(far);
+  };
+
+  // Each of these focuses a control and says whether something shows it: true, false, or why that cannot be told.
+  // The first looks at once. Nothing else can run meanwhile, so whatever changes is due to the focus.
+  const showsAtOnce = (el) => {
+    const { standIns, near, focus, problem, settle } = subject(el);
+    const nodes = near(), rest = snapshot(nodes);
+    focus();
+    const wrong = problem();
+    settle(nodes);
+    const lit = snapshot(nodes);
+    const auto = visible(el) && css(el).outlineStyle === "auto" && px(css(el).outlineWidth) > 0;
     act(el, "blur");
-    await turn(true);
-    settle();
-    const after = drawing(far);
-    if (after === during && !late) return false;
-    await turn(true);
-    settle();
-    return drawing(far) === after || "something around it keeps changing";
+    if (wrong === "could not be focused") return wrong;
+    if (!standIns.some((node) => lit.get(node)?.length)) return false; // a script may show it a moment later
+    if (auto || nodes.some((node) => differing(rest.get(node), lit.get(node)).length)) return true;
+    return matches(el, DRAWN_BY_BROWSER) && "a part that the browser draws may show it";
+  };
+
+  // The second gives scripts the time to react, and the rest of the page as well. So a change counts only when it goes
+  // away with the focus: news that arrive stay, a clock goes on.
+  const showsLater = async (el) => {
+    const { standIns, far, focus, problem, settle } = subject(el);
+    const before = far(), rest = snapshot(before), dialogs = openDialogs();
+    focus();
+    await nextFrame();
+    const wrong = problem();
+    const nodes = [...new Set([...before, ...far()])]; // with what the focus has added
+    settle(nodes);
+    const lit = snapshot(nodes);
+    const leave = async () => {
+      await nextFrame();
+      settle(nodes);
+      return snapshot(nodes);
+    };
+    act(el, "blur");
+    const left = await leave();
+    if (openDialogs().some((dialog) => !dialogs.includes(dialog))) return "a dialog opens when it gets the focus";
+    if (wrong) return wrong;
+    const of = (shot, node) => shot.get(node) || [];
+    const touched = nodes.map((node) => [node, differing(of(rest, node), of(lit, node))]).filter(([, parts]) => parts.length);
+    if (!touched.length) return false;
+    let gone = await leave(), unsure = false;
+    if (touched.some(([node, parts]) => parts.some((part) => part && of(gone, node)[part] === of(lit, node)[part]))) {
+      await pause(SLOW_MS); // a style may take its time to go
+      gone = await leave();
+    }
+    for (const [node, parts] of touched) {
+      for (const part of parts) {
+        const [then, now, after] = [of(rest, node)[part], of(lit, node)[part], of(gone, node)[part]];
+        if (after === then) return true;
+        const still = of(left, node)[part] === after;
+        if (part === 0 || after === now || (!still && !standIns.includes(node))) continue; // moved, changed for good, never still
+        if (still && standIns.includes(node)) return true; // it shows the focus, and something else since: "required"
+        unsure = "something around it keeps changing";
+      }
+    }
+    return unsure;
   };
 
   const focusStyles = async () => {
@@ -633,8 +687,25 @@
     const x = window.scrollX, y = window.scrollY;
     const controls = query(TARGETS).filter((el) => !matches(el, ":disabled") && shown(el, false) && !chain(el).some((n) => hasAttribute(n, "inert")) &&
       (attr(el, "tabindex") !== "-1" || visible(el)));
-    const noVisibleStyle = [], missed = tally();
+    const noVisibleStyle = [], undecided = [], missed = tally(), dialogs = openDialogs();
     let checked = 0;
+    const note = (el, result) => {
+      if (typeof result === "string") missed.add(result);
+      else checked++;
+      if (result === false) noVisibleStyle.push({ selector: selector(el) });
+    };
+    // A dialog that the focus has opened would lock the rest of the page: close it. That gives the focus back to the control
+    // which opened it, so it may open once more.
+    const calm = async () => {
+      for (let round = 0; round < 3; round++) {
+        await nextFrame(); // what the control before has started
+        const opened = openDialogs().filter((dialog) => !dialogs.includes(dialog));
+        if (!opened.length) return;
+        opened.forEach((dialog) => native(HTMLDialogElement, "close")(dialog));
+        const active = activeIn(document);
+        if (active && active !== body) attempt(() => act(active, "blur"));
+      }
+    };
     // content-visibility: auto lays a block out only once something in it has focus, which would pass for a focus style
     const laidOut = elements.filter((el) => css(el).contentVisibility === "auto")
       .map((el) => animate(el, [{ contentVisibility: "visible" }], { fill: "forwards" }));
@@ -642,21 +713,24 @@
       for (const scope of scopes) sheetsOf(scope).push(sheet);
       if (held) act(before, "blur");
       for (const el of controls.slice(0, MAX_FOCUS)) {
-        await turn(); // what the last blur started
-        const result = await showsFocus(el);
-        act(el, "blur");
-        if (typeof result === "string") missed.add(result);
-        else checked++;
-        if (result === false) noVisibleStyle.push({ selector: selector(el) });
+        const result = showsAtOnce(el);
+        if (result === false) undecided.push(el);
+        else note(el, result);
       }
+      if (undecided.length) await pause(SLOW_MS); // so that nothing is left of the first look
+      for (const el of undecided) {
+        await calm();
+        note(el, chain(el).includes(doc) ? await showsLater(el) : "gone meanwhile");
+      }
+      await calm();
     } finally {
-      if (held) act(before, "focus", held);
-      else rewind();
-      // a text field brings its own selection back with the focus
-      if (!(held && matches(before, "input, textarea"))) {
+      // each on its own, so that whatever fails leaves the page without the audit's stylesheet
+      attempt(() => (held ? act(before, "focus", held) : rewind()));
+      attempt(() => { // a text field brings its own selection back with the focus
+        if (held && matches(before, "input, textarea")) return;
         if (!picked) selection.removeAllRanges();
         else if (contains(doc, picked[0])) selection.setBaseAndExtent(...picked);
-      }
+      });
       laidOut.forEach((animation) => animation.cancel());
       window.scrollTo({ left: x, top: y, behavior: "instant" });
       void doc.offsetHeight; // apply the last blur and the returned focus while transitions are still off

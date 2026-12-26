@@ -15,7 +15,8 @@ from tests.helpers import ROOT
 HERE = Path(__file__).resolve().parent
 AUDIT = ROOT / "skills" / "design-sensei" / "scripts" / "browser-audit.js"
 PAGES = ("browser-audit", "bad-site", "good-site", "well-designed", "audit-cases", "app-shell", "many-elements", "huge-page")
-PAGES += ("audit-forms", "audit-broken", "audit-dark", "audit-rtl", "audit-findings", "audit-focus", "audit-csp")
+PAGES += ("audit-forms", "audit-broken", "audit-dark", "audit-rtl", "audit-findings", "audit-focus", "audit-csp", "audit-busy")
+CHANGE_BY_THEMSELVES = ("audit-busy",)
 OTHER_PAGES = (("svg-page", "index.svg"),)
 UNAVAILABLE = 77
 
@@ -45,7 +46,8 @@ class BrowserAuditTests(unittest.TestCase):
 
     def test_page_is_left_as_it_was(self):
         for name, report in self.reports.items():
-            self.assertTrue(report["pageUnchanged"], name)
+            if name.split(":")[0] not in CHANGE_BY_THEMSELVES:
+                self.assertTrue(report["pageUnchanged"], name)
             self.assertEqual(report["sheetsLeft"], 0, name)
 
     def ids(self, items):
@@ -207,6 +209,14 @@ class BrowserAuditTests(unittest.TestCase):
         self.assertEqual(self.ids(report["focus"]["noVisibleStyle"]), sorted(re.findall(r' id="(no-[\w-]+)"', page)))
         self.assertEqual(report["focus"]["reasons"], {"a part that the browser draws may show it": 2})
         self.assertEqual(report["nextTab"], "yes-ring")
+
+    def test_a_page_that_is_never_still_hides_no_missing_focus_style(self):
+        for motion in ("no-preference", "reduce"):
+            focus = self.report("audit-busy", motion)["focus"]
+            page = (HERE / "fixtures" / "audit-busy" / "index.html").read_text(encoding="utf-8")
+            self.assertEqual(self.ids(focus["noVisibleStyle"]), sorted(re.findall(r' id="(no-[\w-]+)"', page)))
+            self.assertEqual(focus["reasons"], {"a dialog opens when it gets the focus": 1})  # and it was closed again: the rest could be checked
+            self.assertEqual(focus["checked"], len(re.findall(r' id="(?:no|yes)-', page)))
 
     def test_what_moves_inside_a_component_is_found(self):
         self.assertEqual([m["selector"] for m in self.report("audit-focus")["motion"]["moving"]], ["x-card >>> p"])
