@@ -18,7 +18,7 @@ import re
 from typing import Dict, List, Optional, Set, Tuple
 
 from .. import cssscan
-from .common import (MAX_CANDIDATES, SelectorIndex, class_tokens, covers, inline_decls, last_value, parse_selector, seconds, specificity,
+from .common import (MAX_CANDIDATES, SelectorIndex, class_tokens, closing, covers, inline_decls, last_value, parse_selector, seconds, specificity,
                      split_variants)
 from .context import Context, StyleEntry
 from .project import SourceFile
@@ -141,6 +141,10 @@ class _Motion(object):
                 return True
             if other.sheet is not entry.sheet and (other.sheet.scoped and other.source is not entry.source):
                 continue
+            # the same target with more around it, in the same sheet: ".grid .tools > img" for ".tools > img"
+            narrowed = parse_selector(selector).compounds
+            if other.sheet is entry.sheet and parse_selector(candidate).compounds[-len(narrowed):] == narrowed:
+                return True
             if candidate not in _UNIVERSAL and covers(candidate, selector):
                 weight = specificity(parse_selector(candidate))
                 later = other.sheet is not entry.sheet or other.rule.order > entry.rule.order
@@ -295,7 +299,7 @@ class _Motion(object):
 _HANDLING_NAMES = re.compile(r"\b(?:useReducedMotion|usePrefersReducedMotion|prefersReducedMotion|shouldReduceMotion|reducedMotion|reduceMotion|REDUCED_MOTION)\b")
 _MOTION_LIBS = re.compile(r"^(?:framer-motion|motion(?:/react|/vue)?|motion-v)$")
 _MOVE_KEYS = re.compile(r"(?<![\w-])(?:x|y|z|scale[XY]?|rotate[XYZ]?|width|height|top|left|right|bottom|translate[XY]?|skew[XY]?|pathLength|offsetDistance)\s*:")
-_MOTION_PROPS = ("animate", "initial", "whilehover", "whileinview", "whiletap", "whilefocus", "exit", "variants", "layout", "layoutid", "drag")
+_MOTION_PROPS = ("animate", "initial", "whilehover", "whileinview", "whiletap", "whilefocus", "exit", "variants", "layout", "layoutid")
 _JS_EVIDENCE = (
     ("GSAP", re.compile(r"\bgsap\s*\.\s*(?:to|from|fromTo|timeline)\s*\(|\bScrollTrigger\s*\.\s*(?:create|batch)\s*\(")),
     ("Lenis smooth scrolling", re.compile(r"\bnew\s+Lenis\s*\(")),
@@ -318,7 +322,11 @@ def raf_loop_line(code: str) -> int:
         tried.add(name)  # each definition is searched for once
         definition = re.search(r"\bfunction\s+%s\b|\b(?:const|let|var)\s+%s\s*=\s*(?:async\s*)?(?:function|\()|\b%s\s*=\s*(?:\([^()]*\)|\w+)\s*=>" % ((re.escape(name),) * 3), code)
         if definition and len(re.findall(r"\b%s\b" % re.escape(name), code)) >= 3:
-            return code.count("\n", 0, call.start()) + 1
+            # a loop asks for the next frame from inside itself; a resize handler that schedules one does not
+            brace, newline = code.find("{", definition.start()), code.find("\n", definition.start())
+            end = closing(code, brace) if brace >= 0 and (newline < 0 or brace < newline or "=>" not in code[definition.start():newline]) else newline
+            if re.search(r"\brequestAnimationFrame\s*\(\s*%s\b" % re.escape(name), code[definition.start():end if end >= 0 else len(code)]):
+                return code.count("\n", 0, call.start()) + 1
     return 0
 
 
@@ -370,9 +378,18 @@ def _motion_component_line(ctx: Context, source: SourceFile) -> int:
                 continue
             value = attr.value or ""
             # literal objects that only change opacity/colour are still; references to variables are unknown
-            if attr.name.lower() in ("layout", "layoutid", "drag", "variants") or _MOVE_KEYS.search(value) or not value.strip().startswith(("{", '"', "'", "false")):
+            if attr.name.lower() in ("layout", "layoutid", "variants") or _MOVE_KEYS.search(value) or not value.strip().startswith(("{", '"', "'", "false")):
                 return node.line
     return 0
+
+
+_MOVEMENT = re.compile(r"\.(?:rotation|position|scale|quaternion|uniforms|offset|zoom)\b|\blookAt\b|\belapsedTime\b|\+=|-=|\+\+")
+
+
+def _moves(code: str, call: "re.Match") -> bool:
+    """Does the callback of this useFrame call change where or how something is drawn? A named one may."""
+    argument = code[call.end():closing(code, call.end() - 1, "()")]
+    return "=>" not in argument and "function" not in argument or bool(_MOVEMENT.search(argument))
 
 
 def _javascript(ctx: Context, motion: _Motion) -> None:
@@ -385,6 +402,8 @@ def _javascript(ctx: Context, motion: _Motion) -> None:
         for first, block in scan.code_blocks:
             for label, pattern in _JS_EVIDENCE:
                 m = pattern.search(block)
+                if m and label.endswith("(useFrame)"):  # a frame callback that only reads or flags moves nothing
+                    m = next((call for call in itertools.islice(pattern.finditer(block), MAX_CANDIDATES) if _moves(block, call)), None)
                 if m:
                     evidence.append((first + block.count("\n", 0, m.start()), label))
             line = raf_loop_line(block)
@@ -425,17 +444,20 @@ def _javascript(ctx: Context, motion: _Motion) -> None:
 
 def _cleanup(ctx: Context, source: SourceFile) -> None:
     for first, block in source.scan.code_blocks:
-        def line_of(pattern: str, first: int = first, block: str = block) -> int:
-            m = re.search(pattern, block)
+        effects = [(m.end(), closing(block, m.end() - 1, "()")) for m in itertools.islice(
+            re.finditer(r"\b(?:useEffect|useLayoutEffect|useIsomorphicLayoutEffect|onMounted|onMount)\s*\(", block), MAX_CANDIDATES)]
+
+        def line_of(pattern: str, first: int = first, block: str = block, effects: list = effects) -> int:
+            """The line of the first match inside an effect body; 0 when none is."""
+            m = next((m for m in re.finditer(pattern, block) if any(a <= m.start() < b for a, b in effects)), None)
             return first + block.count("\n", 0, m.start()) if m else 0
 
-        effect = re.search(r"\b(?:useEffect|useLayoutEffect|useIsomorphicLayoutEffect|onMounted|onMount)\s*\(", block)
         code = source.scan.code
         line = line_of(r"\bnew\s+Lenis\s*\(")
-        if effect and line and not re.search(r"\.destroy\s*\(", code):
+        if line and not re.search(r"\.destroy\s*\(", code):
             ctx.add("MOT-006", source.rel, line, "Lenis instance created in an effect without destroy()", "return a cleanup that calls lenis.destroy()")
         line = line_of(r"\bgsap\s*\.\s*(?:to|from|fromTo|timeline)\s*\(")
-        if effect and line and not re.search(r"\.revert\s*\(|\bgsap\s*\.\s*context\b|\buseGSAP\b|\bkill\s*\(", code):
+        if line and not re.search(r"\.revert\s*\(|\bgsap\s*\.\s*context\b|\buseGSAP\b|\bkill(?:TweensOf)?\s*\(", code):
             ctx.add("MOT-006", source.rel, line, "GSAP animation created in an effect without revert/kill cleanup", "wrap in gsap.context() or useGSAP and revert on unmount")
         loop = raf_loop_line(block)
         if loop and "cancelAnimationFrame" not in code:

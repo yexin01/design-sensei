@@ -42,6 +42,16 @@ def element_tag(node: Node, dialect: Optional[str]) -> Optional[str]:
     return m.group(1) if m else None
 
 
+def closing(code: str, start: int, pair: str = "{}") -> int:
+    """Where the bracket that opens at or after ``start`` closes, in code whose strings are masked."""
+    depth = 0
+    for m in re.compile("[%s]" % re.escape(pair)).finditer(code, start):
+        depth += 1 if m.group() == pair[0] else -1
+        if depth <= 0:
+            return m.end()
+    return len(code)
+
+
 def literal_strings(expr: str) -> List[str]:
     return [_TEMPLATE_HOLE.sub(" ", m.group()[1:-1]) for m in strings_in(expr)]
 

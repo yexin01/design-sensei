@@ -9,7 +9,7 @@ from typing import Dict, Iterator, List, NamedTuple, Optional, Tuple
 
 from .. import cssscan
 from ..htmlscan import Node
-from .common import (MAX_CANDIDATES, SelectorIndex, class_tokens, covers, element_tag, expand_is, has_accessible_name, has_naming_attribute, icon_imports,
+from .common import (MAX_CANDIDATES, SelectorIndex, class_tokens, closing, covers, element_tag, expand_is, has_accessible_name, has_naming_attribute, icon_imports,
                      inline_decls, is_dom, parse_selector, specificity, split_variants)
 from .jsexpr import CLASS_ATTRS
 from .context import Context, StyleEntry
@@ -469,16 +469,6 @@ _NO_ZOOM = re.compile(r"(?:user-scalable\s*=\s*|userScalable\s*:\s*)(?:no|false|
                       re.IGNORECASE)
 
 
-def _object_end(code: str, start: int) -> int:
-    """Where the braces that open after ``start`` close."""
-    depth = 0
-    for m in re.compile(r"[{}]").finditer(code, start):
-        depth += 1 if m.group() == "{" else -1
-        if depth <= 0:
-            return m.end()
-    return len(code)
-
-
 def _documents(ctx: Context) -> None:
     for source in ctx.scripted():
         rel = source.rel
@@ -493,7 +483,7 @@ def _documents(ctx: Context) -> None:
                     ctx.add("A11Y-005", rel, node.line)
         m = re.search(r"\bexport\s+(?:const\s+viewport\b|async\s+function\s+generateViewport\b)", source.scan.code)
         if m:
-            zoom = _NO_ZOOM.search(source.scan.code, m.end(), _object_end(source.scan.code, m.end()))
+            zoom = _NO_ZOOM.search(source.scan.code, m.end(), closing(source.scan.code, m.end()))
             if zoom:
                 ctx.add("A11Y-005", rel, source.scan.code.count("\n", 0, zoom.start()) + 1)
         is_doc = source.is_document

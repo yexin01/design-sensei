@@ -765,6 +765,24 @@ class ContrastThatCannotBeKnown(Base):
                 self.assertEqual(len(self.contrast(files, "l%d" % number)), 1)
 
 
+class MotionInContext(StructureAndFrameworkSyntax):
+    def test_overrides_loops_effects_and_drags(self):
+        spin = "@keyframes spin { to { transform: rotate(360deg) } } .tools>img { animation: spin 9s infinite }"
+        self.check("MOT-001", [("a.css", spin + "@media (prefers-reduced-motion: reduce) { .grid .tools>img, .grid * { animation: none } }"),
+                               ("a.js", "const measure = () => { read(); };\nconst onResize = () => requestAnimationFrame(measure);\n"
+                                        "new ResizeObserver(() => requestAnimationFrame(measure)).observe(el);\n"),
+                               ("a.jsx", 'import { motion } from "motion/react";\nexport default () => <motion.div drag />;\n'),
+                               ("a.jsx", "useFrame((state) => {\n  if (ref.current) ready.current = true;\n});\n")],
+                   [("a.css", spin + "@media (prefers-reduced-motion: reduce) { .other img { animation: none } }"),
+                    ("a.js", "function tick() {\n  draw();\n  requestAnimationFrame(tick);\n}\nrequestAnimationFrame(tick);\n"),
+                    ("a.js", "const tick = () => requestAnimationFrame(tick);\ntick();\ntick();\n"),
+                    ("a.jsx", "useFrame((_, delta) => {\n  ref.current.rotation.y += delta;\n});\n"), ("a.jsx", "useFrame(animate);\n")])
+        self.check("MOT-006", [("a.jsx", "useEffect(() => { log(); }, []);\nconst go = () => gsap.to('.x', { x: 1 });\n"),
+                               ("a.jsx", "useEffect(() => { gsap.to('.x', { x: 1 }); return () => gsap.killTweensOf('.x'); }, []);\n"),
+                               ("a.js", "const measure = () => {};\nconst onResize = () => requestAnimationFrame(measure);\nonResize(measure);\n")],
+                   [("a.jsx", "useEffect(() => {\n  gsap.to('.x', { x: 1 });\n}, []);\n"), ("a.jsx", "useEffect(() => { const l = new Lenis(); }, []);\n")])
+
+
 class OwnGuidance(Base):
     """Snippets the skill recommends must not be reported by its own tool."""
 
