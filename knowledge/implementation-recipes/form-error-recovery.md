@@ -29,7 +29,8 @@ HTML, the Constraint Validation API and the DOM. No packages.
 ```html
 <form id="signup" method="post" action="/api/signup">
   <label for="email">Work email</label>
-  <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-error" />
+  <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-error"
+    data-name="work email" />
   <p id="email-error" class="error"></p>
   <button type="submit">Create account</button>
   <p id="status" role="status"></p>
@@ -37,7 +38,9 @@ HTML, the Constraint Validation API and the DOM. No packages.
 ```
 
 Never block paste, and do not disable the submit button just because fields are empty. `method` and `action` keep the
-address out of the URL if the script has not run. Give every visible field an `<id>-error` paragraph.
+address out of the URL if the script has not run. Give every visible field an `<id>-error` paragraph and, where a
+sentence should name it, a `data-name` as it reads mid-sentence (lowercasing the label would turn "VAT ID" into
+"vat id"). A field without one gets the browser's own message.
 
 ### 2. Validate, explain, focus
 
@@ -53,10 +56,10 @@ const isField = (el) => el.matches("input, select, textarea") && el.willValidate
 function message(field) {
   const { validity } = field;
   if (validity.valid) return "";
-  const name = field.labels[0]?.textContent.trim().toLowerCase() ?? field.name;
-  if (validity.valueMissing) return `Enter your ${name}.`;
+  const name = field.dataset.name; // checkboxes, selects and radios usually have none
+  if (validity.valueMissing && name) return `Enter your ${name}.`;
   if (validity.typeMismatch && field.type === "email") return "Enter an address like name@example.com.";
-  if (validity.tooShort) return `Use at least ${field.minLength} characters for your ${name}.`;
+  if (validity.tooShort && name) return `Use at least ${field.minLength} characters for your ${name}.`;
   return field.validationMessage; // the browser's text for every other rule
 }
 
@@ -87,7 +90,8 @@ form.addEventListener("submit", async (e) => {
   button.setAttribute("aria-disabled", "true"); // not `disabled`, which drops keyboard focus
   status.textContent = "Creating your account";
   try {
-    const res = await fetch(form.action, { method: "POST", body: new FormData(form), signal: AbortSignal.timeout(15000) });
+    // not form.action: a field named "action" would hide the attribute
+    const res = await fetch(form.getAttribute("action") || location.href, { method: "POST", body: new FormData(form), signal: AbortSignal.timeout(15000) });
     status.textContent = res.ok
       ? "Check your email to confirm the account."
       : `The server did not accept the request (error ${res.status}). Your details are still here.`;
@@ -131,8 +135,8 @@ Lines marked (run) behaved as written in headless Chromium 159 on 2026-12-25, wi
 - [ ] Input survives a failed request: an error status, no network, and no answer within 15 seconds (run).
 - [ ] A second press or Enter while pending sends nothing, and the button keeps keyboard focus (run).
 - [ ] Without JavaScript the browser validates and the form posts (run).
-- [ ] At your narrowest width, an error that wraps to two lines does not move the button away from a click (run at
-      320 px with the email field only).
+- [ ] At your narrowest width, an error that wraps to two lines does not move the button away from a click (check this
+      with your font: a message that wraps as the field loses focus can push the button from under the pointer).
 - [ ] Autofill and password managers work (not verified).
 
 ## Upstream references
