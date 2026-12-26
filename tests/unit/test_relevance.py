@@ -8,8 +8,10 @@ from pathlib import Path
 from tests import helpers
 import recommend as rc
 from dslib import brief as reading, brief_refusals, brief_words
-from dslib import catalog, textutil
+from dslib import catalog, frameworks, retrieval, textutil
 from dslib.paths import Layout
+from dslib.recommendation.patterns import pattern_surfaces
+from dslib.recommendation.styles import style_slug
 
 ROOT = Path(__file__).resolve().parents[2]
 GOLDEN = json.loads((ROOT / "tests" / "fixtures" / "relevance_briefs.json").read_text(encoding="utf-8"))
@@ -45,7 +47,7 @@ class RealCatalog(helpers.TempDirTest):
 class GoldenBriefTests(RealCatalog):
     def test_the_set_is_large_and_names_real_styles(self):
         self.assertGreaterEqual(len(GOLDEN["briefs"]), 30)
-        slugs = {rc.style_slug(p) for p in self.patterns.values() if p["category"] == "design-style"}
+        slugs = {style_slug(p) for p in self.patterns.values() if p["category"] == "design-style"}
         for case in GOLDEN["briefs"]:
             primary = case["primary"] or []
             for slug in primary + case["forbidden"]:
@@ -89,7 +91,7 @@ class GoldenBriefTests(RealCatalog):
         shown = rec["patterns"]
         ids = self.ids(rec)
         entries = [self.patterns[i] for i in ids]
-        surfaces = [rc.pattern_surfaces(p) for p in entries]
+        surfaces = [pattern_surfaces(p) for p in entries]
         self.assertGreaterEqual(len(shown), rules.get("min", 0), ids)
         self.assertLessEqual(len(shown), rules.get("max", 3), ids)
         for pid in GOLDEN["defaults"]["forbidden_pattern_ids"] + rules.get("forbidden_ids", []):
@@ -112,10 +114,10 @@ class GoldenBriefTests(RealCatalog):
             self.assertTrue(set(group) & set(ids), "none of %s in %s" % (group, ids))
         if "frameworks" in rules:
             for p in entries:
-                self.assertTrue(rc.fw.fit(p.get("frameworks") or [], rules["frameworks"])[0], "%s is not usable with %s" % (p["id"], rules["frameworks"]))
+                self.assertTrue(frameworks.fit(p.get("frameworks") or [], rules["frameworks"])[0], "%s is not usable with %s" % (p["id"], rules["frameworks"]))
         if rules.get("no_webgl"):
             for p in entries:
-                self.assertFalse(rc.uses_webgl(p), p["id"])
+                self.assertFalse(retrieval.uses_webgl(p), p["id"])
         if "max_per_source" in rules:
             counts = {}
             for p in entries:
@@ -302,7 +304,7 @@ class BehaviourTests(RealCatalog):
         rec = self.recommend("signup form")
         self.assertIsNone(rec["style"]["primary"])
         self.assertTrue(rec["patterns"])
-        self.assertTrue(all("form" in rc.pattern_surfaces(self.patterns[i]) for i in self.ids(rec)[:2]))
+        self.assertTrue(all("form" in pattern_surfaces(self.patterns[i]) for i in self.ids(rec)[:2]))
 
     def test_asking_for_a_style_by_name_overrides_poor_fit_with_a_warning(self):
         rec = self.recommend("brutalist law firm")
@@ -323,7 +325,7 @@ class BehaviourTests(RealCatalog):
         rec = self.recommend("3d product viewer, no webgl")
         self.assertNotEqual((rec["style"]["primary"] or {}).get("slug"), "experimental-3d")
         for pid in self.ids(rec):
-            self.assertFalse(rc.uses_webgl(self.patterns[pid]), pid)
+            self.assertFalse(retrieval.uses_webgl(self.patterns[pid]), pid)
         self.assertNotEqual(self.primary("music festival, not playful"), "memphis")
 
     def test_a_style_or_technique_ruled_out_by_name_is_not_recommended(self):
@@ -386,7 +388,7 @@ class BehaviourTests(RealCatalog):
         for brief in ("playful 3d product showcase", "liquid glass hero for a fintech"):
             alternative = (self.recommend(brief)["fallback"] or {}).get("alternative")
             if alternative:
-                self.assertNotIn("review", rc.pattern_surfaces(self.patterns[alternative["id"]]), brief)
+                self.assertNotIn("review", pattern_surfaces(self.patterns[alternative["id"]]), brief)
 
     def test_a_3d_first_style_needs_a_3d_or_immersive_brief(self):
         self.assertNotEqual(self.primary("hardware online store"), "experimental-3d")
@@ -426,7 +428,7 @@ class BehaviourTests(RealCatalog):
         for brief in ("hero for a climate tech startup", "a hero for a reusable water bottle brand", "a bookshop landing page with a hero"):
             rec = self.recommend(brief)
             self.assertGreaterEqual(len(rec["patterns"]), 2, brief)
-            self.assertIn("hero", rc.pattern_surfaces(self.patterns[self.ids(rec)[0]]), brief)
+            self.assertIn("hero", pattern_surfaces(self.patterns[self.ids(rec)[0]]), brief)
 
     def test_one_shared_word_is_too_weak_for_a_decorative_effect(self):
         for brief in ("university admissions portal", "portal for tenants"):

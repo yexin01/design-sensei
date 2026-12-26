@@ -10,8 +10,9 @@ from unittest import mock
 from tests import helpers
 from tests.helpers import make_pattern, make_source, run_cli
 import recommend as rc
-import search_patterns
-from dslib import catalog
+from dslib import catalog, retrieval
+from dslib.brief import extract_intent
+from dslib.recommendation import advice, settings, styles, words
 
 NOTE = '---\ntitle: "%(title)s"\nkind: design-style\nsummary: "Fixture style note for %(title)s."\nsource_ids: []\npattern_ids: ["style-%(slug)s"]\nupdated: "2026-10-09"\n---\n\n# %(title)s\n\n## When it fits\n- Fits: fixtures.\n- %(line)s\n'
 
@@ -176,11 +177,11 @@ class OutputTests(RecommendBase):
     def test_a_library_name_counts_only_when_it_can_mean_nothing_else(self):
         for sources, names in ((["number-flow"], set()), (["fancy"], set()), (["model-viewer", "shadcn-ui"], {"shadcn"}), (["gsap", "motion"], {"gsap"}), ([], set())):
             with self.subTest(sources=sources):
-                self.assertEqual(rc.library_names({"source_ids": sources}), names)
+                self.assertEqual(words.library_names({"source_ids": sources}), names)
 
     def test_every_layout_names_files_under_stricter_terms(self):
-        self.assertEqual(search_patterns.reuse_text({"reuse": "copy_with_attribution", "stricter_files": []}), "copy_with_attribution")
-        strict = search_patterns.reuse_text({"reuse": "copy_with_attribution", "stricter_files": ["a.js: NOASSERTION"]})
+        self.assertEqual(retrieval.reuse_text({"reuse": "copy_with_attribution", "stricter_files": []}), "copy_with_attribution")
+        strict = retrieval.reuse_text({"reuse": "copy_with_attribution", "stricter_files": ["a.js: NOASSERTION"]})
         self.assertEqual(strict, "copy_with_attribution except files with stricter terms")
         rec = rc.recommend(self.layout, "frosted glass cards")
         rec["patterns"][0]["stricter_files"] = ["a.js: NOASSERTION"]
@@ -229,7 +230,7 @@ class AvoidTests(RecommendBase):
         self.assertTrue([n for n in d["notes"] if n.startswith("the brief mentions glassmorphism without clearly asking for it")])
 
     def test_less_of_a_mood_is_a_point_against_the_styles_that_have_it(self):
-        intent = rc.extract_intent("law firm, less corporate")
+        intent = extract_intent("law firm, less corporate")
         self.assertEqual((intent.lessened, intent.lessened_terms), (["corporate"], ["trustworthy"]))
         rec = rc.recommend(self.layout, "law firm, less corporate")
         self.assertIn("less corporate (brief)", rec["understood"])
@@ -263,19 +264,19 @@ class StyleTests(RecommendBase):
     def test_naming_a_style_outright_wins(self):
         brief = "editorial glass frosted"  # plain search ranking puts glassmorphism first
         self.assertEqual(self.data(brief)["style"]["primary"]["id"], "style-editorial")
-        original = rc.NAME_BONUS
-        rc.NAME_BONUS = 0.0
+        original = styles.NAME_BONUS
+        styles.NAME_BONUS = 0.0
         try:
             self.assertEqual(self.data(brief)["style"]["primary"]["id"], "style-glassmorphism")
         finally:
-            rc.NAME_BONUS = original
+            styles.NAME_BONUS = original
 
     def test_hint_parser_ignores_unknown_words_and_splits_at_avoid(self):
-        pairs, avoid = rc.parse_style_hints({"id": "style-glassmorphism", "knowledge_doc": "knowledge/design-styles/glassmorphism.md",
-                                             "knowledge_doc_path": str(self.layout.root / "knowledge/design-styles/glassmorphism.md")},
+        pairs, avoid = styles.parse_style_hints({"id": "style-glassmorphism", "knowledge_doc": "knowledge/design-styles/glassmorphism.md",
+                                                 "knowledge_doc_path": str(self.layout.root / "knowledge/design-styles/glassmorphism.md")},
                                             ["liquid-materials", "brutalism", "editorial", "glassmorphism"])
         self.assertEqual((sorted(pairs), avoid), (["editorial", "liquid-materials"], ["brutalism"]))
-        self.assertEqual(rc.parse_style_hints({"id": "x", "knowledge_doc_path": str(self.tmp / "missing.md")}, ["a"]), ([], []))
+        self.assertEqual(styles.parse_style_hints({"id": "x", "knowledge_doc_path": str(self.tmp / "missing.md")}, ["a"]), ([], []))
 
     def test_3d_bound_styles_are_dropped_when_webgl_is_off(self):
         self.assertEqual(self.data("liquid metal chrome")["style"]["primary"]["id"], "style-liquid-materials")
@@ -359,7 +360,7 @@ class LicenseGateTests(RecommendBase):
     def test_every_class_that_limits_copying_names_the_terms_to_read(self):
         for status, reuse in ((k, v[0]) for k, v in catalog.REUSE_GUIDANCE.items()):
             with self.subTest(reuse):
-                gate = rc.license_gate([{"id": "p", "reuse": reuse, "license_status": "verified", "source_licenses": [{"id": "alpha", "redistribution_status": status}]}])
+                gate = advice.license_gate([{"id": "p", "reuse": reuse, "license_status": "verified", "source_licenses": [{"id": "alpha", "redistribution_status": status}]}])
                 self.assertEqual("Read the terms first: `design-sensei sources show alpha`" in gate["line"], reuse != "copy_with_attribution")
 
     def test_strictest_class_wins_and_each_pattern_is_listed(self):
@@ -424,9 +425,9 @@ class FallbackTests(RecommendBase):
             return {"id": pid, "title": pid, "category": category, "score": 9.0, "words": {"glass"}, "performance": {"gpu_intensity": gpu}, "gpu_intensity": gpu,
                     "fit": {"surfaces": ["hero"]}, "dependencies": [], "dependencies_outside_policy": [], "reuse": "original"}
         heavy, guide, light = entry("heavy", "hero", "high"), entry("a-guide", "workflow", "none"), entry("css-version", "hero", "low")
-        policy = rc.DependencyPolicy("any", [])
-        self.assertEqual(rc.fallback_for(heavy, [heavy, guide, light], policy)["alternative"]["id"], "css-version")  # the guide is cheaper and just as close
-        self.assertIsNone(rc.fallback_for(heavy, [heavy, guide], policy)["alternative"])
+        policy = settings.DependencyPolicy("any", [])
+        self.assertEqual(advice.fallback_for(heavy, [heavy, guide, light], policy)["alternative"]["id"], "css-version")  # the guide is cheaper and just as close
+        self.assertIsNone(advice.fallback_for(heavy, [heavy, guide], policy)["alternative"])
 
     def test_installed_packages_count_as_allowed(self):
         (self.project / "package.json").write_text(json.dumps({"dependencies": {"lenis": "^1.0.0"}}))
@@ -438,9 +439,9 @@ class FallbackTests(RecommendBase):
         for text in ("[1]", '"x"', "null", '{"dependencies": "x"}', "{broken", "[" * 100000 + "]" * 100000):
             with self.subTest(text=text[:20]):
                 (self.project / "package.json").write_text(text, encoding="utf-8")
-                self.assertEqual(rc.read_project_dependencies(self.project), [])
+                self.assertEqual(settings.read_project_dependencies(self.project), [])
         (self.project / "package.json").write_text(json.dumps({"dependencies": {"Lenis": "1"}}), encoding="utf-8-sig")
-        self.assertEqual(rc.read_project_dependencies(self.project), ["lenis"])
+        self.assertEqual(settings.read_project_dependencies(self.project), ["lenis"])
 
     def test_an_edited_catalog_is_parsed_again_and_callers_get_private_copies(self):
         first = catalog.load_patterns(self.layout)
@@ -451,7 +452,7 @@ class FallbackTests(RecommendBase):
         self.assertIn("Renamed glass button", [p["title"] for p in catalog.load_patterns(self.layout)])
 
     def test_dependency_policy_values(self):
-        P = rc.DependencyPolicy
+        P = settings.DependencyPolicy
         self.assertEqual(P("any", []).outside(["a", "b"]), [])
         self.assertEqual(P("none", []).outside(["a"]), ["a"])
         self.assertEqual(P("minimal", []).outside(["a"]), [])
