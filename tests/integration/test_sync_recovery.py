@@ -341,6 +341,11 @@ class UpdateTests(Base):
         self.sync(src)
         os.rename(str(self.dest()), str(self.dest().with_name(".alpha.partial-7-old")))
         self.dest().with_name(".alpha.partial-7").mkdir()
+        self.assertEqual(self.sync(src, dry_run=True).status, ss.WOULD_ACQUIRE)  # and changes nothing
+        self.assertEqual(self.folders(), [".alpha.partial-7", ".alpha.partial-7-old"])
+        self.assertEqual(self.sync(src, offline=True).status, ss.UP_TO_DATE)  # it needs no network
+        self.assertEqual((self.state(src), self.folders()), ("at_pin", ["alpha"]))
+        os.rename(str(self.dest()), str(self.dest().with_name(".alpha.partial-7-old")))
         helpers.rmtree(self.up.path)  # nothing can be downloaded
         self.assertEqual(self.sync(dict(src, pinned_commit=self.c2)).status, ss.FAILED)
         self.assertEqual((self.state(src), self.folders()), ("at_pin", ["alpha"]))
@@ -364,6 +369,19 @@ class UpdateTests(Base):
                 else:
                     self.assertEqual((self.folders(), said.called), (["alpha"], False))
                     helpers.rmtree(self.dest())
+
+    def test_two_folders_that_are_kept_in_the_same_second_are_both_there(self):
+        src = self.make()
+        self.sync(src)
+        (self.dest() / "mine.txt").write_text("first", encoding="utf-8")
+        with mock.patch.object(ss, "_retire", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            self.sync(dict(src, pinned_commit=self.c2))
+        (self.dest() / "mine.txt").write_text("second", encoding="utf-8")
+        with mock.patch.object(ss.time, "strftime", return_value="20260102-030405"), mock.patch.object(ss, "eprint"):
+            self.assertEqual(self.sync(src).status, ss.UPDATED)
+        self.assertEqual(self.folders(), ["alpha", "alpha.old-20260102-030405", "alpha.old-20260102-030405-2"])
+        kept = [self.dest().with_name("alpha.old-20260102-030405" + n) / "mine.txt" for n in ("", "-2")]
+        self.assertEqual([path.read_text(encoding="utf-8") for path in kept], ["first", "second"])
 
     def test_an_old_folder_that_is_still_in_use_goes_with_the_next_sync(self):
         src = self.make()
