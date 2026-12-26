@@ -79,7 +79,8 @@ class ReadingTests(unittest.TestCase):
     def test_frameworks_need_a_technical_reading(self):
         for brief, wanted in (("our customers react quickly", []), ("vanilla ice cream shop", []), ("a svelte, elegant fashion lookbook", []),
                               ("instead of react use svelte", ["svelte"]), ("settings page built with react", ["react"]),
-                              ("migrate from Vue to Svelte", ["svelte"]), ("switch the dashboard from Angular to React", ["react"])):
+                              ("migrate from Vue to Svelte", ["svelte"]), ("switch the dashboard from Angular to React", ["react"]),
+                              ("migrate our old Vue app to React", ["react"])):
             with self.subTest(brief=brief):
                 self.assertEqual(reading.frameworks_in(brief), wanted)
         self.assertNotIn("react", reading.frameworks_in("I don't want to use React, settings page with a form"))

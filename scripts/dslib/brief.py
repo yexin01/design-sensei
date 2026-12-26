@@ -447,7 +447,7 @@ _VANILLA = tuple(tuple(v.split()) for v in "vanilla js|vanilla javascript|plain 
 def _frameworks(reader: _Reader) -> List[str]:
     """UI frameworks asked for, in order; ``["javascript"]`` when the brief asks for none ("vanilla", "no react")."""
     at, kept = reader.at, reader.kept
-    named, vanilla = [], False  # type: List[str], bool
+    named, targets, vanilla = [], [], False  # type: List[str], List[str], bool
     surfaces = {p[0] for _, p in _COMPILED["surfaces"]}
     moving = False  # "migrate", "switch" ... earlier in this clause
     for i, word in enumerate(reader.stream):
@@ -474,8 +474,9 @@ def _frameworks(reader: _Reader) -> List[str]:
                 wanted = before != "from"
             if wanted:
                 named.append(name)
+                targets += [name] if target else []
             break
-    return unique(named) or (["javascript"] if vanilla or any("framework" in p for p in reader.refused) else [])
+    return unique(targets or named) or (["javascript"] if vanilla or any("framework" in p for p in reader.refused) else [])
 
 
 # A web catalog cannot serve these.
