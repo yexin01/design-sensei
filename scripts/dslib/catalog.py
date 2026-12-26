@@ -65,12 +65,6 @@ def load_json(path: Path) -> Any:
         raise CatalogError("invalid JSON in %s: %s" % (path, exc)) from exc
 
 
-def _load_toolkit_yaml(layout: Layout, path: Path) -> Any:
-    if layout.leaves_toolkit(path):  # a parse error quotes the file, so --root must not be able to point this anywhere
-        raise CatalogError("%s is a link that leaves the toolkit; not read" % path)
-    return load_yaml(path)
-
-
 def library_dir(layout: Layout) -> Optional[Path]:
     """The real ``sources/`` folder of the library. The user may have moved it to another disk and left a link; None
     when --home named the library, which can be a folder that came with an untrusted project: a link there could point
@@ -93,7 +87,7 @@ def checkout_dir(layout: Layout, source: Mapping[str, Any]) -> Optional[Path]:
 
 
 def load_sources(layout: Layout) -> List[Dict[str, Any]]:
-    data = _load_toolkit_yaml(layout, layout.sources_yaml)
+    data = load_yaml(layout.sources_yaml)
     if not isinstance(data, dict) or not isinstance(data.get("sources"), list):
         raise CatalogError("%s must contain a 'sources' list" % layout.sources_yaml)
     return [s for s in data["sources"] if isinstance(s, dict)]
@@ -106,7 +100,7 @@ def load_patterns(layout: Layout) -> List[Dict[str, Any]]:
     if not files:
         raise CatalogError("missing file: %s" % layout.patterns_yaml)
     for path in files:
-        data = _load_toolkit_yaml(layout, path)
+        data = load_yaml(path)
         if not isinstance(data, dict) or not isinstance(data.get("patterns"), list):
             raise CatalogError("%s must contain a 'patterns' list" % path)
         merged.extend(p for p in data["patterns"] if isinstance(p, dict))
@@ -114,7 +108,7 @@ def load_patterns(layout: Layout) -> List[Dict[str, Any]]:
 
 
 def load_licenses(layout: Layout) -> Dict[str, Any]:
-    data = _load_toolkit_yaml(layout, layout.licenses_yaml)
+    data = load_yaml(layout.licenses_yaml)
     if not isinstance(data, dict):
         raise CatalogError("%s must be a mapping" % layout.licenses_yaml)
     return data

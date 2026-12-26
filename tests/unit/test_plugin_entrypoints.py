@@ -290,7 +290,7 @@ class ReferenceTests(unittest.TestCase):
 
     def test_double_bracket_pattern_links_exist(self):
         with tempfile.TemporaryDirectory(prefix="ds test ") as home:
-            pattern_ids = {p["id"] for p in catalog.load_patterns(resolve_layout(root=str(ROOT), home=home))}
+            pattern_ids = {p["id"] for p in catalog.load_patterns(resolve_layout(home=home, env={}))}
         for path in self.files():
             for pid in re.findall(r"\[\[([a-z0-9-]+)\]\]", path.read_text(encoding="utf-8")):
                 self.assertIn(pid, pattern_ids, "%s: [[%s]] is not a pattern id" % (path.name, pid))

@@ -319,10 +319,10 @@ class ControlCharacterTests(helpers.TempDirTest):
     def test_read_and_search_of_toolkit_text(self):
         note = "# Demo %s\r\n\nText %s\rmore\r\n" % (self.HOSTILE, self.HOSTILE)
         layout = helpers.make_toolkit(self.tmp, docs={"knowledge/animations/demo.md": note})
-        base = ["--root", str(layout.root), "--home", str(layout.home)]
+        base = ["--home", str(layout.home)]
         for mode in ((), ("--full",), ("--toc",), ("--lines", "1:3")):
             with self.subTest(mode=mode):
-                code, out, err = helpers.run_cli(["read", "note:demo"] + list(mode) + base)
+                code, out, err = helpers.run_cli(["read", "note:demo"] + list(mode) + base, root=layout.root)
                 self.assertEqual(code, 0, err)
                 self.assert_clean(out.replace("\r\n", "\n"), err)
 

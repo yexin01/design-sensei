@@ -198,8 +198,8 @@ class EnvironmentTests(SyncBase):
 @NEEDS_GIT
 class SelectionTests(SyncBase):
     def cli(self, *argv):
-        base = ["--root", str(self.layout.root), "--home", str(self.layout.home), "--allow-local-urls", "--min-free-mb", "1"]
-        return helpers.call_main(ss.main, ["sync"] + list(argv) + base)
+        base = ["--home", str(self.layout.home), "--allow-local-urls", "--min-free-mb", "1"]
+        return helpers.call_main(ss.main, ["sync"] + list(argv) + base, root=self.layout.root)
 
     def test_sync_without_ids_or_all_downloads_nothing(self):
         self.make()
@@ -281,9 +281,9 @@ class FakeGitBase(SyncBase):
         fake.chmod(0o755)
         sources = [make_source("s%d" % i, url=self.up.url, pinned_commit=self.c1) for i in range(4)]
         self.layout = helpers.make_toolkit(self.tmp, sources=sources)
-        env = dict(os.environ, PATH=str(fake.parent) + os.pathsep + os.environ["PATH"])
+        env = helpers.cli_env(self.layout.root, {"PATH": str(fake.parent) + os.pathsep + os.environ["PATH"]})
         argv = [sys.executable, str(helpers.SCRIPTS / "design_sensei.py"), "sources", "sync", "--all", "--allow-local-urls", "--min-free-mb", "1",
-                "--root", str(self.layout.root), "--home", str(self.layout.home)]
+                "--home", str(self.layout.home)]
         return argv, env
 
     def interrupt(self, send, hang="exec sleep 25", extra_env=None, command=None, verb="fetch"):
@@ -291,7 +291,7 @@ class FakeGitBase(SyncBase):
         # a git whose fetch hangs stands in for a slow download
         argv, env = self.fake_git(": > %s; %s" % (shlex.quote(str(started)), hang), verb)
         env.update(extra_env or {})
-        argv = argv[:2] + command + argv[-4:] if command else argv + ["--jobs", "2"]  # [-4:]: --root and --home
+        argv = argv[:2] + command + argv[-2:] if command else argv + ["--jobs", "2"]  # [-2:]: --home
         proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, start_new_session=True,
                                 preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))  # as started from a terminal
         try:
@@ -415,8 +415,8 @@ class ConcurrentRunTests(SyncBase):
 @NEEDS_GIT
 class DriftReportTests(SyncBase):
     def status(self, *argv):
-        base = ["--root", str(self.layout.root), "--home", str(self.layout.home)]
-        return helpers.call_main(ss.main, ["status", "--check-upstream"] + list(argv) + base)
+        base = ["--home", str(self.layout.home)]
+        return helpers.call_main(ss.main, ["status", "--check-upstream"] + list(argv) + base, root=self.layout.root)
 
     def test_json_names_what_moved_and_fail_on_drift_sets_the_exit_code(self):
         self.make()
@@ -513,7 +513,7 @@ class HostileCheckoutTests(SyncBase):
     def read_only_commands(self):
         out = []
         for argv in (["status"], ["status", "alpha", "--json"], ["list"], ["show", "alpha"]):
-            code, stdout, stderr = helpers.call_main(ss.main, argv + ["--root", str(self.layout.root), "--home", str(self.layout.home)])
+            code, stdout, stderr = helpers.call_main(ss.main, argv + ["--home", str(self.layout.home)], root=self.layout.root)
             self.assertNotIn("Traceback", stderr)
             out.append((argv, code, stdout + stderr))
         return out
@@ -608,7 +608,7 @@ class HostileCheckoutTests(SyncBase):
 
     def test_status_still_sees_local_changes_without_writing_to_the_checkout(self):
         def info():
-            code, out, err = helpers.call_main(ss.main, ["status", "--json", "--root", str(self.layout.root), "--home", str(self.layout.home)])
+            code, out, err = helpers.call_main(ss.main, ["status", "--json", "--home", str(self.layout.home)], root=self.layout.root)
             self.assertEqual(code, 0, out + err)
             return json.loads(out)[0]
 

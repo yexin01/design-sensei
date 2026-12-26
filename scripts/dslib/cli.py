@@ -76,12 +76,11 @@ def add_global_options(parser: argparse.ArgumentParser) -> None:
     """Options accepted by every command (kept after the sub-command so they can be used anywhere)."""
     group = parser.add_argument_group("global options")
     group.add_argument("--home", metavar="DIR", default=None, help="library home holding sources/ and .state/ (default: see docs/installation.md)")
-    group.add_argument("--root", metavar="DIR", default=None, help=argparse.SUPPRESS)
     group.add_argument("--debug", action="store_true", help="show the Python traceback when a command fails (also: %s=1)" % DEBUG_ENV)
 
 
 def layout_from_args(args: argparse.Namespace) -> Layout:
-    return resolve_layout(root=getattr(args, "root", None), home=getattr(args, "home", None))
+    return resolve_layout(home=getattr(args, "home", None))
 
 
 def print_json(data: Any) -> None:
@@ -166,7 +165,7 @@ def guard(fn: Callable[[], int], debug: bool = False) -> int:
 
 def _argument_problem(args: argparse.Namespace) -> Optional[str]:
     """Directory options that would otherwise be ignored silently."""
-    for name in ("home", "root", "project"):
+    for name in ("home", "project"):
         if getattr(args, name, None) == "":
             return "--%s needs a directory, not an empty string" % name
     project = getattr(args, "project", None)

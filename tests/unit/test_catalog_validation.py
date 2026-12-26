@@ -240,17 +240,17 @@ class KnowledgeDocTests(helpers.TempDirTest):
 class CliTests(helpers.TempDirTest):
     def test_exit_codes_and_json(self):
         layout = helpers.make_toolkit(self.tmp, patterns=[make_pattern()])
-        code, out, _ = helpers.call_main(vc.main, ["validate", "--root", str(layout.root), "--home", str(layout.home), "--json"])
+        code, out, _ = helpers.call_main(vc.main, ["validate", "--home", str(layout.home), "--json"], root=layout.root)
         self.assertEqual(code, 0)
         self.assertTrue(__import__("json").loads(out)["ok"])
         (layout.root / "catalog" / "sources.yaml").write_text("schema_version: 1\nsources: []\n")
-        code, out, _ = helpers.call_main(vc.main, ["validate", "--root", str(layout.root), "--home", str(layout.home)])
+        code, out, _ = helpers.call_main(vc.main, ["validate", "--home", str(layout.home)], root=layout.root)
         self.assertEqual(code, 1)
         self.assertIn("FAILED", out)
 
     def test_strict_turns_warnings_into_failure(self):
         layout = helpers.make_toolkit(self.tmp, patterns=[make_pattern()])
-        code, _, _ = helpers.call_main(vc.main, ["validate", "--strict", "--root", str(layout.root), "--home", str(layout.home)])
+        code, _, _ = helpers.call_main(vc.main, ["validate", "--strict", "--home", str(layout.home)], root=layout.root)
         self.assertEqual(code, 1)  # required upstream sources are missing in the fixture
 
 

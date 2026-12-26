@@ -322,33 +322,33 @@ class ExitCodeAndCliTests(SyncBase):
 
     def test_cli_sync_list_status_show(self):
         self.make()
-        base = ["--root", str(self.layout.root), "--home", str(self.layout.home)]
-        code, out, _ = helpers.call_main(ss.main, ["sync", "alpha", "--allow-local-urls", "--min-free-mb", "1", "--jobs", "1"] + base)
+        base = ["--home", str(self.layout.home)]
+        code, out, _ = helpers.call_main(ss.main, ["sync", "alpha", "--allow-local-urls", "--min-free-mb", "1", "--jobs", "1"] + base, root=self.layout.root)
         self.assertEqual(code, 0, out)
         self.assertIn("acquired", out)
-        code, out, _ = helpers.call_main(ss.main, ["sync", "--all", "--allow-local-urls", "--min-free-mb", "1", "--offline"] + base)
+        code, out, _ = helpers.call_main(ss.main, ["sync", "--all", "--allow-local-urls", "--min-free-mb", "1", "--offline"] + base, root=self.layout.root)
         self.assertEqual(code, 0)
         self.assertIn("up_to_date", out)
-        code, out, _ = helpers.call_main(ss.main, ["status", "--json"] + base)
+        code, out, _ = helpers.call_main(ss.main, ["status", "--json"] + base, root=self.layout.root)
         self.assertEqual(json.loads(out)[0]["state"], "at_pin")
-        code, out, _ = helpers.call_main(ss.main, ["list", "--present"] + base)
+        code, out, _ = helpers.call_main(ss.main, ["list", "--present"] + base, root=self.layout.root)
         self.assertIn("alpha", out)
-        code, out, _ = helpers.call_main(ss.main, ["show", "alpha"] + base)
+        code, out, _ = helpers.call_main(ss.main, ["show", "alpha"] + base, root=self.layout.root)
         self.assertEqual(code, 0)
         self.assertIn("pinned commit:  " + self.c1, out)
-        self.assertEqual(helpers.call_main(ss.main, ["show", "ghost"] + base)[0], 2)
-        self.assertEqual(helpers.call_main(ss.main, ["sync", "ghost"] + base)[0], 2)
+        self.assertEqual(helpers.call_main(ss.main, ["show", "ghost"] + base, root=self.layout.root)[0], 2)
+        self.assertEqual(helpers.call_main(ss.main, ["sync", "ghost"] + base, root=self.layout.root)[0], 2)
 
     def test_cli_offline_missing_exits_4_and_update_offline_is_usage_error(self):
         self.make()
-        base = ["--root", str(self.layout.root), "--home", str(self.layout.home)]
-        self.assertEqual(helpers.call_main(ss.main, ["sync", "alpha", "--allow-local-urls", "--offline"] + base)[0], 4)
-        self.assertEqual(helpers.call_main(ss.main, ["sync", "alpha", "--update", "--offline"] + base)[0], 2)
+        base = ["--home", str(self.layout.home)]
+        self.assertEqual(helpers.call_main(ss.main, ["sync", "alpha", "--allow-local-urls", "--offline"] + base, root=self.layout.root)[0], 4)
+        self.assertEqual(helpers.call_main(ss.main, ["sync", "alpha", "--update", "--offline"] + base, root=self.layout.root)[0], 2)
 
     def test_cli_write_pins(self):
         self.make()
-        base = ["--root", str(self.layout.root), "--home", str(self.layout.home)]
-        code, out, _ = helpers.call_main(ss.main, ["sync", "alpha", "--update", "--write-pins", "--allow-local-urls", "--min-free-mb", "1"] + base)
+        base = ["--home", str(self.layout.home)]
+        code, out, _ = helpers.call_main(ss.main, ["sync", "alpha", "--update", "--write-pins", "--allow-local-urls", "--min-free-mb", "1"] + base, root=self.layout.root)
         self.assertEqual(code, 0, out)
         self.assertEqual(catalog.load_sources(self.layout)[0]["pinned_commit"], self.c2)
 
@@ -384,7 +384,7 @@ class UpgradeTests(SyncBase):
             self.addCleanup(patcher.stop)
 
     def base(self):
-        return ["--root", str(self.layout.root), "--home", str(self.layout.home)]
+        return ["--home", str(self.layout.home)]
 
     def test_validate_names_the_stale_checkout_instead_of_listing_missing_files(self):
         report = vc.run_validation(self.layout)
@@ -398,7 +398,7 @@ class UpgradeTests(SyncBase):
         self.assertTrue([e for e in required.errors if "stale checkout" in e], required.errors)
 
     def test_setup_full_syncs_first_and_then_checks_the_citations(self):
-        code, out, err = helpers.call_main(design_sensei.main, ["setup", "--full", "--min-free-mb", "1", "--jobs", "1"] + self.base())
+        code, out, err = helpers.call_main(design_sensei.main, ["setup", "--full", "--min-free-mb", "1", "--jobs", "1"] + self.base(), root=self.layout.root)
         self.assertEqual(code, 0, out + err)
         self.assertEqual(gitops.head_commit(str(self.dest())), self.c3)
         self.assertTrue((self.dest() / "src" / "new.js").is_file())
@@ -408,12 +408,12 @@ class UpgradeTests(SyncBase):
         broken = make_pattern("broken-effect", source_ids=["alpha"], source_paths=["alpha:src/nowhere.js"])
         source = make_source("alpha", url=self.up.url, pinned_commit=self.c3)
         self.layout = helpers.make_toolkit(self.tmp, sources=[source], patterns=[broken])
-        code, out, err = helpers.call_main(design_sensei.main, ["setup", "--full", "--min-free-mb", "1", "--jobs", "1"] + self.base())
+        code, out, err = helpers.call_main(design_sensei.main, ["setup", "--full", "--min-free-mb", "1", "--jobs", "1"] + self.base(), root=self.layout.root)
         self.assertEqual(code, 1, out + err)
         self.assertIn("src/nowhere.js does not exist", err)
 
     def test_light_setup_passes_and_says_which_source_to_sync(self):
-        code, out, err = helpers.call_main(design_sensei.main, ["setup"] + self.base())
+        code, out, err = helpers.call_main(design_sensei.main, ["setup"] + self.base(), root=self.layout.root)
         self.assertEqual(code, 0, out + err)
         self.assertIn("design-sensei sources sync alpha", out + err)
         self.assertEqual(gitops.head_commit(str(self.dest())), self.c1)  # a light setup downloads nothing
@@ -430,7 +430,7 @@ class UpgradeTests(SyncBase):
 
     def test_ledger_scan_refuses_a_stale_checkout(self):
         import check_licenses
-        code, out, err = helpers.call_main(check_licenses.main, ["scan", "--write"] + self.base())
+        code, out, err = helpers.call_main(check_licenses.main, ["scan", "--write"] + self.base(), root=self.layout.root)
         self.assertIn("not recorded", out + err)
         self.assertEqual(catalog.load_licenses(self.layout).get("reviews"), [])
 
@@ -438,7 +438,7 @@ class UpgradeTests(SyncBase):
         import read_doc
         steps = rc.recommend(self.layout, "sparkle", rc.Options(project=self.tmp))["next_steps"]
         self.assertTrue([s for s in steps if s.endswith("design-sensei sources sync alpha")], steps)
-        code, out, err = helpers.call_main(read_doc.main, ["alpha:src/new.js"] + self.base())
+        code, out, err = helpers.call_main(read_doc.main, ["alpha:src/new.js"] + self.base(), root=self.layout.root)
         self.assertEqual(code, 1, out)
         self.assertIn("design-sensei sources sync alpha", err)
 

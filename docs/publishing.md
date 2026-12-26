@@ -8,6 +8,7 @@ This repository is both a Claude Code plugin and a one-plugin marketplace, so pu
 make check                                                  # tests, strict validation, index and attribution freshness, token budgets
 make lint                                                   # ruff and mypy
 python3 -m unittest discover -s tests -t .                  # repeat with the oldest and newest supported Python
+DESIGN_SENSEI_NETWORK_TESTS=1 python3 -m unittest tests.integration.test_sync_local.RealNetworkTests   # one real download
 ./bin/design-sensei catalog validate --strict --require-sources
 ./bin/design-sensei index build --docs-only && ./bin/design-sensei index build --check
 ./bin/design-sensei licenses scan --write && ./bin/design-sensei licenses report

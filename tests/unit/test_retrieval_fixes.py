@@ -269,7 +269,7 @@ class SearchCommandTests(helpers.TempDirTest):
     """The real catalog with nothing downloaded."""
 
     def run_search(self, *argv):
-        code, out, err = helpers.call_main(sp.main, list(argv) + ["--root", str(ROOT), "--home", str(self.tmp / "h")])
+        code, out, err = helpers.call_main(sp.main, list(argv) + ["--home", str(self.tmp / "h")])
         self.assertEqual(code, 0, err)
         return out
 
@@ -310,7 +310,7 @@ class SearchCommandTests(helpers.TempDirTest):
         self.assertIn("no pattern has --category nonsense", " ".join(self.results("glass", "--category", "nonsense")["notes"]))
 
     def test_a_blank_query_is_not_the_whole_catalog(self):
-        code, _, err = helpers.call_main(sp.main, ["   ", "--root", str(ROOT), "--home", str(self.tmp / "h")])
+        code, _, err = helpers.call_main(sp.main, ["   ", "--home", str(self.tmp / "h")])
         self.assertEqual(code, 2)
         self.assertIn("give a query", err)
 
@@ -324,7 +324,7 @@ class ContentSearchTests(helpers.TempDirTest):
     def test_one_result_is_the_ranked_one_not_a_grep_hit(self):
         layout = fixture(self.tmp)
         (layout.sources_dir / "alpha" / "src" / "a.js").write_text("// cool effect\n", encoding="utf-8")
-        code, out, err = helpers.call_main(sp.main, ["cool effect", "--content", "--limit", "1", "--json", "--root", str(layout.root), "--home", str(layout.home)])
+        code, out, err = helpers.call_main(sp.main, ["cool effect", "--content", "--limit", "1", "--json", "--home", str(layout.home)], root=layout.root)
         self.assertEqual(code, 0, err)
         self.assertEqual([r["id"] for r in json.loads(out)["results"]], ["cool-effect"])
 

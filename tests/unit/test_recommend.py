@@ -85,10 +85,10 @@ class RecommendBase(helpers.TempDirTest):
         self.project.mkdir()
 
     def argv(self, *words):
-        return list(words) + ["--root", str(self.layout.root), "--home", str(self.layout.home), "--project", str(self.project)]
+        return list(words) + ["--home", str(self.layout.home), "--project", str(self.project)]
 
     def run_cmd(self, *words):
-        return helpers.call_main(rc.main, self.argv(*words))
+        return helpers.call_main(rc.main, self.argv(*words), root=self.layout.root)
 
     def data(self, *words):
         code, out, err = self.run_cmd(*(list(words) + ["--json"]))

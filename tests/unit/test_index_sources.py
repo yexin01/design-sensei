@@ -118,11 +118,11 @@ class IndexTests(helpers.TempDirTest):
             (layout.sources_dir / sid).mkdir(parents=True)
             (layout.sources_dir / sid / ("%s.js" % sid)).write_text("export const %s = 1" % sid)
         ix.write_index(layout, ix.build_index(layout))
-        common = ["--root", str(layout.root), "--home", str(layout.home)]
-        self.assertEqual(helpers.call_main(build_index.main, ["build", "beta"] + common)[0], 0)
+        common = ["--home", str(layout.home)]
+        self.assertEqual(helpers.call_main(build_index.main, ["build", "beta"] + common, root=layout.root)[0], 0)
         self.assertEqual(sorted(ix.load_index(layout)["sources"]), ["alpha", "beta"])
         before = layout.source_index_path.read_bytes()
-        code, _, err = helpers.call_main(build_index.main, ["build", "ghost"] + common)
+        code, _, err = helpers.call_main(build_index.main, ["build", "ghost"] + common, root=layout.root)
         self.assertEqual(code, 2)
         self.assertIn("unknown source id(s): ghost", err)
         self.assertEqual(layout.source_index_path.read_bytes(), before)
@@ -220,7 +220,7 @@ class IndexTests(helpers.TempDirTest):
         self.assertEqual(ix.out_of_step(layout, catalog.load_sources(layout), None), [])
 
     def test_command_writes_index(self):
-        code, out, _ = helpers.call_main(build_index.main, ["build", "--root", str(self.layout.root), "--home", str(self.layout.home)])
+        code, out, _ = helpers.call_main(build_index.main, ["build", "--home", str(self.layout.home)], root=self.layout.root)
         self.assertEqual(code, 0)
         self.assertIn("source index: 1 source(s), %d file(s)" % self.entry["file_count"], out)
         self.assertEqual(ix.load_index(self.layout), self.index)
@@ -250,10 +250,10 @@ class PatternIndexDocsTests(helpers.TempDirTest):
 
     def test_check_command_exit_codes(self):
         layout = self.make()
-        base = ["--root", str(layout.root), "--home", str(layout.home)]
-        self.assertEqual(helpers.call_main(build_index.main, ["build", "--check"] + base)[0], 1)
-        self.assertEqual(helpers.call_main(build_index.main, ["build", "--docs-only"] + base)[0], 0)
-        self.assertEqual(helpers.call_main(build_index.main, ["build", "--check"] + base)[0], 0)
+        base = ["--home", str(layout.home)]
+        self.assertEqual(helpers.call_main(build_index.main, ["build", "--check"] + base, root=layout.root)[0], 1)
+        self.assertEqual(helpers.call_main(build_index.main, ["build", "--docs-only"] + base, root=layout.root)[0], 0)
+        self.assertEqual(helpers.call_main(build_index.main, ["build", "--check"] + base, root=layout.root)[0], 0)
 
 
 class HeadingTests(unittest.TestCase):

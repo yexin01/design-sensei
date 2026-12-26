@@ -599,7 +599,7 @@ class BundleLayoutTests(helpers.TempDirTest):
         toolkit = self.make_bundle_toolkit()
         (toolkit / ".git").mkdir()  # must not turn the bundle into a "development checkout"
         with mock.patch.dict(os.environ, {"HOME": str(self.tmp / "home"), "USERPROFILE": str(self.tmp / "home")}):
-            layout = resolve_layout(root=str(toolkit), env={})
+            layout = resolve_layout(env={"DESIGN_SENSEI_ROOT": str(toolkit)})
         self.assertTrue(layout.is_bundle())
         self.assertEqual(layout.home, self.tmp / "home" / ".design-sensei")
         self.assertEqual(layout.sources_dir, self.tmp / "home" / ".design-sensei" / "sources")
@@ -610,9 +610,9 @@ class BundleLayoutTests(helpers.TempDirTest):
 
     def test_explicit_home_still_wins_in_a_bundle(self):
         toolkit = self.make_bundle_toolkit()
-        layout = resolve_layout(root=str(toolkit), home=str(self.tmp / "flag"), env={})
+        layout = resolve_layout(home=str(self.tmp / "flag"), env={"DESIGN_SENSEI_ROOT": str(toolkit)})
         self.assertEqual(layout.home, self.tmp / "flag")
-        layout = resolve_layout(root=str(toolkit), env={"DESIGN_SENSEI_HOME": str(self.tmp / "from env")})
+        layout = resolve_layout(env={"DESIGN_SENSEI_ROOT": str(toolkit), "DESIGN_SENSEI_HOME": str(self.tmp / "from env")})
         self.assertEqual(layout.home, self.tmp / "from env")
 
     def test_without_the_marker_nothing_changes(self):
