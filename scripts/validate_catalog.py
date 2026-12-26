@@ -321,7 +321,7 @@ def validate_sources(report: Report, layout: Layout, data: Dict[str, Any], stric
                 report.error(where, "redistribution_status redistributable_with_notice requires license_status verified (is %s)" % lstatus)
             elif lic not in policy:
                 report.error(where, "license %s is not in the policy table of licenses.yaml, so it cannot be redistributable_with_notice" % lic)
-            elif policy[lic].get("class") not in ("permissive", "public_domain"):
+            elif policy[lic].get("class") not in catalog.FREE_LICENSE_CLASSES:
                 report.error(where, "license %s has policy class %s and cannot be redistributable_with_notice" % (lic, policy[lic].get("class")))
         if lstatus == "not_found" and redis not in ("unresolved", "reference_only"):
             report.error(where, "a source with no license (not_found) must be unresolved or reference_only")

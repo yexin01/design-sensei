@@ -777,6 +777,8 @@ def cmd_show(layout: Layout, args: argparse.Namespace) -> int:
     print("  license:        %s [%s]" % (src["license"], src["license_status"]))
     print("  redistribution: %s" % src["redistribution_status"])
     print("  reuse:          %s - %s" % reuse)
+    for line in catalog.license_exceptions([args.id], {args.id: src}):
+        print("  other terms:    %s" % line)
     print("  attribution:    %s" % src["attribution"])
     print("  inspection:     %s" % src["inspection_status"])
     print("  frameworks:     %s" % (", ".join(src["frameworks"]) or "-"))

@@ -27,6 +27,7 @@
     "web-features:features/details-name.yml",
     "web-features:features/grid.yml"
    ],
+   "stricter_files": [],
    "summary": "Exclusive accordion built from details elements that animates height where interpolate-size exists and snaps open elsewhere, with a grid-rows variant.",
    "tags": [
     "accordion",
@@ -67,6 +68,7 @@
     "drei:src/core/PerformanceMonitor.tsx",
     "react-three-fiber:docs/advanced/scaling-performance.mdx"
    ],
+   "stricter_files": [],
    "summary": "Step device pixel ratio up and down with drei PerformanceMonitor, start low on small devices and settle after repeated reversals.",
    "tags": [
     "performance",
@@ -102,6 +104,7 @@
     "emil-skills:skills/review-animations/STANDARDS.md",
     "emil-skills:skills/animation-performance/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Review motion by asking whether it should exist at all, then duration, easing, origin, interruptibility and compositor use, and report before, after and why with a block or approve verdict.",
    "tags": [
     "animation",
@@ -139,6 +142,7 @@
     "animejs:src/layout/layout.js",
     "animejs:src/layout/index.js"
    ],
+   "stricter_files": [],
    "summary": "Animate added, removed, moved and resized elements in vanilla DOM code by wrapping the change in layout.update(), with enterFrom and leaveTo states.",
    "tags": [
     "layout-animation",
@@ -175,6 +179,7 @@
    "source_paths": [
     "animejs:src/draggable/draggable.js"
    ],
+   "stricter_files": [],
    "summary": "createDraggable() gives drag, throw and snap behaviour with container bounds, spring release and grab, release, settle and snap callbacks in framework-free code.",
    "tags": [
     "drag",
@@ -211,6 +216,7 @@
    "source_paths": [
     "animejs:src/events/scroll.js"
    ],
+   "stricter_files": [],
    "summary": "Pass onScroll() as autoplay to play an Anime.js animation when a target enters, or set sync to scrub it with the scroll position, with no extra plugin.",
    "tags": [
     "scroll",
@@ -249,6 +255,7 @@
     "animejs:src/svg/index.js",
     "animejs:src/utils/stagger.js"
    ],
+   "stricter_files": [],
    "summary": "Draw logos, diagrams and icons stroke by stroke by animating the draw property of createDrawable proxies, with staggered paths and a drawn-instantly fallback.",
    "tags": [
     "svg",
@@ -285,6 +292,7 @@
    "source_paths": [
     "animejs:src/svg/morphto.js"
    ],
+   "stricter_files": [],
    "summary": "Tween the d or points attribute from one path or polygon to another with morphTo(), for icon state changes and organic blob shapes.",
    "tags": [
     "svg",
@@ -322,6 +330,7 @@
     "animejs:src/text/split.js",
     "animejs:src/utils/stagger.js"
    ],
+   "stricter_files": [],
    "summary": "splitText() wraps lines, words and characters, keeps a screen reader copy by default, and stagger() times the reveal; revert() restores the original markup.",
    "tags": [
     "text-animation",
@@ -358,6 +367,7 @@
     "astryx:internal/a11y-spec/src/checklist.ts",
     "astryx:internal/a11y-spec/src/patterns/button.ts"
    ],
+   "stricter_files": [],
    "summary": "Each ARIA pattern becomes data: sourced expectations (WCAG 2.2, APG) with evidence layers, 29 completeness dimensions, exact known-failure records and jsdom and Chromium lanes, a method for testing components without a score; the package itself is internal.",
    "tags": [
     "accessibility",
@@ -401,6 +411,7 @@
     "astryx:apps/docsite/src/app/mcp/route.ts",
     "astryx:apps/docsite/src/app/llms.txt/route.ts"
    ],
+   "stricter_files": [],
    "summary": "Make an AI coding agent build with a design system by reading its docs: a canonical AGENTS.md, per-component .doc.mjs files with do and do-not lists, a non-interactive CLI, llms.txt and an MCP route, paired with project rules and a small checker script.",
    "tags": [
     "agents",
@@ -443,6 +454,7 @@
     "astryx:packages/core/src/TabList/TabList.tsx",
     "astryx:docs/families/navigation-destinations.md"
    ],
+   "stricter_files": [],
    "summary": "AppShell frames an application with a skip link, banner and main landmarks, a TopNav, and a SideNav that moves into a MobileNav drawer below a theme breakpoint, with Breadcrumbs and TabList for in-page navigation and one shared URL-safety rule for every destination.",
    "tags": [
     "app-shell",
@@ -485,6 +497,7 @@
     "astryx:packages/core/src/Button/Button.tsx",
     "astryx:packages/core/src/ToggleButton/ToggleButton.doc.mjs"
    ],
+   "stricter_files": [],
    "summary": "Button, IconButton, ToggleButton, ButtonGroup and ToggleButtonGroup share one surface contract: required accessible label, sm, md and lg sizes, four variants, loading and async click actions, optional elevation and link mode through href.",
    "tags": [
     "button",
@@ -526,6 +539,7 @@
     "astryx:packages/core/src/SelectableCard/SelectableCard.doc.mjs",
     "astryx:packages/core/src/Grid/Grid.doc.mjs"
    ],
+   "stricter_files": [],
    "summary": "Card for discrete items, ClickableCard for navigation targets and SelectableCard for pick-one or pick-many options, laid out with Grid intrinsic columns; the docs advise against cards as default grouping, nested cards and identical icon-heading-text grids.",
    "tags": [
     "card",
@@ -569,6 +583,7 @@
     "astryx:packages/charts/src/getChartColors.ts",
     "astryx:packages/charts/README.md"
    ],
+   "stricter_files": [],
    "summary": "A canary-only React chart library on d3 where marks (bar, line, area, dot, band, candlestick, error bar, reference line) are config objects drawn against one shared scale, with theme-aware colours, axes, grid, legend, tooltip, a named image role and a hidden data table.",
    "tags": [
     "charts",
@@ -618,6 +633,7 @@
     "astryx:packages/core/package.json",
     "astryx:docs/architecture/component-style-authoring.md"
    ],
+   "stricter_files": [],
    "summary": "A React 19 component library with semantic tokens, themes, dark mode and an agent-oriented CLI, delivered as typed components plus one prebuilt layered stylesheet so no build plugin is needed; suited to application UI that wants a coherent, themeable kit.",
    "tags": [
     "design-system",
@@ -659,6 +675,7 @@
     "astryx:packages/core/src/Grid/Grid.doc.mjs",
     "astryx:packages/core/src/Text/Text.doc.mjs"
    ],
+   "stricter_files": [],
    "summary": "A row of metric tiles built from Grid and Card, or the experimental lab Stat, showing a metric name, tabular-number value, sentiment-aware delta and an optional sparkline slot; Stat does not format numbers and ships only under the canary tag.",
    "tags": [
     "kpi",
@@ -700,6 +717,7 @@
     "astryx:packages/core/src/Grid/Grid.doc.mjs",
     "astryx:packages/core/src/theme/themeAdaptations.ts"
    ],
+   "stricter_files": [],
    "summary": "Stack, HStack, VStack, Grid and Center arrange content with one numeric spacing scale; Grid gives intrinsic responsive columns, Layout a five-slot page topology, Section a page region, and theme width points sm to 2xl drive adaptive rules and the AppShell breakpoint.",
    "tags": [
     "layout",
@@ -749,6 +767,7 @@
     "astryx:packages/themes/y2k/src/y2kTheme.ts",
     "astryx:packages/themes/butter/src/butterTheme.ts"
    ],
+   "stricter_files": [],
    "summary": "Seven theme packages restyle the same components through tokens and a few component overrides: grayscale, warm and earthy palettes, a dark-only gothic look and a square-cornered pop look, each with its own font pairing, radius, spacing density and motion tempo.",
    "tags": [
     "theme",
@@ -793,6 +812,7 @@
     "astryx:packages/core/src/theme/Theme.tsx",
     "astryx:docs/architecture/theme-tokens.md"
    ],
+   "stricter_files": [],
    "summary": "A vocabulary of 213 core tokens (colour with light-dark(), spacing, size, radius, shadow, motion, type, focus ring) plus defineTheme and a Theme provider that compile to scoped, layered CSS, with theme extension, per-component overrides, mode-aware surfaces and ordered adaptations.",
    "tags": [
     "design-tokens",
@@ -834,6 +854,7 @@
     "astryx:docs/design/mobile-typography.md",
     "astryx:packages/themes/gothic/src/gothicTheme.ts"
    ],
+   "stricter_files": [],
    "summary": "A base size and ratio expand into 12 raw sizes and semantic roles (heading 1-6, body, large, label, supporting, code, display 1-3) with 4px-snapped leading; themes pair body, heading and display faces, and a 16px mobile base applies under coarse pointers.",
    "tags": [
     "type-scale",
@@ -871,6 +892,7 @@
     "auto-animate:src/index.ts",
     "auto-animate:src/react/index.ts"
    ],
+   "stricter_files": [],
    "summary": "Attach AutoAnimate to a parent so direct children animate on add, remove and reorder with a default 250 ms ease. It stays off if the user prefers reduced motion at the moment it is attached.",
    "tags": [
     "list-animation",
@@ -905,6 +927,7 @@
    "source_paths": [
     "web-features:features/field-sizing.yml"
    ],
+   "stricter_files": [],
    "summary": "Let a textarea grow with its content between a minimum and maximum height using field-sizing, with a small scrollHeight fallback.",
    "tags": [
     "textarea",
@@ -939,6 +962,7 @@
     "awesome-opus-videos:prompts/brainextends-606193.md",
     "awesome-opus-videos:prompts/alexwtlf-981005.md"
    ],
+   "stricter_files": [],
    "summary": "Filter a corpus of 513 creator-shared prompts to complete, long, distinct entries, classify the typography, colour, motion, camera and light language, and rewrite useful terms as an original glossary with attribution.",
    "tags": [
     "prompt-library",
@@ -976,6 +1000,7 @@
     "base-ui:packages/react/src/combobox/root/ComboboxRoot.tsx",
     "base-ui:docs/src/app/(docs)/react/components/combobox/demos/async-single/css-modules/index.tsx"
    ],
+   "stricter_files": [],
    "summary": "A searchable select that fetches options as the user types: filtering disabled, the selected item kept in the list, stale requests ignored and loading or empty states announced.",
    "tags": [
     "combobox",
@@ -1014,6 +1039,7 @@
     "base-ui:packages/react/src/internals/useTransitionStatus.ts",
     "base-ui:packages/react/src/internals/useAnimationsFinished.ts"
    ],
+   "stricter_files": [],
    "summary": "Animate dialogs, popovers and menus without a JavaScript library by styling data-starting-style and data-ending-style; the popup stays mounted in Base UI until the transition finishes.",
    "tags": [
     "css-transitions",
@@ -1052,6 +1078,7 @@
     "base-ui:packages/react/src/field/error/FieldError.tsx",
     "base-ui:packages/react/src/form/Form.tsx"
    ],
+   "stricter_files": [],
    "summary": "Field and Form parts connect label, description and error to the control, run sync or async validation on submit, blur or change, and map server errors back to named fields.",
    "tags": [
     "forms",
@@ -1089,6 +1116,7 @@
     "base-ui:packages/react/src/preview-card/root/PreviewCardRoot.tsx",
     "base-ui:docs/src/app/(docs)/react/components/preview-card/page.mdx"
    ],
+   "stricter_files": [],
    "summary": "A supplementary preview that opens when a sighted pointer user rests on a link; it must never be the only place information lives.",
    "tags": [
     "hover-card",
@@ -1126,6 +1154,7 @@
     "base-ui:packages/react/src/toast/viewport/ToastViewport.tsx",
     "base-ui:packages/react/src/toast/useToastManager.ts"
    ],
+   "stricter_files": [],
    "summary": "Queue notifications with a Base UI toast manager: stacked and expandable toasts, promise states, priority, swipe to dismiss, a labelled live region and F6 to reach it.",
    "tags": [
     "toast",
@@ -1165,6 +1194,7 @@
     "base-ui:packages/react/src/drawer/index.parts.ts",
     "base-ui:docs/src/app/(docs)/react/components/drawer/page.mdx"
    ],
+   "stricter_files": [],
    "summary": "A bottom or side sheet with swipe to dismiss, snap points, a non-modal mode and keyboard aware input handling, built on the Base UI Drawer parts and styled with its swipe CSS variables.",
    "tags": [
     "drawer",
@@ -1202,6 +1232,7 @@
     "samasante-liquid-glass:src/glassWebGL.ts",
     "samasante-liquid-glass:examples/GlassVideoControls.tsx"
    ],
+   "stricter_files": [],
    "summary": "Refract a video or canvas element with GPU sampling so several lenses, such as player controls, sit over moving media.",
    "tags": [
     "liquid-glass",
@@ -1235,6 +1266,7 @@
    "source_paths": [
     "open-design:craft/typography.md"
    ],
+   "stricter_files": [],
    "summary": "Use a font designed for that script and set the right lang; give more line height than Latin, no negative tracking or fake italics, keep-all line breaking for Korean and strict line breaking for Japanese and Chinese.",
    "tags": [
     "cjk",
@@ -1270,6 +1302,7 @@
     "impeccable:skill/reference/new-work.md",
     "hallmark:skills/hallmark/references/craft.md"
    ],
+   "stricter_files": [],
    "summary": "Decide restrained, committed, full palette or drenched and the viewing scene first, then write OKLCH role tokens for light and dark and check every text pair for contrast.",
    "tags": [
     "color",
@@ -1305,6 +1338,7 @@
    "source_paths": [
     "web-features:features/container-queries.yml"
    ],
+   "stricter_files": [],
    "summary": "Switch a card between stacked and side-by-side layout based on the width of its own slot using container queries.",
    "tags": [
     "container-queries",
@@ -1339,6 +1373,7 @@
    "source_paths": [
     "web-features:features/content-visibility.yml"
    ],
+   "stricter_files": [],
    "summary": "Defer layout and paint of off-screen sections on long pages with content-visibility auto plus contain-intrinsic-size to keep the scrollbar stable.",
    "tags": [
     "content-visibility",
@@ -1372,6 +1407,7 @@
    "source_paths": [
     "web-features:features/cross-document-view-transitions.yml"
    ],
+   "stricter_files": [],
    "summary": "Cross-fade and morph between ordinary same-origin HTML pages with the @view-transition at-rule, with a reduced-motion opt-out and no JavaScript.",
    "tags": [
     "view-transitions",
@@ -1408,6 +1444,7 @@
     "web-features:features/scroll-buttons.yml",
     "web-features:features/scroll-markers.yml"
    ],
+   "stricter_files": [],
    "summary": "A swipeable and keyboard-scrollable row using scroll-snap and scrollBy buttons, with no autoplay and no slider library.",
    "tags": [
     "carousel",
@@ -1442,6 +1479,7 @@
    "source_paths": [
     "web-features:features/scroll-driven-animations.yml"
    ],
+   "stricter_files": [],
    "summary": "A top bar that scales with document scroll using animation-timeline scroll(), without a scroll listener or a script.",
    "tags": [
     "scroll-driven-animations",
@@ -1476,6 +1514,7 @@
    "source_paths": [
     "web-features:features/scroll-driven-animations.yml"
    ],
+   "stricter_files": [],
    "summary": "Fade and slide content in as it enters the viewport with animation-timeline view(), guarded by @supports and prefers-reduced-motion, with no script.",
    "tags": [
     "scroll-driven-animations",
@@ -1513,6 +1552,7 @@
    "source_paths": [
     "web-features:features/linear-easing.yml"
    ],
+   "stricter_files": [],
    "summary": "Give a CSS transition an overshoot-and-settle curve by listing sampled spring points in linear(), with a fixed matching duration.",
    "tags": [
     "easing",
@@ -1555,6 +1595,7 @@
     "design-md:packages/cli/src/linter/tailwind/handler.ts",
     "design-md:packages/cli/src/linter/dtcg/handler.ts"
    ],
+   "stricter_files": [],
    "summary": "Validate a DESIGN.md with the official CLI (token and @file reference checks, WCAG contrast, section order) and export its tokens to Tailwind v3 JSON, a Tailwind v4 CSS theme, CSS variables or W3C design-token JSON.",
    "tags": [
     "design-md",
@@ -1590,6 +1631,7 @@
     "design-md:packages/cli/src/linter/model/handler.ts",
     "design-md:packages/cli/src/linter/tailwind/handler.ts"
    ],
+   "stricter_files": [],
    "summary": "Record motion tokens (duration, delay, easing) and a voice section (tone, button labels, empty, loading and error wording, formats) in DESIGN.md so agents keep behaviour and copy consistent, not only colours.",
    "tags": [
     "design-md",
@@ -1628,6 +1670,7 @@
     "design-md:examples/atmospheric-glass/DESIGN.md",
     "design-md:examples/paws-and-paths/DESIGN.md"
    ],
+   "stricter_files": [],
    "summary": "A design system, written as plain text for coding agents, that pairs YAML design tokens (colors, typography, rounded, spacing, motion, components) with ten ordered prose sections, so agents get exact values and the intent behind them.",
    "tags": [
     "design-md",
@@ -1665,6 +1708,7 @@
     "design-tokens:technical-reports/format/aliases.md",
     "design-md:packages/cli/src/linter/dtcg/handler.ts"
    ],
+   "stricter_files": [],
    "summary": "Write typed tokens with $value and $type, aliases and groups in the Design Tokens Community Group 2025.10 shape, then build CSS variables from them; DESIGN.md can export the same shape without motion.",
    "tags": [
     "design-tokens",
@@ -1699,6 +1743,7 @@
     "web-interface-guidelines:command.md",
     "ibelick-skills:skills/baseline-ui/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Remove the item immediately, offer undo for a few seconds and commit afterwards, preferably as a server soft delete; use a confirmation dialog instead when the action cannot be reversed.",
    "tags": [
     "undo",
@@ -1736,6 +1781,7 @@
     "web-features:features/transition-behavior.yml",
     "web-features:features/overlay.yml"
    ],
+   "stricter_files": [],
    "summary": "Animate a native modal dialog and its backdrop in and out with @starting-style and transition-behavior allow-discrete.",
    "tags": [
     "dialog",
@@ -1773,6 +1819,7 @@
     "samasante-liquid-glass:src/GlassMaterial.tsx",
     "samasante-liquid-glass:BROWSERS.md"
    ],
+   "stricter_files": [],
    "summary": "A headless React lens that frosts any surface and bends its own children or a copy of the backdrop with an SVG displacement filter, keeping text selectable.",
    "tags": [
     "liquid-glass",
@@ -1811,6 +1858,7 @@
     "dotlottie-web:packages/web/src/dotlottie.ts",
     "dotlottie-web:packages/react/src/base-dotlottie-react.tsx"
    ],
+   "stricter_files": [],
    "summary": "Load a .lottie animation only when needed, let the default offscreen freeze stop rendering, give reduced-motion visitors a still frame, and destroy the player on unmount.",
    "tags": [
     "lottie",
@@ -1848,6 +1896,7 @@
     "dotlottie-web:packages/web/src/dotlottie.ts",
     "dotlottie-web:packages/web/src/types.ts"
    ],
+   "stricter_files": [],
    "summary": "Play a .lottie file whose state machine reacts to clicks and pointer events, selected with stateMachineId, so designers own the interaction states.",
    "tags": [
     "lottie",
@@ -1888,6 +1937,7 @@
     "drei:src/core/AdaptiveEvents.tsx",
     "react-three-fiber:docs/advanced/scaling-performance.mdx"
    ],
+   "stricter_files": [],
    "summary": "Use AdaptiveDpr and performance.regress so resolution drops while controls move and recovers when they stop.",
    "tags": [
     "adaptive-dpr",
@@ -1928,6 +1978,7 @@
     "drei:src/web/View.tsx",
     "drei:docs/portals/view.mdx"
    ],
+   "stricter_files": [],
    "summary": "Render several DOM-slotted 3D scenes through a single fixed canvas using View and View.Port, avoiding one WebGL context per card.",
    "tags": [
     "drei",
@@ -1971,6 +2022,7 @@
     "fancy:src/hooks/use-debounced-dimensions.ts",
     "fancy:src/content/docs/components/background/animated-gradient-svg.mdx"
    ],
+   "stricter_files": [],
    "summary": "A full-bleed background of coloured SVG circles at random positions and sizes, blurred with Tailwind utilities and drifting along CSS keyframes defined in a Tailwind v4 theme block. Colours, speed and blur level are props.",
    "tags": [
     "gradient",
@@ -2014,6 +2066,7 @@
     "fancy:src/content/docs/components/carousel/box-carousel.mdx",
     "fancy:src/fancy/examples/carousel/box-carousel-demo.tsx"
    ],
+   "stricter_files": [],
    "summary": "A four-face rotating cube carousel of images or videos with drag, arrow-key navigation, ref methods, optional autoplay and transitions that drop to zero duration when the user prefers reduced motion.",
    "tags": [
     "carousel",
@@ -2056,6 +2109,7 @@
     "fancy:src/fancy/components/text/variable-font-and-cursor.tsx",
     "fancy:src/hooks/use-mouse-position-ref.ts"
    ],
+   "stricter_files": [],
    "summary": "Letters respond to pointer distance. One version interpolates any CSS properties between two values with linear, exponential or gaussian falloff, one animates variable-font axes, and one maps pointer x and y to two axes of the whole text.",
    "tags": [
     "cursor",
@@ -2098,6 +2152,7 @@
     "fancy:src/content/docs/components/image/image-trail.mdx",
     "fancy:src/fancy/examples/image/image-trail-demo.tsx"
    ],
+   "stricter_files": [],
    "summary": "A pool of child elements (images, video, SVG or any markup) shown one after another along the pointer path once it has travelled a threshold distance, animated with configurable keyframes and z-index order. Written by Khoa Phan inside the Fancy repository.",
    "tags": [
     "image-trail",
@@ -2140,6 +2195,7 @@
     "fancy:src/fancy/components/text/random-letter-swap-forward-anim.tsx",
     "fancy:src/fancy/components/text/letter-3d-swap.tsx"
    ],
+   "stricter_files": [],
    "summary": "Hover or focus effect where each letter of a short label rolls out of an overflow-hidden box while an identical copy rolls in, staggered. Fancy ships 2D forward, ping-pong, random-order and 3D box-roll variants.",
    "tags": [
     "text-effect",
@@ -2186,6 +2242,7 @@
     "fancy:src/utils/svg-path-to-vertices.ts",
     "fancy:src/utils/calculate-position.ts"
    ],
+   "stricter_files": [],
    "summary": "Wrapper components turn DOM children into Matter.js bodies (rectangle, circle or SVG path), sync their transforms every frame and make them draggable. A variant replaces gravity with an attractor point and a cursor force that pulls or pushes.",
    "tags": [
     "physics",
@@ -2230,6 +2287,7 @@
     "fancy:src/hooks/use-dimensions.ts",
     "fancy:src/content/docs/components/background/pixel-trail.mdx"
    ],
+   "stricter_files": [],
    "summary": "An absolutely positioned grid of div cells that each flash and fade when the pointer passes over them, giving a pixelated trail across a section background. Cell size, fade duration and delay are props, and a class prop styles each cell, which has no default colour.",
    "tags": [
     "pixel-trail",
@@ -2272,6 +2330,7 @@
     "fancy:src/fancy/components/text/scramble-in.tsx",
     "fancy:src/content/docs/components/text/scramble-hover.mdx"
    ],
+   "stricter_files": [],
    "summary": "Replaces letters with random characters that resolve into the real text, on hover (random or sequential reveal from start, end or centre) or once on mount. The scrambling itself is driven by intervals and React state.",
    "tags": [
     "scramble",
@@ -2315,6 +2374,7 @@
     "fancy:src/content/docs/components/blocks/simple-marquee.mdx",
     "fancy:src/content/docs/components/blocks/marquee-along-svg-path.mdx"
    ],
+   "stricter_files": [],
    "summary": "A marquee that moves repeated children with a per-frame loop: four directions, slow-down on hover, speed that follows scroll velocity, inertial drag and easing. A sibling component makes items follow an SVG path through CSS offset-path.",
    "tags": [
     "marquee",
@@ -2355,6 +2415,7 @@
     "fancy:src/fancy/examples/blocks/stacking-cards-demo.tsx",
     "fancy:src/content/docs/components/blocks/stacking-cards.mdx"
    ],
+   "stricter_files": [],
    "summary": "Cards use position sticky with growing top offsets while a shared scroll-progress value scales earlier cards down as later cards arrive, built from useScroll, useTransform and React context. Written by Khoa Phan inside the Fancy repository.",
    "tags": [
     "stacking-cards",
@@ -2395,6 +2456,7 @@
     "fancy:src/content/docs/components/filter/gooey-svg-filter.mdx",
     "fancy:src/content/docs/components/filter/pixelate-svg-filter.mdx"
    ],
+   "stricter_files": [],
    "summary": "Two hidden SVG filter components applied through CSS filter url references: a gooey filter (Gaussian blur, colour matrix, composite) that merges nearby shapes, and a pixelate filter built from convolution, tile and morphology primitives.",
    "tags": [
     "svg-filter",
@@ -2437,6 +2499,7 @@
     "fancy:src/content/docs/components/text/text-highlighter.mdx",
     "fancy:src/fancy/examples/text/text-highlighter-scroll-demo.tsx"
    ],
+   "stricter_files": [],
    "summary": "Marker-style highlight drawn behind inline text by animating the background-size of a gradient, in four directions, triggered by hover, in-view, a ref call or automatically. A cloned box decoration keeps wrapped lines correct.",
    "tags": [
     "highlight",
@@ -2479,6 +2542,7 @@
     "fancy:src/content/docs/components/text/text-rotate.mdx",
     "fancy:src/fancy/examples/text/text-rotate-demo.tsx"
    ],
+   "stricter_files": [],
    "summary": "Cycles through a list of strings, animating the outgoing text out and the incoming text in per character, word or line with AnimatePresence. Supports automatic rotation and ref-driven next, previous and jumpTo.",
    "tags": [
     "text-rotate",
@@ -2523,6 +2587,7 @@
     "fancy:src/fancy/components/text/breathing-text.tsx",
     "fancy:src/content/docs/components/text/variable-font-hover-by-letter.mdx"
    ],
+   "stricter_files": [],
    "summary": "Animates font-variation-settings per letter on hover, in sequence or random order, or continuously with Breathing Text, using stagger and spring or tween transitions. Requires a variable font that has the named axes.",
    "tags": [
     "variable-font",
@@ -2565,6 +2630,7 @@
     "fancy:src/content/docs/components/text/vertical-cut-reveal.mdx",
     "fancy:src/fancy/examples/text/vertical-cut-reveal-scroll-demo.tsx"
    ],
+   "stricter_files": [],
    "summary": "Text broken into lines, words or characters that slide up from beneath an overflow-hidden mask, with a stagger origin of first, last, centre, random or a chosen index, and ref methods to start and reset the reveal.",
    "tags": [
     "text-reveal",
@@ -2601,6 +2667,7 @@
     "open-design:craft/state-coverage.md",
     "open-design:craft/form-validation.md"
    ],
+   "stricter_files": [],
    "summary": "Validate on blur and submit, keep what was typed, move focus to the first field in error, explain the problem and the remedy, disable submit only while pending and report success only when the server confirms.",
    "tags": [
     "forms",
@@ -2634,6 +2701,7 @@
     "hallmark:skills/hallmark/references/review-finish.md",
     "hallmark:skills/hallmark/references/review-hero.md"
    ],
+   "stricter_files": [],
    "summary": "Give a reviewer that never saw the build only screenshots and facts; it answers recapture, rebuild, fix or ship with a few ranked findings, and fixes are applied in one batch and re-captured.",
    "tags": [
     "review",
@@ -2674,6 +2742,7 @@
     "refero-skill:skills/refero-design/references/anti-ai-slop.md",
     "taste-skill:skills/taste-skill/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Find classic AI-slop tells and the second-generation looks that replace them (cream with serif and terracotta, near-black with acid accent, eyebrows, middle dots, identical cards), then fix or justify each with file and line.",
    "tags": [
     "ai-slop",
@@ -2714,6 +2783,7 @@
     "shadergradient:packages/shadergradient/src/consts.ts",
     "shadergradient:packages/shadergradient-vue/src/ShaderGradientCanvas.ts"
    ],
+   "stricter_files": [],
    "summary": "Original guide to fragment-shader UI backgrounds: one oversized triangle, uniforms for resolution, time and pointer, DPR and size caps, ResizeObserver handling, pausing, throttling and mobile budgets, with examples verified in three upstream projects.",
    "tags": [
     "glsl",
@@ -2756,6 +2826,7 @@
     "gsap:src/Flip.js",
     "gsap:esm/Flip.js"
    ],
+   "stricter_files": [],
    "summary": "Animate layout changes such as reordering, filtering or expanding cards by recording state with Flip.getState, changing the DOM, then animating from the old layout with Flip.from.",
    "tags": [
     "flip",
@@ -2795,6 +2866,7 @@
     "gsap:src/gsap-core.js",
     "gsap:types/scroll-trigger.d.ts"
    ],
+   "stricter_files": [],
    "summary": "Branch GSAP animation on media queries such as prefers-reduced-motion and viewport size with gsap.matchMedia, so each branch is reverted and rebuilt automatically when its query changes.",
    "tags": [
     "matchmedia",
@@ -2834,6 +2906,7 @@
     "gsap:src/ScrollTrigger.js",
     "gsap:types/timeline.d.ts"
    ],
+   "stricter_files": [],
    "summary": "A section that pins in the viewport while a scrubbed timeline cross-fades several beats, with a stacked fallback for narrow, touch and reduced-motion visitors.",
    "tags": [
     "scrolltrigger",
@@ -2870,6 +2943,7 @@
     "gsap-skills:skills/gsap-scrolltrigger/SKILL.md",
     "gsap-skills:skills/gsap-react/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "For GSAP tasks, read the matching GreenSock skill (core, timeline, ScrollTrigger, React, performance) for API details, then apply Design Sensei's engine choice, accessibility and licence checks.",
    "tags": [
     "agent-skill",
@@ -2908,6 +2982,7 @@
     "gsap:src/SplitText.ts",
     "gsap:esm/SplitText.js"
    ],
+   "stricter_files": [],
    "summary": "Split a headline into masked lines with SplitText, animate them upward with a stagger, and let autoSplit re-split on resize and font load without restarting the animation.",
    "tags": [
     "split-text",
@@ -2947,6 +3022,7 @@
     "gsap:types/gsap-utils.d.ts",
     "gsap:types/gsap-core.d.ts"
    ],
+   "stricter_files": [],
    "summary": "Reveal rows of cards or list items in short staggered groups as they enter the viewport, using ScrollTrigger.batch with a capped stagger and a no-motion fallback.",
    "tags": [
     "stagger",
@@ -2986,6 +3062,7 @@
     "gsap:types/tween.d.ts",
     "gsap:src/gsap-core.js"
    ],
+   "stricter_files": [],
    "summary": "Sequence an intro with a GSAP timeline using shared defaults, labels and relative position strings, so steps overlap deliberately instead of chaining end to end.",
    "tags": [
     "timeline",
@@ -3020,6 +3097,7 @@
    "source_paths": [
     "web-features:features/has.yml"
    ],
+   "stricter_files": [],
    "summary": "Highlight a card or form row from the state of a checkbox or input inside it with the :has() selector instead of script.",
    "tags": [
     "has-selector",
@@ -3053,6 +3131,7 @@
     "liquid-logo:background-removal.js",
     "liquid-logo:main.js"
    ],
+   "stricter_files": [],
    "summary": "Prepare a logo for alpha-mask shader effects by making a plain black or white background transparent with a corner-sampled flood fill in a 2D canvas, or by supplying a PNG or SVG that already has real transparency.",
    "tags": [
     "alpha-mask",
@@ -3100,6 +3179,7 @@
     "img2threejs:forge/_shared/workflow_state.py",
     "img2threejs:forge/stage3_build/generate_threejs_factory.py"
    ],
+   "stricter_files": [],
    "summary": "A gated agent workflow that rebuilds the object in one reference image as a code-only Three.js factory through intake, spec, locked build passes and render review, with a resumable checklist and bounded corrections.",
    "tags": [
     "image-to-3d",
@@ -3144,6 +3224,7 @@
     "img2threejs:forge/stage5_rig/validate_rig_payload.py",
     "img2threejs:forge/stage5_rig/emit_animation_runtime.py"
    ],
+   "stricter_files": [],
    "summary": "A skeleton derived from the component tree, geodesic skin weights and gates G1 to G10 that prove clips actually drive the mesh, where an unmeasured gate reports unevaluated instead of passing.",
    "tags": [
     "rigging",
@@ -3187,6 +3268,7 @@
     "img2threejs:forge/stage4_review/make_comparison_sheet.py",
     "img2threejs:forge/stage4_review/append_review.py"
    ],
+   "stricter_files": [],
    "summary": "Deterministic diagnostics, multi-angle checks and one side-by-side sheet judged by agent vision decide each build pass, with exactly one action per review and hard ceilings on correction loops.",
    "tags": [
     "review-gates",
@@ -3225,6 +3307,7 @@
     "web-features:features/invoker-commands.yml",
     "web-features:features/dialog.yml"
    ],
+   "stricter_files": [],
    "summary": "Open and close dialogs or popovers from buttons with commandfor and command, with a few lines of script for engines without invoker commands.",
    "tags": [
     "invoker-commands",
@@ -3256,6 +3339,7 @@
     "impeccable:skill/reference/critique.md",
     "impeccable:skill/reference/critique-rubric.md"
    ],
+   "stricter_files": [],
    "summary": "Run a design-judgement pass and a measurement pass in separate contexts, finish the judgement before reading tool output, then merge findings by severity and state clearly when isolation was not possible.",
    "tags": [
     "critique",
@@ -3290,6 +3374,7 @@
     "emil-skills:skills/fix-layout-shift/SKILL.md",
     "emil-skills:skills/fix-layout-shift/CATALOG.md"
    ],
+   "stricter_files": [],
    "summary": "Reproduce on a throttled cold load, record layout-shift entries and their source elements, fix the real cause (image size, font metrics, late data, scrollbar) and re-run the same test.",
    "tags": [
     "layout-shift",
@@ -3336,6 +3421,7 @@
     "gsap:types/scroll-trigger.d.ts",
     "gsap:types/gsap-core.d.ts"
    ],
+   "stricter_files": [],
    "summary": "One scroll position: Lenis scroll events call ScrollTrigger.update, and exactly one frame-loop driver advances Lenis (its own autoRaf, or GSAP's ticker), so scrubbed and pinned animation stays glued to the page.",
    "tags": [
     "scrolltrigger",
@@ -3375,6 +3461,7 @@
     "lenis:README.md",
     "lenis:playground/core/test.ts"
    ],
+   "stricter_files": [],
    "summary": "Stop, lock or reset Lenis for modals and route changes, and keep nested scrollable areas native with data-lenis-prevent attributes, the prevent option or allowNestedScroll.",
    "tags": [
     "modal",
@@ -3416,6 +3503,7 @@
     "lenis:packages/react/src/types.ts",
     "lenis:packages/react/README.md"
    ],
+   "stricter_files": [],
    "summary": "ReactLenis component plus the useLenis hook from lenis/react, in root, asChild or wrapper mode, with the instance shared through context and a module-level store.",
    "tags": [
     "react",
@@ -3455,6 +3543,7 @@
     "lenis:packages/snap/src/types.ts",
     "lenis:packages/snap/README.md"
    ],
+   "stricter_files": [],
    "summary": "Proximity, mandatory or lock-style snapping to pixel offsets or element edges on top of Lenis, driven by virtual-scroll events because Lenis does not support CSS scroll-snap.",
    "tags": [
     "scroll-snap",
@@ -3495,6 +3584,7 @@
     "lenis:packages/vue/nuxt/module.ts",
     "lenis:packages/vue/README.md"
    ],
+   "stricter_files": [],
    "summary": "VueLenis component, useLenis composable, a global plugin and a Nuxt module (lenis/nuxt) that registers the component and auto-imports the composable.",
    "tags": [
     "vue",
@@ -3531,6 +3621,7 @@
     "web-features:features/relative-color.yml",
     "web-features:features/oklab.yml"
    ],
+   "stricter_files": [],
    "summary": "Define light and dark values once with light-dark(), and derive tints and hover shades with color-mix() and relative colour syntax.",
    "tags": [
     "design-tokens",
@@ -3571,6 +3662,7 @@
     "liquid-glass-js:glass.css",
     "liquid-glass-js:demo.js"
    ],
+   "stricter_files": [],
    "summary": "A pill, circle or rounded glass button that extends the glass container with a text overlay and click handler, and optionally nested glass that samples its parent container's canvas every frame.",
    "tags": [
     "liquid-glass",
@@ -3613,6 +3705,7 @@
     "liquid-glass-js:demo.js",
     "liquid-glass-js:README.md"
    ],
+   "stricter_files": [],
    "summary": "A glass panel drawn by a WebGL canvas that refracts, blurs and tints a one-time html2canvas snapshot of the page, with rounded-rectangle, circle and pill shapes, edge, rim and tint parameters and support for nested glass children.",
    "tags": [
     "liquid-glass",
@@ -3649,6 +3742,7 @@
     "liquid-glass-js:container.js",
     "liquid-glass-js:README.md"
    ],
+   "stricter_files": [],
    "summary": "Glass-style cards, nav pills and buttons in plain CSS: backdrop blur and saturation, a tint and dark scrim, a gradient lit rim, @supports and user-preference fallbacks, and measured text-contrast guidance.",
    "tags": [
     "glassmorphism",
@@ -3689,6 +3783,7 @@
     "liquid-logo:presets.js",
     "liquid-logo:gui-controls.js"
    ],
+   "stricter_files": [],
    "summary": "Animate a transparent-background logo as a flowing liquid-metal surface in a WebGL canvas, using the logo alpha as a mask and its edges to steer a plasma-style fragment shader, with an original recipe that adds fallback, reduced motion and cost caps.",
    "tags": [
     "liquid-metal",
@@ -3731,6 +3826,7 @@
     "liquid-logo:mp4-muxer-main/package.json",
     "liquid-logo:mp4-muxer-main/LICENSE"
    ],
+   "stricter_files": [],
    "summary": "Export an animated WebGL canvas as a transparent PNG still or an MP4: WebCodecs VideoEncoder with a vendored mp4-muxer on desktop browsers other than Firefox, MediaRecorder on iOS, Android and Firefox.",
    "tags": [
     "video-export",
@@ -3769,6 +3865,7 @@
    "source_paths": [
     "magicui:apps/www/registry/magicui/animated-beam.tsx"
    ],
+   "stricter_files": [],
    "summary": "SVG curves between two element refs, measured with ResizeObserver, with a gradient that travels along them to show integrations or data flow; static under reduced motion.",
    "tags": [
     "svg",
@@ -3806,6 +3903,7 @@
     "magicui:apps/www/registry/magicui/border-beam.tsx",
     "magicui:apps/www/registry/registry-ui.ts"
    ],
+   "stricter_files": [],
    "summary": "A small gradient light that travels along the border of one card or call to action, built with a CSS offset path animated by Motion and hidden when reduced motion is requested.",
    "tags": [
     "border-beam",
@@ -3842,6 +3940,7 @@
    "source_paths": [
     "magicui:apps/www/registry/magicui/animated-list.tsx"
    ],
+   "stricter_files": [],
    "summary": "Items appear one after another with a spring and layout shift, like incoming notifications; suited to product demos, not to real event logs.",
    "tags": [
     "notifications",
@@ -3877,6 +3976,7 @@
     "magicui:apps/www/registry/magicui/marquee.tsx",
     "magicui:apps/www/registry/registry-ui.ts"
    ],
+   "stricter_files": [],
    "summary": "A CSS keyframe marquee that repeats its children, hides the copies from assistive technology, can pause while hovered or focused, and stays still for reduced motion.",
    "tags": [
     "marquee",
@@ -3913,6 +4013,7 @@
    "source_paths": [
     "magicui:apps/www/registry/magicui/number-ticker.tsx"
    ],
+   "stricter_files": [],
    "summary": "A spring driven counter that starts once the number is visible and writes formatted text, for headline statistics on marketing pages.",
    "tags": [
     "count-up",
@@ -3949,6 +4050,7 @@
    "source_paths": [
     "magicui:apps/www/registry/magicui/scroll-progress.tsx"
    ],
+   "stricter_files": [],
    "summary": "A fixed hairline along the top edge whose horizontal scale follows document scroll through Motion useScroll.",
    "tags": [
     "scroll-progress",
@@ -3985,6 +4087,7 @@
    "source_paths": [
     "magicui:apps/www/registry/magicui/globe.tsx"
    ],
+   "stricter_files": [],
    "summary": "A lightweight rotating globe with location markers and drag to spin on a canvas using cobe, for global reach sections; needs a static image fallback and pausing when off screen.",
    "tags": [
     "globe",
@@ -4019,6 +4122,7 @@
     "open-design:craft/anti-ai-slop.md",
     "taste-skill:skills/taste-skill/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Sort every piece of content into real, pictures or absent before designing; cut or visibly placeholder what is absent and never invent metrics, testimonials, customer logos or features.",
    "tags": [
     "content",
@@ -4051,6 +4155,7 @@
    "source_paths": [
     "ibelick-skills:skills/extract-taste/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Count computed colours, fonts, sizes, radii and shadows on a rendered page, turn them into a few numbered rules and a specimen with your own content, without copying logos, photos or text.",
    "tags": [
     "reference",
@@ -4094,6 +4199,7 @@
     "postprocessing:README.md",
     "postprocessing:package.json"
    ],
+   "stricter_files": [],
    "summary": "Let @react-three/postprocessing group bloom, vignette and SMAA into as few passes as possible, with multisampling off and a three version pin.",
    "tags": [
     "postprocessing",
@@ -4132,6 +4238,7 @@
     "emil-skills:skills/prototype/SKILL.md",
     "anthropic-frontend-design:skills/frontend-design/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Produce at least three directions that differ on named axes, reject the page you would make by default, and ask whether a similar brief would get the same combination before committing to one.",
    "tags": [
     "divergence",
@@ -4168,6 +4275,7 @@
    "source_paths": [
     "model-viewer:packages/model-viewer/src/features/loading.ts"
    ],
+   "stricter_files": [],
    "summary": "Show a poster and fetch the model only near the viewport or on request using loading and reveal attributes.",
    "tags": [
     "model-viewer",
@@ -4210,6 +4318,7 @@
     "model-viewer:packages/model-viewer/src/features/staging.ts",
     "model-viewer:packages/model-viewer/src/template.ts"
    ],
+   "stricter_files": [],
    "summary": "One web component shows a glTF product with orbit controls and AR modes for supported phones, with a custom AR button.",
    "tags": [
     "model-viewer",
@@ -4249,6 +4358,7 @@
     "motion:packages/framer-motion/src/components/Reorder/Group.tsx",
     "motion:packages/framer-motion/src/components/Reorder/Item.tsx"
    ],
+   "stricter_files": [],
    "summary": "Sortable lists and boards using Reorder.Group and Reorder.Item, with layout animation of the other items and built-in keyboard grab and move since 14.6.0.",
    "tags": [
     "drag-and-drop",
@@ -4287,6 +4397,7 @@
     "motion:packages/motion-dom/src/gestures/press/index.ts",
     "motion:packages/framer-motion/src/gestures/drag/use-drag-controls.ts"
    ],
+   "stricter_files": [],
    "summary": "whileHover, whileTap and whileFocus or the vanilla hover() and press() functions give tactile feedback; hover ignores touch pointers and press also fires from the Enter key.",
    "tags": [
     "hover",
@@ -4324,6 +4435,7 @@
     "motion:packages/framer-motion/src/utils/use-in-view.ts",
     "motion:packages/framer-motion/src/render/dom/viewport/index.ts"
    ],
+   "stricter_files": [],
    "summary": "Fade or slide sections in once with whileInView and viewport options, or drive logic with useInView or inView(); IntersectionObserver based, with a readable server-rendered fallback.",
    "tags": [
     "scroll-reveal",
@@ -4362,6 +4474,7 @@
     "motion:packages/motion-dom/src/layout/LayoutAnimationBuilder.ts",
     "motion:packages/motion/src/react.ts"
    ],
+   "stricter_files": [],
    "summary": "Elements tween from their old box to their new one when React re-renders (reorder, filter, expand, resize) using the layout prop and measured FLIP projection, without keyframes.",
    "tags": [
     "flip",
@@ -4400,6 +4513,7 @@
     "motion:packages/framer-motion/src/components/AnimatePresence/types.ts",
     "motion:packages/framer-motion/src/components/AnimatePresence/PopChild.tsx"
    ],
+   "stricter_files": [],
    "summary": "Animate React elements as they leave the DOM: keyed children, sync, wait or popLayout modes, and exiting elements made inert, for toasts, filtered lists, tab panels and route content.",
    "tags": [
     "exit-animation",
@@ -4430,6 +4544,7 @@
    "reuse": "original",
    "source_ids": [],
    "source_paths": [],
+   "stricter_files": [],
    "summary": "Project-authored guidance on duration and easing bands, choreography, stagger rules, restraint, performance, a reduced-motion policy and a motion_intensity 1 to 10 budget table.",
    "tags": [
     "motion-design",
@@ -4471,6 +4586,7 @@
     "motion:packages/motion-dom/src/animation/interfaces/visual-element-target.ts",
     "motion:packages/motion-dom/src/render/utils/keys-position.ts"
    ],
+   "stricter_files": [],
    "summary": "Motion animates fully by default; set MotionConfig reducedMotion to user at the root, add live media-query branches for loops and video, and pass reduceMotion to vanilla animate() yourself.",
    "tags": [
     "reduced-motion",
@@ -4508,6 +4624,7 @@
     "motion:packages/framer-motion/src/value/use-scroll.ts",
     "motion:packages/framer-motion/src/render/dom/scroll/index.ts"
    ],
+   "stricter_files": [],
    "summary": "Bind a progress bar, parallax or reveal to scroll position with useScroll or scroll(), which use a native scroll or view timeline when possible; prefer plain CSS scroll-driven animation where supported.",
    "tags": [
     "scroll-progress",
@@ -4546,6 +4663,7 @@
     "motion:packages/motion-dom/src/node/types.ts",
     "motion:packages/motion/src/react.ts"
    ],
+   "stricter_files": [],
    "summary": "A single highlight element that glides between tabs or menu items by sharing a layoutId, scoped with LayoutGroup so several tab bars stay independent.",
    "tags": [
     "shared-layout",
@@ -4584,6 +4702,7 @@
     "motion:packages/motion-dom/src/animation/generators/spring.ts",
     "motion:packages/framer-motion/src/context/MotionConfigContext.tsx"
    ],
+   "stricter_files": [],
    "summary": "Define a few named spring or tween transitions (stiffness and damping, or bounce and visualDuration) and apply them through MotionConfig so motion feels consistent across the product.",
    "tags": [
     "spring",
@@ -4619,6 +4738,7 @@
     "emil-skills:skills/review-animations/STANDARDS.md",
     "design-md:docs/spec.md"
    ],
+   "stricter_files": [],
    "summary": "A small token set for press, popover, menu and panel durations with ease-out entrances and a reduced-motion variant; UI transitions stay under 300ms and frequent keyboard actions do not animate.",
    "tags": [
     "motion",
@@ -4657,6 +4777,7 @@
     "motion:packages/motion-dom/src/view/index.ts",
     "motion:packages/framer-motion/src/components/AnimateView/index.tsx"
    ],
+   "stricter_files": [],
    "summary": "Run a DOM update through animateView() and chain a target such as .layout() or .add() to get a View Transition with Motion timing, or use AnimateView with React 19.3; unsupported browsers need a plain update.",
    "tags": [
     "view-transitions",
@@ -4694,6 +4815,7 @@
     "number-flow:packages/number-flow/src/plugins/continuous.ts",
     "number-flow:packages/react/src/NumberFlow.tsx"
    ],
+   "stricter_files": [],
    "summary": "The continuous plugin makes digits pass through intermediate values, with digits limits for clocks and countdowns and a trend function to control spin direction.",
    "tags": [
     "countdown",
@@ -4731,6 +4853,7 @@
     "number-flow:packages/react/src/NumberFlow.tsx",
     "number-flow:packages/number-flow/src/group.ts"
    ],
+   "stricter_files": [],
    "summary": "Switch billing periods so price, discount and totals change together, using NumberFlowGroup and a real radio or switch control.",
    "tags": [
     "pricing",
@@ -4767,6 +4890,7 @@
     "number-flow:packages/react/src/NumberFlow.tsx",
     "number-flow:packages/number-flow/src/lite.ts"
    ],
+   "stricter_files": [],
    "summary": "Dashboard figures roll between old and new values with Intl.NumberFormat formatting, prefix and suffix, and no animation when reduced motion is requested.",
    "tags": [
     "kpi",
@@ -4803,6 +4927,7 @@
     "ogl:src/extras/Flowmap.js",
     "ogl:examples/mouse-flowmap.html"
    ],
+   "stricter_files": [],
    "summary": "Feed pointer velocity into a small ping-pong texture and sample it in a fragment shader to drag and distort an image on fine pointers.",
    "tags": [
     "ogl",
@@ -4840,6 +4965,7 @@
     "ogl:src/extras/Triangle.js",
     "ogl:src/index.js"
    ],
+   "stricter_files": [],
    "summary": "Draw one oversized triangle with OGL for a custom shader background in a small bundle, with context probe, offscreen pause and a frozen frame.",
    "tags": [
     "ogl",
@@ -4875,6 +5001,7 @@
     "tailwindcss:packages/tailwindcss/theme.css",
     "tailwindcss:packages/tailwindcss/src/utilities.ts"
    ],
+   "stricter_files": [],
    "summary": "Build a brand ramp in OKLCH by stepping lightness at a fixed hue, derive semantic foreground and background pairs for light and dark, and verify contrast and gamut.",
    "tags": [
     "oklch",
@@ -4915,6 +5042,7 @@
     "gsap:types/animation.d.ts",
     "lenis:packages/core/src/lenis.ts"
    ],
+   "stricter_files": [],
    "summary": "Original fetch-and-swap transition: a GSAP curtain covers the page, content is swapped and per-page animation rebuilt, then the curtain reveals, with focus, title, scroll reset and reduced motion handled.",
    "tags": [
     "page-transition",
@@ -4952,6 +5080,7 @@
     "paper-shaders:packages/shaders-react/src/shaders/grain-gradient.tsx",
     "paper-shaders:packages/shaders/src/shader-mount.ts"
    ],
+   "stricter_files": [],
    "summary": "Grainy multi-colour gradient shapes from Paper Shaders for poster-like backgrounds, with the same CSS fallback and speed control.",
    "tags": [
     "paper-shaders",
@@ -4989,6 +5118,7 @@
     "paper-shaders:packages/shaders-react/src/shaders/liquid-metal.tsx",
     "paper-shaders:packages/shaders/src/shader-mount.ts"
    ],
+   "stricter_files": [],
    "summary": "Animate a logo image with the Paper LiquidMetal shader, keeping an ordinary img with alt text as the accessible and fallback version.",
    "tags": [
     "paper-shaders",
@@ -5028,6 +5158,7 @@
     "paper-shaders:packages/shaders-react/src/shader-mount.tsx",
     "paper-shaders:NOTICE"
    ],
+   "stricter_files": [],
    "summary": "A Paper Shaders MeshGradient mounted only when WebGL2 works, over a CSS gradient in the same colours, with a pixel cap and speed zero for reduced motion.",
    "tags": [
     "paper-shaders",
@@ -5065,6 +5196,7 @@
     "web-features:features/popover-hint.yml",
     "web-features:features/anchor-positioning.yml"
    ],
+   "stricter_files": [],
    "summary": "Place a popover next to its trigger with CSS anchor positioning and flip fallbacks, without a positioning library.",
    "tags": [
     "popover",
@@ -5103,6 +5235,7 @@
     "web-features:features/anchor-positioning.yml",
     "web-features:features/overlay.yml"
    ],
+   "stricter_files": [],
    "summary": "A dropdown built on the popover attribute with light dismiss, anchored to its button and animated with @starting-style and allow-discrete.",
    "tags": [
     "popover",
@@ -5140,6 +5273,7 @@
    "source_paths": [
     "motion-primitives:components/core/transition-panel.tsx"
    ],
+   "stricter_files": [],
    "summary": "Swap panels keyed by index with enter, center and exit variants and pass the direction of travel through custom, so content slides the way the user moved.",
    "tags": [
     "tabs",
@@ -5178,6 +5312,7 @@
    "source_paths": [
     "motion-primitives:components/core/toolbar-expandable.tsx"
    ],
+   "stricter_files": [],
    "summary": "An icon row whose selected item opens a panel above it with a spring height animation and closes on outside click; the upstream file is a demo to adapt.",
    "tags": [
     "toolbar",
@@ -5214,6 +5349,7 @@
    "source_paths": [
     "motion-primitives:components/core/in-view.tsx"
    ],
+   "stricter_files": [],
    "summary": "A wrapper that switches hidden and visible variants with useInView, optionally once, so sections reveal consistently.",
    "tags": [
     "scroll-reveal",
@@ -5250,6 +5386,7 @@
    "source_paths": [
     "motion-primitives:components/core/morphing-dialog.tsx"
    ],
+   "stricter_files": [],
    "summary": "A card or image expands into a modal through shared layoutId animation, with portal, Escape, focus wrap and click outside; the upstream ARIA ids and trigger label need fixing.",
    "tags": [
     "morph",
@@ -5286,6 +5423,7 @@
    "source_paths": [
     "motion-primitives:components/core/progressive-blur.tsx"
    ],
+   "stricter_files": [],
    "summary": "Stacked backdrop-filter layers with gradient masks create a blur that grows towards one edge, for headers, image captions and scroll containers.",
    "tags": [
     "progressive-blur",
@@ -5322,6 +5460,7 @@
    "source_paths": [
     "motion-primitives:components/core/text-effect.tsx"
    ],
+   "stricter_files": [],
    "summary": "Fade, slide, scale and blur presets that stagger a string by word, character or line, keeping a screen reader copy for word and character modes.",
    "tags": [
     "text-animation",
@@ -5358,6 +5497,7 @@
    "source_paths": [
     "motion-primitives:components/core/text-shimmer.tsx"
    ],
+   "stricter_files": [],
    "summary": "An infinite gradient sweep clipped to text, commonly used for AI thinking or loading labels.",
    "tags": [
     "shimmer",
@@ -5387,6 +5527,7 @@
    "source_paths": [
     "stitch-skills:plugins/stitch-utilities/skills/enhance-prompt/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Before generating a screen, name the platform and page type, list components and a short mood, lay out numbered sections, give colours by name, hex and role, and alter a single thing per edit.",
    "tags": [
     "prompting",
@@ -5430,6 +5571,7 @@
     "react-three-fiber:packages/fiber/src/core/configuration.ts",
     "react-three-fiber:packages/fiber/tests/dpr.test.tsx"
    ],
+   "stricter_files": [],
    "summary": "Bound pixel cost with the Canvas dpr range, optionally disable antialiasing, and use performance.regress to lower resolution while the camera moves and restore it afterwards.",
    "tags": [
     "dpr",
@@ -5479,6 +5621,7 @@
     "react-three-fiber:packages/fiber/src/web/Canvas.tsx",
     "react-three-fiber:packages/fiber/src/core/configuration.ts"
    ],
+   "stricter_files": [],
    "summary": "Mount a declarative three.js scene in a React page with the R3F Canvas, which creates the renderer, scene, camera and render loop and fits the size of its parent element.",
    "tags": [
     "react-three-fiber",
@@ -5525,6 +5668,7 @@
     "react-three-fiber:packages/fiber/src/core/loop.ts",
     "react-three-fiber:packages/fiber/src/core/hooks.tsx"
    ],
+   "stricter_files": [],
    "summary": "Drive continuous animation by mutating three.js objects inside useFrame with clamped frame deltas instead of calling setState, so animation runs outside React's render cycle.",
    "tags": [
     "useframe",
@@ -5572,6 +5716,7 @@
     "react-three-fiber:example/src/demos/Gltf.tsx",
     "react-three-fiber:example/src/demos/SuspenseAndErrors.tsx"
    ],
+   "stricter_files": [],
    "summary": "Load glTF or GLB models with useLoader and GLTFLoader inside Suspense, mount the scene with a primitive, configure Draco through loader extensions, and let load errors reach an error boundary.",
    "tags": [
     "gltf",
@@ -5619,6 +5764,7 @@
     "react-three-fiber:packages/fiber/src/core/reconciler.tsx",
     "react-three-fiber:packages/eslint-plugin/docs/rules/no-new-in-loop.md"
    ],
+   "stricter_files": [],
    "summary": "Cut draw calls and memory by instancing repeated meshes, sharing geometries and materials, caching loads with useLoader, and controlling disposal with dispose null and manual disposal of primitives.",
    "tags": [
     "instancing",
@@ -5668,6 +5814,7 @@
     "react-three-fiber:packages/fiber/src/core/renderer.ts",
     "react-three-fiber:packages/fiber/tests/canvas.test.tsx"
    ],
+   "stricter_files": [],
    "summary": "Fetch the three.js and R3F chunk only when the section nears the viewport and WebGL works, idle rendering off-screen, and show a static poster when WebGL is missing, the renderer throws or the context is lost.",
    "tags": [
     "lazy-loading",
@@ -5715,6 +5862,7 @@
     "react-three-fiber:packages/fiber/src/core/loop.ts",
     "react-three-fiber:packages/fiber/src/core/store.ts"
    ],
+   "stricter_files": [],
    "summary": "Render only when something changes by setting frameloop to demand and calling invalidate after mutations made outside React, so idle 3D scenes stop using the GPU, battery and fans.",
    "tags": [
     "frameloop",
@@ -5762,6 +5910,7 @@
     "react-three-fiber:packages/fiber/src/web/events.ts",
     "react-three-fiber:example/src/demos/StopPropagation.tsx"
    ],
+   "stricter_files": [],
    "summary": "Attach click, hover, wheel and pointer handlers directly to meshes while R3F handles raycasting, propagation, stopPropagation and pointer capture, with onPointerMissed for background clicks.",
    "tags": [
     "pointer-events",
@@ -5811,6 +5960,7 @@
     "react-three-fiber:example/src/demos/Gltf.tsx",
     "react-three-fiber:example/src/demos/Activity.tsx"
    ],
+   "stricter_files": [],
    "summary": "A draggable, slowly rotating product viewer with a GLTF model fitted to the view, studio lighting from a room environment, on-demand rendering, a pause control and a reduced-motion state.",
    "tags": [
     "product-viewer",
@@ -5857,6 +6007,7 @@
     "react-three-fiber:packages/test-renderer/markdown/rttr.md",
     "react-three-fiber:packages/test-renderer/src/index.tsx"
    ],
+   "stricter_files": [],
    "summary": "Test scene graphs, props, pointer events and useFrame logic in Node without WebGL using @react-three/test-renderer, with create, fireEvent, advanceFrames and toGraph.",
    "tags": [
     "testing",
@@ -5900,6 +6051,7 @@
     "react-bits:src/ts-tailwind/Components/DomeGallery/DomeGallery.tsx",
     "react-bits:src/ts-tailwind/Components/InfiniteMenu/InfiniteMenu.tsx"
    ],
+   "stricter_files": [],
    "summary": "Image showcases with depth: CircularGallery (curved WebGL gallery), DomeGallery (draggable hemisphere in CSS 3D), InfiniteMenu (draggable sphere) and FlexCarousel.",
    "tags": [
     "gallery",
@@ -5946,6 +6098,7 @@
     "react-bits:src/ts-tailwind/Components/CardNav/CardNav.tsx",
     "react-bits:src/ts-tailwind/Components/FlowingMenu/FlowingMenu.tsx"
    ],
+   "stricter_files": [],
    "summary": "Animated menus and bars: PillNav (sliding pill highlight), StaggeredMenu (layered slide-in panel), CardNav (expandable card panels) and FlowingMenu (liquid hover band).",
    "tags": [
     "navigation",
@@ -5988,6 +6141,7 @@
     "react-bits:src/ts-tailwind/Components/ChromaGrid/ChromaGrid.tsx",
     "react-bits:src/ts-tailwind/Components/Masonry/Masonry.tsx"
    ],
+   "stricter_files": [],
    "summary": "Grid layouts with motion: MagicBento (bento tiles with spotlight, edge light and click wave), ChromaGrid (greyscale tiles regaining colour) and Masonry (spring reflow with lightbox).",
    "tags": [
     "grid",
@@ -6028,6 +6182,7 @@
     "react-bits:src/ts-tailwind/Backgrounds/LetterGlitch/LetterGlitch.tsx",
     "react-bits:src/ts-tailwind/Backgrounds/GridMotion/GridMotion.tsx"
    ],
+   "stricter_files": [],
    "summary": "Texture backdrops: DotGrid and LetterGlitch (now WebGL2 canvas) and GridMotion (DOM tile wall) for pointer reaction and pattern without a full-screen shader scene.",
    "tags": [
     "canvas",
@@ -6068,6 +6223,7 @@
     "react-bits:src/ts-tailwind/Components/SpecularButton/SpecularButton.tsx",
     "react-bits:src/ts-tailwind/Components/FluidGlass/FluidGlass.tsx"
    ],
+   "stricter_files": [],
    "summary": "Glass looks: GlassSurface (WebGL2 repaint of the content behind it, with a backdrop-filter fallback), SpecularButton (rim-light button) and FluidGlass (refracting 3D shape).",
    "tags": [
     "glass",
@@ -6111,6 +6267,7 @@
     "react-bits:src/ts-tailwind/TextAnimations/ScrollFloat/ScrollFloat.tsx",
     "react-bits:src/ts-tailwind/TextAnimations/Shuffle/Shuffle.tsx"
    ],
+   "stricter_files": [],
    "summary": "Scroll-triggered text reveals built on GSAP ScrollTrigger and SplitText (SplitText, ScrollReveal, ScrollFloat, Shuffle): staggered characters, words or lines entering once as the block is scrolled to.",
    "tags": [
     "text",
@@ -6154,6 +6311,7 @@
     "react-bits:src/ts-tailwind/TextAnimations/ShinyText/ShinyText.tsx",
     "react-bits:src/ts-tailwind/TextAnimations/GradientText/GradientText.tsx"
    ],
+   "stricter_files": [],
    "summary": "Text effects without GSAP: BlurText, DecryptedText, CountUp and RotatingText on motion, ShinyText and GradientText with no packages, plus similar small pieces.",
    "tags": [
     "text",
@@ -6200,6 +6358,7 @@
     "react-bits:src/ts-tailwind/Micro/SlideCommit/SlideCommit.tsx",
     "react-bits:src/ts-tailwind/Micro/CodeSlots/CodeSlots.tsx"
    ],
+   "stricter_files": [],
    "summary": "Form-level micro-interactions: SquishSwitch, HoldButton, SlideCommit and CodeSlots, built on motion springs or CSS with ARIA, keyboard and reduced-motion handling.",
    "tags": [
     "micro-interaction",
@@ -6243,6 +6402,7 @@
     "react-bits:src/ts-tailwind/Backgrounds/Galaxy/Galaxy.tsx",
     "react-bits:src/ts-tailwind/Backgrounds/LiquidChrome/LiquidChrome.tsx"
    ],
+   "stricter_files": [],
    "summary": "Full-bleed fragment-shader backdrops (Aurora, DarkVeil, Galaxy, LiquidChrome and dozens more), now mostly hand-written WebGL2 with a few on the small OGL library, installed as copy-in React components.",
    "tags": [
     "webgl",
@@ -6284,6 +6444,7 @@
     "react-bits:src/ts-tailwind/Components/BorderGlow/BorderGlow.tsx",
     "react-bits:src/ts-tailwind/Animations/GlareHover/GlareHover.tsx"
    ],
+   "stricter_files": [],
    "summary": "Single-card hover effects driven by the pointer: SpotlightCard (follow spotlight), TiltedCard (3D tilt with glare), BorderGlow (mesh-gradient edge glow) and GlareHover (glare on any element).",
    "tags": [
     "cards",
@@ -6328,6 +6489,7 @@
     "react-bits:src/ts-tailwind/Animations/ScrollExpand/ScrollExpand.tsx",
     "react-bits:src/ts-tailwind/Components/ScrollStack/ScrollStack.tsx"
    ],
+   "stricter_files": [],
    "summary": "Scroll-triggered wrappers and layouts: AnimatedContent and FadeContent (GSAP entrances), ScrollExpand (media frame growing to full bleed) and ScrollStack (overlapping cards).",
    "tags": [
     "scroll",
@@ -6371,6 +6533,7 @@
     "react-bits:src/ts-tailwind/Backgrounds/MicroSlats/MicroSlats.tsx",
     "react-bits:src/ts-tailwind/Backgrounds/GhostFibers/GhostFibers.tsx"
    ],
+   "stricter_files": [],
    "summary": "React Bits shader backgrounds with pause and quality controls: stop offscreen and in hidden tabs, respect reduced motion and expose paused, quality or pixel-ratio props (Plasma, PatternWaves, MicroSlats, GhostFibers, Threads, Iridescence).",
    "tags": [
     "webgl",
@@ -6410,6 +6573,7 @@
     "react-bits:src/ts-tailwind/Animations/TargetCursor/TargetCursor.tsx",
     "react-bits:src/ts-tailwind/Animations/Crosshair/Crosshair.tsx"
    ],
+   "stricter_files": [],
    "summary": "Custom cursors that lock onto interactive elements: TargetCursor (corner brackets snapping to a selector) and Crosshair (crosshair with live coordinates that measures hovered links and buttons).",
    "tags": [
     "cursor",
@@ -6454,6 +6618,7 @@
     "react-bits:src/ts-tailwind/Backgrounds/Dither/Dither.tsx",
     "react-bits:src/ts-tailwind/Backgrounds/Hyperspeed/Hyperspeed.tsx"
    ],
+   "stricter_files": [],
    "summary": "The heavier React Bits backgrounds (Hyperspeed, Ballpit, LiquidEther, GridScan, PixelBlast, Beams, Silk, Dither): light trails, physics, fluid and post-processing looks, installed as copy-in components.",
    "tags": [
     "three",
@@ -6499,6 +6664,7 @@
     "react-bits:src/ts-tailwind/Animations/GhostCursor/GhostCursor.tsx",
     "react-bits:src/ts-tailwind/Animations/BlobCursor/BlobCursor.tsx"
    ],
+   "stricter_files": [],
    "summary": "GPU cursor effects that follow the pointer: GlowCursor (light trail), SplashCursor (fluid simulation), GhostCursor (smoke ghost) and BlobCursor (liquid-metal blob on three.js).",
    "tags": [
     "cursor",
@@ -6541,6 +6707,7 @@
     "react-bits:src/ts-tailwind/Backgrounds/ShapeWaves/ShapeWaves.tsx",
     "react-bits:package.json"
    ],
+   "stricter_files": [],
    "summary": "AeroShards and ShapeWaves, the two React Bits backgrounds written for WebGPU through the vgpu package, with paused and onError props and observer gating.",
    "tags": [
     "webgpu",
@@ -6573,6 +6740,7 @@
     "hallmark:skills/hallmark/references/redesign.md",
     "taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Record links, anchors, form fields, legal text, analytics hooks, claims and SEO elements before a redesign, then diff the result against that list so nothing changes silently.",
    "tags": [
     "redesign",
@@ -6601,6 +6769,7 @@
     "animmaster-lib"
    ],
    "source_paths": [],
+   "stricter_files": [],
    "summary": "Link-only reference to Animmaster Lib, a paid animated component library whose terms prohibit resale and redistribution. Only its public category list is recorded; no component code is used or copied.",
    "tags": [
     "animmaster",
@@ -6629,6 +6798,7 @@
     "refero-styles"
    ],
    "source_paths": [],
+   "stricter_files": [],
    "summary": "Link-only reference to Refero Styles, a library of real website styles with AI-readable DESIGN.md files. Not fetched or stored because its robots.txt disallows AI crawlers; open it in your own browser and follow its terms.",
    "tags": [
     "refero",
@@ -6657,6 +6827,7 @@
     "uxplanet-50-design-styles"
    ],
    "source_paths": [],
+   "stricter_files": [],
    "summary": "Link-only reference to a UX Planet article on design styles for better prompting. Inspection was blocked and nothing was read or copied; the project's style taxonomy is independent writing.",
    "tags": [
     "uxplanet",
@@ -6689,6 +6860,7 @@
     "taste-skill:skills/taste-skill/SKILL.md",
     "impeccable:skill/SKILL.src.md"
    ],
+   "stricter_files": [],
    "summary": "Look at the built page at phone and desktop widths, at quarter and full size, with reduced motion and keyboard use, compare the weakest view with a peer and report what was not tested.",
    "tags": [
     "verification",
@@ -6730,6 +6902,7 @@
     "threejs:examples/webgpu_postprocessing_bloom.html",
     "threejs:examples/jsm/tsl/display/BloomNode.js"
    ],
+   "stricter_files": [],
    "summary": "Compose a scene pass and a TSL bloom node through THREE.RenderPipeline, the node-based replacement for EffectComposer on WebGPURenderer.",
    "tags": [
     "renderpipeline",
@@ -6764,6 +6937,7 @@
     "taste-skill:skills/taste-skill/SKILL.md",
     "hallmark:skills/hallmark/references/brand-truth.md"
    ],
+   "stricter_files": [],
    "summary": "Study several strong examples (visual style, screens, flows), borrow relationships rather than looks, do not copy or average them, and lock a written direction before building.",
    "tags": [
     "research",
@@ -6797,6 +6971,7 @@
    "source_paths": [
     "open-design:craft/rtl-and-bidi.md"
    ],
+   "stricter_files": [],
    "summary": "Set lang and dir, use logical CSS properties, isolate mixed-direction text with bdi and dir=auto, and mirror directional icons only, never logos, photos or media controls.",
    "tags": [
     "rtl",
@@ -6832,6 +7007,7 @@
    "source_paths": [
     "web-features:features/view-transitions.yml"
    ],
+   "stricter_files": [],
    "summary": "Animate a DOM update with document.startViewTransition, skipping it for unsupported engines and reduced motion and moving focus to the new view.",
    "tags": [
     "view-transitions",
@@ -6875,6 +7051,7 @@
     "react-postprocessing:src/effects/SelectiveBloom.tsx",
     "react-postprocessing:src/effects/Bloom.tsx"
    ],
+   "stricter_files": [],
    "summary": "Make only bright objects bloom by pushing emissive above the luminance threshold, or use SelectiveBloom with a selection.",
    "tags": [
     "bloom",
@@ -6912,6 +7089,7 @@
     "shadcn-ui:apps/v4/registry/bases/base/ui/sidebar.tsx",
     "shadcn-ui:apps/v4/registry/bases/base/hooks/use-mobile.ts"
    ],
+   "stricter_files": [],
    "summary": "A sidebar with provider state, a keyboard shortcut, a cookie that remembers open or closed, and a sheet on mobile, as the base of an app shell.",
    "tags": [
     "sidebar",
@@ -6951,6 +7129,7 @@
     "cmdk:cmdk/src/command-score.ts",
     "shadcn-ui:apps/v4/registry/bases/base/ui/command.tsx"
    ],
+   "stricter_files": [],
    "summary": "A keyboard opened, type to filter command menu: cmdk handles filtering, arrow keys, Home, End and listbox ARIA, placed in a titled dialog, with a visible trigger as well as the shortcut.",
    "tags": [
     "command-palette",
@@ -6990,6 +7169,7 @@
     "shadcn-ui:skills/shadcn/mcp.md",
     "shadcn-ui:packages/shadcn/src/mcp/index.ts"
    ],
+   "stricter_files": [],
    "summary": "Let an agent find, preview and add components from shadcn and third-party registries with the CLI or MCP server, reading the project base first and reviewing every added file.",
    "tags": [
     "shadcn",
@@ -7027,6 +7207,7 @@
     "shadcn-ui:apps/v4/registry/bases/base/ui/chart.tsx",
     "shadcn-ui:apps/v4/content/docs/components/base/chart.mdx"
    ],
+   "stricter_files": [],
    "summary": "Compose Recharts charts inside ChartContainer so each series takes a CSS colour variable, with tooltips, legends and the Recharts accessibility layer for keyboard and screen reader access.",
    "tags": [
     "charts",
@@ -7061,6 +7242,7 @@
     "shader-skills:skills/shader-art-coding/SKILL.md",
     "shader-skills:skills/shader-art-coding/glsl/noise.glsl"
    ],
+   "stricter_files": [],
    "summary": "An MIT agent skill for writing and checking procedural GLSL for Shadertoy and WebGL2, useful as technique reference when hand-writing shaders.",
    "tags": [
     "glsl",
@@ -7099,6 +7281,7 @@
     "shadergradient:packages/shadergradient/src/ShaderGradientCanvas.tsx",
     "shadergradient:README.md"
    ],
+   "stricter_files": [],
    "summary": "An animated full-bleed gradient drawn by a small fragment shader behind page content, with a matching CSS gradient fallback, a reduced-motion still frame, offscreen pausing and pixel caps; the ShaderGradient package is the dependency route for a 3D-noise look.",
    "tags": [
     "gradient",
@@ -7152,6 +7335,7 @@
     "shadergradient:README.md",
     "shadergradient:apps/examples/example-vite-react/src/App.tsx"
    ],
+   "stricter_files": [],
    "summary": "Render a moving 3D-noise gradient with the ShaderGradient React package: a ShaderGradientCanvas wrapping a ShaderGradient mesh (plane, sphere or waterPlane) driven by colour, noise, animation, lighting and camera props, built on react-three-fiber and three.",
    "tags": [
     "shadergradient",
@@ -7195,6 +7379,7 @@
     "shadergradient:packages/shadergradient/src/utils/index.ts",
     "shadergradient:packages/shadergradient-vue/src/ShaderGradient.ts"
    ],
+   "stricter_files": [],
    "summary": "Design a gradient visually on the vendor's customizer, then paste its URL into the component with control set to query and urlString; React replaces the prop set with the parsed query, so the URL must be complete, while Vue merges missing values with defaults.",
    "tags": [
     "shadergradient",
@@ -7241,6 +7426,7 @@
     "shadergradient:packages/shadergradient-vue/src/ShaderGradient.ts",
     "shadergradient:packages/shadergradient-vue/src/ShaderGradientSource.ts"
    ],
+   "stricter_files": [],
    "summary": "The Vue 3 renderer for ShaderGradient on TresJS: an SSR-safe canvas with a fallback slot, automatic reduced-motion freezing, context release offscreen, aria-hidden and pointer-events none by default, and single-context view sharing.",
    "tags": [
     "shadergradient",
@@ -7283,6 +7469,7 @@
     "shaders-com:packages/core/src/telemetry/index.ts",
     "shaders-com:packages/core/src/telemetry/config.ts"
    ],
+   "stricter_files": [],
    "summary": "Compose layers from the shaders package with disableTelemetry set, an onUnavailable fallback to CSS, and no mount without WebGPU or under reduced motion.",
    "tags": [
     "shaders",
@@ -7319,6 +7506,7 @@
     "web-features:features/view-transitions.yml",
     "web-features:features/view-transition-class.yml"
    ],
+   "stricter_files": [],
    "summary": "Morph one element, such as a card title, into its place on the next view by giving both a unique view-transition-name during the transition.",
    "tags": [
     "view-transitions",
@@ -7358,6 +7546,7 @@
     "skiper-ui:src/componets/ui/card-carousel.tsx",
     "skiper-ui:src/componets/homeCards/CardCarouselParent.tsx"
    ],
+   "stricter_files": [],
    "summary": "Idea reference only. A centred, looping, autoplaying image carousel in a coverflow arrangement built on the Swiper library, set inside a nested rounded frame with a badge. Rights are unresolved, so build your own.",
    "tags": [
     "carousel",
@@ -7397,6 +7586,7 @@
     "skiper-ui:src/componets/ui/skiper-card.tsx",
     "skiper-ui:src/componets/homeCards/SpecialCard.tsx"
    ],
+   "stricter_files": [],
    "summary": "Idea reference only. A dark feature card whose stacked screenshots cross-fade between four states by timer or click, with a three-item progress list. Pointer position is tracked into CSS variables that nothing consumes yet. Rights are unresolved.",
    "tags": [
     "feature-card",
@@ -7437,6 +7627,7 @@
     "skiper-ui:src/componets/ui/theme-animations.ts",
     "skiper-ui:src/componets/homeCards/ThemeChange.tsx"
    ],
+   "stricter_files": [],
    "summary": "Idea reference only. A theme button injects transition rules for a circle, blurred circle, polygon or GIF-mask reveal, then runs the theme change inside a view transition and falls back to an instant switch. Rights are unresolved, so build your own.",
    "tags": [
     "theme-toggle",
@@ -7479,6 +7670,7 @@
     "react-postprocessing:src/effects/SMAA.tsx",
     "postprocessing:README.md"
    ],
+   "stricter_files": [],
    "summary": "Replace multisampled buffers with an SMAA effect as the last pass of the chain when MSAA is too costly or unavailable.",
    "tags": [
     "smaa",
@@ -7518,6 +7710,7 @@
     "lenis:packages/core/lenis.css",
     "lenis:README.md"
    ],
+   "stricter_files": [],
    "summary": "Wheel-driven smooth scrolling (keyboard smoothing opt-in) that keeps the browser's native scroll position, so sticky, anchors and keyboard scrolling keep working; includes a reduced-motion policy and cleanup.",
    "tags": [
     "smooth-scroll",
@@ -7555,6 +7748,7 @@
     "sonner:src/state.ts",
     "sonner:src/styles.css"
    ],
+   "stricter_files": [],
    "summary": "One Toaster and a toast() call for success, error, loading and promise messages, with pause on hover and hidden tab, swipe dismissal and reduced motion handled in CSS.",
    "tags": [
     "toast",
@@ -7595,6 +7789,7 @@
     "spark:docs/docs/loading-splats.md",
     "spark:src/SplatMesh.ts"
    ],
+   "stricter_files": [],
    "summary": "Show a poster and load three.js, Spark and the splat file only when the visitor asks, then dispose everything on close.",
    "tags": [
     "gaussian-splatting",
@@ -7634,6 +7829,7 @@
     "spark:src/SparkRenderer.ts",
     "spark:examples/on-demand/index.html"
    ],
+   "stricter_files": [],
    "summary": "Use SparkRenderer onDirty to schedule single frames so an idle splat view does not run a loop.",
    "tags": [
     "gaussian-splatting",
@@ -7672,6 +7868,7 @@
     "spark:examples/splat-reveal-effects/index.html",
     "spark:src/SplatMesh.ts"
    ],
+   "stricter_files": [],
    "summary": "Modify splats on the GPU with a dyno shader graph to reveal a capture progressively.",
    "tags": [
     "gaussian-splatting",
@@ -7706,6 +7903,7 @@
    "source_paths": [
     "web-features:features/sibling-count.yml"
    ],
+   "stricter_files": [],
    "summary": "Compute entrance delays from sibling-index() with an inline custom property as the fallback, so no script assigns indexes.",
    "tags": [
     "stagger",
@@ -7741,6 +7939,7 @@
     "web-features:features/container-scroll-state-queries.yml",
     "web-features:features/sticky-positioning.yml"
    ],
+   "stricter_files": [],
    "summary": "Add a shadow to a sticky header once it sticks, using a scroll-state container query with an IntersectionObserver fallback.",
    "tags": [
     "sticky-header",
@@ -7770,6 +7969,7 @@
    "reuse": "original",
    "source_ids": [],
    "source_paths": [],
+   "stricter_files": [],
    "summary": "1920s-30s geometric glamour: symmetry, sunbursts, stepped forms, gold on black, navy or emerald, tall lettering and ornamental borders. Gold fails on white, so use bronze or ink there.",
    "tags": [
     "art-deco",
@@ -7816,6 +8016,7 @@
     "fancy:src/fancy/components/background/animated-gradient-with-svg.tsx",
     "vengeance-ui:src/components/ui/aurora-hero.tsx"
    ],
+   "stricter_files": [],
    "summary": "Soft multi-colour gradients that drift like light, from static CSS to blurred shapes to WebGL shaders. Palette discipline, grain against banding, text-safe layouts and freeze-frame fallbacks.",
    "tags": [
     "aurora",
@@ -7846,6 +8047,7 @@
    "reuse": "original",
    "source_ids": [],
    "source_paths": [],
+   "stricter_files": [],
    "summary": "Function-first geometry: red, yellow and blue with black and paper, circles, squares and triangles, diagonal asymmetry, geometric sans-serif type and heavy bars. Ink fails on red and blue; shapes are structure, never scattered clip-art.",
    "tags": [
     "bauhaus",
@@ -7888,6 +8090,7 @@
     "vengeance-ui:src/components/ui/why-us-bento.tsx",
     "taste-skill-classics:skills/soft-skill/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Modular grid of rounded tiles of varied sizes, each holding one idea, where size signals priority. Covers responsive collapse, container queries, reading order and motion-safe tiles.",
    "tags": [
     "bento",
@@ -7924,6 +8127,7 @@
     "astryx:packages/core/src/theme/defineTheme.ts",
     "taste-skill-classics:skills/brutalist-skill/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Raw, exposed-structure design: default or heavy type, hard borders, harsh contrast and no gloss, in raw-HTML and industrial flavours. Needs an internal logic and a mobile pass to stay usable.",
    "tags": [
     "brutalism",
@@ -7958,6 +8162,7 @@
    "source_paths": [
     "vengeance-ui:src/components/ui/candy-button.tsx"
    ],
+   "stricter_files": [],
    "summary": "Inflated matte clay-like shapes with large radii, soft outer shadows and paired inner highlights in friendly pastels. Pastel fills need dark text; press feedback is a short squish.",
    "tags": [
     "claymorphism",
@@ -7988,6 +8193,7 @@
    "reuse": "original",
    "source_ids": [],
    "source_paths": [],
+   "stricter_files": [],
    "summary": "Layered paper cutouts, torn edges, tape and stickers arranged like a zine page. Keep a hidden grid, tight paper-thickness shadows, solid panels under reading text, logical DOM order and a limit of five to seven pieces in view.",
    "tags": [
     "collage",
@@ -8031,6 +8237,7 @@
     "react-bits:src/content/Backgrounds/CRTWarp/CRTWarp.jsx",
     "react-bits:src/content/TextAnimations/GlitchText/GlitchText.css"
    ],
+   "stricter_files": [],
    "summary": "Neon dystopian tech: purple-black grounds, magenta, cyan and acid-yellow accents, glitch, CRT and terminal motifs. Effects are short bursts with clean text underneath and photosensitivity limits.",
    "tags": [
     "cyberpunk",
@@ -8073,6 +8280,7 @@
     "vengeance-ui:src/components/ui/code-block.tsx",
     "taste-skill-classics:skills/brutalist-skill/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Dark-first, dense, keyboard-centric UI for developers: cool near-black surfaces, alpha borders, monospace for code, paired syntax themes and quiet fast motion. Measure muted text and focus rings in dark.",
    "tags": [
     "dark",
@@ -8114,6 +8322,7 @@
     "react-bits:src/content/Animations/DitherVeil/DitherVeil.jsx",
     "fancy:src/fancy/components/filter/gooey-svg-filter.tsx"
    ],
+   "stricter_files": [],
    "summary": "Two inks or one hue: photographs mapped onto a shadow-to-highlight gradient, flat fields in the same pair and single-hue tonal ramps for UI. Pairs chosen by luminance gap, the midtone text trap, an SVG gradient-map recipe and status without hue.",
    "tags": [
     "duotone",
@@ -8155,6 +8364,7 @@
     "fancy:src/fancy/components/text/vertical-cut-reveal.tsx",
     "taste-skill-classics:skills/soft-skill/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Magazine-style hierarchy for the web: kicker, headline, standfirst, byline, body measure, captions and rules on an asymmetric grid. Best for publications, long-form features and brand storytelling with real copy and photography.",
    "tags": [
     "editorial",
@@ -8197,6 +8407,7 @@
     "img2threejs:docs/materials/THREEJS_MATERIAL_REFERENCE.md",
     "vengeance-ui:src/components/ui/model-viewer.tsx"
    ],
+   "stricter_files": [],
    "summary": "Real-time 3D scenes as the primary experience with three.js and React Three Fiber: art direction, one-canvas budgets, DOM text over WebGL, keyboard-accessible viewers, fallbacks and reduced motion.",
    "tags": [
     "3d",
@@ -8232,6 +8443,7 @@
    "source_paths": [
     "design-md:docs/spec.md"
    ],
+   "stricter_files": [],
    "summary": "Solid colour planes, simple geometric icons and type-led hierarchy with no simulated depth. The practical traps are weak signifiers, bright flat palettes that fail with white text and borderless inputs; state must come from colour, outline and shape.",
    "tags": [
     "flat",
@@ -8276,6 +8488,7 @@
     "react-bits:src/content/Backgrounds/Galaxy/Galaxy.jsx",
     "react-bits:src/content/Backgrounds/Hyperspeed/Hyperspeed.jsx"
    ],
+   "stricter_files": [],
    "summary": "Contemporary future-tech look: cool dark stage, luminous accents used as light, HUD framing, spatial depth and exact motion. One-canvas budgets, DOM text over WebGL and a static poster fallback.",
    "tags": [
     "futurism",
@@ -8320,6 +8533,7 @@
     "fancy:src/fancy/components/background/animated-gradient-with-svg.tsx",
     "img2threejs:README.md"
    ],
+   "stricter_files": [],
    "summary": "Rule- and seed-based visuals: noise fields, contours, cells, particles, dithering and procedural geometry. Palettes as data, reproducible seeds, frame budgets and static posters.",
    "tags": [
     "generative",
@@ -8366,6 +8580,9 @@
     "design-md:examples/atmospheric-glass/DESIGN.md",
     "vengeance-ui:src/components/ui/music-player.tsx"
    ],
+   "stricter_files": [
+    "vengeance-ui:src/components/ui/music-player.tsx (NOASSERTION): The header says it is ported from CodeGrid; no licence for the original is stated."
+   ],
    "summary": "Translucent blurred panels over rich backdrops, from CSS backdrop-filter to SVG displacement and WebGL refraction. Requires contrast checks against the worst backdrop region, scrims and opaque fallbacks.",
    "tags": [
     "glass",
@@ -8409,6 +8626,7 @@
     "react-bits:src/content/TextAnimations/FuzzyText/FuzzyText.jsx",
     "react-bits:src/tools/texture-lab/effects/glitch.js"
    ],
+   "stricter_files": [],
    "summary": "Deliberate signal failure as an aesthetic: RGB channel splits, slice displacement, corrupted characters and scanlines. Used as short bursts over a clean text layer, with WCAG 2.3.1 flash limits, a reduced-motion state and a stable accessible string.",
    "tags": [
     "glitch",
@@ -8452,6 +8670,7 @@
     "shadergradient:packages/shadergradient/src/types.ts",
     "taste-skill-classics:skills/soft-skill/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Film grain, paper, halftone and dither as a finishing layer that adds warmth and removes banding. Keep opacity low, text above the texture, overlays fixed and non-interactive, and freeze under reduced motion.",
    "tags": [
     "grain",
@@ -8484,6 +8703,7 @@
    "reuse": "original",
    "source_ids": [],
    "source_paths": [],
+   "stricter_files": [],
    "summary": "Wobbly outlines, marker underlines, arrows, sticky notes and handwriting accents on a precise layout. Handwriting fonts stay in short display strings, pencil grey fails as text, and line-boil motion has a static fallback.",
    "tags": [
     "hand-drawn",
@@ -8523,6 +8743,7 @@
     "lenis:packages/core/src/lenis.ts",
     "taste-skill-classics:skills/soft-skill/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Exclusivity through restraint: art-directed full-bleed imagery, high-contrast serifs or light grotesques, wide-tracked small caps, muted metals and slow motion. Avoids the black-and-gold cliche.",
    "tags": [
     "luxury",
@@ -8558,6 +8779,7 @@
    "source_paths": [
     "vengeance-ui:src/components/landing/ui/isometric-hero-box.tsx"
    ],
+   "stricter_files": [],
    "summary": "Objects on a shared 30-degree grid with no perspective, three tonal faces per solid and one light direction, plus a softer rendered 3D branch. Keep angle, light and scale consistent; give diagrams a text alternative.",
    "tags": [
     "isometric",
@@ -8589,6 +8811,7 @@
    "reuse": "original",
    "source_ids": [],
    "source_paths": [],
+   "stricter_files": [],
    "summary": "Restraint in a Japanese key: ma as designed pauses, yohaku, wabi-sabi imperfection and asymmetry on warm paper grounds. Japanese and Latin type pairing, vertical writing, a washi and sumi palette with computed contrast, and slow motion.",
    "tags": [
     "japanese",
@@ -8631,6 +8854,7 @@
     "fancy:src/fancy/components/text/text-along-path.tsx",
     "fancy:src/fancy/components/text/breathing-text.tsx"
    ],
+   "stricter_files": [],
    "summary": "Type as moving material: staggered reveals, variable-font morphing, scramble, cursor proximity, scroll-linked and path-bound text. Requires real DOM text, short animated units and a static reduced-motion state.",
    "tags": [
     "kinetic",
@@ -8667,6 +8891,7 @@
    "source_paths": [
     "vengeance-ui:src/components/ui/line-hover-link.tsx"
    ],
+   "stricter_files": [],
    "summary": "Interfaces drawn with strokes of one consistent weight: outlined icons, contour illustrations, hairline rules and outlined display type. Stroke discipline, 3:1 contrast for thin lines, stroke-dashoffset draw-on motion and forced-colors handling.",
    "tags": [
     "line-art",
@@ -8714,6 +8939,7 @@
     "fancy:src/fancy/components/filter/gooey-svg-filter.tsx",
     "img2threejs:docs/materials/THREEJS_MATERIAL_REFERENCE.md"
    ],
+   "stricter_files": [],
    "summary": "Surfaces that flow like molten metal, oil, gel or water via shaders, PBR materials or SVG goo. Covers fragment-cost limits, poster and video fallbacks, and keeping text off the effect.",
    "tags": [
     "liquid",
@@ -8749,6 +8975,7 @@
    "source_paths": [
     "astryx:docs/design/elevation-hierarchy.md"
    ],
+   "stricter_files": [],
    "summary": "Opaque sheets at defined heights with paired contact and ambient shadows, tonal surfaces, state-layer overlays and motion that explains origin. Dark themes lighten surfaces instead of darkening shadows; outlines are needed because tone and shadow are weak edges.",
    "tags": [
     "material-design",
@@ -8788,6 +9015,7 @@
     "fancy:src/fancy/components/blocks/media-between-text.tsx",
     "fancy:src/fancy/components/image/parallax-floating.tsx"
    ],
+   "stricter_files": [],
    "summary": "More-is-more design from layered collage, pattern, clashing colour and mixed type at extreme scales, held together by a hidden grid, rest areas and a clear reading path.",
    "tags": [
     "maximalism",
@@ -8819,6 +9047,7 @@
    "reuse": "original",
    "source_ids": [],
    "source_paths": [],
+   "stricter_files": [],
    "summary": "Playful 1980s postmodern graphics: squiggles, zigzags, confetti, terrazzo speckle and bold primitives in bounded clashing colour. Decoration stays around calm text panels, never behind text; white on pink or turquoise fails contrast.",
    "tags": [
     "memphis",
@@ -8859,6 +9088,7 @@
     "astryx:docs/design/elevation-hierarchy.md",
     "taste-skill-classics:skills/minimalist-skill/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Reduction with purpose: one type family, a near-neutral palette, generous space and carefully designed quiet states. Includes the contrast and affordance traps of minimal interfaces.",
    "tags": [
     "minimal",
@@ -8904,6 +9134,7 @@
     "fancy:src/fancy/components/blocks/stacking-cards.tsx",
     "vengeance-ui:src/components/ui/smooth-scroll.tsx"
    ],
+   "stricter_files": [],
    "summary": "Scroll-driven narrative where pacing, pinned scenes and reveals carry the story. Lenis and ScrollTrigger mapping with a mandatory static, reduced-motion version and no scroll-jacking.",
    "tags": [
     "scrollytelling",
@@ -8939,6 +9170,7 @@
    "source_paths": [
     "astryx:packages/themes/y2k/src/y2kTheme.ts"
    ],
+   "stricter_files": [],
    "summary": "Friendly systematic brutalism: thick black outlines, hard offset shadows, flat saturated fills, chunky type and pressable controls. Text on bright fills must be black.",
    "tags": [
     "neo-brutalism",
@@ -8973,6 +9205,7 @@
    "source_paths": [
     "astryx:docs/design/elevation-hierarchy.md"
    ],
+   "stricter_files": [],
    "summary": "Soft UI of paired light and dark shadows on a single-colour surface. It fails boundary contrast by default, so use it for a few hardware-like controls with borders and explicit state indicators.",
    "tags": [
     "neumorphism",
@@ -9014,6 +9247,7 @@
     "fancy:src/fancy/components/physics/gravity.tsx",
     "fancy:src/fancy/components/filter/gooey-svg-filter.tsx"
    ],
+   "stricter_files": [],
    "summary": "Soft, natural, hand-made interfaces: earthy palettes, humanist type, blob shapes and bounded spring micro-interactions. Watch contrast on muted palettes and replace bounce under reduced motion.",
    "tags": [
     "organic",
@@ -9051,6 +9285,7 @@
     "fancy:src/fancy/components/filter/pixelate-svg-filter.tsx",
     "fancy:src/fancy/components/background/pixel-trail.tsx"
    ],
+   "stricter_files": [],
    "summary": "Hard-edged sprites, small fixed palettes, stepped corners and bitmap type from early games. Scale by whole numbers with image-rendering pixelated, keep pixel fonts to display strings, animate in steps and freeze under reduced motion.",
    "tags": [
     "pixel-art",
@@ -9095,6 +9330,7 @@
     "design-md:examples/paws-and-paths/DESIGN.md",
     "taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Marketing and product sites where the real interface is the hero: a clear promise, proof, hairline structure and restrained polish. Page anatomy, tokens and avoiding the generic AI landing page.",
    "tags": [
     "saas",
@@ -9134,6 +9370,7 @@
     "react-bits:src/tools/texture-lab/looks.js",
     "taste-skill-classics:skills/brutalist-skill/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Nostalgia from print and analogue production logic: spot-colour palettes on paper, era-specific type, badges and stamps, halftone and grain, mechanical motion. Commit to one era.",
    "tags": [
     "retro",
@@ -9173,6 +9410,7 @@
     "vengeance-ui:src/components/ui/interactive-keyboard.tsx",
     "img2threejs:docs/materials/THREEJS_MATERIAL_REFERENCE.md"
    ],
+   "stricter_files": [],
    "summary": "Interfaces imitating real materials and objects, lit consistently and behaving physically. Suits instruments and audio tools; custom controls need real ARIA semantics and keyboard support.",
    "tags": [
     "skeuomorphism",
@@ -9211,6 +9449,7 @@
     "astryx:docs/design/typography-hierarchy.md",
     "taste-skill-classics:skills/brutalist-skill/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Grid-governed layout with one neo-grotesque, flush-left ragged-right text, objective imagery and a single signal colour. Scale and alignment, not decoration, set the hierarchy; built with CSS Grid and subgrid.",
    "tags": [
     "swiss",
@@ -9241,6 +9480,7 @@
    "reuse": "original",
    "source_ids": [],
    "source_paths": [],
+   "stricter_files": [],
    "summary": "Ironic 1980s-90s digital nostalgia: pastel pink, cyan and purple, perspective grids, sunsets, retro-OS windows and VHS artefacts. Keep assets original and pause background motion.",
    "tags": [
     "vaporwave",
@@ -9282,6 +9522,7 @@
     "react-bits:src/content/Components/HoloCard/HoloCard.jsx",
     "react-bits:src/content/Backgrounds/Iridescence/Iridescence.jsx"
    ],
+   "stricter_files": [],
    "summary": "Late-1990s and early-2000s digital optimism: candy plastics, chrome, bubbles, holographic foils and pastel bases, with controlled contrast and pausable decoration.",
    "tags": [
     "y2k",
@@ -9318,6 +9559,7 @@
     "impeccable:skill/reference/mode-persuade.md",
     "impeccable:skill/reference/mode-read.md"
    ],
+   "stricter_files": [],
    "summary": "Classify a surface as persuade, experience, operate or read by what the visitor does there, and spend boldness only where it helps, so dashboards and docs stay precise while landing pages commit to a point of view.",
    "tags": [
     "surface-mode",
@@ -9357,6 +9599,7 @@
     "tailwindcss:packages/tailwindcss/src/theme.ts",
     "shadcn-ui:skills/shadcn/customization.md"
    ],
+   "stricter_files": [],
    "summary": "Declare colours, type, spacing, radius and easing as CSS variables in @theme so utilities are generated from them, map semantic tokens with @theme inline and switch themes by redefining variables.",
    "tags": [
     "design-tokens",
@@ -9387,6 +9630,7 @@
    "source_paths": [
     "emil-skills:skills/learn-taste/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "When a user corrects a design, propose a rule with their reason, never invent the reason, record it in DESIGN.md after approval and prefer a check over a sentence where one is possible.",
    "tags": [
     "preferences",
@@ -9425,6 +9669,7 @@
     "taste-skill:skills/taste-skill/SKILL.md",
     "taste-skill:CHANGELOG.md"
    ],
+   "stricter_files": [],
    "summary": "A pre-flight review that checks generated UI against default-look rules (single accent, one radius system, hero limits, eyebrow and zigzag caps, placeholder content, reduced motion) before delivery. Treat each rule as a default with an override.",
    "tags": [
     "anti-slop",
@@ -9457,6 +9702,7 @@
     "imagegen-skills:skills/imagegen-frontend-web/SKILL.md",
     "imagegen-skills:README.md"
    ],
+   "stricter_files": [],
    "summary": "Generate large per-section reference images first, analyse text, type, spacing, colour and components in detail, then implement the page to match them, regenerating unclear sections instead of cropping old images.",
    "tags": [
     "image-to-code",
@@ -9492,6 +9738,7 @@
     "taste-skill-classics:skills/taste-skill-v2-experimental/SKILL.md",
     "taste-skill:skills/taste-skill/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Detect whether a redesign is greenfield, preserve or overhaul, audit brand tokens, structure, content, SEO and accessibility wins first, then apply changes in a fixed lever order without silently altering URLs, nav labels, form fields, logo or legal copy.",
    "tags": [
     "redesign",
@@ -9529,6 +9776,7 @@
     "taste-skill-classics:skills/stitch-skill/DESIGN.md",
     "taste-skill:CHANGELOG.md"
    ],
+   "stricter_files": [],
    "summary": "Three 1-10 dials (design variance, motion intensity, visual density) from the classic Taste Skill that turn a vague brief into layout, motion and spacing decisions. Design Sensei maps them to design_variance, motion_intensity and visual_density.",
    "tags": [
     "dials",
@@ -9565,6 +9813,7 @@
     "web-features:features/text-wrap-balance.yml",
     "web-features:features/text-wrap-pretty.yml"
    ],
+   "stricter_files": [],
    "summary": "Balance short headings with text-wrap balance and improve paragraph rag with text-wrap pretty where supported.",
    "tags": [
     "text-wrap",
@@ -9603,6 +9852,7 @@
     "threlte:packages/core/src/lib/webgpu/Canvas.svelte",
     "threlte:packages/core/package.json"
    ],
+   "stricter_files": [],
    "summary": "Use the Threlte webgpu entry whose Canvas creates a WebGPURenderer and awaits init before using it.",
    "tags": [
     "threlte",
@@ -9634,6 +9884,7 @@
     "hallmark:skills/hallmark/references/gates.md",
     "impeccable:skill/reference/craft-floor.md"
    ],
+   "stricter_files": [],
    "summary": "Sort design checks into floor (never waived), reflex (a default look that needs a written, page-specific reason) and finish (reported, never blocking), so reviews stay strict on honesty and access without turning taste into law.",
    "tags": [
     "review",
@@ -9674,6 +9925,7 @@
    "source_paths": [
     "drei:src/core/MeshTransmissionMaterial.tsx"
    ],
+   "stricter_files": [],
    "summary": "Render frosted or clear glass objects with chromatic aberration using drei MeshTransmissionMaterial, on WebGLRenderer only.",
    "tags": [
     "glass",
@@ -9713,6 +9965,7 @@
     "tresjs:packages/core/src/webgpu/index.ts",
     "tresjs:packages/core/package.json"
    ],
+   "stricter_files": [],
    "summary": "Use the TresJS webgpu export for a TresCanvas backed by WebGPURenderer in Vue applications.",
    "tags": [
     "tresjs",
@@ -9746,6 +9999,7 @@
     "hallmark:skills/hallmark/references/redesign.md",
     "impeccable:skill/SKILL.src.md"
    ],
+   "stricter_files": [],
    "summary": "Decide first whether a screen needs nothing, targeted polish, a restyle or a full redesign, and leave a good screen alone instead of changing it for novelty alone.",
    "tags": [
     "triage",
@@ -9786,6 +10040,7 @@
     "threejs:src/renderers/common/Renderer.js",
     "threejs:src/nodes/shapes/Shapes.js"
    ],
+   "stricter_files": [],
    "summary": "Simulate thousands of particles with instancedArray and compute nodes, draw them as instanced sprites, with a particle budget per device tier.",
    "tags": [
     "tsl",
@@ -9826,6 +10081,7 @@
     "threejs:src/renderers/common/QuadMesh.js",
     "threejs:examples/webgpu_tsl_galaxy.html"
    ],
+   "stricter_files": [],
    "summary": "A noise gradient written once in TSL and drawn with QuadMesh on WebGPU or WebGL2, over a CSS gradient, with a controlled time uniform.",
    "tags": [
     "tsl",
@@ -9867,6 +10123,7 @@
     "threejs:examples/webgpu_tsl_raging_sea.html",
     "threejs:src/nodes/accessors/Position.js"
    ],
+   "stricter_files": [],
    "summary": "Offset vertices along normals with noise in a positionNode, driven by your own time uniform so it can be frozen.",
    "tags": [
     "tsl",
@@ -9897,6 +10154,7 @@
    "source_paths": [
     "open-design:craft/state-coverage.md"
    ],
+   "stricter_files": [],
    "summary": "Design all five states of every data view with time-based loading feedback, one action in empty states, errors that say what to do next with input preserved, and announcements for screen readers.",
    "tags": [
     "states",
@@ -9938,6 +10196,7 @@
     "uikit:docs/getting-started/components-and-properties.md",
     "uikit:packages/uikit/package.json"
    ],
+   "stricter_files": [],
    "summary": "Lay out panels and text in three.js with uikit flexbox containers, for in-world interfaces that need an HTML equivalent.",
    "tags": [
     "uikit",
@@ -9972,6 +10231,7 @@
     "web-interface-guidelines:command.md",
     "web-interface-guidelines:AGENTS.md"
    ],
+   "stricter_files": [],
    "summary": "Store filters, search, sort, tabs and pagination in the query string with defaults omitted, push history on deliberate changes and replace it while typing, so reload, share and the back button work.",
    "tags": [
     "url-state",
@@ -10016,6 +10276,9 @@
     "vengeance-ui:src/components/ui/cylinder-carousel.tsx",
     "vengeance-ui:src/components/ui/circular-gallery.tsx"
    ],
+   "stricter_files": [
+    "vengeance-ui:src/components/ui/circular-gallery.tsx (NOASSERTION): The header says it is ported from CodeGrid; no licence for the original is stated."
+   ],
    "summary": "Image carousels with depth: spring-driven perspective and diagonal carousels with ARIA region and arrow keys, a pure-CSS cylinder that rotates continuously, and a GSAP ring gallery of 150 cards by default with drag, parallax tilt and a centre preview.",
    "tags": [
     "carousel",
@@ -10058,6 +10321,7 @@
     "vengeance-ui:packages/cli/src/init.ts",
     "vengeance-ui:packages/cli/templates/skill/SKILL.md"
    ],
+   "stricter_files": [],
    "summary": "Make a component library agent-ready with a short skill, an MCP server that searches a bundled index and prints install commands, and an idempotent init CLI that writes the skill, MCP config and an instruction block into a project.",
    "tags": [
     "mcp",
@@ -10103,6 +10367,7 @@
     "vengeance-ui:src/components/ui/radial-glow-button.tsx",
     "vengeance-ui:src/components/ui/generate-button.tsx"
    ],
+   "stricter_files": [],
    "summary": "Animated call-to-action buttons: a framer-motion button with a looping shine mask and border sweep, a radial-gradient candy button, a CSS-only radial glow button driven by @property custom properties, and a hue-configurable generate button.",
    "tags": [
     "cta",
@@ -10148,6 +10413,7 @@
     "vengeance-ui:src/components/ui/fluid-morph-bg.tsx",
     "vengeance-ui:src/components/ui/light-lines.tsx"
    ],
+   "stricter_files": [],
    "summary": "Decorative hero backgrounds: an aurora stripe gradient with a fluted-glass SVG displacement title, the same stripes as a background that needs two global CSS rules, morphing SVG blobs, and animated SVG light streaks.",
    "tags": [
     "hero",
@@ -10192,6 +10458,7 @@
     "vengeance-ui:src/components/ui/research-bento-grid.tsx",
     "vengeance-ui:src/components/ui/why-us-bento.tsx"
    ],
+   "stricter_files": [],
    "summary": "Bento-style card grids with micro-interactions: an agent workspace grid, an expandable grid whose cards open into a shared-layout overlay, a pricing and brand grid that honours reduced motion, and an isometric why-us grid.",
    "tags": [
     "bento",
@@ -10232,6 +10499,7 @@
     "vengeance-ui:src/components/ui/pixelated-image-trail.tsx",
     "vengeance-ui:src/components/ui/cursor-card.tsx"
    ],
+   "stricter_files": [],
    "summary": "Pointer-driven image effects: a framer-motion trail that spawns rotated images after a distance threshold and removes them on a timer, a sliced trail driven by requestAnimationFrame, and a portal preview card that follows the cursor over a link.",
    "tags": [
     "cursor",
@@ -10276,6 +10544,10 @@
     "vengeance-ui:src/components/ui/verse-cards.tsx",
     "vengeance-ui:src/app/globals.css"
    ],
+   "stricter_files": [
+    "vengeance-ui:src/components/ui/awwwards-nav.tsx (NOASSERTION): The header says it is ported from CodeGrid; no licence for the original is stated.",
+    "vengeance-ui:src/components/ui/verse-cards.tsx (NOASSERTION): The header says it is ported from CodeGrid; no licence for the original is stated."
+   ],
    "summary": "Floating navigation widgets driven by GSAP and framer-motion: a dock with morphing SVG icons, a bottom glass pill that expands into a mega menu, and a nav tile that fans out a deck of cards.",
    "tags": [
     "dock",
@@ -10317,6 +10589,7 @@
     "vengeance-ui:public/r/gooey-text-reveal.json",
     "vengeance-ui:src/components/docs/gooey-text-reveal-demo.tsx"
    ],
+   "stricter_files": [],
    "summary": "Line-by-line text reveal: GSAP SplitText splits headings or paragraphs into lines and an SVG colour-matrix goo filter plus blur resolves each line, in immediate, scroll or scrub modes. The component leaves text untouched when reduced motion is requested.",
    "tags": [
     "text-reveal",
@@ -10361,6 +10634,7 @@
     "vengeance-ui:src/components/ui/stats-counter.tsx",
     "vengeance-ui:src/components/ui/morph-text.tsx"
    ],
+   "stricter_files": [],
    "summary": "Small kinetic text components: masked word or letter slide-up on scroll, per-letter flip and fade word cycling, spring count-up stats, and a blur-morph word rotator built on an SVG threshold filter.",
    "tags": [
     "text-animation",
@@ -10407,6 +10681,7 @@
     "vengeance-ui:src/components/ui/mega-menu-navbar.tsx",
     "vengeance-ui:public/r/mega-menu-navbar.json"
    ],
+   "stricter_files": [],
    "summary": "Three landing-page navbars: a pill with a cursor-following spotlight and spring-moved active glow, a notch-cutout header drawn with SVG outlines, and a SaaS mega menu with rich dropdowns and a mobile dialog.",
    "tags": [
     "navbar",
@@ -10449,6 +10724,7 @@
     "vengeance-ui:public/r/liquid-metal.json",
     "vengeance-ui:src/components/docs/liquid-metal.tsx"
    ],
+   "stricter_files": [],
    "summary": "Pill button whose border is a live WebGL liquid-metal shader from the Paper Design shaders package, with size variants, an icon slot and shader settings; the base LiquidMetal component can also fill any container.",
    "tags": [
     "shader",
@@ -10491,6 +10767,7 @@
     "vengeance-ui:public/r/animated-button.json",
     "vengeance-ui:src/app/docs/cli/page.tsx"
    ],
+   "stricter_files": [],
    "summary": "Ship components as registry JSON files, each embedding its source, npm dependencies and target path, that the shadcn CLI installs by URL or alias. The consumer owns and edits the code. Vengeance UI serves them from public/r through GitHub raw.",
    "tags": [
     "shadcn-registry",
@@ -10534,6 +10811,7 @@
     "vengeance-ui:src/app/docs/theming/page.tsx",
     "vengeance-ui:src/lib/utils.ts"
    ],
+   "stricter_files": [],
    "summary": "Two-layer CSS variable theme: semantic --vng-* tokens for colour, radius, spacing and transition speed feed the shadcn-style tokens through Tailwind v4 theme inline, with light and dark sets and var() fallbacks inside components so they work without the theme.",
    "tags": [
     "design-tokens",
@@ -10581,6 +10859,10 @@
     "vengeance-ui:src/components/ui/books-showcase.tsx",
     "vengeance-ui:src/components/ui/wave-grid-background.tsx"
    ],
+   "stricter_files": [
+    "vengeance-ui:src/components/ui/interactive-particles.tsx (NOASSERTION): The header says it is ported from a Codrops demo by Bruno Imbrizi; no licence for the original is stated.",
+    "vengeance-ui:src/components/ui/wave-grid-background.tsx (NOASSERTION): The header says it is ported from a vanilla \"3D Wave Grid\"; neither its author nor a licence is stated."
+   ],
    "summary": "Interactive Three.js and react-three-fiber scenes packaged as components: a scroll-driven shader dissolve between two images, an image-sampled GPU particle field, a procedural 3D book showcase, and a cursor-driven wave grid.",
    "tags": [
     "three",
@@ -10622,6 +10904,7 @@
     "shadergradient:packages/shadergradient/src/hooks/useInView.ts",
     "liquid-logo:main.js"
    ],
+   "stricter_files": [],
    "summary": "Make any WebGL visual resilient: ask for a hardware context, keep an img or CSS fallback underneath, show a still frame for reduced motion, pause offscreen and in hidden tabs, recover from context loss and release the context on teardown.",
    "tags": [
     "webgl",
@@ -10663,6 +10946,7 @@
     "threejs:examples/jsm/capabilities/WebGPU.js",
     "threejs:src/renderers/webgpu/WebGPURenderer.js"
    ],
+   "stricter_files": [],
    "summary": "Use the three.js capabilities helper or navigator.gpu to choose a path before downloading a WebGPU-only chunk, remembering that an adapter can still be refused.",
    "tags": [
     "webgpu",
@@ -10704,6 +10988,7 @@
     "threejs:src/renderers/webgpu/WebGPUBackend.js",
     "threejs:src/renderers/webgl-fallback/WebGLBackend.js"
    ],
+   "stricter_files": [],
    "summary": "Override renderer.onDeviceLost while calling the original, stop the loop and reveal the poster, since no automatic restore path was found in three.js.",
    "tags": [
     "webgpu",
@@ -10743,6 +11028,7 @@
     "drei:src/core/PerformanceMonitor.tsx",
     "react-three-fiber:docs/advanced/scaling-performance.mdx"
    ],
+   "stricter_files": [],
    "summary": "Start small on coarse-pointer and small screens, scale particle counts, pixel ratio and effects by tier, and adjust from measured frame time.",
    "tags": [
     "tiering",
@@ -10784,6 +11070,7 @@
     "threejs:src/renderers/common/Renderer.js",
     "threejs:docs/llms.txt"
    ],
+   "stricter_files": [],
    "summary": "Start a three.js WebGPURenderer behind a poster: awaited init, automatic WebGL2 fallback, poster kept on failure, loop stopped offscreen and for reduced motion.",
    "tags": [
     "webgpu",
@@ -10821,6 +11108,7 @@
     "emil-skills:skills/break-ui/CATALOG.md",
     "open-design:craft/state-coverage.md"
    ],
+   "stricter_files": [],
    "summary": "Keep the component and swap its data for long names, unbreakable addresses, CJK and Arabic text, emoji, zero, huge and invalid numbers, then check 320px, zoom, dark and right-to-left layouts.",
    "tags": [
     "edge-cases",

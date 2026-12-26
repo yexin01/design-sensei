@@ -28,7 +28,7 @@ Add a real-time 3D scene only where it carries information, and ship it lazy-loa
 | High-DPI cost control | [[r3f-adaptive-resolution-performance]] | copy_with_attribution | `dpr` range, antialias off test, `performance.regress()`. |
 | Many repeated meshes | [[r3f-instancing-and-resource-reuse]] | copy_with_attribution | Instance, share geometry/material, dispose deliberately. |
 | Click/hover on meshes | [[r3f-pointer-events-interaction]] | copy_with_attribution | `stopPropagation`, `onPointerMissed`. Add keyboard equivalents yourself. |
-| Packaged scenes (scroll shader dissolve, image particles, 3D books, wave grid, GLB viewer, ocean) | [[vengeance-ui-three-js-scenes]] | copy_with_attribution (MIT; GPU cost high) | Wrap in a motion-safe wrapper; check the dependencies list, it can omit packages. Model viewer has labelled arrow-key rotation. |
+| Packaged scenes (shader dissolve, particles, 3D books, wave grid, GLB viewer, ocean) | [[vengeance-ui-three-js-scenes]] | copy_with_attribution (MIT; GPU cost high); particles, wave grid: verify_first | Wrap in a motion-safe wrapper; check its dependencies list for gaps. Model viewer has labelled arrow-key rotation. |
 | Heavy 3D backgrounds with post-processing or simulation | [[react-bits-three-r3f-backgrounds]] | license_review_required (MIT + Commons Clause) | GPU cost high; large shader and simulation files; the budget recipe is mandatory. |
 | Art direction for the whole page | [[style-experimental-3d]], [[style-futurism]] | copy_with_attribution / license_review_required | Style notes, no code. |
 | Scene built from a reference image | [[image-to-3d-img2threejs-pipeline]] | copy_with_attribution (Apache-2.0) | See [image to 3D](image-to-3d.md). |

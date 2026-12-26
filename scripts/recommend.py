@@ -833,6 +833,7 @@ def _pattern_view(layout: Layout, p: Mapping[str, Any], sources: Mapping[str, Ma
     warnings = []  # type: List[str]
     if acc.get("motion", "none") != "none" and not acc.get("reduced_motion_alternative"):
         warnings.append("has motion but no documented reduced-motion alternative: add a prefers-reduced-motion path yourself")
+    warnings += ["stricter terms for %s" % line for line in p["stricter_files"]]
     return {
         "id": p["id"], "title": p["title"], "category": p["category"], "score": p["score"], "match": p.get("match", "query"),
         "summary": truncate(p.get("summary", ""), 240), "source_ids": list(p.get("source_ids") or []), "source_licenses": list(p.get("sources") or []),
@@ -842,7 +843,7 @@ def _pattern_view(layout: Layout, p: Mapping[str, Any], sources: Mapping[str, Ma
         "dependencies_outside_policy": policy.outside(deps), "frameworks": list(p.get("frameworks") or []),
         "implementation_status": p.get("implementation_status"), "knowledge_doc": p.get("knowledge_doc"),
         "knowledge_doc_path": p.get("knowledge_doc_path"), "recipe": p.get("recipe"), "recipe_path": p.get("recipe_path"),
-        "source_paths": files, "source_paths_total": len(present), "warnings": warnings, "why": list(p.get("why") or []),
+        "source_paths": files, "source_paths_total": len(present), "stricter_files": p["stricter_files"], "warnings": warnings, "why": list(p.get("why") or []),
     }
 
 
@@ -1220,6 +1221,8 @@ def license_gate(patterns: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
                     review.append(src["id"])
         if review:
             allowed += " Read the terms first: %s." % ", ".join("`design-sensei sources show %s`" % sid for sid in review)
+    if any(p.get("stricter_files") for p in patterns):
+        allowed += " This does not cover the files listed with stricter terms: follow theirs."
     line = "LICENSE GATE: strictest reuse class is %s (licence status %s). %s" % (strictest, worst, allowed)
     if len(by_reuse) > 1:
         line += " Per pattern: %s." % "; ".join("%s -> %s" % (r, ", ".join(ids)) for r, ids in sorted(by_reuse.items(), key=lambda kv: strictness(kv[0])))
