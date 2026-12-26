@@ -79,7 +79,7 @@ design-sensei licenses check | scan | report
 design-sensei package-skill [--out DIR] [--zip]               self-contained skill folder
 ```
 
-`design-sensei <command> --help` documents every option. Exit codes: `0` ok, `1` failure or findings at the failing level, `2` usage error, `3` partial success, `4` a required tool or the network is unavailable, `5` a bug in the tool (please report it).
+`design-sensei <command> --help` documents every option. Exit codes: `0` ok, `1` failure or findings at the failing level, `2` usage error, `3` partial success, `4` a required tool or the network is unavailable, `5` a bug in the tool (please report it); and, as for other commands, `130` when interrupted and `141` when the program reading the output stopped early.
 
 Search filters include `--framework`, `--max-gpu`, `--reduced-motion-safe`, `--no-webgl`, `--category` and `--source`; `search --facets` lists the values. Browsable views of the catalog: [knowledge/pattern-index/](knowledge/pattern-index/README.md).
 
@@ -106,7 +106,7 @@ Installing the plugin downloads none of them. A source is fetched when needed (`
 
 ## Licences
 
-Upstream code is never committed to this repository or bundled with it. Every search result carries the source's licence status and a reuse class:
+Upstream code is never committed to this repository or bundled with it. Every search result carries a licence status and a reuse class (a file's own, where it is recorded as being under other terms than its source):
 
 | Reuse class | Meaning |
 | --- | --- |

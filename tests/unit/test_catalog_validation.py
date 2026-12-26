@@ -85,9 +85,10 @@ class SourceRuleTests(helpers.TempDirTest):
     def test_future_date_rejected(self):
         self.assert_error(self.validate(make_source("a", last_checked="2999-01-01")), "in the future")
 
-    def test_unsafe_local_path(self):
-        self.assert_error(self.validate(make_source("a", local_path="../escape")), "local_path")
-        self.assert_error(self.validate(make_source("a", local_path="/abs")), "local_path")
+    def test_the_local_path_is_one_folder_that_every_system_can_hold(self):
+        for bad in ("../escape", "/abs", ".", "a/b", "Alpha", "a b", ""):  # "." is the library itself; "Alpha" would be "alpha" on macOS and Windows
+            with self.subTest(bad):
+                self.assert_error(self.validate(make_source("a", local_path=bad)), "local_path")
 
     def test_unknown_field_rejected(self):
         self.assert_error(self.validate(make_source("a", surprise=True)), "unknown field 'surprise'")
