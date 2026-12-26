@@ -705,6 +705,18 @@ class FontShorthand(Base):
         self.assertIn(": Archivo Narrow, Fira Code, Georgia, Inter", message)
 
 
+class FilledByAScript(Base):
+    def test_an_empty_control_a_script_writes_into_is_not_judged(self):
+        page = ("<!doctype html><html lang=en><head><title>t</title><meta name=viewport content='width=device-width'></head><body><h1>t</h1>"
+                '<button type=button id=past></button>\n<a href=/x id=more></a>\n<button><span id=label></span></button><script src=app.js></script></body></html>')
+        js = ('const past = document.getElementById("past"); past.textContent = "Show finished";\n'
+              'document.querySelector("#more").textContent = "More"; document.querySelector("#label").textContent = "Go";\n')
+        self.assertFalse(self.codes(self.site({"index.html": page, "app.js": js}, name="named")) & {"A11Y-012", "A11Y-013"})
+        for number, script in enumerate(("const passed = 1;\n", 'log("the past");\n')):
+            found = [f.code for f in self.findings(self.site({"index.html": page, "app.js": script}, name="not%d" % number))]
+            self.assertEqual([found.count("A11Y-012"), found.count("A11Y-013")], [2, 1])
+
+
 class OwnGuidance(Base):
     """Snippets the skill recommends must not be reported by its own tool."""
 

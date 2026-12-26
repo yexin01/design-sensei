@@ -354,10 +354,22 @@ def _label_targets(ctx: Context):
     return static, dynamic
 
 
+def _named_by_scripts(sources) -> set:
+    """The ids that strings of these files mention, as in getElementById("x") or querySelector("#x .label")."""
+    return {name for s in sources for _, _, value in s.scan.strings for name in [value] + re.findall(r"#([A-Za-z_][\w-]*)", value)}
+
+
 def _names(ctx: Context) -> None:
     static_for, dynamic_for = _label_targets(ctx)
+    from_scripts = _named_by_scripts(s for s in ctx.scripted() if s.dialect in ("js", "jsx"))
     for source in ctx.scripted():
         icons = icon_imports(source)
+        named = from_scripts | _named_by_scripts((source,))
+
+        def filled_later(node: Node, named: set = named) -> bool:
+            """An empty element a script writes into at run time cannot be judged."""
+            return any(n.static("id") in named for n in itertools.chain((node,), node.descendants()) if n.static("id"))
+
         for node in source.scan.nodes:
             if not is_dom(node, source.dialect) or node.has("hidden") or _hidden(node) or _handed_over(node):
                 continue
@@ -382,13 +394,13 @@ def _names(ctx: Context) -> None:
                         continue  # generated ids are usually labelled by the caller
                 ctx.add("A11Y-011", source.rel, node.line, "<%s%s> has no label or accessible name" % (node.name, "" if low != "input" else " type=%s" % kind))
             elif low == "button" or (role == "button" and low not in ("input", "a")):
-                if not has_accessible_name(node, icons):
+                if not has_accessible_name(node, icons) and not filled_later(node):
                     ctx.add("A11Y-012", source.rel, node.line, "<%s> button has no accessible name" % node.name)
             elif low == "input" and kind == "button":
-                if not (node.static("value") or has_naming_attribute(node) or node.spread or (node.has("value") and node.static("value") is None)):
+                if not (node.static("value") or has_naming_attribute(node) or node.spread or filled_later(node) or (node.has("value") and node.static("value") is None)):
                     ctx.add("A11Y-012", source.rel, node.line, "<input type=button> has no value or accessible name")
             elif low == "a" and (node.has("href") or any(_CLICK.match(a.name) for a in node.attrs)):
-                if not has_accessible_name(node, icons) and not (role == "presentation"):
+                if not has_accessible_name(node, icons) and not (role == "presentation") and not filled_later(node):
                     ctx.add("A11Y-013", source.rel, node.line, "link <a> has no accessible name")
             elif low == "iframe":
                 invisible = node.static("width") == "0" or node.static("height") == "0" or re.search(r"display\s*:\s*none", node.static("style") or "")
