@@ -14,7 +14,7 @@ Run `design-sensei COMMAND --help` for the options of each command.
 
 Exit codes: 0 success, 1 failure or validation errors, 2 usage error,
 3 partial success (some sources failed), 4 required tool or network unavailable,
-130 interrupted. Errors are one line; --debug (or DESIGN_SENSEI_DEBUG=1) shows the traceback.
+5 a bug in design-sensei, 130 interrupted. Errors are one line; --debug (or DESIGN_SENSEI_DEBUG=1) shows the traceback.
 """
 
 from __future__ import annotations
