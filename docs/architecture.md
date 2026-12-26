@@ -56,12 +56,12 @@ Provenance is machine-checked. A pattern lists `source_ids` and `source_paths` (
 | `build_index.py` | pattern index documents (Markdown + JSON) and `index build` |
 | `search_patterns.py` | ranked search over patterns, notes and files, with filters |
 | `recommend.py` | one-call brief to recommendation: primary and supporting style, top patterns, licence gate, fallback, next steps |
-| `validate_catalog.py` | schemas, cross references, license rules, file references |
+| `validate_catalog.py` | schemas, cross references, license rules, file references and citations in all Markdown |
 | `check_licenses.py` | license detection, ledger, attribution report |
 | `doctor.py` | environment and installation diagnostics |
 | `design_eval.py`, `dslib/evaluation/` | `eval`: static rules over parsed markup and CSS |
 | `build_portable_skill.py` | `package-skill`: self-contained skill folder with a private `toolkit/` (and a deterministic zip) that works when copied anywhere, see [installation.md](installation.md#option-b2---portable-bundle-copy-it-no-clone-needed) |
-| `dslib/` | `yamlite` (YAML subset parser), `jsonschema_lite`, git wrapper, paths, catalog and config loaders, HTML and CSS scanners (`htmlscan`, `cssscan`), colour and contrast maths (`color`), output helpers |
+| `dslib/` | `yamlite` (YAML subset parser), `jsonschema_lite`, git wrapper, paths, catalog and config loaders, licence text recognition (`spdx`), Markdown link and citation checks (`mdcheck`), HTML and CSS scanners (`htmlscan`, `cssscan`), colour and contrast maths (`color`), output helpers |
 
 `skills/design-sensei/scripts/browser-audit.js` is separate from the CLI: it is a dependency-free function that is run inside a page with a browser tool.
 

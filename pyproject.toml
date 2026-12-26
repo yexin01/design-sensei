@@ -33,6 +33,7 @@ files = [
     "scripts/dslib/config.py",
     "scripts/dslib/gitops.py",
     "scripts/dslib/jsonschema_lite.py",
+    "scripts/dslib/mdcheck.py",
     "scripts/dslib/paths.py",
     "scripts/dslib/spdx.py",
     "scripts/dslib/yamlite.py",
