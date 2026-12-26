@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fixture: a section that fails part way</title>
+  <style>
+    body { margin: 8px; font: 16px/1.5 sans-serif; background: #ffffff; color: #111111; }
+    button { min-width: 44px; min-height: 44px; }
+    .space { height: 2000px; }
+  </style>
+</head>
+<body>
+  <h1>Focus breaks here</h1>
+  <input aria-label="Held" value="holds the focus">
+  <button type="button">first</button>
+  <button type="button" id="bomb">second</button>
+  <div class="space"></div>
+  <script>
+    const field = document.querySelector("input");
+    field.focus();
+    field.setSelectionRange(2, 5);
+    scrollTo(0, 120);
+    const focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (options) {
+      if (this.id === "bomb") throw new Error("broken by the page");
+      return focus.call(this, options);
+    };
+  </script>
+</body>
+</html>

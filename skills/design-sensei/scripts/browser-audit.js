@@ -5,12 +5,10 @@
  * DevTools:    paste the file into the console (the result is a promise; await it)
  * Tools that want a function (browser MCP "evaluate"): send `() => ` + this file.
  *
- * Run it on the rendered page, at a phone width first. It moves focus to each control
- * and back, so the page's own focus and blur handlers run; it restores focus and scroll
- * position and removes the one style element it adds. It reads open shadow roots, not
- * frames or closed ones. It reports what it can measure; "unverified" entries (text over
- * images, gradients or overlapping layers, for example) still need your eyes, and so does
- * what "skipped" and "notInspected" count on very large pages.
+ * Run it on the rendered page, at a phone width first. It moves focus to each control and back, so the page's own focus
+ * and blur handlers run; it restores focus and scroll position and removes the one style element it adds. It reads
+ * open shadow roots, not frames or closed ones. "unverified" entries (their "reasons" say why) still need your eyes, as
+ * does what "skipped" and "notInspected" count. A section that failed holds an "error", and its "summary" counts are null.
  */
 (async () => {
   "use strict";
@@ -19,69 +17,76 @@
   const MAX_ELEMENTS = 30000, MAX_TEXTS = 3000, MAX_TARGETS = 800, MAX_FOCUS = 100;
   const LETTERS = /[\p{L}\p{N}]/u;
   const NOT_TEXT = /^(script|style|noscript|option|title|desc)$/i;
-  const doc = document.documentElement;
-  const root = document.body || doc; // an SVG document has no body
+
+  // A form field named "children" or "tagName" hides that property of its form, <img name="body"> hides
+  // document.body, and a custom element can define its own: read through the DOM's prototypes instead.
+  const native = (type, name) => {
+    const d = Object.getOwnPropertyDescriptor(type.prototype, name);
+    return Function.prototype.call.bind(d.get || d.value);
+  };
+  const [childNodes, parentElement, parentNode, textContent, contains, rootOf, position, append] =
+    ["childNodes", "parentElement", "parentNode", "textContent", "contains", "getRootNode", "compareDocumentPosition", "appendChild"].map((name) => native(Node, name));
+  const [localName, children, classList, shadowRoot, assignedSlot, nextSibling, matches, attr, hasAttribute, rectOf, scrollWidth, clientWidth] =
+    ["localName", "children", "classList", "shadowRoot", "assignedSlot", "nextElementSibling", "matches", "getAttribute", "hasAttribute", "getBoundingClientRect", "scrollWidth", "clientWidth"].map((name) => native(Element, name));
+  const zoomOf = "currentCSSZoom" in Element.prototype ? native(Element, "currentCSSZoom") : () => 1;
+  const ofDocument = (name, ...args) => native(Document, name)(document, ...args);
+  const act = (el, name, options) => native(el instanceof SVGElement ? SVGElement : HTMLElement, name)(el, options);
+  const hostOf = (node) => (node instanceof ShadowRoot ? node.host : null);
+  const doc = ofDocument("documentElement");
+  const body = ofDocument("body"); // an SVG document has none
+  const root = body || doc;
   const vw = doc.clientWidth;
   const vh = window.innerHeight;
   const css = (el) => getComputedStyle(el);
-  const rectOf = (el) => el.getBoundingClientRect();
+  const px = (value) => parseFloat(value) || 0;
+  const area = (left, top, right, bottom) => ({ left, top, right, bottom, width: right - left, height: bottom - top });
+  const union = (a, b) => area(Math.min(a.left, b.left), Math.min(a.top, b.top), Math.max(a.right, b.right), Math.max(a.bottom, b.bottom));
 
   // ---- the tree as rendered ------------------------------------------------
   // an open shadow root stands in for its host's children, and slotted content sits at its slot
-  const childNodesOf = (node) => {
-    if (node.shadowRoot) return [...node.shadowRoot.childNodes];
-    if (node.localName === "slot" && node.assignedNodes().length) return node.assignedNodes();
-    return [...node.childNodes];
-  };
+  const childNodesOf = (el) => (!shadowRoot(el) && el instanceof HTMLSlotElement && el.assignedNodes().length ? el.assignedNodes() : [...childNodes(shadowRoot(el) || el)]);
   const elements = []; // below root, in rendered order
   const textNodes = []; // [text node, the element whose style it takes]
   const unseen = new Set(); // elements past MAX_ELEMENTS that hold text
   let skipped = 0;
   const collect = (node, kept) => {
     for (const child of childNodesOf(node)) {
-      if (child.nodeType === 1) {
+      if (child instanceof Element) {
         const room = elements.length < MAX_ELEMENTS;
         if (room) elements.push(child);
         else skipped++;
         collect(child, room);
-      } else if (child.nodeType === 3) {
+      } else if (child instanceof Text) {
         if (kept) textNodes.push([child, node]);
-        else if (LETTERS.test(child.textContent) && !NOT_TEXT.test(node.localName)) unseen.add(node);
+        else if (LETTERS.test(textContent(child)) && !NOT_TEXT.test(localName(node))) unseen.add(node);
       }
     }
   };
   collect(root, true);
-  const up = (node) => node.assignedSlot || node.parentElement || (node.parentNode && node.parentNode.host) || null;
+  const up = (el) => assignedSlot(el) || parentElement(el) || hostOf(parentNode(el));
   const chain = (el) => {
     const out = [];
-    for (let node = el; node && node.nodeType === 1; node = up(node)) out.push(node);
+    for (let node = el; node; node = up(node)) out.push(node);
     return out;
   };
-  const within = (outer, inner) => {
-    if (outer.contains(inner)) return true;
-    if (!inner.getRootNode().host && !inner.assignedSlot) return false;
-    return chain(inner).includes(outer);
-  };
-  const query = (wanted) => elements.filter((el) => el.matches(wanted));
-  const renderedText = (el) => childNodesOf(el).map((n) => (n.nodeType === 3 ? n.textContent : n.nodeType === 1 ? renderedText(n) : "")).join("");
-  const renderedElements = (el) => childNodesOf(el).filter((n) => n.nodeType === 1).flatMap((n) => [n, ...renderedElements(n)]);
+  const within = (outer, inner) => contains(outer, inner) || chain(inner).includes(outer);
+  const query = (wanted) => elements.filter((el) => matches(el, wanted));
+  const descendants = (el) => childNodesOf(el).filter((n) => n instanceof Element).flatMap((n) => [n, ...descendants(n)]);
 
   const selector = (el) => {
     const parts = [];
-    for (let node = el; node && node.nodeType === 1 && node !== document.body && parts.length < 3; node = node.parentElement) {
-      let part = node.tagName.toLowerCase();
-      if (node.id) {
-        parts.unshift(part + "#" + node.id);
+    for (let node = el; node && node !== body && parts.length < 3; node = parentElement(node)) {
+      const tag = localName(node), id = attr(node, "id"), parent = parentElement(node);
+      if (id) {
+        parts.unshift(tag + "#" + id);
         break;
       }
-      const cls = [...node.classList].slice(0, 2).join(".");
-      if (cls) part += "." + cls;
-      const same = node.parentElement ? [...node.parentElement.children].filter((c) => c.tagName === node.tagName) : [];
-      if (same.length > 1) part += ":nth-of-type(" + (same.indexOf(node) + 1) + ")";
-      parts.unshift(part);
+      const cls = [...classList(node)].slice(0, 2).join(".");
+      const same = parent ? [...children(parent)].filter((c) => localName(c) === tag) : [];
+      parts.unshift(tag + (cls && "." + cls) + (same.length > 1 ? ":nth-of-type(" + (same.indexOf(node) + 1) + ")" : ""));
     }
-    const path = parts.join(" > ") || el.tagName.toLowerCase();
-    const host = el.getRootNode().host;
+    const path = parts.join(" > ") || localName(el);
+    const host = hostOf(rootOf(el));
     return host ? selector(host) + " >>> " + path : path;
   };
 
@@ -89,24 +94,26 @@
   const traps = (s) => s.transform !== "none" || s.perspective !== "none" || s.filter !== "none" || /paint|layout|strict|content/.test(s.contain) || /transform|perspective|filter/.test(s.willChange);
   const escapes = (position, s) => (position === "fixed" || (position === "absolute" && s.position === "static")) && !traps(s);
   // the overflow of <html>, and of <body> when <html> has none of its own, belongs to the viewport
-  const viewportOverflow = (node) => node === doc || (node === document.body && css(doc).overflowX === "visible" && css(doc).overflowY === "visible");
+  const viewportOverflow = (node) => node === doc || (node === body && css(doc).overflowX === "visible" && css(doc).overflowY === "visible");
 
-  // Perceivable: not display:none, hidden, skipped, inside a closed <details>, transparent or clipped away.
-  const shown = (el) => {
+  // Rendered (not display:none, hidden, skipped or in a closed <details>) and, unless perceived is false (assistive
+  // technology still reads it), not transparent, collapsed or clipped away either.
+  const shown = (el, perceived = true) => {
     let child = null;
     let position = css(el).position; // of the box that the next containing block has to hold
     for (const node of chain(el)) {
       const s = css(node);
-      if (s.display === "none" || parseFloat(s.opacity) < 0.05) return false;
-      if (child && s.display !== "contents" && !escapes(position, s)) {
+      if (s.display === "none") return false;
+      if (child && (s.contentVisibility === "hidden" || (localName(node) === "details" && !hasAttribute(node, "open") && localName(child) !== "summary"))) return false;
+      if (perceived && parseFloat(s.opacity) < 0.05) return false;
+      if (perceived && child && s.display !== "contents" && !escapes(position, s)) {
         if (/hidden|clip/.test(s.overflowY) && !viewportOverflow(node) && rectOf(node).height <= 1) return false; // collapsed
         position = s.position;
       }
-      if (s.clip === "rect(0px, 0px, 0px, 0px)" || s.clipPath === "inset(50%)") return false;
-      if (child && (s.contentVisibility === "hidden" || (node.localName === "details" && !node.open && child.localName !== "summary"))) return false;
+      if (perceived && (s.clip === "rect(0px, 0px, 0px, 0px)" || s.clipPath === "inset(50%)")) return false;
       child = node;
     }
-    return css(el).visibility !== "hidden";
+    return css(el).visibility === "visible";
   };
   const onPage = (r) => r.right + window.scrollX > 0 && r.bottom + window.scrollY > 0;
   // and has a box of its own, larger than a 1px "screen reader only" one
@@ -114,6 +121,14 @@
     const r = rectOf(el);
     return r.width > 1 && r.height > 1 && onPage(r) && shown(el);
   };
+  // In the accessibility tree: a screen-reader-only clip still counts, aria-hidden and inert do not.
+  const exposed = (el) => shown(el, false) && !chain(el).some((n) => attr(n, "aria-hidden") === "true" || hasAttribute(n, "inert"));
+
+  const tally = (reasons = {}, unverified = 0) => ({ // what could not be measured, by reason
+    add: (why, n = 1) => n && ((reasons[why] = (reasons[why] || 0) + n), (unverified += n)),
+    report: () => ({ unverified, ...(unverified && { reasons }) }),
+  });
+  const frames = () => query("iframe, object, embed").filter(visible).length;
 
   // ---- horizontal overflow -------------------------------------------------
   const overflow = () => {
@@ -141,15 +156,15 @@
       }
       if (!offenders.length) {
         // nothing's box sticks out: look for content (a long word, say) spilling out of one that fits
-        const spilling = elements.filter((el) => el.scrollWidth > el.clientWidth + 1 && css(el).overflowX === "visible" && rectOf(el).left + el.scrollWidth > vw + 1 && !clips(el));
-        offenders = spilling.filter((el) => !spilling.some((o) => o !== el && within(el, o))).map((el) => name(el, rectOf(el).left + el.scrollWidth, el.scrollWidth));
+        const spilling = elements.filter((el) => scrollWidth(el) > clientWidth(el) + 1 && css(el).overflowX === "visible" && rectOf(el).left + scrollWidth(el) > vw + 1 && !clips(el));
+        offenders = spilling.filter((el) => !spilling.some((o) => o !== el && within(el, o))).map((el) => name(el, rectOf(el).left + scrollWidth(el), scrollWidth(el)));
       }
     }
     return { documentWidth: width, viewportWidth: vw, overflows: width > vw + 1, offenders: offenders.slice(0, LIMIT), unexplained: width > vw + 1 && !offenders.length };
   };
 
   // ---- contrast ------------------------------------------------------------
-  const canvas = document.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
+  const canvas = ofDocument("createElementNS", "http://www.w3.org/1999/xhtml", "canvas");
   canvas.width = canvas.height = 1;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   const cache = new Map();
@@ -235,7 +250,7 @@
     const r = rectOf(el);
     if (r.width <= 1 || r.height <= 1 || el === doc) return false;
     const s = css(el);
-    return (MEDIA.test(el.localName) || (el.ownerSVGElement && SHAPES.test(el.localName) && s.fill !== "none") ||
+    return (MEDIA.test(localName(el)) || (el instanceof SVGElement && SHAPES.test(localName(el)) && s.fill !== "none") ||
       rgba(s.backgroundColor)[3] > 0.01 || s.backgroundImage !== "none" || pseudoLayer(el, r)) && shown(el);
   };
   const meets = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
@@ -260,7 +275,7 @@
     }
     x = stacking(a) ?? x;
     y = stacking(b) ?? y;
-    return x < y || (x === y && Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
+    return x < y || (x === y && Boolean(position(a, b) & Node.DOCUMENT_POSITION_FOLLOWING));
   };
   // True when the background colour cannot be read off the ancestors: the text lies outside a coloured one,
   // or something that is not an ancestor (a sibling, a child layer, a picture) is drawn in the same place.
@@ -271,7 +286,7 @@
       own.add(node);
     }
     for (const node of own) {
-      if (node === document.body || node === doc) break;
+      if (node === body || node === doc) break;
       const b = box(node);
       if (b.contents) continue;
       if (b.covered) return true;
@@ -307,19 +322,17 @@
     return fill[3] === 0 ? null : fill;
   };
 
-  const frames = query("iframe, object, embed").filter(visible);
-
   const contrast = () => {
-    const range = document.createRange();
+    const range = ofDocument("createRange");
     const textsOf = new Map(); // element -> its text nodes
     const painters = elements.filter(paints).map((el) => ({ el, r: rectOf(el) }));
     for (const [node, el] of textNodes) {
-      if (!LETTERS.test(node.textContent) || NOT_TEXT.test(el.localName)) continue;
+      if (!LETTERS.test(textContent(node)) || NOT_TEXT.test(localName(el))) continue;
       if (!textsOf.has(el)) textsOf.set(el, []);
       textsOf.get(el).push(node);
     }
     const failures = [];
-    let checked = 0, total = 0, unverified = frames.length + unseen.size;
+    let checked = 0, total = 0, unverified = frames() + unseen.size;
     for (const [el, nodes] of textsOf) {
       const s = css(el);
       const own = rectOf(el);
@@ -328,7 +341,7 @@
         range.selectNodeContents(node);
         return [...range.getClientRects()];
       }).filter((r) => r.width > 1 && r.height > 1);
-      if (!rects.some(onPage) || !shown(el) || chain(el).some((n) => n.matches(":disabled, [aria-disabled='true'], [inert]"))) continue;
+      if (!rects.some(onPage) || !shown(el) || chain(el).some((n) => matches(n, ":disabled, [aria-disabled='true'], [inert]"))) continue;
       const ink = checked < MAX_TEXTS && inkOf(el, s); // past the limit: counted, not judged
       const colours = ink && paint(el, ink);
       if (!colours || overlapped(el, rects, painters)) {
@@ -345,7 +358,7 @@
       if (value < required - 0.005) {
         total++;
         if (failures.length < LIMIT) {
-          failures.push({ selector: selector(el), text: nodes[0].textContent.trim().slice(0, 40), ratio: Math.floor(value * 100) / 100, required, fg: hex(fg), bg: hex(bg) });
+          failures.push({ selector: selector(el), text: textContent(nodes[0]).trim().slice(0, 40), ratio: Math.floor(value * 100) / 100, required, fg: hex(fg), bg: hex(bg) });
         }
       }
     }
@@ -357,7 +370,7 @@
 
   const hitBox = (el) => {
     let r = rectOf(el);
-    const label = el.labels && el.labels[0];
+    const label = matches(el, "input") && el.labels && el.labels[0];
     if (label && /^(checkbox|radio)$/.test(el.type)) {
       const l = rectOf(label);
       const left = Math.min(r.left, l.left), top = Math.min(r.top, l.top);
@@ -368,8 +381,8 @@
     return r;
   };
 
-  const inSentence = (el) => css(el).display === "inline" && el.parentElement &&
-    [...el.parentElement.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
+  const inSentence = (el) => css(el).display === "inline" && parentElement(el) &&
+    [...childNodes(parentElement(el))].some((n) => n instanceof Text && textContent(n).trim().length > 1);
 
   const tapTargets = () => {
     const targets = query(TARGETS).filter(visible).map((el) => ({ el, r: hitBox(el) }));
@@ -381,7 +394,7 @@
       const cx = t.r.left + t.r.width / 2, cy = t.r.top + t.r.height / 2;
       // spacing exception: a 24px circle on the target touches no other target or undersized circle
       const crowded = targets.some((o) => {
-        if (o === t || o.el.contains(t.el) || t.el.contains(o.el)) return false;
+        if (o === t || contains(o.el, t.el) || contains(t.el, o.el)) return false;
         const dx = Math.max(o.r.left - cx, 0, cx - o.r.right), dy = Math.max(o.r.top - cy, 0, cy - o.r.bottom);
         if (Math.hypot(dx, dy) < 12) return true;
         return small(o) && Math.hypot(o.r.left + o.r.width / 2 - cx, o.r.top + o.r.height / 2 - cy) < 24;
@@ -398,10 +411,10 @@
     const list = query("img");
     const missingAlt = [], noReservedSpace = [], lazyAboveFold = [];
     for (const img of list) {
-      const name = { selector: selector(img), src: (img.getAttribute("src") || "").slice(0, 80) };
-      if (!img.hasAttribute("alt") && img.getAttribute("role") !== "presentation" && !img.closest("[aria-hidden='true']")) missingAlt.push(name);
+      const name = { selector: selector(img), src: (attr(img, "src") || "").slice(0, 80) };
+      if (!hasAttribute(img, "alt") && attr(img, "role") !== "presentation" && !chain(img).some((n) => attr(n, "aria-hidden") === "true")) missingAlt.push(name);
       if (css(img).display === "none") continue;
-      const attributes = img.hasAttribute("width") && img.hasAttribute("height");
+      const attributes = hasAttribute(img, "width") && hasAttribute(img, "height");
       const styled = css(img).aspectRatio !== "auto" && !css(img).aspectRatio.startsWith("auto ") || (img.style.width && img.style.height);
       if (!attributes && !styled && css(img).position !== "absolute") noReservedSpace.push(name);
       if (img.loading === "lazy" && visible(img) && rectOf(img).top < vh) lazyAboveFold.push(name);
@@ -427,16 +440,17 @@
 
   // ---- focus visibility (best effort) ---------------------------------------
   const focusStyles = () => {
-    const scopes = [document.head || root, ...elements.map((el) => el.shadowRoot).filter(Boolean)];
+    const scopes = [ofDocument("head") || root, ...elements.map(shadowRoot).filter(Boolean)];
     const sheets = scopes.map((scope) => {
-      const sheet = document.createElementNS(doc.namespaceURI, "style");
+      const sheet = ofDocument("createElementNS", doc.namespaceURI, "style");
       sheet.textContent = "*, *::before, *::after { transition: none !important; }";
-      return scope.appendChild(sheet);
+      return append(scope, sheet);
     });
-    let before = document.activeElement;
-    while (before && before.shadowRoot && before.shadowRoot.activeElement) before = before.shadowRoot.activeElement;
+    const activeIn = (scope) => (scope === document ? ofDocument("activeElement") : scope.activeElement);
+    let before = activeIn(document);
+    while (before && shadowRoot(before) && activeIn(shadowRoot(before))) before = activeIn(shadowRoot(before));
     const x = window.scrollX, y = window.scrollY;
-    if (before && before.blur) before.blur();
+    if (before && before !== body) act(before, "blur");
     const PROPS = ["outlineStyle", "outlineWidth", "outlineColor", "boxShadow", "borderColor", "borderWidth", "backgroundColor", "color", "textDecorationLine", "textDecorationThickness"];
     const snap = (el) => {
       const values = [];
@@ -448,30 +462,34 @@
     };
     const noVisibleStyle = [];
     let checked = 0, unverified = 0;
-    const controls = query(TARGETS).filter((e) => !e.disabled && visible(e));
-    for (const el of controls.slice(0, MAX_FOCUS)) {
-      const resting = snap(el);
-      el.focus({ preventScroll: true, focusVisible: true });
-      if (el.getRootNode().activeElement !== el || !el.matches(":focus-visible")) {
-        unverified++;
-      } else {
-        checked++;
-        if (snap(el) === resting && css(el).outlineStyle !== "auto") noVisibleStyle.push({ selector: selector(el) });
+    const controls = query(TARGETS).filter((e) => !matches(e, ":disabled") && visible(e));
+    try {
+      for (const el of controls.slice(0, MAX_FOCUS)) {
+        const resting = snap(el);
+        act(el, "focus", { preventScroll: true, focusVisible: true });
+        if (activeIn(rootOf(el)) !== el || !matches(el, ":focus-visible")) {
+          unverified++;
+        } else {
+          checked++;
+          if (snap(el) === resting && css(el).outlineStyle !== "auto") noVisibleStyle.push({ selector: selector(el) });
+        }
+        act(el, "blur");
       }
-      el.blur();
+    } finally {
+      sheets.forEach((sheet) => sheet.remove());
+      if (before && before !== body) act(before, "focus", { preventScroll: true });
+      window.scrollTo(x, y);
     }
-    sheets.forEach((sheet) => sheet.remove());
-    if (before && before.focus && before !== document.body) before.focus({ preventScroll: true });
-    window.scrollTo(x, y);
     const skipped = Math.max(controls.length - MAX_FOCUS, 0);
     return { checked, unverified, skipped, total: noVisibleStyle.length, noVisibleStyle: noVisibleStyle.slice(0, LIMIT) };
   };
 
   // ---- headings and accessible names ----------------------------------------
+  const renderedText = (el) => childNodesOf(el).map((n) => (n instanceof Text ? textContent(n) : n instanceof Element ? renderedText(n) : "")).join("");
   const headings = () => {
     const found = query("h1, h2, h3, h4, h5, h6, [role=heading][aria-level]")
       .filter((h) => css(h).display !== "none" && css(h).visibility !== "hidden")
-      .map((h) => ({ level: Number(h.getAttribute("aria-level") || h.tagName[1]), text: renderedText(h).trim().replace(/\s+/g, " ").slice(0, 60) }));
+      .map((h) => ({ level: Number(attr(h, "aria-level") || localName(h)[1]), text: renderedText(h).trim().replace(/\s+/g, " ").slice(0, 60) }));
     const issues = [];
     const h1 = found.filter((h) => h.level === 1).length;
     if (h1 === 0) issues.push("no h1");
@@ -485,19 +503,21 @@
   };
 
   const named = (el) => {
-    const ids = (el.getAttribute("aria-labelledby") || "").split(/\s+/).filter(Boolean);
-    const scope = el.getRootNode().getElementById ? el.getRootNode() : document;
-    if (ids.some((id) => (scope.getElementById(id) || {}).textContent?.trim())) return true;
-    if ((el.getAttribute("aria-label") || "").trim() || (el.getAttribute("title") || "").trim()) return true;
+    const scope = rootOf(el);
+    const byId = (id) => (scope === document ? ofDocument("getElementById", id) : scope.getElementById(id));
+    const ids = (attr(el, "aria-labelledby") || "").split(/\s+/).filter(Boolean);
+    if (ids.map(byId).some((source) => source && textContent(source).trim())) return true;
+    if ((attr(el, "aria-label") || "").trim() || (attr(el, "title") || "").trim()) return true;
     return false;
   };
 
   const names = () => {
+    const labelled = (el) => matches(el, "input, select, textarea") && [...(el.labels || [])].some((l) => textContent(l).trim());
     const controls = query("input:not([type=hidden]):not([type=submit]):not([type=reset]):not([type=button]):not([type=image]), select, textarea")
-      .filter((el) => visible(el) && !named(el) && ![...(el.labels || [])].some((l) => l.textContent.trim()));
+      .filter((el) => visible(el) && !named(el) && !labelled(el));
     const empty = query("a[href], button, [role=button], input[type=button], input[type=image]").filter((el) => {
-      if (!visible(el) || named(el) || renderedText(el).trim() || (el.tagName === "INPUT" && (el.value || el.alt))) return false;
-      return !renderedElements(el).some((c) => c.matches("img[alt], svg title, [aria-label]") && (c.getAttribute("alt") || c.getAttribute("aria-label") || c.textContent || "").trim());
+      if (!visible(el) || named(el) || renderedText(el).trim() || (matches(el, "input") && (el.value || el.alt))) return false;
+      return !descendants(el).some((c) => matches(c, "img[alt], svg title, [aria-label]") && (attr(c, "alt") || attr(c, "aria-label") || textContent(c) || "").trim());
     });
     const untitled = query("iframe").filter((el) => visible(el) && !named(el));
     const list = (items) => items.slice(0, LIMIT).map((el) => ({ selector: selector(el) }));
@@ -506,7 +526,7 @@
 
   // ---- motion ----------------------------------------------------------------
   const motion = () => {
-    const running = (document.getAnimations ? document.getAnimations() : []).filter((a) => a.playState === "running");
+    const running = ofDocument("getAnimations").filter((a) => a.playState === "running");
     const moving = [];
     let infinite = 0;
     for (const animation of running) {
@@ -531,7 +551,7 @@
   // ---- fixed and sticky layers ------------------------------------------------
   const fixed = () => {
     // decorative backdrops (click-through, hidden from assistive tech or behind the content) do not cover anything
-    const decorative = (el) => css(el).pointerEvents === "none" || parseInt(css(el).zIndex, 10) < 0 || el.closest("[aria-hidden='true']");
+    const decorative = (el) => css(el).pointerEvents === "none" || parseInt(css(el).zIndex, 10) < 0 || chain(el).some((n) => attr(n, "aria-hidden") === "true");
     const layers = elements.filter((el) => /fixed|sticky/.test(css(el).position) && visible(el) && !decorative(el)).map((el) => ({ el, r: rectOf(el) }));
     const found = layers.map(({ el, r }) => ({
       selector: selector(el),
@@ -552,10 +572,11 @@
 
   // ---- fonts -------------------------------------------------------------------
   const fonts = async () => {
-    if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2000))]);
-    const faces = document.fonts ? [...document.fonts] : [];
+    const set = ofDocument("fonts");
+    if (set) await Promise.race([set.ready, new Promise((r) => setTimeout(r, 2000))]);
+    const faces = set ? [...set] : [];
     const describe = (f) => f.family.replace(/["']/g, "") + " " + f.weight + (f.style === "normal" ? "" : " " + f.style);
-    const h1 = query("h1")[0];
+    const h1 = query("h1").find((el) => shown(el, false));
     return {
       loaded: [...new Set(faces.filter((f) => f.status === "loaded").map(describe))].slice(0, LIMIT),
       failed: [...new Set(faces.filter((f) => f.status === "error").map(describe))].slice(0, LIMIT),
@@ -564,35 +585,31 @@
     };
   };
 
-  const viewport = document.querySelector("meta[name=viewport]");
+  const viewport = ofDocument("querySelector", "meta[name=viewport]");
   const report = {
     url: location.href,
-    viewport: { width: vw, height: vh, meta: viewport ? viewport.content : null },
-    document: { lang: doc.lang || null, title: document.title || null },
-    fonts: await fonts(),
-    layoutShift: await layoutShift(),
-    overflow: overflow(),
-    contrast: contrast(),
-    tapTargets: tapTargets(),
-    images: images(),
-    headings: headings(),
-    names: names(),
-    motion: motion(),
-    fixed: fixed(),
-    focus: focusStyles(),
-    notInspected: { frames: frames.length, elements: skipped },
+    viewport: { width: vw, height: vh, meta: viewport ? attr(viewport, "content") : null },
+    document: { lang: attr(doc, "lang") || null, title: ofDocument("title") || null },
   };
+  const sections = { fonts, layoutShift, overflow, contrast, tapTargets, images, headings, names, motion, fixed, focus: focusStyles,
+    notInspected: () => ({ frames: frames(), elements: skipped }) };
+  // each on its own: one that fails says why, and the others still report
+  for (const [key, run] of Object.entries(sections)) report[key] = await (async () => run())().catch((error) => ({ error: String(error) }));
+  const count = (list) => list?.length ?? null;
+  const { controlsWithoutLabel, emptyButtonsOrLinks, framesWithoutTitle } = report.names;
   report.summary = {
-    overflow: report.overflow.overflows,
-    lowContrast: report.contrast.total,
-    smallTapTargets: report.tapTargets.total,
-    imagesMissingAlt: report.images.missingAlt.length,
-    imagesWithoutReservedSpace: report.images.noReservedSpace.length,
-    noFocusStyle: report.focus.total,
-    headingIssues: report.headings.issues.length,
-    unnamedControls: report.names.controlsWithoutLabel.length + report.names.emptyButtonsOrLinks.length + report.names.framesWithoutTitle.length,
-    movingAnimations: report.motion.moving.length,
+    overflow: report.overflow.overflows ?? null,
+    lowContrast: report.contrast.total ?? null,
+    smallTapTargets: report.tapTargets.total ?? null,
+    imagesMissingAlt: count(report.images.missingAlt),
+    imagesWithoutReservedSpace: count(report.images.noReservedSpace),
+    noFocusStyle: report.focus.total ?? null,
+    headingIssues: count(report.headings.issues),
+    unnamedControls: controlsWithoutLabel ? controlsWithoutLabel.length + emptyButtonsOrLinks.length + framesWithoutTitle.length : null,
+    movingAnimations: count(report.motion.moving),
     notInspected: skipped, // elements past the limit: nothing above covers them
   };
+  const failed = Object.keys(sections).filter((key) => report[key]?.error);
+  if (failed.length) report.summary.failedSections = failed;
   return report;
 })()

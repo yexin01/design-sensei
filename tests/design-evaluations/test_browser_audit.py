@@ -15,6 +15,7 @@ from tests.helpers import ROOT
 HERE = Path(__file__).resolve().parent
 AUDIT = ROOT / "skills" / "design-sensei" / "scripts" / "browser-audit.js"
 PAGES = ("browser-audit", "bad-site", "good-site", "well-designed", "audit-cases", "app-shell", "many-elements", "huge-page")
+PAGES += ("audit-forms", "audit-broken")
 OTHER_PAGES = (("svg-page", "index.svg"),)
 UNAVAILABLE = 77
 
@@ -45,6 +46,7 @@ class BrowserAuditTests(unittest.TestCase):
     def test_page_is_left_as_it_was(self):
         for name, report in self.reports.items():
             self.assertTrue(report["pageUnchanged"], name)
+            self.assertEqual(report["sheetsLeft"], 0, name)
 
     def test_overflow_names_the_offender_and_not_the_scroll_container(self):
         overflow = self.report("browser-audit")["overflow"]
@@ -163,6 +165,24 @@ class BrowserAuditTests(unittest.TestCase):
         self.assertGreaterEqual(contrast["unverified"], 100)
         self.assertGreater(report["notInspected"]["elements"], 3000)
         self.assertEqual(report["summary"]["notInspected"], report["notInspected"]["elements"])
+
+    def test_form_fields_named_like_dom_properties_break_nothing(self):
+        report = self.report("audit-forms")
+        self.assertEqual([f["selector"] for f in report["contrast"]["failures"]], ["form > p.faint"])
+        self.assertEqual([h["text"] for h in report["headings"]["outline"]], ["Booking"])
+        self.assertEqual(report["names"]["controlsWithoutLabel"], [])
+        self.assertGreaterEqual(report["focus"]["checked"], 17)
+
+    def test_a_section_that_fails_says_so_and_the_others_still_report(self):
+        report = self.report("audit-forms")
+        self.assertIn("broken by the page", report["motion"]["error"])
+        self.assertIsNone(report["summary"]["movingAnimations"])
+        self.assertEqual(report["summary"]["failedSections"], ["motion"])
+        self.assertEqual(report["summary"]["lowContrast"], 1)
+        broken = self.report("audit-broken")  # the page is compared before and after by the test above
+        self.assertEqual(broken["summary"]["failedSections"], ["focus"])
+        self.assertIsNone(broken["summary"]["noFocusStyle"])
+        self.assertEqual(broken["summary"]["headingIssues"], 0)
 
     def test_good_sites_have_nothing_to_report(self):
         for page in ("good-site", "well-designed"):
