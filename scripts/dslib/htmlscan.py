@@ -24,13 +24,14 @@ IMPLIED_END = {"li": ("li",), "p": ("p",), "tr": ("tr", "td", "th"), "td": ("td"
 CLOSES_P = {"address", "article", "aside", "blockquote", "div", "dl", "fieldset", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6",
             "header", "hr", "main", "nav", "ol", "p", "pre", "section", "table", "ul"}
 MAX_DEPTH = 120
-MAX_FAILURES = 64  # failed JSX attempts per file before "<" is only ever read as an operator
+MAX_FAILURES = 64  # failed attempts per file before "<" is only an operator and "{" in markup only text
 LONG_LINE = 2000  # a literal that fails to close within this many characters counts against MAX_FAILURES too
 MAX_HTML_DEPTH = 200  # deeper (usually unclosed) markup is flattened
 
 _NAME = re.compile(r"[A-Za-z_$][\w$.:-]*")
 _HTML_NAME = re.compile(r"[A-Za-z][^\s/>\"'=<{}]*")
 _ATTR_NAME = re.compile(r"[^\s/=>\"'<{}]+")
+_SERVER_TAG = re.compile(r"\{\{[^{}]*\}\}|\{%.*?%\}|<%.*?%>|<\?.*?\?>", re.DOTALL)
 _WS = re.compile(r"\s*")
 _CODE_SIGNIFICANT = re.compile(r"""["'`{}/<]""")
 _JS_STRING = {'"': re.compile(r'"(?:\\.|[^"\\\n])*"', re.DOTALL), "'": re.compile(r"'(?:\\.|[^'\\\n])*'", re.DOTALL)}
@@ -79,11 +80,12 @@ class Node(object):
         return self._index
 
     def attr(self, *names: str) -> Optional[Attr]:
-        """The first attribute present among ``names`` (case-insensitive); ``:x`` / ``v-bind:x`` / ``bind:x`` count as ``x``."""
+        """The first attribute present among ``names`` (case-insensitive); ``:x``, ``[x]``, ``[attr.x]``, ``bind:x``,
+        ``v-bind:x`` and ``x-bind:x`` count as ``x``."""
         index = self._map()
         for name in names:
             low = name.lower()
-            for key in (low, ":" + low, "v-bind:" + low, "bind:" + low):
+            for key in (low, ":" + low, "[" + low + "]", "[attr." + low + "]", "v-bind:" + low, "x-bind:" + low, "bind:" + low):
                 if key in index:
                     return index[key]
         return None
@@ -94,7 +96,7 @@ class Node(object):
     def static(self, *names: str) -> Optional[str]:
         """The literal value of an attribute, or None when it is absent or computed."""
         found = self.attr(*names)
-        if found is None or found.kind != "str" or found.name.startswith((":", "v-bind:")):
+        if found is None or found.kind != "str":
             return None
         value = found.value or ""
         return None if "{{" in value or (value.startswith("{") and value.endswith("}")) else value
@@ -152,6 +154,8 @@ class _Js(object):
         self.jsx = jsx
         self.spans = []  # type: List[Tuple[int, int]]  # offsets that are real code
         self.failed = set()  # type: set
+        self.unmatched = set()  # type: set  # "{" offsets known never to close
+        self.unclosed_braces = 0
         self.unclosed = {"/": 0, '"': 0, "'": 0}  # literals of each kind that scanned a long line and failed
         self.base = base  # offset of self.text inside the file, for unique string offsets
 
@@ -181,7 +185,9 @@ class _Js(object):
     def code(self, pos: int, until_brace: bool, parent: Optional[Node], depth: int = 0) -> Optional[int]:
         """Lex code from ``pos``; with ``until_brace`` stop after the matching ``}`` (None if there is none)."""
         text, n = self.text, len(self.text)
-        brace, i, last = 0, pos, "{" if until_brace else ""
+        if until_brace and pos - 1 in self.unmatched:
+            return None
+        opened, i, last = [], pos, "{" if until_brace else ""  # type: Tuple[List[int], int, str]
         while i < n:
             m = _CODE_SIGNIFICANT.search(text, i)
             stop = m.start() if m else n
@@ -217,13 +223,16 @@ class _Js(object):
                 i = self.template(i, parent, depth)
                 last = ")"
             elif ch == "{":
-                brace += 1
+                if until_brace and i in self.unmatched:  # it never closes, so neither does the one around it
+                    break
+                opened.append(i)
                 self.spans.append((i, i + 1))
                 last, i = "{", i + 1
             elif ch == "}":
-                if brace == 0 and until_brace:
+                if opened:
+                    opened.pop()
+                elif until_brace:
                     return i + 1
-                brace -= 1
                 self.spans.append((i, i + 1))
                 last, i = "}", i + 1
             else:  # "<"
@@ -234,7 +243,11 @@ class _Js(object):
                         continue
                 self.spans.append((i, i + 1))
                 last, i = "<", i + 1
-        return None if until_brace else n
+        if not until_brace:
+            return n
+        self.unmatched.update(opened)  # reading from any of them would run to the end again
+        self.unmatched.add(pos - 1)
+        return None
 
     def literal(self, pattern: "re.Pattern", kind: str, pos: int) -> Optional["re.Match"]:
         """``pattern`` at ``pos``. Failing costs the rest of the line, so a file that keeps failing on long lines
@@ -294,6 +307,18 @@ class _Js(object):
         del o.nodes[snap[0]:], o.comments[snap[1]:], o.strings[snap[2]:], o.templates[snap[3]:], o.imports[snap[4]:], self.spans[snap[5]:]
         if parent is not None:
             del parent.children[children:]
+
+    def braced(self, pos: int, parent: Optional[Node]) -> Optional[int]:
+        """The end of the ``{...}`` at ``pos``; None (and no side effects) when it never closes."""
+        if pos in self.unmatched or self.unclosed_braces >= MAX_FAILURES:
+            return None
+        snap = self._snapshot()
+        siblings = len(parent.children) if parent is not None else 0
+        end = self.code(pos + 1, True, parent)
+        if end is None:
+            self._rollback(snap, parent, siblings)
+            self.unclosed_braces += 1
+        return end
 
     def element(self, pos: int, parent: Optional[Node], depth: int) -> Optional[int]:
         """Parse a JSX element at ``pos``; None (and no side effects) if it is not one."""
@@ -513,7 +538,7 @@ class _Markup(object):
             if text[i + 1:i + 2] == "@" and parent is not None:
                 parent.exprs.append((text[i + 1:j - 1], self.lines.at(i)))
             return j
-        end = self.js.code(i + 1, True, parent)
+        end = self.js.braced(i, parent)
         if end is None:
             return i + 1
         inner = text[i + 1:end - 1]
@@ -547,10 +572,10 @@ class _Markup(object):
                 node.self_closing, closed = True, True
                 i += 2
                 break
-            if text[i] == "<":  # unterminated tag
+            if text[i] == "<" and not text.startswith(("<%", "<?"), i):  # unterminated tag
                 break
             if text[i] == "{" and self.braces:
-                end = self.js.code(i + 1, True, node)
+                end = self.js.braced(i, node)
                 if end is None:
                     i += 1
                     continue
@@ -560,6 +585,11 @@ class _Markup(object):
                 else:  # shorthand {name}
                     node.attrs.append(Attr(inner, inner, "expr", self.lines.at(i)))
                 i = end
+                continue
+            server = None if self.braces else _SERVER_TAG.match(text, i)
+            if server:  # {{ attrs }} or <% if %> in a tag may write any attribute
+                node.attrs.append(Attr("...", server.group(0), "spread", self.lines.at(i)))
+                i = server.end()
                 continue
             am = _ATTR_NAME.match(text, i)
             if not am:
@@ -573,7 +603,7 @@ class _Markup(object):
                     close = text.find(text[i], i + 1)
                     close = n if close < 0 else close
                     value = text[i + 1:close]
-                    kind = "expr" if attr_name.startswith((":", "@", "v-", "#")) else "str"
+                    kind = "expr" if attr_name.startswith((":", "@", "v-", "#", "[", "(", "x-bind:")) else "str"
                     node.attrs.append(Attr(attr_name, value, kind, line))
                     i = close + 1
                 elif i < n and text[i] == "{" and self.braces:

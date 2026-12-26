@@ -36,7 +36,7 @@ Codes are `design-sensei eval` rule ids; "partial" means the linter covers a thi
 - Check against the tells and the two guess tests in [anti-slop](anti-slop.md), both generations. See also [[taste-skill-anti-generic-ui-checklist]] and [[taste-skill-redesign-audit-protocol]].
 - Evidence: list each tell found or ruled out, with a screenshot reference; on a new persuade or experience page, note the one major decision deliberately changed from the default.
 - Pass: no unexplained tells (heuristic). Concern: tells present with a stated reason, or direction rests on one trick. Fail: reads as the default template.
-- Automated: partial. SLOP-001..015 flag common AI-default patterns (advisory heuristics, never failures); ART-001.
+- Automated: partial. SLOP-001..015 flag common AI-default patterns (advisory heuristics, never failures).
 - State differentiation relative to the brief or the previous version, never in absolute terms. Operate and read screens, and work
   inside an existing system, are meant to be predictable: judge them on consistency with the system.
 

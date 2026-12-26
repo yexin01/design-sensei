@@ -22,3 +22,13 @@ a:focus:not(:focus-visible) { outline: none; }
 .chip::before { content: "div onclick { outline: none } 100vh"; }
 @media print { .footnote { font-size: 9px; } }
 .dot { width: 8px; height: 8px; border-radius: 50%; }
+/* a fallback face made of a local font downloads nothing, so font-display would do nothing */
+@font-face { font-family: "Body Fallback"; src: local("Arial"); size-adjust: 104%; ascent-override: 92%; }
+/* the effect is removed for reduced motion, which wins whatever the specificity of the animating rule */
+.split { position: relative; }
+.split::before { content: attr(data-text) / ""; position: absolute; inset: 0; opacity: 0; }
+.split:is(:hover, :focus-visible)::before { animation: tear 260ms steps(1, end) 1; }
+@keyframes tear { 0% { opacity: 1; transform: translateX(-4px); } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) { .split::before { display: none; } }
+.panel.is-open .ring::after { animation: tear 1s; }
+@media (prefers-reduced-motion: reduce) { .ring::after { content: none; } }

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from .. import cssscan
 from .colors import resolve, root_variables
@@ -15,7 +15,7 @@ _NON_TEXT_INPUTS = ("checkbox", "radio", "range", "submit", "button", "reset", "
 _BUTTON_CLASS = re.compile(r"(?:^(?:btn|button)|-(?:btn|button))(?:$|--[\w-]+$|-(?:xs|sm|md|lg|close|primary|secondary|ghost)$)")
 _GENERIC_FAMILIES = {"inherit", "initial", "unset", "revert", "sans-serif", "serif", "monospace", "system-ui", "ui-sans-serif", "ui-serif", "ui-monospace", "ui-rounded",
                      "-apple-system", "blinkmacsystemfont", "cursive", "fantasy", "math", "emoji", "segoe ui emoji", "segoe ui symbol", "apple color emoji", "noto color emoji"}
-_REFLEX = {"inter", "inter var", "intervariable", "roboto", "arial", "helvetica", "helvetica neue", "segoe ui", "space grotesk", "fraunces", "instrument serif",
+_REFLEX = {"inter", "roboto", "arial", "helvetica", "helvetica neue", "segoe ui", "space grotesk", "fraunces", "instrument serif",
            "geist", "geist sans"}
 _NEXT_FONT = re.compile(r"""import\s*\{([^{}]*)\}\s*from\s*["']next/font/google["']""")
 
@@ -24,7 +24,7 @@ _NEXT_FONT = re.compile(r"""import\s*\{([^{}]*)\}\s*from\s*["']next/font/google[
 
 def _viewport(ctx: Context) -> None:
     for source in ctx.scripted():
-        if source.is_document and not any((n.static("name") or "").lower() == "viewport" for n in source.scan.find("meta")):
+        if source.whole_head and not any((n.static("name") or "").lower() == "viewport" for n in source.scan.find("meta")):
             ctx.add("RESP-001", source.rel, 1)
 
 
@@ -47,8 +47,8 @@ def _technique(ctx: Context) -> bool:
 
 def _responsive(ctx: Context) -> None:
     sized = [e for e in ctx.entries if any(d.prop in ("width", "display", "grid-template-columns", "float", "position", "flex") for d in e.rule.decls)]
-    substantial = len(ctx.entries) >= 5 or any(s.is_document for s in ctx.scripted())
-    if sized and substantial and not _technique(ctx):
+    # without a page it is a component or a fragment, which the page around it may well lay out
+    if sized and any(s.is_document for s in ctx.scripted()) and not ctx.project.partial and not _technique(ctx):
         first = sized[0]
         ctx.add("RESP-002", first.source.rel, first.rule.line)
 
@@ -61,8 +61,9 @@ def _viewport_units(ctx: Context) -> None:
                 ctx.add("RESP-003", entry.source.rel, d.line, "%s uses 100vh without a dvh/svh fallback (%s)" % (d.prop, entry.rule.selectors[0]))
     for source, node in ctx.nodes():
         tokens = ctx.tokens(node)
-        if "h-screen" in tokens and not any(re.search(r"h-(?:dvh|svh|lvh|\[100[dsl]vh\])$", t) for t in tokens):
-            ctx.add("RESP-003", source.rel, node.line, "h-screen is 100vh; add h-dvh or h-svh")
+        screen = next((t for t in tokens if t in ("h-screen", "min-h-screen")), "")
+        if screen and not any(re.search(r"h-(?:dvh|svh|lvh|\[100[dsl]vh\])$", t) for t in tokens):
+            ctx.add("RESP-003", source.rel, node.line, "%s is 100vh; add %sdvh or %ssvh" % (screen, screen[:-6], screen[:-6]))
         for d in inline_decls(node):
             if re.search(r"(?<![\d.])100vh\b", d.value):
                 ctx.add("RESP-003", source.rel, d.line, "inline %s uses 100vh" % d.prop)
@@ -81,11 +82,17 @@ def _desktop_only(entry: StyleEntry) -> bool:
 
 def _small_fields(ctx: Context) -> None:
     variables = root_variables(ctx.entries)
-    for entry in ctx.entries:
-        if entry.keyframes() or _desktop_only(entry) or not any(_field_selector(s) for s in entry.rule.selectors):
-            continue
+
+    def size_of(entry: StyleEntry) -> Tuple[Optional[cssscan.Decl], Optional[float]]:
         d = last_value(entry.rule.decls, "font-size")
-        size = font_size_px(resolve(d.value, variables) or "") if d else None
+        return d, font_size_px(resolve(d.value, variables) or "") if d else None
+
+    # a media query that gives the field 16px (on touch screens, on phones) has dealt with it
+    raised = {s for e in ctx.entries if e.media() and not _desktop_only(e) and (size_of(e)[1] or 0) >= 16 for s in e.rule.selectors}
+    for entry in ctx.entries:
+        if entry.keyframes() or _desktop_only(entry) or not any(_field_selector(s) for s in entry.rule.selectors) or raised & set(entry.rule.selectors):
+            continue
+        d, size = size_of(entry)
         if d and size and size < 16:
             ctx.add("RESP-004", entry.source.rel, d.line, "%gpx text on %s" % (size, entry.rule.selectors[0]))
     for source, node in ctx.nodes():
@@ -95,7 +102,8 @@ def _small_fields(ctx: Context) -> None:
         sizes = [12.0 if u == "text-xs" else 14.0 if u == "text-sm" else _arbitrary_size(u) for u in plain]
         small = [s for s in sizes if s and s < 16]
         small += [s for s in (font_size_px(d.value) for d in inline_decls(node) if d.prop == "font-size") if s and s < 16]
-        if small:
+        touch = [u for v, u in map(split_variants, ctx.tokens(node)) if any(re.search(r"max-|coarse|touch|hover:none", part) for part in v)]
+        if small and not any(u in ("text-base", "text-lg") or re.match(r"text-\d?xl$", u) or (_arbitrary_size(u) or 0) >= 16 for u in touch):
             ctx.add("RESP-004", source.rel, node.line, "%gpx text on <%s>" % (small[0], node.name))
 
 
@@ -150,15 +158,18 @@ def _targets(ctx: Context) -> None:
 
 
 def _fixed_widths(ctx: Context) -> None:
+    # a sheet with a sideways scroller most likely put the wide thing inside it
+    scrolling = {e.source.rel for e in ctx.entries if any(d.prop in ("overflow", "overflow-x") and re.search("auto|scroll", d.value) for d in e.rule.decls)}
     overridden = {s for e in ctx.entries if e.media() for s in e.rule.selectors if any(d.prop.endswith("width") for d in e.rule.decls)}
     for entry in ctx.entries:
-        if not entry.is_base() or entry.keyframes() or any(s in overridden for s in entry.rule.selectors):
+        if not entry.is_base() or entry.keyframes() or entry.source.rel in scrolling or any(s in overridden for s in entry.rule.selectors):
             continue
         if any(d.prop in ("max-width", "max-inline-size") for d in entry.rule.decls):
             continue
         for d in entry.rule.decls:
             px = length_px(d.value) if d.prop in ("width", "min-width") else None
-            if px and px > (480 if d.prop == "width" else 400):
+            drawn = parse_selector(entry.rule.selectors[0]).compounds[-1].tag in ("table", "pre", "svg", "canvas")  # they scroll or scale
+            if px and px > (480 if d.prop == "width" else 400) and not drawn:
                 ctx.add("RESP-006", entry.source.rel, d.line, "%s: %gpx on %s" % (d.prop, px, entry.rule.selectors[0]))
 
 
@@ -172,10 +183,29 @@ def _family(value: str, variables) -> str:
     return parts[0].strip().strip("'\"") if parts else ""
 
 
-def font_families(ctx: Context) -> dict:
-    """Named (non-generic) primary families in use -> (file, line)."""
+_SIZE = re.compile(r"^(?:\d*\.?\d+(?:px|rem|em|%|pt|vw|vh|vmin|cqi)|(?:clamp|calc|min|max)\(.*\)|(?:x{1,3}-)?(?:small|large)|medium|smaller|larger)(?:/.*)?$")
+
+
+def _shorthand_family(value: str) -> str:
+    """What follows the size and line height of a ``font`` shorthand; "" when the size cannot be told apart."""
+    parts = cssscan.tokens(value)
+    for i, part in enumerate(parts):
+        if _SIZE.match(part):
+            rest = parts[i + 1:]
+            if part.endswith("/") or rest and rest[0].startswith("/"):
+                rest = rest[2 if rest and rest[0] == "/" else 1:]
+            return " ".join(rest)
+    return ""
+
+
+def _face(family: str) -> str:
+    return re.sub(r"\s*(?:variable|var)$", "", family.lower())
+
+
+def font_families(ctx: Context) -> List[Tuple[str, int, str]]:
+    """(file, line, family) of every named (non-generic) primary family in use."""
     variables = root_variables(ctx.entries)
-    out = {}  # type: dict
+    out = []  # type: List[Tuple[str, int, str]]
     for entry, d in ctx.declarations():
         if entry.rule.selectors[0] == "@font-face":
             continue
@@ -183,11 +213,10 @@ def font_families(ctx: Context) -> dict:
         if d.prop == "font-family":
             value = _family(d.value, variables)
         elif d.prop == "font":
-            m = re.search(r"(?:\d(?:px|rem|em|pt|%)|\))(?:\s*/\s*[\w.%()]+)?\s+(.+)$", d.value)
-            value = _family(m.group(1), variables) if m else ""
+            value = _family(_shorthand_family(d.value), variables)
         low = value.lower()
-        if value and low not in _GENERIC_FAMILIES and "var(" not in low and not re.search(r"icon|awesome|emoji|^\$|^@", low):
-            out.setdefault(value, (entry.source.rel, d.line))
+        if value and low not in _GENERIC_FAMILIES and not re.search(r"icon|awesome|emoji|symbols|^katex_|^\$|^@|\(", low):
+            out.append((entry.source.rel, d.line, value))
     for source in ctx.scripted():
         lines = None  # type: Optional[cssscan.Lines]
         for m in _NEXT_FONT.finditer(source.text):
@@ -195,31 +224,39 @@ def font_families(ctx: Context) -> dict:
             for name in m.group(1).split(","):
                 name = name.split(" as ")[0].strip()
                 if name:
-                    out.setdefault(name.replace("_", " "), (source.rel, lines.at(m.start())))
+                    out.append((source.rel, lines.at(m.start()), name.replace("_", " ")))
     return out
 
 
 def _typography(ctx: Context) -> None:
     variables = root_variables(ctx.entries)
     families = font_families(ctx)
-    named = sorted({f.lower(): f for f in families}.values(), key=str.lower)
-    if len(named) > 3:
-        path, line = families[named[3]]
-        ctx.add("TYPO-001", path, line, "%d different font families: %s" % (len(named), ", ".join(named[:6])))
-    text_families = [f for f in named if not re.search(r"mono|code|courier|consolas|menlo", f, re.IGNORECASE)]
-    if text_families and all(f.lower() in _REFLEX for f in text_families):
-        path, line = families[text_families[0]]
-        ctx.add("TYPO-005", path, line, "heuristic: the only typefaces are default or reflex choices (%s)" % ", ".join(text_families))
+    for page in ctx.per_page(families):
+        first: Dict[str, Tuple[str, int, str]] = {}
+        for item in page:
+            first.setdefault(_face(item[2]), item)
+        if len(first) > 3:
+            fourth, names = list(first.values())[3], sorted((item[2] for item in first.values()), key=str.lower)
+            ctx.add("TYPO-001", fourth[0], fourth[1], "%d different font families on one page or file: %s" % (len(first), ", ".join(names[:6])), once=True)
+    used: Dict[str, Tuple[str, int, str]] = {}
+    for item in families:
+        used.setdefault(_face(item[2]), item)
+    text_families = [used[low] for low in sorted(used) if not re.search(r"mono|code|courier|consolas|menlo", low)]
+    if text_families and all(_face(item[2]) in _REFLEX for item in text_families):
+        path, line, _ = text_families[0]
+        ctx.add("TYPO-005", path, line, "heuristic: the only typefaces are default or reflex choices (%s)" % ", ".join(item[2] for item in text_families))
 
     fixed = []
     for entry, d in ctx.declarations():
         if d.prop == "font-size" and re.match(r"^\d+(?:\.\d+)?px$", d.value.strip()):
             fixed.append((entry.source.rel, d.line))
-    if len(fixed) > 10:
-        ctx.add("TYPO-002", fixed[10][0], fixed[10][1], "%d fixed px font sizes" % len(fixed))
+    for page in ctx.per_page(fixed):
+        if len(page) > 10:
+            ctx.add("TYPO-002", page[10][0], page[10][1], "%d fixed px font sizes" % len(page), once=True)
 
     for entry in ctx.entries:
-        if entry.rule.selectors[0] == "@font-face" and not any(d.prop == "font-display" for d in entry.rule.decls):
+        if (entry.rule.selectors[0] == "@font-face" and not any(d.prop == "font-display" for d in entry.rule.decls)
+                and any(d.prop == "src" and "url(" in d.value for d in entry.rule.decls)):  # a local() face downloads nothing
             ctx.add("TYPO-003", entry.source.rel, entry.rule.line)
 
     for entry in ctx.entries:
@@ -255,5 +292,5 @@ def check(ctx: Context) -> None:
     _typography(ctx)
 
 
-__all__ = ["check", "font_families"]
+__all__ = ["check"]
 

@@ -5,8 +5,9 @@ from __future__ import annotations
 import os
 import re
 import stat
+from fnmatch import fnmatchcase
 from pathlib import Path
-from typing import Dict, List, NamedTuple, Optional
+from typing import Dict, Iterator, List, NamedTuple, Optional, Sequence, Tuple
 
 from .. import cssscan, htmlscan
 
@@ -15,13 +16,32 @@ SKIP_DIRS = {".git", "node_modules", "dist", "build", ".next", ".turbo", "covera
 DIALECTS = {".html": "html", ".htm": "html", ".vue": "vue", ".svelte": "svelte", ".astro": "astro", ".jsx": "jsx", ".tsx": "jsx", ".js": "jsx",
             ".mjs": "jsx", ".cjs": "jsx", ".ts": "js"}
 STYLE_EXTS = {".css", ".scss", ".less"}
+READ_FIRST = STYLE_EXTS | {".html", ".htm"}  # what other files are judged against is never the part cut off
 EXTS = set(DIALECTS) | STYLE_EXTS
 MAX_FILES = 600
 MAX_BYTES = 600_000
 # The per-file complexity budget: far above what people write, low enough that every check finishes in seconds
 MAX_ELEMENTS = 20_000  # opening tags in a markup or script file
 MAX_BLOCKS = 20_000  # "{" in a stylesheet, or in the <style> elements of a page
-_MINIFIED = re.compile(r"\.min\.(?:js|css|mjs|cjs)$", re.IGNORECASE)
+# left out of a directory scan (a file named on the command line is always read)
+_NOT_PRODUCT = re.compile(r"(?:^|/)(?:__tests__|__mocks__|__fixtures__|__generated__|tests?|e2e|cypress|playwright|fixtures|mocks|generated)/"
+                          r"|\.(?:test|spec|stories|story|cy|e2e|mock|fixture|generated|gen|min)\.[A-Za-z]+$", re.IGNORECASE)
+_GENERATED_MARK = re.compile(r"@generated\b|\bDO NOT EDIT\b|\bCode generated\b")
+
+
+# a string (so that "/*" inside one opens nothing), a block comment, or a line comment as SCSS and Less have them
+_CSS_COMMENT = re.compile(r""""(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|/\*(.*?)(?:\*/|\Z)|(?<![:\w])//([^\n]*)""", re.DOTALL)
+
+
+def _css_comments(text: str, first: int, line_comments: bool) -> Iterator[Tuple[int, str]]:
+    lines = cssscan.Lines(text, first)
+    for m in _CSS_COMMENT.finditer(text):
+        body = m.group(1) if m.group(1) is not None else m.group(2) if line_comments else None
+        if body is not None:
+            yield lines.at(m.start()), body
+
+
+_INCLUDE = re.compile(r"\{%|<%|<\?(?:php|=)|\{\{[>{]")
 
 
 class Sheet(NamedTuple):
@@ -51,6 +71,15 @@ class SourceFile(object):
         return self._scan
 
     @property
+    def whole_head(self) -> bool:
+        """A page whose head is all here: it has one or a doctype, and no include or component may add to it."""
+        head = next(self.scan.find("head"), None) if self.is_document else None
+        if head is None:
+            return self.is_document and self.scan.has_doctype
+        below = list(head.descendants())
+        return not (any(n.name != n.lname or "-" in n.name for n in below) or any(_INCLUDE.search("".join(t for t, _ in n.texts)) for n in [head] + below))
+
+    @property
     def is_document(self) -> bool:
         """A whole page, as opposed to a partial, fragment or component."""
         if self.dialect not in ("html", "astro"):
@@ -59,6 +88,18 @@ class SourceFile(object):
         if self.dialect == "astro":
             return has
         return has or self.scan.has_doctype or any(True for _ in self.scan.find("html"))
+
+    def comments(self) -> Iterator[Tuple[int, str]]:
+        """(line, text) of every comment of the file's own languages, without the delimiters."""
+        if self.is_style:
+            yield from _css_comments(self.text, 1, self.ext != ".css")
+            return
+        yield from self.scan.comments
+        for line, content, attrs in self.scan.styles:
+            yield from _css_comments(content, line, attrs.get("lang", "css") in ("scss", "less"))
+        for line, tag, content in self.scan.templates:
+            if tag:
+                yield from _css_comments(content, line, False)
 
     @property
     def sheets(self) -> List[Sheet]:
@@ -91,7 +132,8 @@ class SourceFile(object):
             elif tag.startswith(("createGlobalStyle", "injectGlobal")):
                 text = content
             else:
-                text = ".__styled_%d {%s}" % (line, content)
+                element = re.match(r"""styled(?:\.|\(["'])([a-z]\w*)""", tag)  # styled.button: the element is known
+                text = "%s.__styled_%d {%s}" % (element.group(1) if element else "", line, content)
             yield self._sheet(text, line, True, not tag.startswith(("createGlobalStyle", "injectGlobal")), "styled")
 
 
@@ -122,12 +164,34 @@ class Project(object):
         self.root = root
         self.sources = sources
         self.files = [s.path for s in sources]
-        self.texts = {s.path: s.text for s in sources}
-        self.skipped = skipped  # over_file_limit, too_large, too_complex, unreadable
+        self.skipped = skipped  # over_file_limit, too_large, too_complex, unreadable, failed
         self.skipped_files = skipped_files  # {"path", "reason"} for each file read but not (or never) evaluated
         self.total = total  # supported files found, scanned or not
+        self.left_out = []  # type: List[str]  # supported files that no check has seen
         self.suppressed = 0
         self.unverified_contrast = 0  # text elements whose colours could not be resolved
+
+    def give_up(self, rel: str, why: str) -> None:
+        """Leave a file (or a check) out because analysing it raised ``why``."""
+        self.sources = [s for s in self.sources if s.rel != rel]
+        self.files = [s.path for s in self.sources]
+        self.skipped["failed"] += 1
+        self.skipped_files.append({"path": rel, "reason": why})
+        self.left_out.append(rel)
+
+    def only(self, source: SourceFile) -> "Project":
+        one = Project(self.root, [source], dict(self.skipped), 1, [])
+        one.left_out = list(self.left_out)
+        return one
+
+    @property
+    def partial(self) -> bool:
+        """Something was left out, so nothing can be said to be missing from the project."""
+        return bool(self.left_out)
+
+    @property
+    def partial_styles(self) -> bool:
+        return any(os.path.splitext(rel)[1].lower() in STYLE_EXTS for rel in self.left_out)
 
     @property
     def base(self) -> Path:
@@ -155,9 +219,34 @@ def _decode(raw: bytes) -> Optional[str]:
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
-def load_project(target: Path) -> Project:
-    """Read up to MAX_FILES supported files below ``target`` (or ``target`` itself). Unsupported files are ignored."""
+def _generated(text: str) -> bool:
+    """Marked as generated in its first lines, or minified."""
+    return bool(_GENERATED_MARK.search("\n".join(text[:600].split("\n")[:5]))) or len(text) > 5000 and len(text) > 1000 * (text.count("\n") + 1)
+
+
+def _matches(names: List[str], pattern: List[str]) -> bool:
+    """A glob against the parts of a path: "**" is any number of folders, and a matched folder takes what is below it."""
+    at = {0}
+    for name in names + [""]:
+        for j in range(len(pattern)):
+            if j in at and pattern[j] == "**":
+                at.add(j + 1)
+        if len(pattern) in at:
+            return True
+        at = {j for j in at if pattern[j] == "**"} | {j + 1 for j in at if pattern[j] != "**" and fnmatchcase(name, pattern[j])}
+    return False
+
+
+def load_project(target: Path, exclude: Sequence[str] = (), root: Optional[Path] = None) -> Project:
+    """Read up to MAX_FILES supported files below ``target`` (or ``target`` itself). Unsupported files are ignored.
+
+    ``exclude`` holds globs relative to ``target`` or to ``root``, the project it belongs to; one without a "/" matches
+    a name at any depth.
+    """
+    globs = [(["**"] if "/" not in p.strip("/") else []) + [part for part in p.split("/") if part not in ("", ".")] for p in exclude]
+    above = target.resolve().relative_to(root.resolve()).as_posix() + "/" if root and target.is_dir() else ""
     paths = []  # type: List[Path]
+    excluded = 0
     if target.is_file():
         paths = [target] if is_supported(target) else []
     else:
@@ -165,9 +254,14 @@ def load_project(target: Path) -> Project:
             dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
             for name in sorted(filenames):
                 p = Path(dirpath) / name
-                if is_supported(p) and not _MINIFIED.search(name) and not p.is_symlink():
-                    paths.append(p)
-    skipped = {"over_file_limit": max(0, len(paths) - MAX_FILES), "too_large": 0, "too_complex": 0, "unreadable": 0}
+                if is_supported(p) and not p.is_symlink():
+                    rel = p.relative_to(target).as_posix()
+                    if _NOT_PRODUCT.search(rel) or any(_matches(path.split("/"), g) for path in (rel, above.replace("./", "") + rel) for g in globs):
+                        excluded += 1
+                    else:
+                        paths.append(p)
+    paths.sort(key=lambda p: p.suffix.lower() not in READ_FIRST)
+    skipped = {"over_file_limit": max(0, len(paths) - MAX_FILES), "too_large": 0, "too_complex": 0, "unreadable": 0, "failed": 0, "excluded": excluded}
     base = target if target.is_dir() else target.parent
     sources = []  # type: List[SourceFile]
     skipped_files = []  # type: List[Dict[str, str]]
@@ -189,5 +283,10 @@ def load_project(target: Path) -> Project:
             skipped[reason] += 1
             skipped_files.append({"path": rel, "reason": reason})
             continue
+        if target.is_dir() and _generated(text or ""):
+            skipped["excluded"] += 1
+            continue
         sources.append(SourceFile(p, rel, (text or "").lstrip("\ufeff")))
-    return Project(target, sources, skipped, len(paths), skipped_files)
+    project = Project(target, sorted(sources, key=lambda s: s.rel.split("/")), skipped, len(paths), skipped_files)
+    project.left_out = [item["path"] for item in skipped_files] + [p.relative_to(base).as_posix() for p in paths[MAX_FILES:]]
+    return project

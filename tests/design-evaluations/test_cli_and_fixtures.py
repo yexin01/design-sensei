@@ -5,11 +5,13 @@ import re
 import shutil
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests.helpers import ROOT, TempDirTest, call_main, run_cli
 
 import design_eval as de
-from dslib.evaluation import report
+from dslib import evaluation
+from dslib.evaluation import colors, report
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -67,6 +69,59 @@ class CliTests(TempDirTest):
 
     WARN_ONLY = ".a { transition: all 0.2s; }\n"
 
+    def test_colour_values_that_overflow_or_recurse_are_left_alone(self):
+        root = self.project(a__css=".a{color:oklch(0.5 1e999 30);background:#fff}\n.b{color:oklab(0.5 1e200 0);background:#fff}\n.c{color:"
+                                   + "light-dark(" * 1200 + "#fff" + ",#000)" * 1200 + ";background:#fff}\n")
+        code, data = self.report(root / "a.css", "--select", "A11Y-016")
+        self.assertEqual((code, data["findings"], data["skipped"]["failed"]), (0, [], 0))
+
+    def test_one_file_that_cannot_be_analysed_is_named_and_the_rest_still_checked(self):
+        original = colors.check
+
+        def breaks_on_b(ctx):
+            if any(s.rel == "b.css" for s in ctx.sources):
+                raise ZeroDivisionError("boom")
+            original(ctx)
+
+        root = self.project(a__css="p { color: #999999; background: #ffffff; }", b__css=".b { transition: all 1s }")
+        with mock.patch.object(evaluation, "CHECKS", tuple(breaks_on_b if c is original else c for c in evaluation.CHECKS)):
+            code, data = self.report(root)
+            self.assertEqual(code, 3)
+            self.assertEqual(data["skipped_files"], [{"path": "b.css", "reason": "ZeroDivisionError: boom"}])
+            self.assertIn("A11Y-016", [f["rule"] for f in data["findings"]])
+            self.assertEqual(self.report(root, "--strict")[0], 1)
+            self.assertIn("could not be analysed: b.css (ZeroDivisionError: boom)", self.run_eval(root)[1])
+
+    def test_a_check_that_no_single_file_breaks_is_named_and_dropped(self):
+        def breaks_together(ctx):
+            if len(ctx.sources) > 1:
+                raise RecursionError("deep")
+
+        root = self.project(a__css="a{}", b__css="b{}")
+        with mock.patch.object(evaluation, "CHECKS", (breaks_together,) + evaluation.CHECKS):
+            code, data = self.report(root)
+        self.assertEqual((code, data["skipped_files"][0]["reason"], data["scanned_files"]), (3, "RecursionError: deep", 2))
+
+    def test_a_directory_scan_leaves_out_what_is_not_product_code(self):
+        bad = "<img src=x.png>"
+        root = self.tmp / "site"
+        names = ("a.html", "tests/t.html", "src/__tests__/t.jsx", "src/Card.test.jsx", "Card.stories.tsx", "fixtures/f.html", "__mocks__/m.js",
+                 "x.min.js", "api.generated.ts", "legacy/old.html", "deep/er/mail.email.html")
+        for name in names:
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(bad, encoding="utf-8")
+        (root / "gen.html").write_text("<!-- @generated -->\n" + bad, encoding="utf-8")
+        (root / "bundle.js").write_text("var a=1;" * 2000, encoding="utf-8")
+        data = self.report(root)[1]
+        self.assertEqual((data["scanned_files"], data["skipped"]["excluded"]), (3, 10))
+        data = self.report(root, "--exclude", "legacy/", "--exclude", "*.email.html")[1]
+        self.assertEqual((data["scanned_files"], data["skipped"]["excluded"]), (1, 12))
+        (root / ".design-sensei.yaml").write_text('eval_exclude: ["**/*.html"]\n', encoding="utf-8")
+        code, _, err = self.run_eval(root)  # the project's own globs now match every page
+        self.assertEqual(code, 2)
+        self.assertIn("13 excluded", err)
+        self.assertEqual(self.report(root / "tests" / "t.html")[1]["scanned_files"], 1)  # named: always read
+
     def test_fail_on_and_strict(self):
         root = self.project(a__css=self.WARN_ONLY)
         self.assertEqual(self.run_eval(root)[0], 0)
@@ -108,26 +163,53 @@ class CliTests(TempDirTest):
 .d { transition: all 0.2s; }
 """, b__html="<!-- design-sensei-ignore A11Y-001, PERF-001 -->\n<img src=x.png>\n")
         data = self.report(root, "--ignore", "ART")[1]
+        # line 4 follows a comment that trails code, so it is not covered
         self.assertEqual([(f["rule"], f["line"]) for f in data["findings"]], [("MOT-005", 5), ("MOT-005", 7)])
         self.assertEqual(data["suppressed"], 4)
+
+    def test_only_a_real_comment_suppresses_and_only_a_lone_one_reaches_the_next_line(self):
+        root = self.project(a__css='.a { content: "/* design-sensei-ignore MOT-005 */"; transition: all 1s; }\n'
+                                   ".b { color: red } /* design-sensei-ignore MOT-005 */\n.c { transition: all 1s; }\n",
+                            b__html="<p>design-sensei-ignore A11Y-001</p>\n<img src=x.png width=1 height=1>\n"
+                                    "<!-- design-sensei-ignore A11Y-001:\n  a tracking pixel -->\n<img src=y.png width=1 height=1>\n",
+                            c__jsx='const a = "// design-sensei-ignore A11Y-001";\n<img src={a} width="1" height="1" />\n'
+                                   'export default () => <>\n  {/* design-sensei-ignore A11Y-001 */}\n  <img src="z" width="1" height="1" />\n</>\n')
+        data = self.report(root, "--ignore", "ART,RESP,MOT-001")[1]
+        self.assertEqual(sorted((f["rule"], f["file"], f["line"]) for f in data["findings"]),
+                         [("A11Y-001", "b.html", 2), ("A11Y-001", "c.jsx", 2), ("MOT-005", "a.css", 1), ("MOT-005", "a.css", 3)])
+        self.assertEqual(data["suppressed"], 2)
+
+    def test_options_that_would_check_nothing_or_clash_are_usage_errors(self):
+        root = self.project(a__html="<img src=x.png>")
+        for argv in (("--select", ","), ("--select", ""), ("--ignore", " , "), ("--select", "SL"), ("--json", "--format", "sarif")):
+            with self.subTest(argv):
+                code, out, err = self.run_eval(root, *argv)
+                self.assertEqual((code, out), (2, ""), err)
+        for argv in (("--json", "--format", "json"), ("--format", "json")):
+            code, out, err = self.run_eval(root, *argv)
+            self.assertEqual((code, json.loads(out)["scanned_files"]), (1, 1), err)
+        self.assertEqual({f["rule"] for f in self.report(root, "--select", "A11Y-00")[1]["findings"]} - {"A11Y-001", "A11Y-003", "A11Y-006", "A11Y-009"}, set())
+
+    def test_a_line_break_in_a_file_name_does_not_start_a_report_line(self):
+        root = self.project()
+        try:
+            (root / "a\nERROR evil.html").write_text("<img src=x.png>", encoding="utf-8")
+        except OSError:
+            self.skipTest("this file system refuses line breaks in names")
+        out = self.run_eval(root)[1]
+        self.assertIn("a\\nERROR evil.html", out)
+        self.assertEqual([line for line in out.split("\n") if line.startswith("ERROR")], [])
 
     def test_json_schema(self):
         code, data = self.report(self.project(a__html="<img src=x.png>"))
         self.assertEqual(code, 1)
-        self.assertEqual(data["schema_version"], 2)
-        for key in ("target", "scanned_files", "skipped", "suppressed", "summary", "scores", "findings", "not_statically_checkable"):
+        self.assertEqual(data["schema_version"], 3)
+        for key in ("target", "scanned_files", "skipped", "suppressed", "summary", "findings", "not_statically_checkable"):
             self.assertIn(key, data)
         finding = data["findings"][0]
         for key in ("rule", "severity", "category", "file", "line", "message", "hint", "code", "level", "path"):
             self.assertIn(key, finding)
         self.assertEqual(sorted(data["summary"]), sorted(de.CATEGORIES))
-
-    def test_scores_follow_the_documented_formula(self):
-        data = self.report(self.project(a__css=".a { transition: all 0.2s; }\n.b { transition: all 0.2s; }\n"))[1]
-        self.assertEqual(data["scores"]["motion"], 100 - 2 * 6)
-        self.assertEqual(data["scores"]["accessibility"], 100)
-        many = self.report(self.project(a__css="".join(".a%d { transition: all 0.2s; }\n" % i for i in range(50))))[1]
-        self.assertEqual(many["scores"]["motion"], 100 - report.SCORE_WEIGHTS["warning"][1])
 
     def test_text_output_groups_by_category_and_caps_repeats(self):
         root = self.project(a__css="".join(".a%d { transition: all 0.2s; }\n" % i for i in range(20)))

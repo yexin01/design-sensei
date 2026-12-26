@@ -14,7 +14,8 @@ import re
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Tuple
 
-from .. import catalog, cssscan
+from .. import catalog
+from ..paths import project_scope
 from .context import Context
 from .performance import read_dependencies
 from .project import SourceFile
@@ -26,33 +27,16 @@ NPM_PACKAGES = {
     "react-three-fiber": r"@react-three/fiber(?:/.*)?",
     "shadergradient": r"shadergradient|@shadergradient/react",
 }
-_WORD_IDS = {"fancy"}  # ids that are also ordinary English words
+# ids that are also ordinary words ("a fancy effect", "based on motion preferences", "ported from UIKit")
+_WORD_IDS = {"design-tokens", "fancy", "hallmark", "impeccable", "motion", "open-design", "postprocessing", "spark", "spline", "uikit"}
 _RESTRICTED = ("reference_only", "reimplement_only", "license_review_required", "verify_first")
 _CREDIT = r"\b(?:adapted|copied|ported|taken|derived|forked|lifted|borrowed|based)\s+(?:(?:code|component|source|effect|shader)\s+)?(?:from|on|of)\s+"
 _NEGATION = re.compile(r"\b(?:not|no|nothing|never|neither|without)\b[^.;:\n]{0,40}$", re.IGNORECASE)
-_BLOCK_COMMENT = re.compile(r"/\*(.*?)\*/", re.DOTALL)
 _NOTICE_FILE = re.compile(r"^(third[-_ ]?party|attribution|notice)", re.IGNORECASE)
 # a project's own licence is not attribution: these count for a source only when they name it
 _LICENCE_FILE = re.compile(r"^(licen[cs]es?|copying)(?![a-z])", re.IGNORECASE)
 MAX_LICENCE_FILES = 40
 MAX_LICENCE_BYTES = 200_000
-
-
-def _comments(source: SourceFile) -> Iterator[Tuple[int, str]]:
-    if source.is_style:
-        lines = cssscan.Lines(source.text)  # counting from the start for every comment is quadratic
-        for m in _BLOCK_COMMENT.finditer(source.text):
-            yield lines.at(m.start()), m.group(1)
-        if source.ext != ".css":
-            for m in re.finditer(r"(?<![:\w])//([^\n]*)", source.text):
-                yield lines.at(m.start()), m.group(1)
-        return
-    for item in source.scan.comments:
-        yield item
-    for line, content, _ in source.scan.styles:
-        lines = cssscan.Lines(content, line)
-        for m in _BLOCK_COMMENT.finditer(content):
-            yield lines.at(m.start()), m.group(1)
 
 
 def _repository(url: str) -> str:
@@ -67,11 +51,13 @@ def _credit_pattern(sid: str, src: Dict[str, Any]) -> "re.Pattern[str]":
         names.append(re.escape(repo))
     elif src.get("url"):
         names.append(re.escape(re.sub(r"^https?://(?:www\.)?", "", str(src["url"])).split("/")[0]))
-    # "fancy" alone must read as a name: followed by punctuation, the end, or "components"/"by"
-    tail = r"(?=$|[\s]*[:(/,.\])`'\"]|\s+(?:components?\b|by\b|library\b|repo(?:sitory)?\b))" if sid in _WORD_IDS else r"(?![\w-])"
-    names.append(re.escape(sid) + tail)
-    label = str(src.get("name", "")).strip()
-    if label and label.lower() != sid and sid not in _WORD_IDS and len(label) > 4:
+    if sid not in _WORD_IDS:
+        names.append(re.escape(sid) + r"(?![\w-])")
+    # the library's name; for a word id only a name of several words, written exactly, says more than the word
+    label = str(src.get("name", "")).split(" (")[0].strip()
+    if sid in _WORD_IDS and " " in label:
+        names.append("(?-i:%s)" % re.escape(label) + r"(?![\w-])")
+    elif sid not in _WORD_IDS and label.lower() != sid and len(label) > 4:
         names.append(re.escape(label) + r"(?![\w-])")
     return re.compile(_CREDIT + r"(?:the\s+)?[`'\"@(\[<]*(?:https?://)?(?:www\.)?(?:github\.com/)?(?:%s)" % "|".join(names), re.IGNORECASE)
 
@@ -124,14 +110,16 @@ def _names_source(text: str, sid: str, src: Dict[str, Any]) -> bool:
 
 
 def check(ctx: Context) -> None:
-    base = ctx.project.base
-    try:
-        notice = any(_NOTICE_FILE.match(entry.name) for entry in base.iterdir())
-        licences = _licence_texts(base)
-    except OSError:
-        notice, licences = False, ""
-    dependencies = read_dependencies(ctx)
-    comments = [(source, line, text) for source in ctx.sources for line, text in _comments(source) if re.search(_CREDIT, text, re.IGNORECASE)]
+    scope = project_scope(ctx.project.base.resolve())  # notices usually sit at the repository root, above what is evaluated
+    notice, licences = False, ""
+    for folder in scope:
+        try:
+            notice = notice or any(_NOTICE_FILE.match(entry.name) for entry in folder.iterdir())
+            licences += _licence_texts(folder)
+        except OSError:
+            pass
+    dependencies = read_dependencies(ctx) or next(filter(None, (read_dependencies(ctx, folder) for folder in scope[1:])), set())
+    comments = [(source, line, text) for source in ctx.sources for line, text in source.comments() if re.search(_CREDIT, text, re.IGNORECASE)]
     loads = [(source, line, url) for source in ctx.sources for url, line in _load_urls(source)]
     for sid, src in sorted(ctx.catalog.items()):
         reuse, guidance = catalog.reuse_for(str(src["redistribution_status"]))

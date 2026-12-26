@@ -5,7 +5,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter" rel="stylesheet">
   <script>
     debugger
-    const dpr = window.devicePixelRatio;
+    renderer.setPixelRatio(window.devicePixelRatio);
     function loop() { requestAnimationFrame(loop); }
     loop();
   </script>
