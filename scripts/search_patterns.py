@@ -69,13 +69,6 @@ def _filter_notes(args: argparse.Namespace, patterns: Sequence[Mapping[str, Any]
     return notes
 
 
-def format_result(rank: int, r: Dict[str, Any], detail: str = "full", root: Optional[Path] = None, home: Optional[Path] = None) -> str:
-    """One result. ``full`` is the verbose legacy layout; ``normal``/``brief`` print paths relative to ``root`` (see `render_results`)."""
-    if detail != "full" and root is not None:
-        return _format_compact(rank, r, detail, root, None, home)
-    return _format_full(rank, r)
-
-
 def _hit_or_score(r: Mapping[str, Any]) -> str:
     """A content match has no ranking score; where in the file it is matters (`read <id> --lines`)."""
     return str(r["title"]) if r["kind"] == "content-match" else "score %.1f" % r["score"]

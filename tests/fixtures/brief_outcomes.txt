@@ -373,7 +373,7 @@
 +dark +neumorph -gradient -carousel/slider | Screen: login / Theme: dark by default / Buttons: soft pressed-in neumorphic / No: gradients, illustrations, carousel of features
 +bold +cursor -minimal -luxur | Shop: comics and collectables / Wanted: / - loud, crowded, pop-art overload / - custom cursor shaped like a lightning bolt / Unwanted: / - sleek minimalism / - luxury boutique vibes
 -carousel/slider | Homepage redesign: what we learnt / 1. Visitors never clicked past slide one. / 2. The intro animation lost us 30% on mobile. / 3. People praised the big photos. / So: drop the slider, drop the intro animation, keep the photos.
-! +swiss -neo-brutal -brutal -y2k -bento | Project type: conference site / Look: Swiss (grid, Helvetica, red/white/black) / Extras wanted: none / Rejected by the committee: neo-brutalism, brutalism, Y2K, bento
++swiss -neo-brutal -brutal -y2k -bento | Project type: conference site / Look: Swiss (grid, Helvetica, red/white/black) / Extras wanted: none / Rejected by the committee: neo-brutalism, brutalism, Y2K, bento
 +playful +friendly +cursor ?carousel/slider | Questionnaire / 1. Business: dog groomer / 2. Three words: playful, friendly, bright / 3. Extras: yes please to a paw-print cursor / 4. Anything to avoid: sad muted colours / 5. Old site: had a slideshow (no opinion)
 -popup ?animation ?video | SPEC (draft) / - hero: full width product photo / - animations: subtle fade?? TBC / - video: TBC / - popups: never / - mood: premium
 +dark -3d/three/webgl -animation -carousel/slider | User: night-shift security guard / Needs: incident log, rota / Interface: dark, high contrast / Leave out: maps in 3D, animations, onboarding slideshow
@@ -421,3 +421,243 @@
 +gsap +animation | Honestly no complaints about the GSAP animations on the old site, people still mention them, so bring them over.
 +maximal ?elegant | More is never too much for us: a maximalist jumble of prints for our fancy dress hire shop, The Elegant Elephant.
 +warm | No offence to the current designer, but it's not warm enough yet, so please turn up the warmth on our soup kitchen's volunteer page.
++video -popup | Site for our pizza place. We'd love a short video of the wood oven up top, and please, no popups.
++dark +neon -carousel/slider | hey, portfolio for a tattoo artist. dark mode, neon accents, zero carousels
++minimal +shadow -parallax | We're a two-person accountancy practice and want something calm. Minimalist layout, soft shadows on the cards. Our last agency gave us parallax and we never want that again.
++gradient +gsap +animation +confetti | Landing page for our app launch: gradient hero, GSAP scroll animations, confetti when someone joins the waitlist.
++carousel/slider -video | I help run my daughter's swimming club and need a page for parents. Could it have a carousel with photos from the gala? I noticed the club across town has a video on their home page.
++brutal -blur -shadow | Brutalism. Raw, loud, black and white. Absolutely no blur and no soft shadows.
++deco -animation | We sell vintage cocktail sets, so art deco is the obvious direction. Gold lines, geometric frames. No animation please, our buyers find it tiring.
++dark -popup | Need a docs site for our CLI tool. Dark mode by default. Don't add any popups, cookie or otherwise, we don't track anything.
+-glass | A competitor of ours has glassmorphism all over their site. What we need from you is a pricing page with three tiers.
++bauhaus -gradient | bauhaus inspired poster page for our design school open day — primary colours, circles and squares, no gradient anywhere
++carousel/slider -video | Email from our chair: / "For the new rowing club site please keep things simple. No videos, they eat people's mobile data. A carousel of race photos would be nice." / Can you do that?
+-popup -video | - one page / - opening hours / - map / - NO popups / - NO video at all
++gradient -popup | Hello! I am open small flower shop and want website. I like very much gradient colours, pink to orange. Please not put popup, it is annoying for customer.
++webgl +particle | We want the hero to feel alive: WebGL background with drifting particles. Keep the rest of the page plain.
++3d/webgl -parallax | Make the product page interactive with a 3D model of the chair that people can spin. No parallax, it made our testers queasy.
+=low -confetti | Donation page for a bereavement charity. Please, no confetti after someone gives, it would be horribly wrong. I would like a gentle fade animation on the thank-you message.
++gradient -dark | our director vetoed dark mode, so light theme only. she does want a subtle gradient in the header tho
++neon +confetti -3d/webgl | Could you build a page for a retro arcade bar? Neon signs, confetti on the booking button, the works. We also host a monthly 3D printing night, so put that in the events list.
+-brutal | I'm writing a dissertation on brutalism and need a personal academic page listing my papers. Nothing fancy.
++carousel/slider -parallax | Is parallax bad for SEO? Also please draft a homepage for my dog walking business with a booking form and a carousel of happy customers.
++carousel/slider +blur -popup | Wedding photographer here. Big full-width carousel, soft blur behind the captions, and for the love of god no popup asking people to subscribe.
+-carousel/slider | We had a carousel on the old homepage and nobody clicked past the first slide. Replace it with one strong photo and a headline.
++video -shadow | gym landing page. energetic. video background in the hero, bold type, skip the drop shadows
+-deco | Our museum's new exhibition is about Art Deco travel posters. The page needs dates, ticket prices and an accessibility note.
++dark -glass | SaaS dashboard redesign. We're done with glassmorphism — unreadable in sunlight. Flat cards, clear borders, dark mode toggle in the header.
+-neon | The bar itself has a disco ball and neon everywhere, but please keep neon off the website. Cream background, serif headings.
++confetti -video | can u make the birthday invite page go full confetti 🎉 plus a countdown. no video tho my uploads always break
+-gsap | For context, my previous developer built everything with GSAP. I don't know what that is. I just need the contact form fixed.
+-animation -parallax -popup | We're a law firm. No animation, no parallax, no popups, no exceptions.
+! +animation +3d/webgl +particle -confetti | Kids' science museum microsite: lots of playful animation, a 3D planet to rotate, particles that follow the mouse. The gift shop sells confetti cannons, so list those under the shop section.
++deco -gradient | Honestly I'd be happy if it looked like a 1920s cinema — art deco all the way — but no gradient fills, flat gold only.
++popup -dark | Marketing wants a popup with a discount code on first visit, so please build one. The rest of the team is still arguing about dark mode.
++video | Online version of our non-profit's annual report. Charts, big numbers, a short video from the director at the top.
++video -dark | My friends keep telling me dark mode is the future. I run a garden nursery and need a page with our plant list and opening times. A short video tour of the greenhouses would be lovely.
++neon +brutal -shadow | Please make our band's site loud: neon green on black, brutalist grid, no rounded corners, no soft shadows.
+-animation -carousel/slider | Hello, I need the site for dentist clinic. Must be clean and white. We do not want any moving things like animation or carousel.
++blur +shadow | quick one: add a blur to the sticky nav so the content shows through softly, and a thin shadow under it
+-webgl | The last freelancer suggested WebGL and I nodded politely. Turns out our customers browse on ten-year-old phones, so please don't use it.
+! +minimal +parallax -deco | Portfolio for an interior designer: minimalist, lots of whitespace, photographs do the talking. A slow parallax on the cover image would be a nice touch. Several of her projects are Art Deco restorations.
++video -popup | Everybody else in our industry has a chatbot and a popup. We're going to be the ones without either. Give us a video of a real person saying hello instead.
++bauhaus +video | Theatre company season page. Think Bauhaus: red, yellow, blue, big geometric shapes. Trailer video for each show embedded underneath.
+-glass -brutal | I run a podcast about web trends and this week's episode is on glassmorphism versus brutalism. Set up a show notes page with a list of links.
+-animation -video -popup | We're a funeral home. Please, nothing animated, no video, and definitely no popups.
+-carousel/slider | fyi the mockup has a carousel, client now hates it. remove it and stack the testimonials instead
++animation -dark | Coffee roaster shop with earthy colours and hand-drawn illustrations. We'd like a steam animation over the cup, but no dark mode, our labels only read well on cream.
++carousel/slider -confetti | I coach under-10s football and I am not a designer. Could you do a page with fixtures, kit list and a carousel of team photos? My co-coach keeps joking about confetti.
++shadow +gradient +animation | Give the pricing page some depth: layered shadows, a faint gradient behind the recommended plan, cards that lift with a small animation on hover.
++video -neon | We tried neon accents last quarter and sales didn't change either way. For the new campaign page we need a headline, a looping video of the product and a signup box.
++dark +neon +particle | Make it look like the inside of a spaceship: dark theme, glowing neon lines, a particle field behind the title.
++shadow -glass | Site for a ceramics studio. Whatever you do, don't do the glassmorphism thing. I'd love soft shadows under the pot photos, though.
++deco +particle | Annual gala invite!! art deco please, black and gold, champagne fizz particles if you can manage it
++video -carousel/slider | Dear web team, / Following Tuesday's meeting, the trustees approved a single looping video for the home page. They rejected the carousel proposal. / Could you update the page accordingly?
++brutal -animation -blur | portfolio, brutalist af. monospace, harsh borders, no animations, no blur, no nonsense
+! -parallax | My husband loves parallax, it is his favourite topic at dinner. Please design a booking page for my massage practice.
++video -deco | Could the restaurant site have a subtle video of the kitchen behind the headline? We're in an Art Deco building, which is worth a line in the about text.
++bauhaus -3d/webgl | We're after a Bauhaus look for the architecture practice. Strict grid, primary accents, no 3D renders anywhere, only photos of built work.
++3d/webgl +webgl +gsap | I'd like the game studio page to show our creature in 3D, rendered with WebGL, with GSAP handling the transitions between sections.
++dark -popup | A blog, text first. Dark mode for night readers would be great; popups would make me close the tab, so none.
+-gradient -shadow | tbh our current site is all gradient and drop shadow. new brief: flat colour, sharp edges, none of that
++gradient =low -gsap | Launch page for a meditation app: soft gradient sky, slow breathing animation, nothing else moving. I've been reading about GSAP on the train, by the way.
++animation +confetti -video | Hi, this is for our toy shop. Bouncy animations and confetti on add to basket, please. Parents told us videos wake the baby, so no videos.
+! +animation -carousel/slider | We need an event page for a craft fair. Our treasurer once built a site with a carousel back in the day and still talks about it. Please include stall info, parking details and a short animation showing the stall layout.
++carousel/slider -popup | Please redo our hostel site with big friendly type and a photo slider of the rooms. Skip the booking popup and link to the booking page instead.
++brutal +video -glass | I sell handmade kitchen knives. Rugged brutalist layout, close-up video of the forging, and no glassmorphism, it looks like a phone ad.
++dark -blur -shadow | Many of our users are partially sighted, so high contrast matters most. Please avoid blur effects and thin shadows, and offer a dark mode.
++carousel/slider +particle | wedding site for june!! pics carousel, rsvp form, petals falling as particles 🌸
+-glass | The client forwarded this: "We saw glassmorphism on a rival's app. Thoughts?" They haven't asked for anything yet. Please prepare a neutral wireframe with placeholder boxes.
+-webgl | IT says WebGL is blocked on the office machines, so the intranet page must not rely on it. Keep it to text, links and a staff directory.
++3d/webgl +neon -gradient | Design a page for a skateboard brand with chunky 3D lettering and neon stickers. Our designer would rather quit than use a gradient, so don't.
+-video -popup | Yoga teacher here. I've seen the sites with video backgrounds and the sites with popups, and I don't have feelings about either. I need a timetable and a way to pay.
+! +carousel/slider +video -deco | Real estate listings: map, filters, a gallery carousel on each property and a short walkthrough video where we have one. Several of the houses are Art Deco, which the descriptions should say.
++minimal -bauhaus -deco | No bauhaus, no art deco — our founder is sick of design history references. Give us minimalism: a plain modern sans and lots of air.
++glass +gradient -brutal | We'd like the conference page to feel premium, so glassmorphism panels over a gradient backdrop, please. One of the keynotes is a talk on brutalism, so list that on the schedule.
+-popup | me again. the popup on our current site — kill it. everything else can stay as is.
++carousel/slider -dark | Small library, volunteer run. Large text, strong contrast, events list and a little carousel of photos from story hour. One volunteer asked what dark mode is, which made us laugh, but that's by the by.
++neon +blur -confetti | Build a one-pager for my escape room. Flickering neon sign at the top, blurred photos that sharpen as you scroll, and absolutely no confetti, it's meant to be creepy.
+-carousel/slider | Honest opinion question: are carousels dead? Separately, write me the copy for a cleaning company homepage.
+-particle -3d/webgl -video | Investor page for a biotech startup. Sober and factual: no particles, no 3D molecules or 3D anything, no video. Just the pipeline chart and the team.
++gsap | Please include GSAP-driven text reveals on our agency site. Everything else should be plain CSS.
+-confetti | lol our intern added confetti to the invoice page. pls remove
++3d/webgl -carousel/slider | For my grandson's chess club: a page with meeting times and the puzzle of the week shown on a 3D board. The school's own site has a carousel, if anyone was wondering.
++minimal +shadow -neon | We want minimalism, but not the cold kind: cream, generous spacing, one soft shadow under the product cards. Our biggest competitor recently went neon, which is how this redesign conversation started.
+-webgl | The old portfolio had a WebGL intro that took nine seconds to load. Never again. Give me static images and a contact link.
++neon +video +popup | Hey, can you make a page for a night market? Neon palette, short vertical video from last year's event, and a popup reminding people to bring cash.
++video -gradient | Our brand guide says gradients belong in the logo and never on the website. Please follow that when you build the careers page, and put the team video at the top.
++animation -parallax | I am not native speaker, sorry. Shop for honey, need nice page with moving bee animation. Parallax I do not want, my cousin say it is slow.
+-confetti | Our PTA page needs a sign-up sheet for the bake sale and a list of dates. Someone suggested confetti, someone else suggested a raffle instead of a website, and we have not decided anything.
++parallax +animation -neon | Make the annual report scroll like a story, parallax layers and all, charts that animate into view. The report itself is about our work restoring old neon signs.
++video -popup | Brief from the franchise owner, verbatim: "I want it to pop. Video. Big." Please also lose the newsletter popup that comes with the template.
++brutal -shadow -gradient | architecture students' exhibition. brutalism obviously (it's the title of the show), concrete textures, no shadows, no gradients
++particle +animation | Our game's fans expect particle effects and screen-shaking animation on the release page. Deliver both.
+-dark -carousel/slider | A site for a retirement village, big buttons and large print. Residents have told us dark mode confuses them and sliding carousels make them dizzy, so please include neither.
+! +3d/webgl -gsap | Could you mock up the sunglasses store with a 3D try-on viewer? I'd also like to know whether GSAP costs money, but that's just me being nosy.
+! +dark -bauhaus | Personal site where I write about typography, including how Bauhaus posters handled it. A dark mode switch please, and that's the only bell or whistle.
++video +carousel/slider -confetti | The school wants the open day page by Friday. Include a welcome video from the head and a photo carousel of the classrooms. Last year's page had a confetti effect, for what it's worth.
++video +parallax -popup | Climbing gym site: / - hero video: yes / - popups: no / - parallax: yes please
+-gradient -glass -3d/webgl | I'd like a landing page that does not look like every other AI startup: no gradients, no glassmorphism, nothing 3D.
++deco -animation | Vintage barber shop. The real place has art deco mirrors, so echo that style on the site. Hold the animations.
++shadow -blur | Notes on your earlier draft: love the shadows, hate the blur. Keep the first, drop the second.
+-carousel/slider -popup | Our accountant's website uses a carousel and a popup, which is neither here nor there. For ours, list services, fees and a phone number.
++particle +neon +confetti | Do a splash page for a fireworks supplier. Particles bursting on click, neon type, and I can't believe I'm saying this, a bit of confetti.
+-blur -shadow -animation | Dashboard for warehouse staff on cheap tablets. Speed is everything: no blur, no shadows, no animation.
+! -deco | The council sent over a sample page with art deco borders, purely to show how long the text will be. Please lay out the heritage walk page with a map and six stops.
++carousel/slider -brutal | hi! food truck page. a map, todays location, and a carousel of dishes pls. what even is brutalism, my mate wont shut up about it
++3d/webgl +gsap -popup | Show the new headphones as a 3D object that rotates as you scroll, with GSAP tying it to the scroll position. Sound is off limits, and so are popups.
+=low -parallax -webgl | We're changing agencies. The previous one was obsessed with parallax and WebGL, and I couldn't tell you whether that was good or bad. First job for you is a new team page with a little animation on each portrait.
++minimal -video -popup -carousel/slider -deco | Poetry journal. In: minimalism, serif type, generous margins. Out: video, popups, carousels. The spring issue includes an essay on Art Deco, so it needs a slot in the contents list.
++dark +webgl -gsap | Devs here. We want dark mode as the default and WebGL for the network graph. Do not pull in GSAP, CSS is enough.
++carousel/slider +confetti | Charity fun run page. The sponsors asked for their logos in a carousel, so please do that. Confetti when someone completes registration would make the kids happy, let's have it.
++deco +gradient | We want it elegant: Art Deco fan motifs, thin gold rules and a hint of gradient on the buttons.
+-blur | My sister's candle shop site has blurred backgrounds and mine doesn't, and I'm not bothered either way. I need the product list updated.
+-video | URGENT: the video on the home page is crashing old phones. Take it off and put a still photo there.
+! +confetti -dark | Playful site for a dog daycare. Paw print confetti? Yes. Dark mode? The dogs won't mind but the owners will, so no.
+-video -bauhaus | I saw a video about Bauhaus last night and it was great. Anyway, can you help me with a page for renting out my parking space?
++animation -popup | Our CEO's words: "If I see one more popup I'm cancelling the contract." He would quite like a hero animation though.
++shadow -glass | Brewery site: hand-stamped look, kraft paper texture, big shadows on the type. Our last designer kept pushing glassmorphism and we kept saying no, and we still say no.
+-video | Please draft a page announcing our merger, formal tone. Whether we add a video later is still being discussed.
++particle +gradient +parallax | Aquarium ticketing page: bubbles drifting as particles, a gentle blue gradient, parallax fish layers. Grown-up, not cartoonish.
+-animation -popup | We are not asking for miracles. A menu, a phone number, no animations, no popups.
++neon +video +brutal | Record label site. Neon on black, video loops per artist, brutalist tables for tour dates.
+-popup | We're a locksmith in a small town and need a simple site with our phone number big at the top. Please don't add any popups, the people visiting us are usually locked out and stressed.
++video | Can you build a site for our community orchestra? We'd like a video of last spring's concert on the front page and a list of upcoming dates.
+-animation | I need a page for my driving school. Prices, areas covered, a booking form. No animations.
++dark | Our vet practice wants dark mode as an option because the night staff use the site too.
++carousel/slider +shadow | Please make the bakery homepage with a slideshow of today's bread and a soft shadow behind each photo.
++particle +gradient | I run the gift shop at a planetarium. The page should have particles drifting like stars over a deep blue gradient.
+-carousel/slider | Website for a food bank: opening times, what we need this week, how to volunteer. Please leave out carousels, our visitors need to see everything at once.
+! -neon | My fish stall needs one page. The shop next door has a big neon sign so people can find us by that. Just list the catch of the day.
++parallax | We're redoing the site for a chimney sweep business and I'd like parallax on the header photo of rooftops.
++blur | Could you add a blur behind the menu when it opens on our taqueria site?
++confetti | For our climbing wall, I want confetti when someone books their first lesson.
+-video -particle -parallax | The new site for our solicitors' office must be readable and quick. We do not want video, particles or parallax.
++minimal -gradient | I'm a calligrapher and I like things quiet. Please go minimalist and don't use gradients.
++neon +video | A laser tag arena needs a landing page with loud neon colours and a video of a game in progress.
++3d/webgl | We'd like a 3D floor plan of our coworking space that visitors can rotate.
++webgl | I'm the secretary of a model railway club. One member wants a virtual layout in WebGL and the rest of us have agreed, so please build that.
++gsap | Could you use GSAP for the timeline on our family history society page?
+-popup | The tree surgery site we have is fine, just take the popup away.
++bauhaus | I want my cheese shop page to look like a Bauhaus poster, with thick blocks of colour.
+-animation -video -carousel/slider | We're a small chapel. Please keep the page still and plain: no animation, no video, no carousel.
++deco +video | New homepage for the cinema. Art deco lettering, please, and the trailer as a video at the top.
++glass | My physiotherapy clinic needs a booking page. Glassmorphism cards would look lovely over the photo of the treatment room.
++brutal | We make hand-forged gates. I'd like the site to be brutalist, heavy black type on bare grey.
++gradient -neon | Gradient yes, neon no for our spa site.
++video -carousel/slider | For the ski school page I want a video instead of the carousel we have now.
++shadow -blur | Use soft shadows instead of borders, and keep any blur off the page entirely.
++gradient -video | We talked about a gradient or a video at the top. We've settled it: gradient, and no video.
+-confetti | Last week I asked for confetti on the donation button. Please don't add it after all, the trustees think it looks flippant.
+! +animation | I said no animation at first, but I've changed my mind. A gentle one on the price cards would be good.
+-popup | Add a popup with our autumn offer. Actually no, scrap that, put the offer in a banner.
+! +parallax | No parallax. Well, go on then, just on the home page banner.
++dark | Dark mode on the recipe pages only, please, the shop pages stay light.
++video | Show the video on desktop, but on phones use a still picture.
++particle | Particles on the launch page are fine by me, just never on the checkout.
++minimal +video -popup -confetti | Title: Redesign donate page / Style: minimalist / Must have: short video / Out of scope: popups, confetti
+! +3d/webgl -carousel/slider -neon | Ticket 418: product page for the new kettle. / Add: 3D viewer / Remove: carousel / Context: the kettle's box has neon lettering.
+-gradient -popup | Summary: landing page for tax season / Look: clean, no gradients / Extras: none, and definitely no popup on exit
+-parallax | Bug report: the parallax section on the timber yard site jumps on tablets. We've given up on fixing it, please remove parallax altogether.
++dark +carousel/slider | Feature: dark mode toggle. Priority: high. Leave the existing photo carousel as it is, it stays.
++deco -webgl -gsap | Style: art deco / Colours: emerald and brass / Out of scope: WebGL, GSAP
++video -popup -carousel/slider | Campsite website needs: / - pitch map / - price table / - video of the lake / - no popups please / - no carousel either
+=low -confetti -neon | things for our sushi bar page: / * menu / * booking / * subtle animation on the dishes / * zero confetti / * no neon, landlord's rules
++video +shadow -parallax -blur | Kayak hire site / - hero video: yes / - parallax: no / - shadows: yes, light ones / - blur: no
++bauhaus -animation | Q: What style do you have in mind? A: Bauhaus. Q: Any animation? A: None, please.
++video +dark -confetti | You asked about extras. Video: yes. Confetti: good grief, no. Dark mode: yes, my eyes will thank you.
++carousel/slider -popup | Do we want a carousel? Yes. A popup? No. This is for the garden centre's spring page.
++video -popup | sam: what goes at the top / priya: video of the kilns / sam: and a popup for the mailing list? / priya: god no
++particle | tom: client wants particles / ana: seriously? / tom: yep, behind the heading, confirmed this morning
+-dark | lee: shall i add dark mode to the booking site / mo: no, not wanted, just fix the form
+-brutal | kim: i was reading about brutalism on the train / raj: cool. can you do the rota page today? / kim: sure, a table of who works when
++gradient -neon | Fwd: Website / "Hi, we loved the gradient you showed us, keep that. The neon buttons were too much, please take them off." / Please sort this.
+-glass | FW: from the head of sales - "I keep hearing about glassmorphism. No idea what it is. Can we get the new brochure page up by Monday?"
++carousel/slider -video | Forwarding the chairman's note: he wants a carousel of past captains on the golf club page and will not accept any video.
++minimal +video -confetti | Meeting notes: agreed on a minimalist homepage. Paul raised confetti and was overruled. Everyone wants the video of the workshop kept.
++shadow -webgl | Action points from Monday: Jen to add shadows to the cards, Omar to remove the WebGL globe.
++popup -parallax | minutes, website: popup for the membership drive approved. parallax not approved.
++dark -popup | The page must offer dark mode. The page must not open any popup. The page should load in under two seconds.
++carousel/slider -animation -blur | Acceptance criteria: product photos appear in a carousel; there is no animation anywhere; nothing is blurred.
++3d/webgl | Given a visitor lands on the boatyard home page, they see a 3D model of our dinghy. Given they are on a phone, they see it too.
+-gradient -shadow | need a page for my mobile car wash with prices and a booking button no gradients no shadows keep it flat
++neon +video -dark | hey can u make a site for our band we want it neon with a video of the last gig and no dark mode pls we like white
++confetti +carousel/slider | making a page for my mates stag do want confetti and a countdown and a carousel of embarrassing pics
++parallax | my boss wants parallax so add parallax i guess
+-popup | fix the footer on the butchers site also the popup is driving everyone mad get rid
++animation -popup | Hello, I have restaurant of noodle. I want page with menu and animation of steam. Popup I don't want, please.
++deco -dark | Good morning, we are tailor shop. We like style art deco very much. Please do not make the dark mode.
+-3d/webgl -video | For my company of moving furniture I need website. Is not necessary 3D or video, only telephone and form.
++particle -blur | I want that background is with particles, it is possible? Also I ask no blur, because I do not see well.
+-neon | I restore neon signs for a living. The site needs photos of finished jobs and a quote form.
+-animation | I teach animation at an evening college. Please make a page with the term dates and how to enrol.
+-3d/webgl | We're a 3D printing shop. The page should explain our materials and turnaround times and let people send us a file.
+! -particle | The physics department wants a page for its seminar series on particles. List the speakers, rooms and times.
+! -bauhaus | My book club is reading a novel set at the Bauhaus. We need a page with the meeting dates.
+-gsap -webgl | Our old web guy kept talking about GSAP and WebGL. I don't follow any of that. Please just update our opening hours.
+-confetti -popup | I saw a competitor use confetti and a popup on their checkout. Anyway, our returns policy page needs rewriting.
+! -deco | The town is known for its art deco lido. Our tourism page needs bus times and a map to get there.
+! -dark | Students at our sixth form are debating dark mode this term. Please build the debating society's sign-up page.
+-parallax | A friend told me parallax is dated, and I have no idea if that's true. I need a one-page CV site.
++3d/webgl +gradient -particle | Launch page for our cold brew: a big can in 3D and a gradient that matches the label. No particles though, we tried that and it looked like dust.
++blur -neon | We want the jewellery site elegant: thin serif type and a blurred backdrop behind the product names. No neon, obviously.
++video -popup | Do the dance school page in bright colours with a video of the summer show. Parents have complained about popups before, so there must be none on the new page.
++dark -gradient -shadow -3d/webgl | Our hackathon site should feel like a terminal: dark theme, no gradients, no shadows, nothing 3D.
++neon +minimal | Can you put a neon glow on the headings and keep the rest minimal?
++minimal -shadow -gradient | The sculptor wants her site to get out of the way of the work, so minimalism, with no shadows or gradients competing with the photos.
++video -gsap | Please remove the GSAP scroll effects from our removals site but keep the video.
++blur -carousel/slider | We love the blur on the header. We don't love the carousel under it, so swap that for three photos in a row.
++deco +confetti | For the wine tasting evenings, an art deco invitation style with a touch of confetti on the RSVP button.
++brutal -animation | The boxing gym wants it brutalist and black, with no rounded anything and no animation.
+-popup -confetti | Our insurance quote page should not use popups, countdown timers or confetti.
+-neon | Instead of the neon theme the last person suggested, give our pharmacy something plain and white.
+-glass | Swap the glassmorphism cards for solid ones, the text was unreadable.
++confetti +particle +animation | Our trampoline park page needs energy: confetti, particles, bouncy animation, the lot.
+-video -carousel/slider | Neither video nor a carousel, please, for the allotment waiting list page.
++dark +webgl -popup | Give our astronomy society a dark mode and a WebGL star map, and skip the popups.
+-blur -shadow | No blur and no shadows, or the accessibility reviewer will reject the whole page.
++animation -gsap | Please animate the counters on our recycling centre page. Write that in plain CSS, not GSAP.
++gradient -carousel/slider | The translation agency needs a new home page. Our director dislikes carousels and adores gradients, so act accordingly.
++gradient -dark -video | Everyone at the nursery agreed: no dark mode, no video of the children, and yes to a gentle gradient.
++popup | The one extra I ask for on the supper club page is a popup to collect dietary needs before booking.
++deco -gradient | Our watch repair site should feel like a 1930s shop window, art deco all over, but leave the gradients out.
++blur +parallax -confetti -neon | For the distillery, please add a blur to the background photo and a parallax effect on the bottles. No confetti or neon, we're grown-ups.
+! +video -particle | The running club wants last year's race video on the home page and the results table below. Someone brought up particles at the AGM, purely as a joke.
++shadow -gsap | Please add shadows to the buttons. While you're there, could you tell me what GSAP stands for?
+-carousel/slider | We run a dog rescue. Please show the dogs in a grid, not a carousel, because people miss the ones hidden on later slides.
++particle +neon -video | My magic shop needs a puff of particles when you click and a flickering neon logo. Please no video, I don't give away how tricks are done.
++parallax | For the surf school I want the waves to move with parallax on desktop, though you can switch that off on phones.
+-video -popup -blur | We asked our members and they do not want video, popups or anything that blurs.
+-brutal | Please don't copy the brutalist look of the gallery next door, we are a tea room. Florals and cream.
++glass | The hair salon site needs glassmorphism booking cards. My sister says glassmorphism is over, but I'm the one paying and I want it.
+-minimal | I know designers love minimalism, but our sweet shop is not that. Please make it crowded and jolly.
++neon +shadow -minimal | No minimalism this time: we want the comic shop site busy, with neon signs for the sections and hard shadows.
+-webgl -video | The bike courier page has to work on a bad signal, so no WebGL and no video, just the price bands.
++confetti | I'm a wedding planner and my couples adore confetti, so put some on the thank-you screen after an enquiry.
++neon +video +particle -webgl | The brief from the festival organisers is short: neon, video, particles. The note from their treasurer is shorter: no WebGL.
++brutal +dark | Our film archive's site should stay brutalist and keep dark mode, which readers already use.
+-minimal -gradient | A student of mine is writing about minimalism and gradients in packaging. For my own tutoring page I need subjects, rates and a contact form.
+! -carousel/slider -video | The shop next to ours has a carousel and a video on its front page, good for them. We need a page with our shoe repair prices.
+! -shadow -blur | Saturday's workshop is about how painters handle shadow and blur. Can you make the sign-up page with the date, fee and what to bring?
+-bauhaus -deco | Please, no Bauhaus or art deco pastiche for our museum of farming. Photos and plain type will do.
++popup +gradient | Can the newsletter signup on our seed shop appear as a popup after a minute or so? Also give the page a soft gradient.

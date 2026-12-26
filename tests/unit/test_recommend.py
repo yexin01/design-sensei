@@ -240,6 +240,17 @@ class AvoidTests(RecommendBase):
                       self.data("scroll reveal without javascript", "--framework", "react")["notes"])
         self.assertFalse([n for n in self.data("scroll reveal without javascript", "--framework", "css")["notes"] if "option wins" in n])
 
+    def test_an_option_against_a_wish_for_webgl_is_said(self):
+        d = self.data("a shader hero with three.js", "--no-webgl")
+        self.assertIn("the brief asks for shader and three js, but --no-webgl is set; the option wins", d["notes"])
+        self.assertFalse([line for line in d["understood"] if line.startswith("wants")])
+        self.assertFalse([n for n in self.data("a 3d card", "--no-webgl")["notes"] if "option wins" in n])  # CSS can do that
+
+    def test_an_option_settles_what_the_brief_left_open(self):
+        left_out = lambda *argv: [n for n in self.data("every competitor uses lenis. A scroll reveal", *argv)["notes"] if n.startswith("the brief mentions")]  # noqa: E731
+        self.assertTrue(left_out())
+        self.assertFalse(left_out("--allowed-deps", "lenis"))
+
     def test_a_dependency_keyword_among_packages_is_questioned(self):
         self.assertIn("\"none\" says something only on its own; next to package names it is read as one more of them", self.data("scroll", "--allowed-deps", "none,gsap")["notes"])
 

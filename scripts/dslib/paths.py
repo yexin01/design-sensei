@@ -135,9 +135,6 @@ class Layout(object):
         be a folder that came with an untrusted project."""
         return self.home_reason != HOME_FLAG
 
-    def is_dev_checkout(self) -> bool:
-        return (self.root / ".git").exists()
-
     def is_bundle(self) -> bool:
         """True when the toolkit root is ``toolkit/`` inside a portable skill bundle."""
         return (self.root / BUNDLE_MARKER).is_file()

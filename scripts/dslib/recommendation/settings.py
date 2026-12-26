@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from .. import catalog, compact, config as ds_config, frameworks as fw
 from ..brief import Intent
+from ..brief_words import WEBGL_WORDS
 from ..paths import Layout
 from ..textutil import normalize_framework, tokenize, unique
 
@@ -101,6 +102,10 @@ def options_win(intent: Intent, opts: Options) -> List[str]:
     notes = ["the brief asks for no JavaScript, but --framework %s is set; the option wins" % ",".join(opts.frameworks)
              ] if "no-js" in intent.constraints and set(opts.frameworks) - fw.SCRIPT_FREE else []
     overruled = {"no-js"} if notes else set()
+    drawn = [w for w in intent.wants if w in WEBGL_WORDS - {"3d"} or w == "three js"] if opts.no_webgl else []  # CSS can turn things in 3D as well
+    if drawn:
+        notes.append("the brief asks for %s, but --no-webgl is set; the option wins" % " and ".join(drawn))
+        intent.wants = [w for w in intent.wants if w not in drawn]
     overruled |= {"low-power"} if opts.max_gpu else set()
     intent.constraints = [c for c in intent.constraints if c not in overruled]
     asked = {t for name in opts.frameworks + (opts.allowed_deps or []) if name not in DEPENDENCY_KEYWORDS for t in tokenize(name)}

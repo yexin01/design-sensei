@@ -1,7 +1,8 @@
 """Read a design brief: what it is about, what it refuses, and how much motion or 3D it wants.
 
 English only, rules only, deterministic. ``dslib/brief_words.py`` holds the vocabulary, ``dslib/brief_text.py`` makes the text
-ready, ``dslib/brief_refusals.py`` finds what is refused or left unclear, and this module turns what is left into canonical terms.
+ready, ``dslib/brief_negators.py``, ``brief_refusals.py`` and ``brief_mentions.py`` find what is refused or left unclear, and this
+module turns what is left into canonical terms.
 """
 
 from __future__ import annotations
@@ -10,7 +11,8 @@ import re
 from types import MappingProxyType
 from typing import AbstractSet, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
-from dslib.brief_refusals import Reader, occurrences
+from dslib.brief_refusals import Reader
+from dslib.brief_stream import occurrences
 from dslib.brief_text import without_company_names, word_stream
 from dslib.brief_words import (A_CHECK, ANY_MOTION, ASKS_TO, AUDIENCE_SURFACES, DOMAIN_SURFACES, EFFECT_WORDS, FRAMER_MOTION, FRAMEWORK_WORDS, FRAMEWORKS, GOES_ON_AS_A_REVIEW, KINDS,
                                LIBRARY_WORDS, MASKS, MORE_THAN_THERE_ARE, MOTION_KINDS, MOTION_WORDS, OVERTONES, PAGE_WORDS, PROCESS_PHRASES, PROCESS_SIGNS, PROCESS_VERBS, SAID_OF_A_REVIEW, TRADE_WORDS, VOCABULARY, WEBGL_WORDS, Phrase)
@@ -162,6 +164,7 @@ def _out_of_scope(words: Sequence[str]) -> Optional[str]:
 # ---------------------------------------------------------------------------
 
 _I_AM = (("i", "am"), ("i", "m"), ("i", "work", "as"), ("we", "are"), ("we", "re"))
+_MOVING_EFFECTS = frozenset("parallax autoplay confetti particle".split())
 _BUILDERS = frozenset("developer designer freelancer programmer engineer agency studio student copywriter illustrator".split())
 
 
@@ -334,9 +337,9 @@ def extract_intent(brief: str, names: Mapping[Phrase, bool] = MappingProxyType({
     ``names``: the style names a brief can use, tokenized, and whether each is an everyday word too ("glass"); ``packages``:
     names of libraries, tokenized (("gsap",)). ``avoid``: things refused outside the brief; they are taken out of it where it asks for them.
     """
-    stream = word_stream(without_company_names(brief, names))
-    reader = Reader(stream, names, packages)
+    reader = Reader(word_stream(without_company_names(brief, names)), names, packages)
     reader.read()
+    stream = reader.stream
     written = {reader.refuse_outside(tokenize(thing, short=True)): thing for thing in avoid}
     kept = reader.kept
     intent = Intent()
@@ -411,6 +414,9 @@ def extract_intent(brief: str, names: Mapping[Phrase, bool] = MappingProxyType({
         effects -= WEBGL_WORDS
     said = [" ".join(w or "" for w in kept[i:i + 2]) if kept[i:i + 2] == ["three", "js"] else w for i, w in enumerate(kept)]
     intent.wants = unique(w for i, w in enumerate(said) if (w in effects or w == "three js" and "webgl" in effects) and i not in premises)
+    if intent.motion == "none" and _MOVING_EFFECTS & set(intent.wants):  # "parallax, no motion": the refusal stands
+        intent.wants = [w for w in intent.wants if w not in _MOVING_EFFECTS]
+        intent.conflict = True
     libraries = [p for p in reader.refused if set(p) & LIBRARY_WORDS]
     if libraries:
         intent.dependencies = "existing" if any(MORE_THAN_THERE_ARE & set(p) for p in libraries) else "none"
