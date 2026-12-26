@@ -789,8 +789,10 @@ class MotionInContext(Cases):
 
 class StyleTellPrecision(Cases):
     def test_a_card_colour_and_an_unchanged_weight_are_neither(self):
-        self.check("SLOP-005", [("a.jsx", 'const A = () => <div className="card"><div className="bg-card">x</div></div>;\n')],
-                   [("a.jsx", 'const A = () => <div className="card"><div className="price-card">x</div></div>;\n')])
+        boxes = 'const A = () => <>%s</>;\n'
+        card = '<div className="%s rounded-lg border shadow-sm">x</div>\n'
+        self.check("SLOP-005", [("a.jsx", boxes % ('<div className="bg-card rounded-lg">x</div>\n' * 6))],
+                   [("a.jsx", boxes % (card % "price-card" * 6))])
         self.check("SLOP-013", [("a.jsx", 'const A = () => <a className="font-semibold hover:font-semibold">x</a>;\n')],
                    [("a.jsx", 'const A = () => <a className="hover:font-bold">x</a>;\n')])
 
@@ -834,11 +836,19 @@ class SampledFalsePositives(Cases):
         self.check("SLOP-001", [("a.css", ".a { background: linear-gradient(90deg, #ff0000, #8b5cf6, #ec4899, #00ff00) }"),
                                 ("a.css", ".a { background: radial-gradient(#8b5cf6, transparent), radial-gradient(#ec4899, transparent) }")],
                    [("a.css", ".a { background: linear-gradient(90deg, #6366f1, #a855f7) }")])
-        boxes = 'const A = () => <div %s><button className="rounded-full border shadow-sm">x</button></div>;\n'
-        self.check("SLOP-005", [("a.jsx", boxes % 'className="rounded-lg border shadow-sm"'), ("a.jsx", boxes % 'className="*:data-[slot=x]:to-card"')], [])
         head = '<!doctype html><html lang="en"><head><title>T</title>%s</head><body></body></html>'
         self.check("RESP-001", [("index.html", head % '<script src="https://www.w3.org/Tools/respec/respec-w3c" class="remove"></script>')],
                    [("index.html", head % "")])
+
+
+class OptInRules(Base):
+    def test_they_are_reported_only_when_named(self):
+        root = self.site({"a.css": "".join(".w%d { will-change: transform }\n" % i for i in range(4))})
+        for argv, expected in (((), False), (("--select", "PERF"), True), (("--select", "all"), True)):
+            code, out, _ = self.cli(str(root), "--json", *argv)
+            self.assertEqual("PERF-003" in {f["rule"] for f in json.loads(out)["findings"]}, expected, argv)
+        rules = json.loads(self.cli("--rules", "--json")[1])["rules"]
+        self.assertEqual({r["id"] for r in rules if r["opt_in"]}, {"ART-002", "PERF-003", "SLOP-013"})
 
 
 class OwnGuidance(Base):

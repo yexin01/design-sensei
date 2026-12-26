@@ -1,9 +1,10 @@
 """The rule catalogue of ``design-sensei eval`` and the finding type.
 
-Rule ids are stable: never renumber or reuse one. ``PERF-002``, ``MOT-002``, ``MOT-003`` and ``ART-001``
-are deliberately unused. Severities: ``error`` (fails the run), ``warning`` (fails with
+Rule ids are stable: never renumber or reuse one. ``PERF-002``, ``MOT-002``, ``MOT-003``, ``ART-001``,
+``SLOP-003`` and ``SLOP-008`` are deliberately unused. Severities: ``error`` (fails the run), ``warning`` (fails with
 ``--strict``), ``info`` (shown with ``--verbose``), ``advisory`` (heuristic style tells,
-shown, never fails anything).
+shown, never fails anything). The rules in ``OPT_IN`` are right too seldom to be on: they are
+reported only when ``--select`` names them.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from typing import Any, Dict, NamedTuple, Optional
 
 ERROR, WARNING, INFO, ADVISORY = "error", "warning", "info", "advisory"
 SEVERITIES = (ERROR, WARNING, INFO, ADVISORY)
+OPT_IN = frozenset({"ART-002", "PERF-003", "SLOP-013"})
 CATEGORIES = ["accessibility", "motion", "performance", "responsive", "typography", "art-direction", "provenance", "technical", "ai-slop"]
 
 
@@ -57,7 +59,7 @@ _RULES = (
     ])
     + _table("performance", [
         ("PERF-001", WARNING, "<img> without reserved space (width and height, or aspect-ratio)", "set intrinsic dimensions or aspect-ratio to avoid layout shift"),
-        ("PERF-003", WARNING, "more than 3 will-change declarations", "use will-change sparingly and only on elements about to animate"),
+        ("PERF-003", ADVISORY, "more than 3 will-change declarations", "use will-change sparingly and only on elements about to animate"),
         ("PERF-004", WARNING, "more WebGL canvases than performance_budget.max_webgl_canvases", "share one renderer or lazy-mount canvases only while visible"),
         ("PERF-005", ERROR, "WebGL or a 3D library used while webgl_enabled is false", "remove the WebGL effect or enable it deliberately"),
         ("PERF-006", WARNING, "renderer or WebGL canvas sized by an uncapped devicePixelRatio", "cap it, for example Math.min(window.devicePixelRatio, 2)"),
@@ -84,7 +86,7 @@ _RULES = (
     ])
     + _table("art-direction", [
         ("TYPO-005", INFO, "only default or reflex UI fonts are used (heuristic)", "an intentional type pairing is one of the strongest art-direction levers"),
-        ("ART-002", INFO, "no CSS custom properties (design tokens) found", "define colour, type and spacing tokens once and reuse them"),
+        ("ART-002", ADVISORY, "no CSS custom properties (design tokens) found", "define colour, type and spacing tokens once and reuse them"),
         ("ART-003", INFO, "many hard-coded colours although the project defines colour tokens", "use var(--token) so themes stay consistent"),
         ("ART-004", INFO, "many large, arbitrary z-index values", "define a small z-index scale (or use isolation/dialog/popover)"),
     ])
@@ -104,12 +106,10 @@ _RULES = (
     + _table("ai-slop", [
         ("SLOP-001", ADVISORY, "default indigo/violet/purple gradient (heuristic)", "pick the accent for this brand; a flat colour is often stronger"),
         ("SLOP-002", ADVISORY, "gradient-clipped headline text (heuristic)", "use a solid ink colour and let size and type carry the headline"),
-        ("SLOP-003", ADVISORY, "glassmorphism or glow applied in many places (heuristic)", "keep blur and glow for one surface that needs it"),
         ("SLOP-004", ADVISORY, "centred hero followed by three identical icon cards (heuristic)", "show the product or a specific story; vary the layout"),
-        ("SLOP-005", ADVISORY, "one card recipe everywhere, or cards nested in cards (heuristic)", "separate with space, rules or type; reserve cards for real objects"),
+        ("SLOP-005", ADVISORY, "one card recipe everywhere (heuristic)", "separate with space, rules or type; reserve cards for real objects"),
         ("SLOP-006", ADVISORY, "emoji used as feature icons (heuristic)", "use one consistent icon set, or no icons"),
         ("SLOP-007", ADVISORY, "eyebrow label above nearly every heading (heuristic)", "drop the labels that add no information"),
-        ("SLOP-008", ADVISORY, "the same accented-single-word headline pattern repeated (heuristic)", "emphasise at most one headline"),
         ("SLOP-009", ADVISORY, "coloured side-tab border on cards (heuristic)", "use spacing, a heading or a background tint instead"),
         ("SLOP-010", ADVISORY, "one spacing value used everywhere, no rhythm (heuristic)", "vary spacing to group related content"),
         ("SLOP-011", ADVISORY, "placeholder people, companies or invented statistics (heuristic)", "use real names and numbers you can defend, or remove them"),

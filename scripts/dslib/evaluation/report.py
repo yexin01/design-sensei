@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Sequence
 from urllib.parse import quote
 
 from .project import Project
-from .rules import ADVISORY, CATEGORIES, ERROR, INFO, RULES, SEVERITIES, WARNING, Finding
+from .rules import ADVISORY, CATEGORIES, ERROR, INFO, OPT_IN, RULES, SEVERITIES, WARNING, Finding
 from .technical import skipped_summary
 
 MAX_PER_RULE_AND_FILE = 8  # text output only; JSON, SARIF and annotations list everything
@@ -130,5 +130,5 @@ def as_sarif(project: Project, findings: Sequence[Finding], version: str) -> Dic
 
 
 def as_rules() -> List[Dict[str, str]]:
-    return [{"id": r.id, "severity": r.severity, "category": r.category, "description": r.description, "hint": r.hint}
+    return [{"id": r.id, "severity": r.severity, "category": r.category, "description": r.description, "hint": r.hint, "opt_in": r.id in OPT_IN}
             for r in sorted(RULES.values(), key=lambda r: (CATEGORIES.index(r.category), r.id))]
