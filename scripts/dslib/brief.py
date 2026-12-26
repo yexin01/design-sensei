@@ -13,7 +13,7 @@ from typing import AbstractSet, Dict, List, Mapping, Optional, Sequence, Set, Tu
 
 from dslib.brief_refusals import Reader
 from dslib.brief_stream import occurrences
-from dslib.brief_text import without_company_names, word_stream
+from dslib.brief_text import without_company_names, without_long_gaps, word_stream
 from dslib.brief_words import (A_CHECK, ANY_MOTION, ASKS_TO, AUDIENCE_SURFACES, DOMAIN_SURFACES, EFFECT_WORDS, FRAMER_MOTION, FRAMEWORK_WORDS, FRAMEWORKS, GOES_ON_AS_A_REVIEW, KINDS,
                                LIBRARY_WORDS, MASKS, MORE_THAN_THERE_ARE, MOTION_KINDS, MOTION_WORDS, OVERTONES, PAGE_WORDS, PROCESS_PHRASES, PROCESS_SIGNS, PROCESS_VERBS, SAID_OF_A_REVIEW, TRADE_WORDS, VOCABULARY, WEBGL_WORDS, Phrase)
 from dslib.textutil import STOPWORDS, is_word, tokenize, unique
@@ -346,6 +346,7 @@ def extract_intent(brief: str, names: Mapping[Phrase, bool] = MappingProxyType({
     names of libraries, tokenized (("gsap",)). ``avoid``: things refused outside the brief; they are taken out of it where it asks for them.
     ``synonyms``: the other names of a style ("frosted glass" for "glassmorphism"); whoever refuses one means them all.
     """
+    brief = without_long_gaps(brief)
     reader = Reader(word_stream(without_company_names(brief, names)), names, packages)
     reader.read()
     stream = reader.stream

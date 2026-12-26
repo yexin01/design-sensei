@@ -35,6 +35,10 @@ _REWRITES = tuple((re.compile(pattern, re.IGNORECASE), replacement) for pattern,
     (r"\b(i|we)(?:['\u2019](?:m|re)|\s+(?:am|are))\s+(?:so\s+|totally\s+|well\s+|really\s+)?up\s+for\b", r"\1 want"),
     (r"\bnothing\s+(?:would|could)\s+(?:please|delight|make)\s+(?:me|us|them|him|her)\s+(?:[a-z]+\s+)?(?:more\s+)?than\b", "we love"),
     (r"\bstays?\s+out\s+of\s+(?:it|this)\b", "stays out"),
+    # said as a condition, what would be missing is what is wanted: "without dark mode we're out", "no dark mode, no deal"
+    (r"\b(?:without|with\s+no|(?:if|unless)\s+(?:there\s+(?:is|are)|it\s+has|we\s+get)(?:\s+no)?)\s+(?!(?:(?:any|a)\s+)?(?:doubt|question|exception))"
+     r"([^.?!\n,;:]{1,40}?)\s*(?:[,;:?]|\bthen\b)?\s*(?:(?:it|that|this)\s+(?:is|will\s+be|would\s+be)\s+(?:a\s+)?(?:(?:total|complete|real)\s+)?(?:deal[- ]?breaker|no[- ]go)|(?:we|i|they)(?:['\u2019]re|\s+are|\s+will\s+be|\s+would\s+be)\s+out|(?:we|i|they)\s+(?:will|would|can)\s+not\s+(?:use|buy|approve|sign(?:\s+off)?|accept|pay|take|consider|go\s+ahead)(?:\s+(?:with\s+)?(?:it|this|that|you|the\s+site))?|(?:we|i|they)(?:['\u2019]ll|\s+will|\s+would)\s+(?:walk(?:\s+away)?|pass|go\s+elsewhere)|(?:it|that|this)\s+(?:will|would|might|could)\s+put\s+off\s+(?:people|customers|clients|visitors|users)|(?:there\s+is\s+)?no\s+(?:deal|sale))(?:\s+for\s+(?:us|me|them))?(?=\s*(?:[.,;!?\n]|$))", r"we need \1"),
+    (r"(?:^|(?<=[.!?\n]))\s*no\s+([^.?!\n,;:]{1,40}?)\s*,\s*no\s+(?:deal|sale|go|project|business|launch|sign[- ]?off|contract|order|approval)\b(?=\s*(?:[.,;!?\n]|$))", r" we need \1"),
     (r"\b(?:(?:would|will|could|might)\s+)?put(?:s|ting)?\s+off\s+(?:the\s+)?(?:(?:sort|kind|type)\s+of\s+)?(?:people|customers|clients|visitors|patients|readers|members|users)(?:\s+who\s+[^.,;!?\n]{0,40})?", "is not wanted"),
     (r"\b(?:we|i|they)\s+(?:will|would)\s+not\s+(?:approve|allow)\s+(?:it|that|them|this)\b", ", get rid of it"),
     # "no dark mode is a deal-breaker" wants it, however refused both words sound
@@ -397,6 +401,16 @@ def _as_read(word: str) -> str:
     for pattern, replacement in _SPELLINGS:
         word = pattern.sub(replacement, word)
     return (tokenize(word, short=True)[:1] or [""])[0]
+
+
+_SPACES_RE = re.compile(r"[^\S\n]+")
+_BLANK_LINES_RE = re.compile(r"\n(?: ?\n){2,}")
+
+
+def without_long_gaps(brief: str) -> str:
+    """The brief with a run of spaces made one, and a run of blank lines one blank line: the patterns that read it
+    try every way of splitting a gap, so that a long one costs seconds."""
+    return _BLANK_LINES_RE.sub("\n\n", _SPACES_RE.sub(" ", brief))
 
 
 def without_company_names(brief: str, names: Mapping[Phrase, bool]) -> str:

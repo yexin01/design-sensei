@@ -566,6 +566,19 @@ class ReadingTests(unittest.TestCase):
             with self.subTest(brief=brief):
                 self.assertEqual(read(brief).ruled_out, [])
 
+    def test_a_condition_says_what_is_required(self):
+        for brief in ("Without dark mode, it's a no-go.", "If there's no dark mode, that's a deal-breaker.", "Without dark mode, we're out.", "No dark mode, no deal.",
+                      "Without a dark mode we won't use it.", "If there's no dark mode we'll walk away.", "Unless it has dark mode we will not use it.",
+                      "Without dark mode, we won't approve it."):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((intent.wants, intent.ruled_out), (["dark"], []))
+        for brief, refused in (("No neon, no gradients, no deal.", ["neon", "gradient"]), ("No popups or we walk.", ["popup"]), ("Without popups we're happy.", ["popup"]),
+                               ("No neon, no problem.", ["neon"])):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((intent.wants, intent.ruled_out), ([], refused))
+
     def test_guards_that_no_case_above_reaches(self):
         for brief, wants, refused, motion in (
                 ("We don't want you to add a carousel.", [], ["carousel"], None),
@@ -585,7 +598,9 @@ class ReadingTests(unittest.TestCase):
 
     def test_a_long_brief_without_punctuation_is_read_quickly(self):
         for unit in ("neon, ", "gradients, neon, ", "what should we avoid? neon, ", "any ", "none of this, ", "no x or ", "hate it ", "is ", "not have ", "the last thing we want ", "For Bold Accounting ", "an email ", "gradients and glass and ",
-                     "glass and gradients not, ", "we have no gradients yet ", "why is there no ", "\n, ", "gradients free "):
+                     "glass and gradients not, ", "we have no gradients yet ", "why is there no ", "\n, ", "gradients free ",
+                     # long gaps, which the patterns would otherwise split every possible way
+                     "without" + " " * 60, "no x" + "\t" * 60, "if there is no x" + "\n" * 60, "x" + " \r\n" * 60, "without x" + "\u00a0" * 60):
             with self.subTest(unit=unit):
                 start = time.perf_counter()
                 read((unit * MAX_BRIEF_CHARS)[:MAX_BRIEF_CHARS])
