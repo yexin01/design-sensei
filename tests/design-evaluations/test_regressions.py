@@ -528,6 +528,12 @@ class TruncatedScans(Base):
         site = self.site({"a.css": ".a{animation: spin 1s infinite}", "big.css": "/*" + "x" * 700000 + "*/"})
         self.assertEqual(self.codes(site), {"TECH-006"})
 
+    def test_the_unread_stylesheet_flag_follows_a_file_given_up_later(self):
+        project = de.load_project(self.site({"a.css": ".a { color: red }"}))
+        self.assertFalse(project.partial_styles)
+        project.give_up("a.css", "boom")
+        self.assertTrue(project.partial_styles)
+
 
 class BudgetsBelongToOnePage(Base):
     PAGE = "<!doctype html><html lang=en><head><title>t</title><meta name=viewport content='width=device-width'>%s</head><body><h1>t</h1>%s</body></html>"
@@ -809,7 +815,9 @@ class SampledFalsePositives(Cases):
         self.check("A11Y-002", [("a.css", ".row { outline: none }\n.row[data-active] { background: #eee }"), ("a.css", ".MenuPopup { outline: 0 }"),
                                ("a.css", ".switch button:focus-visible { outline: 0; outline: 2px solid gray }"),
                                ("a.tsx", 'const v = cva("cn-button outline-none");\n'),
-                               ("a.css", ".box:focus-within { outline: 2px solid blue }\n.box input:focus { outline: none }")],
+                               ("a.css", ".box:focus-within { outline: 2px solid blue }\n.box input:focus { outline: none }"),
+                               ("a.css", ".Group:has(.Input:focus-visible) { outline: 2px solid blue }\n.Input:focus { outline: none }"),
+                               ("a.css", ".dock-menu-list { outline: none }")],
                    [("a.css", ".popover-trigger { outline: none }"), ("a.css", ".a-button { outline: 2px solid red; outline: 0 }"),
                     ("a.tsx", 'const v = cva("inline-flex outline-none");\n')])
 
@@ -831,14 +839,14 @@ class SampledFalsePositives(Cases):
 
     def test_urls_gradients_cards_and_specifications(self):
         url = "const u = `https://fonts.googleapis.com/css2?family=${name}:wght@${weight}%s`;\n"
-        self.check("PERF-008", [("a.js", url % "&display=swap"), ("a.js", "const help = 'https://fonts.googleapis.com/css2?family=\u2026';\n")],
+        self.check("PERF-008", [("a.js", url % "&display=swap"), ("a.js", "const u = `https://fonts.googleapis.com/css2?${params}`;\n"), ("a.js", "const help = 'https://fonts.googleapis.com/css2?family=\u2026';\n")],
                    [("a.js", url % "")])
         self.check("SLOP-001", [("a.css", ".a { background: linear-gradient(90deg, #ff0000, #8b5cf6, #ec4899, #00ff00) }"),
                                 ("a.css", ".a { background: radial-gradient(#8b5cf6, transparent), radial-gradient(#ec4899, transparent) }")],
                    [("a.css", ".a { background: linear-gradient(90deg, #6366f1, #a855f7) }")])
         head = '<!doctype html><html lang="en"><head><title>T</title>%s</head><body></body></html>'
         self.check("RESP-001", [("index.html", head % '<script src="https://www.w3.org/Tools/respec/respec-w3c" class="remove"></script>')],
-                   [("index.html", head % "")])
+                   [("index.html", head % ""), ("index.html", head % '<script src="/respect-cookies.js"></script>')])
 
 
 class OptInRules(Base):
