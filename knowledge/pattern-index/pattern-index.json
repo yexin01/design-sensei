@@ -1861,7 +1861,8 @@
    "category": "three-scene",
    "dependencies": [
     "@react-three/drei",
-    "@react-three/fiber"
+    "@react-three/fiber",
+    "three"
    ],
    "frameworks": [
     "react",
@@ -2110,7 +2111,8 @@
   {
    "category": "typography",
    "dependencies": [
-    "motion"
+    "motion",
+    "lodash"
    ],
    "frameworks": [
     "react",
@@ -2154,7 +2156,9 @@
    "dependencies": [
     "matter-js",
     "@types/matter-js",
-    "motion"
+    "lodash",
+    "poly-decomp",
+    "svg-path-commander"
    ],
    "frameworks": [
     "react",
@@ -4063,7 +4067,8 @@
    "dependencies": [
     "@react-three/postprocessing",
     "postprocessing",
-    "three"
+    "three",
+    "@react-three/fiber"
    ],
    "frameworks": [
     "react",
@@ -5148,7 +5153,9 @@
   {
    "category": "navigation",
    "dependencies": [
-    "motion"
+    "motion",
+    "react-use-measure",
+    "lucide-react"
    ],
    "frameworks": [
     "react",
@@ -5219,7 +5226,8 @@
   {
    "category": "card-grid",
    "dependencies": [
-    "motion"
+    "motion",
+    "lucide-react"
    ],
    "frameworks": [
     "react",
@@ -6839,7 +6847,8 @@
    "dependencies": [
     "@react-three/postprocessing",
     "postprocessing",
-    "three"
+    "three",
+    "@react-three/fiber"
    ],
    "frameworks": [
     "react",
@@ -7322,7 +7331,8 @@
   {
    "category": "product-showcase",
    "dependencies": [
-    "swiper"
+    "swiper",
+    "lucide-react"
    ],
    "frameworks": [
     "react",
@@ -7399,7 +7409,8 @@
   {
    "category": "page-transition",
    "dependencies": [
-    "next-themes"
+    "next-themes",
+    "lucide-react"
    ],
    "frameworks": [
     "react",
@@ -7440,7 +7451,8 @@
    "dependencies": [
     "@react-three/postprocessing",
     "postprocessing",
-    "three"
+    "three",
+    "@react-three/fiber"
    ],
    "frameworks": [
     "react",
@@ -9636,7 +9648,8 @@
    "category": "three-scene",
    "dependencies": [
     "@react-three/drei",
-    "three"
+    "three",
+    "@react-three/fiber"
    ],
    "frameworks": [
     "react",
@@ -10060,7 +10073,8 @@
    "dependencies": [
     "framer-motion",
     "clsx",
-    "tailwind-merge"
+    "tailwind-merge",
+    "@radix-ui/react-slot"
    ],
    "frameworks": [
     "react",
@@ -10490,7 +10504,9 @@
    "category": "design-system",
    "dependencies": [
     "tailwindcss",
-    "next-themes"
+    "next-themes",
+    "clsx",
+    "tailwind-merge"
    ],
    "frameworks": [
     "tailwind",
