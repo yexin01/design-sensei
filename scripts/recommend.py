@@ -861,6 +861,8 @@ def _restraint(p: Mapping[str, Any], intent: Intent, surfaces: Sequence[str]) ->
         return 0.0, []
     if "low-power" in intent.constraints and gpu == "high":
         return 0.0, []
+    if intent.motion == "low" and motion == "moderate":  # asked for in so many words, not merely implied by the audience
+        return 0.0, []
     factor, why = 1.0, []  # type: float, List[str]
     if intent.restrained:
         if motion == "intense" or gpu == "high" or (not asked and p["category"] in OPT_IN_CATEGORIES):

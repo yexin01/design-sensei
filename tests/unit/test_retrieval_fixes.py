@@ -74,6 +74,10 @@ class NegationTests(Briefs):
         rec = self.recommend("portfolio, nothing that moves")
         self.assertEqual([p["id"] for p in rec["patterns"] if p["motion"] in ("moderate", "intense")], [])
 
+    def test_asking_for_little_motion_leaves_out_moving_pieces(self):
+        rec = self.recommend("no animations except a gentle fade on the hero, for a dental clinic")
+        self.assertEqual([p["id"] for p in rec["patterns"] if p["motion"] in ("moderate", "intense")], [])
+
     def test_no_stock_photos_does_not_refuse_galleries(self):
         rec = self.recommend("photographer portfolio with image galleries, no stock photos")
         self.assertIn("photography", rec["intent"]["domains"])

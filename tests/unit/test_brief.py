@@ -24,6 +24,14 @@ class NegationTests(unittest.TestCase):
                 with self.subTest(brief=brief):
                     self.assertEqual(read(brief).motion, level)
 
+    def test_wording_about_motion_is_not_a_look(self):
+        for brief in ("minimal motion for a law firm", "no animations except a gentle fade, dental clinic"):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual(intent.motion, "low")
+                self.assertNotIn("minimal", intent.moods)
+                self.assertNotIn("only", intent.tokens)
+
     def test_naming_a_defect_to_avoid_refuses_nothing(self):
         for brief in ("audit our dashboard, we want no accessibility problems", "no layout shift on the hero image",
                       "users should not lose form input when they go back", "no flash of dark mode", "no jank when scrolling"):
@@ -92,6 +100,10 @@ class ReadingTests(unittest.TestCase):
                     self.assertIn(audience, intent.audiences)
                 else:
                     self.assertIn("accessible", intent.constraints)
+
+    def test_a_harm_from_motion_is_not_a_request_for_it(self):
+        intent = read("our audience has motion sickness, so keep everything still")
+        self.assertEqual((intent.motion, intent.surfaces), ("none", []))
 
     def test_mentioning_static_keeps_the_motion_asked_for(self):
         self.assertEqual(read("static analysis tool landing page, lots of motion").motion, "high")
