@@ -544,7 +544,7 @@ class ConfigTests(RecommendBase):
         self.assertEqual(d["filters"]["origins"], {"no_webgl": "config", "reduced_motion_safe": "config"})
         self.assertEqual([p["id"] for p in d["patterns"]], ["liquid-glass-css"])
         _, out, _ = self.run_cmd("glass")
-        self.assertIn("understood: no WebGL (config); reduced-motion safe (config)", out)
+        self.assertIn("understood: wants glass (brief); no WebGL (config); reduced-motion safe (config)", out)
 
     def test_zero_webgl_canvas_budget_means_no_webgl(self):
         (self.project / ".design-sensei.yaml").write_text("performance_budget:\n  max_webgl_canvases: 0\n")

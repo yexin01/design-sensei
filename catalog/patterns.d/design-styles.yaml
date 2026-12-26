@@ -56,6 +56,7 @@ patterns:
       audiences: [older-adults]
       surfaces: [layout, docs, typography]
       avoid_for: [playful, romantic, warm, hospitality, gaming, children]
+      names: [swiss-grid, swiss-typography, international-typographic]
       context_names: [swiss]
       variance: [2, 5]
       density: [4, 7]

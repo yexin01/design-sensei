@@ -1,19 +1,20 @@
 """Read a design brief: what it is about, what it refuses, and how much motion or 3D it wants.
 
-English only, rules only, deterministic; an unsure reading changes nothing. ``dslib/brief_words.py`` holds the vocabulary,
-``dslib/brief_refusals.py`` finds what is refused, and this module turns what is left into canonical terms.
+English only, rules only, deterministic. ``dslib/brief_words.py`` holds the vocabulary, ``dslib/brief_text.py`` makes the text
+ready, ``dslib/brief_refusals.py`` finds what is refused or left unclear, and this module turns what is left into canonical terms.
 """
 
 from __future__ import annotations
 
 import re
 from types import MappingProxyType
-from typing import Dict, List, Mapping, Optional, Sequence, Set, Tuple
+from typing import AbstractSet, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
-from dslib.brief_refusals import (ANY_MOTION, EFFECT_WORDS, FRAMER_MOTION, FRAMEWORKS, LIBRARY_WORDS, MORE_THAN_THERE_ARE, MOTION_KINDS, MOTION_WORDS,
-                                  WEBGL_WORDS, Phrase, Reader, occurrences, word_stream, without_company_names)
-from dslib.brief_words import AUDIENCE_SURFACES, DOMAIN_SURFACES, KINDS, MASKS, OVERTONES, PROCESS_PHRASES, TRADE_WORDS, VOCABULARY
-from dslib.textutil import STOPWORDS, is_word, unique
+from dslib.brief_refusals import Reader, occurrences
+from dslib.brief_text import without_company_names, word_stream
+from dslib.brief_words import (A_CHECK, ANY_MOTION, ASKS_TO, AUDIENCE_SURFACES, DOMAIN_SURFACES, EFFECT_WORDS, FRAMER_MOTION, FRAMEWORK_WORDS, FRAMEWORKS, GOES_ON_AS_A_REVIEW, KINDS,
+                               LIBRARY_WORDS, MASKS, MORE_THAN_THERE_ARE, MOTION_KINDS, MOTION_WORDS, OVERTONES, PAGE_WORDS, PROCESS_PHRASES, PROCESS_SIGNS, PROCESS_VERBS, SAID_OF_A_REVIEW, TRADE_WORDS, VOCABULARY, WEBGL_WORDS, Phrase)
+from dslib.textutil import STOPWORDS, is_word, tokenize, unique
 
 
 # ---------------------------------------------------------------------------
@@ -22,11 +23,14 @@ from dslib.textutil import STOPWORDS, is_word, unique
 
 _LESS = frozenset("less minimal minimum minimise minimize reduce reduced reducing subtle little limited gentle slight modest restrained few fewer hardly barely sparing occasional".split())
 _MORE = frozenset("lot rich heavy bold big full plenty highly".split())
+_KEPT_LOW = _LESS | {"low", "sparingly", "calm", "slow"}  # after the motion: "motion: low", "keep animations subtle"
+_AMOUNT = frozenset(", is are be should must kept used stay very really fairly quite pretty to level amount intensity a the at yes".split())
 _FOLLOWS_REDUCED = frozenset("respect prefer support honor honour handle".split())
 _PRECEDES_REDUCED = frozenset("fallback alternative support option mode variant version preference setting user people friendly safe compliant".split())
 _STATIC_AFTER = frozenset("page design layout visual version only".split())
 _STATIC_BEFORE = frozenset("completely fully entirely totally purely keep it be".split())
 _STILL_BEFORE = frozenset("stay keep be stand remain completely perfectly absolutely everything it".split())
+_NO_SCRIPT = frozenset([("javascript",), ("js",)])
 # conditions that motion can harm: no moving effects (the first set), or only subtle ones
 _HARMED = ("vestibular", "epilepsy", "epileptic", "seizure", "photosensitive", "migraine", "dizzy", "dizziness", "nausea", "motion sick", "motion sickness")
 _SENSITIVE = ("autistic", "autism", "sensory", "adhd", "dementia")
@@ -39,6 +43,12 @@ def refused_motion(phrase: Phrase) -> Optional[str]:
     if not set(phrase) & MOTION_WORDS or rest & (LIBRARY_WORDS | MOTION_KINDS) or phrase == FRAMER_MOTION:
         return None
     return "low" if rest else "none"
+
+
+def _is_kept_low(after: Sequence[str]) -> bool:
+    """Whether the words after a motion word say how much of it: "motion: subtle", "animations should be used sparingly"."""
+    rest = [w for i, w in enumerate(after) if not set(after[:i + 1]) <= _AMOUNT]
+    return rest[:1] != [] and rest[0] in _KEPT_LOW and (rest[1:2] or ["."])[0] in (",", ".", "and", "or", "please", "enough")
 
 
 def _motion(words: Sequence[str], refused: Sequence[Phrase], softened: Sequence[Phrase]) -> Tuple[Optional[str], bool, List[str], bool]:
@@ -60,7 +70,7 @@ def _motion(words: Sequence[str], refused: Sequence[Phrase], softened: Sequence[
         near = [w for w in before if w not in (",", ".", "of", "the", "on", "in")][-2:]
         if "reduced" in near and (_FOLLOWS_REDUCED & set(before) or _PRECEDES_REDUCED & set(after[:2])):
             reduced = True
-        elif _LESS & set(near) or "minimum" in after or ("tone" in before and "down" in before + after):
+        elif _LESS & set(near) or "minimum" in after or ("tone" in before and "down" in before + after) or _is_kept_low(words[i + 1:i + 8]):
             low = True
         elif _MORE & set(near):
             high = True
@@ -95,7 +105,7 @@ def _frameworks(reader: Reader) -> List[str]:
             if not name:
                 continue
             if not kept[i]:
-                vanilla = vanilla or name == "react"
+                vanilla = vanilla or name == "react" and key in reader.refused
                 break
             if name == "react":  # also a verb
                 wanted = before not in _VERB_SUBJECTS | {"from"} and after not in _VERB_AFTER and (before != "to" or target)
@@ -151,6 +161,10 @@ def _out_of_scope(words: Sequence[str]) -> Optional[str]:
 # intent
 # ---------------------------------------------------------------------------
 
+_I_AM = (("i", "am"), ("i", "m"), ("i", "work", "as"), ("we", "are"), ("we", "re"))
+_BUILDERS = frozenset("developer designer freelancer programmer engineer agency studio student copywriter illustrator".split())
+
+
 class Intent(object):
     """What a brief asks for, in canonical terms. Lists keep the order in which the brief mentions them."""
 
@@ -169,7 +183,8 @@ class Intent(object):
         self.lessened = []  # type: List[str]  # the words it used for them
         self.ruled_out = []  # type: List[str]  # the ones worth saying back: known things that no other line states
         self.unread_refusals = []  # type: List[Phrase]  # refused, but not a word of the vocabulary: nothing filters by them
-        self.unclear = []  # type: List[str]  # styles that are mentioned without being asked for
+        self.wants = []  # type: List[str]  # effects and packages that count as asked for, to be said back
+        self.unclear = []  # type: List[Phrase]  # mentioned without being asked for: left out like a refused thing, and said back
         self.avoid = []  # type: List[str]  # refused outside the brief (``--avoid``)
         self.tokens = []  # type: List[str]
         self.styles = {}  # type: Dict[str, str]  # style id -> the name the brief used; both fields are filled in by recommend, which has the catalog
@@ -236,10 +251,13 @@ def _find(intent: Intent, kind: str, words: Sequence[str], whole: Sequence[str])
 
 
 def _refused_terms(phrases: Sequence[Phrase]) -> List[str]:
-    """Vocabulary terms that were refused as a whole: "stock photos" is a kind of photo, so it refuses no gallery."""
+    """Vocabulary terms that were refused as a whole: "stock photos" is a kind of photo, so it refuses no gallery. An effect
+    refuses itself and not the place where it is used: "no gradients" allows other backgrounds."""
     out = []  # type: List[str]
     for kind in KINDS[:4]:
         for phrase in phrases:
+            if kind == "surfaces" and set(phrase) & EFFECT_WORDS:
+                continue
             whole = [c for c, p in VOCABULARY[kind] if p == phrase]
             if not whole and not (kind == "surfaces" and _refused_mix(phrase)):
                 singles = [[c for c, p in VOCABULARY[kind] if p == (word,)] for word in phrase]
@@ -276,33 +294,65 @@ def _main_domains(intent: Intent, words: Sequence[str]) -> List[str]:
     return unique(main)
 
 
-def extract_intent(brief: str, names: Mapping[Phrase, bool] = MappingProxyType({}), avoid: Sequence[str] = ()) -> Intent:
+def _aimed_at_a_page(reader: Reader, i: int, phrase: Phrase) -> bool:
+    """Whether a process word asks to judge or repair a page: "polish our header", "an accessibility audit of the shop", not
+    "nail polish", "customer reviews" or "courses that improve your English"."""
+    before, after, word = reader.at(i - 1), reader.at(i + len(phrase)), phrase[0]
+    if phrase in PROCESS_SIGNS:
+        said_before, said_after = PROCESS_SIGNS[phrase]
+        return before in said_before or after in said_after
+    if phrase[-1] == "launch":
+        return bool(A_CHECK & set(reader.stream))
+    if word == "qa":
+        return after not in ("engineer", "team", "software", "tool", "company", "service", "platform", "lead", "tester")
+    if word not in PROCESS_VERBS:
+        return True  # "redesign", "restyle", "ready to ship"
+    if before in SAID_OF_A_REVIEW and after in GOES_ON_AS_A_REVIEW and not {"that", "who", "which"} & set(reader.stream[max(i - 3, 0):i]):
+        return True
+    aim = reader.item(i + len(phrase), 8)
+    pages = PAGE_WORDS | {p[0] for kind in ("surfaces", "constraints") for _, p in VOCABULARY[kind] if len(p) == 1}
+    direct = aim[:1] in (["our"], ["my"], ["this"], ["it"], ["these"], ["what"], []) and (len(aim) < 3 or bool(pages & set(aim)))
+    named = aim[:1] and (aim[0] in pages or aim[0] in ("the", "a", "an", "all", "any", "how", "existing", "current") and pages & set(aim))
+    return before in ASKS_TO | {",", "."} and bool(direct or named)
+
+
+def _speakers_job(stream: Sequence[str]) -> List[int]:
+    """Where a brief says that its writer builds sites for a living: "I'm a developer and my client is a bakery"."""
+    out = []  # type: List[int]
+    for i, word in enumerate(stream):
+        said = list(stream[max(i - 6, 0):i])
+        begin = max((k + 1 for k, w in enumerate(said) if w in (",", ".")), default=0)
+        named = [i - len(said) + k + len(p) for p in _I_AM for k in range(begin, len(said)) if said[k:k + len(p)] == list(p)]
+        if word in _BUILDERS and named:
+            out += range(max(named), i + 1)  # "a freelance designer"
+    return out
+
+
+def extract_intent(brief: str, names: Mapping[Phrase, bool] = MappingProxyType({}), avoid: Sequence[str] = (), packages: AbstractSet[Phrase] = frozenset()) -> Intent:
     """Map the words of a brief to domains, moods, audiences, surfaces and constraints (pure and deterministic).
 
-    ``names``: the style names a brief can use, tokenized, and whether each is an everyday word too ("glass"). ``avoid``: things
-    refused outside the brief, each read as if the brief said "no ..." and taken out of the brief where it asks for them.
+    ``names``: the style names a brief can use, tokenized, and whether each is an everyday word too ("glass"); ``packages``:
+    names of libraries, tokenized (("gsap",)). ``avoid``: things refused outside the brief; they are taken out of it where it asks for them.
     """
     stream = word_stream(without_company_names(brief, names))
-    reader = Reader(stream, names)
+    reader = Reader(stream, names, packages)
     reader.read()
-    for thing in avoid:
-        reader.also_refuse("no %s" % thing)
+    written = {reader.refuse_outside(tokenize(thing, short=True)): thing for thing in avoid}
     kept = reader.kept
     intent = Intent()
-    intent.avoid = list(avoid)
     intent.stream = kept
     intent.negated = unique(word for phrase in reader.refused for word in phrase)
     exact = [p for p in reader.refused if not OVERTONES & set(p)]
     intent.negated_terms = _refused_terms(exact)
     intent.lessened_terms = [t for t in _lessened_terms(reader.refused + reader.softened) if t not in intent.negated_terms]
-    intent.unclear = unique(" ".join(name) for name in reader.unclear)
+    intent.unclear = list(reader.unclear)
     intent.negated_mixes = [mix for mix in map(_refused_mix, reader.refused) if mix]
-    known, stated = reader.names | set(FRAMEWORKS), WEBGL_WORDS | LIBRARY_WORDS | {"js", "javascript"}
+    known = reader.names | set(FRAMEWORKS) | {("dark",)}
     for p in dict.fromkeys(reader.refused):
-        if set(p) & stated or refused_motion(p):
+        if set(p) & (WEBGL_WORDS | LIBRARY_WORDS) or p in _NO_SCRIPT | {("three", "js")} or refused_motion(p):
             pass  # another line says it: "no WebGL", "motion none"
-        elif p in known or set(p) & (EFFECT_WORDS | MOTION_WORDS) or p in exact and _refused_terms([p]) or _refused_mix(p) or p == ("dark",):
-            intent.ruled_out.append(" ".join(p))
+        elif p in known or set(p) & (EFFECT_WORDS | MOTION_WORDS) or p in exact and _refused_terms([p]) or _refused_mix(p):
+            intent.ruled_out.append(written.get(p, " ".join(p)))
         elif p in reader.qualities:
             continue  # "not boring"
         elif not _lessened_terms([p]):
@@ -315,8 +365,17 @@ def extract_intent(brief: str, names: Mapping[Phrase, bool] = MappingProxyType({
     for phrase, index in MASKS.items():
         for i in occurrences(stream, phrase):
             meaning[i + index] = ""
-    domains = _find(intent, "domains", meaning, kept)
-    premises = []  # type: List[int]
+    whole = list(kept)
+    for phrase in (tuple(p.split()) for p in PROCESS_PHRASES):
+        for i in occurrences(stream, phrase):
+            if not _aimed_at_a_page(reader, i, phrase):
+                whole[i] = meaning[i] = ""
+    job = _speakers_job(stream)
+    others = [w if i not in job else "" for i, w in enumerate(meaning)]
+    if job and any(p for _, p in VOCABULARY["domains"] if occurrences(others, p)):  # the site is about somebody else
+        meaning, whole = others, [w if i not in job else "" for i, w in enumerate(whole)]
+    domains = _find(intent, "domains", meaning, whole)
+    premises = [i for i, t in enumerate(stream) if t == "matter" and reader.at(i + 1) != "js"]  # "performance matters" is not matter.js
     for word, (trades, widgets, signs) in TRADE_WORDS.items():
         if trades & set(domains) and not signs & set(stream):
             premises += [i for i, t in enumerate(stream) if t == word and (not i or stream[i - 1] not in widgets)]
@@ -329,21 +388,29 @@ def extract_intent(brief: str, names: Mapping[Phrase, bool] = MappingProxyType({
     intent.domains = sorted(domains, key=lambda d: all(set(w.split()) <= surface_words - the_thing for w in intent.words[d]))
     intent.main_domains = _main_domains(intent, meaning)
     for kind in ("moods", "audiences", "surfaces"):
-        setattr(intent, kind, [t for t in _find(intent, kind, meaning, kept) if t not in intent.negated_terms + intent.lessened_terms])
+        setattr(intent, kind, [t for t in _find(intent, kind, meaning, whole) if t not in intent.negated_terms + intent.lessened_terms])
 
     constraints = _find(intent, "constraints", kept, kept)
-    intent.motion, intent.reduced_motion, intent.health, intent.conflict = _motion(kept, reader.refused, reader.softened)
+    unclear_motion = [p for p in reader.unclear if set(p) & MOTION_WORDS and p != FRAMER_MOTION]
+    intent.motion, intent.reduced_motion, intent.health, intent.conflict = _motion(kept, reader.refused, reader.softened + unclear_motion)
     if intent.motion == "none":  # "motion sickness": the word is the harm, not a piece to build
         intent.surfaces = [s for s in intent.surfaces if s != "motion"]
     refused_words = set(intent.negated)
     for applies, constraint in ((intent.motion == "none", "no-motion"), (intent.motion == "low", "low-motion"),
-                                (refused_words & WEBGL_WORDS or ("three", "js") in reader.refused, "no-webgl"),
+                                (WEBGL_WORDS & (refused_words | {w for p in reader.unclear for w in p}) or ("three", "js") in reader.refused + reader.unclear, "no-webgl"),
                                 (any(WEBGL_WORDS & set(p) for p in reader.softened), "low-power"),  # "no heavy 3d": keep the GPU load down
-                                (set(reader.refused) & {("javascript",), ("js",)}, "no-js"),
+                                (_NO_SCRIPT & set(reader.refused), "no-js"),
                                 (intent.health or "government" in domains or "older-adults" in intent.audiences, "accessible")):
         if applies:
             constraints.append(constraint)
     intent.constraints = unique(constraints)
+    effects = EFFECT_WORDS | WEBGL_WORDS | {"dark", "animation"} | {p[0] for p in packages if len(p) == 1} - FRAMEWORK_WORDS
+    if intent.motion:  # "motion low" says it
+        effects -= {"animation"}
+    if "no-webgl" in intent.constraints:
+        effects -= WEBGL_WORDS
+    said = [" ".join(w or "" for w in kept[i:i + 2]) if kept[i:i + 2] == ["three", "js"] else w for i, w in enumerate(kept)]
+    intent.wants = unique(w for i, w in enumerate(said) if (w in effects or w == "three js" and "webgl" in effects) and i not in premises)
     libraries = [p for p in reader.refused if set(p) & LIBRARY_WORDS]
     if libraries:
         intent.dependencies = "existing" if any(MORE_THAN_THERE_ARE & set(p) for p in libraries) else "none"

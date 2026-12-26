@@ -208,12 +208,18 @@ def _score_words(cand: Candidate, intent: Intent, words: Mapping[str, Tuple[set,
         cand.add(total, "words:%s" % ",".join(hits), bool(set(hits) - SCHEME_WORDS) or cand.score > 0)
 
 
+def _refused_as(style: Mapping[str, Any], intent: Intent, unclear: bool) -> Optional[str]:
+    """The refused thing that this style is, by its id, tags or one of its names; None: it is not refused."""
+    refused = intent.negated_phrases + (intent.unclear if unclear else [])
+    return ruled_out_by(style, intent, unclear) or next((" ".join(name) for name, _ in style_names(style) if name in refused), None)
+
+
 def _block_reason(cand: Candidate, intent: Intent, settings: Mapping[str, Any]) -> Optional[str]:
     """Why a style must not be recommended for this request (None = it may)."""
     style, fit = cand.style, cand.style.get("fit") or {}
     acc = style.get("accessibility") or {}
     motion = acc.get("motion", "none")
-    named_out = ruled_out_by(style, intent) or next((" ".join(n) for n, _ in style_names(style) if n in intent.negated_phrases), None)
+    named_out = _refused_as(style, intent, unclear=not cand.named)  # asked for in one place: what another place mentions does not count
     if named_out:
         return "the brief rules out %s" % named_out
     if (settings["no_webgl"] or settings["max_gpu"] in ("none", "low", "medium")) and is_3d_bound_style(style):
@@ -335,11 +341,13 @@ def pick_styles(universe: Sequence[Mapping[str, Any]], intent: Intent, settings:
                              for c in allowed if c.score > 0][:3]
         return result
     known_slugs = sorted({style_slug(p) for p in universe if p["category"] == STYLE_CATEGORY}, key=lambda s: (-len(s), s))
+    refused = {style_slug(p) for p in universe if p["category"] == STYLE_CATEGORY and _refused_as(p, intent, unclear=True)} - {style_slug(first.style)}
     cache = {}  # type: Dict[str, Tuple[List[str], List[str]]]
 
     def hints(style: Mapping[str, Any]) -> Tuple[List[str], List[str]]:
         if style["id"] not in cache:
-            cache[style["id"]] = parse_style_hints(style, known_slugs)
+            pairs, avoid = parse_style_hints(style, known_slugs)
+            cache[style["id"]] = ([slug for slug in pairs if slug not in refused], avoid)
         return cache[style["id"]]
 
     p_pairs, p_avoid = hints(first.style)

@@ -57,7 +57,7 @@ Provenance is machine-checked. A pattern lists `source_ids` and `source_paths` (
 | `search_patterns.py` | `search`: ranked search over patterns, notes and files, with filters |
 | `recommend.py` | `recommend`: one-call brief to recommendation (primary and supporting style, top patterns, licence gate, fallback, next steps) |
 | `dslib/retrieval.py` | what both commands rank and filter by: entries, weights, synonyms, licence and GPU information |
-| `dslib/brief.py`, `brief_refusals.py`, `brief_words.py` | how `recommend` reads a brief: what it is about, what it refuses, and the vocabulary for both |
+| `dslib/brief.py`, `brief_text.py`, `brief_refusals.py`, `brief_words.py` | how `recommend` reads a brief: what it is about; the text made ready (contractions, idioms, headings, company names); what it refuses or leaves unclear; the vocabulary |
 | `dslib/recommendation/` | what `recommend` makes of the reading: `settings` (options, project settings, brief, in that order), `styles`, `patterns`, `advice` (licence gate, fallback, next steps, notes), `render` |
 | `read_doc.py` | `read`: one card, outline, section or line range of a note, reference, recipe or source file |
 | `validate_catalog.py` | schemas, cross references, license rules, file references and citations in all Markdown |

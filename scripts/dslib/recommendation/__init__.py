@@ -17,7 +17,7 @@ from .patterns import Ranked, pattern_view, possible, rank_patterns
 from .render import render_text
 from .settings import DependencyPolicy, Options, options_win, resolve_settings, understood
 from .styles import named_styles, ordinary_words, pick_styles, style_names
-from .words import STYLE_CATEGORY, is_ruled_out
+from .words import STYLE_CATEGORY, is_ruled_out, package_names
 
 MAX_BRIEF_CHARS = 10000  # a longer brief is a pasted document: reading all of it takes seconds and changes little
 RESTRAINT_NOTE = "calm/accessibility brief: intense motion, high-GPU and cursor effects are left out"
@@ -26,8 +26,8 @@ GENERIC_NOTE = ("most of this brief is outside the catalog vocabulary, so patter
 GENERIC_ONLY_NOTE = ("no patterns: \"landing page\" or \"hero\" alone could be anything. Add one detail: what it is for (\"for a dentist\") "
                      "or a part it needs (form, gallery, pricing, navigation)")
 OUT_OF_SCOPE_NOTE = "out of scope: the brief asks for %s; the patterns here are parts of web pages, so none are listed"
-UNCLEAR_NOTE = ("the brief mentions %(names)s without clearly asking for it, so it counts neither way: ask for it in plain words, "
-                "or pass --avoid \"%(names)s\"")
+UNCLEAR_NOTE = ("the brief mentions %(names)s without clearly asking for it, so it is left out: if it is wanted, say \"with %(first)s\"; "
+                "if not, pass --avoid \"%(names)s\"")
 UNREAD_REFUSAL_NOTE = "also refused, but nothing in the catalog is sorted by it, so check it yourself: %s"
 
 
@@ -51,8 +51,13 @@ def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dic
     read = brief[:MAX_BRIEF_CHARS]
     sources = catalog.by_id(catalog.load_sources(layout))
     entries = retrieval.pattern_entries(layout, sources)
+    left_out = [e.key for e in entries if e.key in opts.avoid and e.payload["category"] != STYLE_CATEGORY]  # one entry by its id, not all that shares its words
+    entries = [e for e in entries if e.key not in left_out]
     styles_in_catalog = [e.payload for e in entries if e.payload["category"] == STYLE_CATEGORY]
-    intent = extract_intent(read, {name: everyday for s in styles_in_catalog for name, everyday in style_names(s)}, opts.avoid)
+    names = {name: everyday for s in styles_in_catalog for name, everyday in style_names(s)}
+    intent = extract_intent(read, names, [a for a in opts.avoid if a not in left_out], package_names(e.payload for e in entries))
+    intent.ruled_out += left_out
+    intent.avoid = list(opts.avoid)
     intent.styles = named_styles(styles_in_catalog, intent.stream)
     intent.ordinary = ordinary_words(intent.styles, styles_in_catalog)
     overruled = options_win(intent, opts)
@@ -64,7 +69,8 @@ def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dic
     shown = [pattern_view(layout, p, sources, policy) for p in ranked.patterns[: opts.limit]]
     notes = overruled + list(settings["notes"]) + policy.doubts() + styles.pop("warnings") + dial_notes(universe, intent, settings, styles, ranked.held_back)
     if intent.unclear:
-        notes.append(UNCLEAR_NOTE % {"names": ", ".join(intent.unclear)})
+        unclear = [" ".join(p) for p in intent.unclear]
+        notes.append(UNCLEAR_NOTE % {"names": ", ".join(unclear), "first": unclear[0]})
     unread = [" ".join(p) for p in intent.unread_refusals if not any(is_ruled_out(e.payload, p) for e in entries)]
     intent.ruled_out += [" ".join(p) for p in intent.unread_refusals if " ".join(p) not in unread]
     if unread:

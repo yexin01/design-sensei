@@ -10,14 +10,17 @@ from dslib import catalog, textutil
 from dslib.paths import Layout
 from dslib.recommendation import MAX_BRIEF_CHARS
 from dslib.recommendation.styles import named_styles, style_names
+from dslib.recommendation.words import package_names
 
-STYLES = [p for p in catalog.load_patterns(Layout(helpers.ROOT, helpers.ROOT, "test")) if p["category"] == "design-style"]
+PATTERNS = catalog.load_patterns(Layout(helpers.ROOT, helpers.ROOT, "test"))
+STYLES = [p for p in PATTERNS if p["category"] == "design-style"]
+PACKAGES = package_names(PATTERNS)
 STYLE_NAMES = {name: everyday for style in STYLES for name, everyday in style_names(style)}
 PHRASINGS = json.loads((helpers.ROOT / "tests" / "fixtures" / "brief_phrasings.json").read_text(encoding="utf-8"))
 
 
 def read(brief, avoid=()):
-    return reading.extract_intent(brief, STYLE_NAMES, avoid)
+    return reading.extract_intent(brief, STYLE_NAMES, avoid, PACKAGES)
 
 
 def styles_in(intent):
@@ -45,6 +48,37 @@ class PhrasingTests(unittest.TestCase):
     def test_a_welcome_is_not_taken_for_a_refusal(self):
         self.assertGreater(len(PHRASINGS["welcome"]), 60)
         self.assertEqual([brief for brief, asked, refused in self.readings(PHRASINGS["welcome"]) if refused or not asked], [])
+
+
+class OutcomeTests(unittest.TestCase):
+    """Briefs as people write them, with what they ask for. tests/fixtures/brief_outcomes.txt explains the format."""
+
+    @staticmethod
+    def misread(expected, brief):
+        intent = read(brief)
+        offered = " ".join(intent.moods + intent.wants + styles_in(intent) + (["animation"] if intent.motion in (None, "high") and "motion" in intent.surfaces else []))
+        still = intent.motion in ("none", "low")
+        wrong = []
+        for outcome in expected.split():
+            mark, terms = outcome[0], outcome[1:].split("/")
+            found = any(term in offered for term in terms)
+            if mark == "=" and terms[0] not in [intent.motion or "any"] + intent.constraints:
+                wrong.append(outcome)
+            elif mark == "+" and not found and not (terms == ["animation"] and not still) or mark == "-" and found:
+                wrong.append(outcome)
+        return wrong
+
+    def test_briefs_are_read_as_they_were_meant(self):
+        lines = [line for line in (helpers.ROOT / "tests" / "fixtures" / "brief_outcomes.txt").read_text(encoding="utf-8").splitlines() if line and line[0] != "#"]
+        self.assertGreater(len(lines), 400)
+        misses = {}
+        for line in lines:
+            expected, _, brief = line.partition(" | ")
+            wrong = self.misread(expected.lstrip("! "), brief.replace(" / ", "\n"))
+            misses[line] = (expected.startswith("!"), wrong)
+        self.assertEqual({line: wrong for line, (known, wrong) in misses.items() if wrong and not known}, {})
+        self.assertEqual([line for line, (known, wrong) in misses.items() if known and not wrong], [], "read rightly now: remove the \"!\"")
+        self.assertLess(sum(known for known, _ in misses.values()), len(lines) // 10)
 
 
 class NegationTests(unittest.TestCase):
@@ -121,7 +155,7 @@ class NegationTests(unittest.TestCase):
     def test_things_refused_outside_the_brief_win_over_it(self):
         intent = read("a portfolio with glassmorphism cards, a carousel and lots of animation", ["glassmorphism", "carousels", "animations", "comic sans"])
         self.assertEqual((styles_in(intent), intent.motion, intent.conflict), ([], "none", False))
-        self.assertEqual(intent.ruled_out, ["glassmorphism", "carousel"])
+        self.assertEqual(intent.ruled_out, ["glassmorphism", "carousels"])  # as it was typed
         self.assertEqual(intent.unread_refusals, [("comic", "sans")])
         self.assertEqual(sorted(intent.surfaces), ["cards", "gallery"])
         self.assertEqual(read("a pricing page", ["new libraries"]).dependencies, "existing")
