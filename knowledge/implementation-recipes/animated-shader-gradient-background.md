@@ -107,7 +107,7 @@ export function startGradientBackground(canvas, opts = {}) {
   const {
     colors = ['#0f1b3d', '#33307a', '#7a3f8f'],
     renderScale = 0.5,     // a soft gradient does not need full resolution: 0.5 is a quarter of the pixels
-    maxDpr = 2,
+    maxDpr = 1.5,          // this shader covers a whole viewport section
     maxPixels = 1.2e6,     // hard ceiling for the drawing buffer
     maxFps = 30,
     staticTime = 12,       // the still frame used for reduced motion
