@@ -30,9 +30,9 @@ While the skill or a command is active, these run without a permission prompt:
 | Where | Pre-approved `design-sensei` commands |
 | --- | --- |
 | the skill | `search`, `recommend`, `read`, `doctor`, `sources list`, `sources show`, `sources status`, `config show`, `eval`, `contrast` |
-| the plugin commands | a subset of the same list each (see `commands/`), plus file reading (`Read`, `Grep`, `Glob`); `/design-sensei:review` may also start the reviewer agent |
+| the plugin commands | a subset of the same list each (see `commands/`) |
 
-None of them writes. `doctor --online` and `sources status --check-upstream` contact the git remotes, so they are covered by the `doctor` and `sources status` approvals. Everything that downloads or writes still asks. The `design-reviewer` agent has only `Read`, `Grep` and `Glob`.
+None of them writes. The files of the plugin (or of the copied skill folder) can also be read without a prompt; reading anything else outside your project still asks. `doctor --online` and `sources status --check-upstream` contact the git remotes, so they are covered by the `doctor` and `sources status` approvals. Everything that downloads or writes still asks. The `design-reviewer` agent has only `Read`, `Grep` and `Glob`.
 
 The plugin registers no hooks. [docs/plugin-entrypoints.md](docs/plugin-entrypoints.md) shows an opt-in hook that you would add to your own settings.
 

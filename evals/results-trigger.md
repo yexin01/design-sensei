@@ -21,7 +21,7 @@ seeing all queries.
 The measurements below are from 0.1.0 with a different harness and are not comparable.
 
 Measured 2026-10-09 with skill-creator's description-optimization loop (`run_loop.py`), Claude Code 2.1.295,
-model `claude-sonnet-5-5`. Queries are in `trigger-queries.json` (12 should trigger, 12 near-misses that should not).
+model `claude-sonnet-5-5`. `trigger-queries.json` held 24 queries at the time (12 should trigger, 12 near-misses that should not).
 How to re-run: `README.md`.
 
 > These results are for the description used in that run. The description was rewritten for 0.2.0 and has not been re-measured.
