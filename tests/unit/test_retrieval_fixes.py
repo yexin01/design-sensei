@@ -7,9 +7,221 @@ import unittest
 
 from tests import helpers
 from tests.unit.test_read_doc import fixture
-from tests.unit.test_relevance import ROOT
+from tests.unit.test_relevance import ROOT, RealCatalog
 import read_doc as rd
+import recommend as rc
 import search_patterns as sp
+
+class Briefs(RealCatalog):
+    def styles(self, rec):
+        return [s["slug"] for s in (rec["style"]["primary"], rec["style"]["supporting"]) if s]
+
+    def webgl(self, rec):
+        return [i for i in self.ids(rec) if sp.uses_webgl(self.patterns[i])]
+
+
+class StyleNameTests(Briefs):
+    def test_an_ordinary_word_does_not_name_a_style(self):
+        cases = [
+            ("apartment rental: find a flat in London", "flat-design"), ("Chrome extension landing page", "liquid-materials"),
+            ("law firm in Memphis, Tennessee", "memphis"), ("airport terminal wayfinding", "dark-technical-developer-tools"),
+            ("glass vases", "glassmorphism"), ("clay mugs", "claymorphism"), ("organic grain farm", "grain-and-texture"),
+            ("outline of services", "line-art-outline"), ("Gatsby site for a dentist", "art-deco"), ("pixel perfect design", "pixel-art-8bit"),
+        ]
+        for brief, style in cases:
+            with self.subTest(brief=brief):
+                rec = self.recommend(brief)
+                self.assertNotIn(style, self.styles(rec))
+                self.assertNotIn("asked for by name", " ".join(rec["notes"]))
+
+    def test_the_same_word_next_to_style_does(self):
+        self.assertEqual(self.primary("poster site in a memphis style"), "memphis")
+        self.assertEqual(self.primary("a glass style dashboard"), "glassmorphism")
+
+    def test_a_refused_style_never_wins(self):
+        cases = [
+            ("cozy farming game website, nothing neon, nothing cyberpunk", "cyberpunk"), ("a law firm; brutalism is out", "brutalism"),
+            ("we hate brutalism", "brutalism"), ("neo-brutalism? absolutely not", "neo-brutalism"), ("nothing brutalist please", "brutalism"),
+            ("glassmorphism is out. analytics dashboard", "glassmorphism"),
+        ]
+        for brief, style in cases:
+            with self.subTest(brief=brief):
+                self.assertNotIn(style, self.styles(self.recommend(brief)))
+
+
+class NegationTests(Briefs):
+    def test_ways_of_refusing_webgl(self):
+        for brief in ("3d product viewer. webgl is not allowed", "3d hero for a startup, webgl is forbidden", "no gradients, animations or 3d",
+                      "landing page for our 3d printer, skip the 3d", "WebGL: no. product page"):
+            with self.subTest(brief=brief):
+                rec = self.recommend(brief)
+                self.assertTrue(rec["filters"]["no_webgl"])
+                self.assertEqual(self.webgl(rec), [])
+                self.assertNotIn("experimental-3d", self.styles(rec))
+                self.assertIn("no WebGL (brief)", rec["understood"])
+
+    def test_the_understood_line_says_how_motion_was_read(self):
+        both = self.recommend("no animation please, but add a scroll driven story with lots of motion")
+        self.assertIn("motion none (brief, which also asks for motion)", both["understood"])
+        rec = self.recommend("portfolio, nothing that moves")
+        self.assertEqual([p["id"] for p in rec["patterns"] if p["motion"] in ("moderate", "intense")], [])
+
+    def test_no_stock_photos_does_not_refuse_galleries(self):
+        rec = self.recommend("photographer portfolio with image galleries, no stock photos")
+        self.assertIn("photography", rec["intent"]["domains"])
+        self.assertTrue([i for i in self.ids(rec) if "galler" in i or "carousel" in i], self.ids(rec))
+
+    def test_mentioning_reduced_motion_keeps_motion(self):
+        rec = self.recommend("scroll-driven product story with rich animation that respects prefers-reduced-motion")
+        self.assertIn("motion high (brief)", rec["understood"])
+        self.assertTrue(rec["filters"]["reduced_motion_safe"])
+        self.assertIn("motion-scroll-linked-progress", self.ids(rec))
+        self.assertEqual(rec["style"]["primary"]["slug"], "motion-led-storytelling")
+
+
+class ReadingTests(Briefs):
+    def test_capitals_change_nothing(self):
+        self.assertEqual(self.primary("3D product viewer"), self.primary("3d product viewer"))
+
+    def test_the_number_three_is_not_the_library(self):
+        for brief in ("we have three pricing plans", "a dental practice with three dentists"):
+            with self.subTest(brief=brief):
+                rec = self.recommend(brief)
+                self.assertEqual(self.webgl(rec), [])
+                self.assertNotIn("experimental-3d", self.styles(rec))
+
+    def test_health_and_age_needs_shape_the_ranking(self):
+        rec = self.recommend("3d hero for people with vestibular disorders, motion makes them sick")
+        self.assertNotIn("experimental-3d", self.styles(rec))
+        self.assertEqual([p["id"] for p in rec["patterns"] if p["gpu_intensity"] == "high"], [])
+        self.assertEqual(self.primary("app for pensioners"), "swiss-international-typographic")
+
+    def test_an_incidental_domain_word_does_not_take_over(self):
+        for brief, style in (("dental practice website, simple enough that we can maintain it without an expensive developer", "dark-technical-developer-tools"),
+                             ("dentist website. we have a car park and a blog", "editorial"),
+                             ("bakery website, our developer friend will set it up", "pixel-art-8bit")):
+            with self.subTest(brief=brief):
+                self.assertNotIn(style, self.styles(self.recommend(brief)))
+
+    def test_the_site_named_in_the_brief_is_what_the_thing_is(self):
+        rec = self.recommend("documentation site for an open source library")
+        self.assertEqual(rec["style"]["primary"]["slug"], "swiss-international-typographic")
+
+    def test_how_a_brief_is_phrased_earns_no_pattern(self):
+        rec = self.recommend("fade in sections as the visitor scrolls, plain css")
+        self.assertNotIn("liquid-glass-css-fallback", [p["id"] for p in rec["patterns"]])
+
+    def test_scroll_storytelling_names_the_motion_led_style(self):
+        self.assertEqual(self.recommend("editorial scroll storytelling")["style"]["primary"]["slug"], "motion-led-storytelling")
+
+    def test_refused_things_are_said_back(self):
+        self.assertIn("not popup (brief)", self.recommend("shop page, no pop-ups")["understood"])
+
+    def test_an_animation_studio_gets_patterns(self):
+        self.assertTrue(self.recommend("stop-motion animation studio")["patterns"])
+
+    def test_a_compound_with_a_cue_still_gets_a_recommendation(self):
+        rec = self.recommend("no-nonsense accounting firm")
+        self.assertTrue(rec["style"]["primary"] and rec["patterns"])
+        self.assertIsNotNone(self.recommend("restaurant site, no food photography")["style"]["primary"])
+
+    def test_an_everyday_word_earns_no_visual_treatment(self):
+        rec = self.recommend("a shop for glass vases, warm and handmade")
+        self.assertEqual([i for i in self.ids(rec) if "glass" in i or "blur" in i], [])
+        self.assertIn("cjk-typography-basics", self.ids(self.recommend("japanese localisation of our landing page")))
+
+    def test_refusing_libraries_limits_the_dependencies(self):
+        rec = self.recommend("SaaS pricing page, don't use any libraries")
+        self.assertIn("dependencies none (brief)", rec["understood"])
+        self.assertEqual(rec["patterns"][0]["dependencies"], [])
+
+    def test_platforms_the_toolkit_cannot_build_for_are_said(self):
+        for brief in ("email template for Outlook", "physical business card for print", "Flutter gym app", "PDF template for invoices"):
+            with self.subTest(brief=brief):
+                rec = self.recommend(brief)
+                self.assertEqual(rec["patterns"], [])
+                self.assertIn("out of scope", " ".join(rec["notes"]))
+
+    def test_one_everyday_word_earns_no_pattern(self):
+        for brief in ("website for a family dentist", "school groups visit our museum",
+                      "website for a family dentist, calm and reassuring, patients book appointments online"):
+            with self.subTest(brief=brief):
+                self.assertNotEqual(self.ids(self.recommend(brief))[0], "astryx-button-family")
+        for brief in ("during", "something", "up"):
+            with self.subTest(brief=brief):
+                self.assertEqual(self.recommend(brief)["patterns"], [])
+
+    def test_a_generic_surface_alone_asks_for_one_detail(self):
+        rec = self.recommend("landing page")
+        self.assertEqual(rec["patterns"], [])
+        self.assertIn("Add one detail", " ".join(rec["notes"]))
+
+
+class OptionTests(Briefs):
+    def test_every_pattern_that_needs_a_renderer_counts_as_webgl(self):
+        renderers = {"three", "ogl", "cobe", "vgpu", "shaders", "@react-three/fiber", "@react-three/drei", "@react-three/postprocessing", "@react-three/uikit",
+                     "@google/model-viewer", "@shadergradient/react", "@shadergradient/vue", "@paper-design/shaders-react", "@sparkjsdev/spark",
+                     "@tresjs/core", "@threlte/core"}
+        for pid, p in self.patterns.items():
+            if renderers & set(p.get("dependencies") or []):
+                self.assertTrue(sp.uses_webgl(p), pid)
+        rec = self.recommend("3d product viewer", no_webgl=True)
+        self.assertEqual(self.webgl(rec), [])
+        self.assertIn("no WebGL (flag)", rec["understood"])
+
+    def test_dependency_limits(self):
+        rec = self.recommend("animated hero headline", allowed_deps=["none"])
+        self.assertEqual(rec["patterns"][0]["dependencies"], [])
+        self.assertIn('did you mean "none"?', " ".join(self.recommend("animated hero headline", allowed_deps=["nonee"])["notes"]))
+
+    def test_the_framework_is_read_from_package_json(self):
+        (self.project / "package.json").write_text('{"dependencies": {"vue": "^3", "nuxt": "^3"}}', encoding="utf-8")
+        rec = self.recommend("product page with signup form and animated hero")
+        self.assertIn("framework vue (package.json)", rec["understood"])
+        for p in rec["patterns"]:
+            self.assertNotIn("react", p["frameworks"], p["id"])
+
+    def test_a_style_above_the_gpu_limit_says_so(self):
+        rec = self.recommend("cyberpunk game studio site", max_gpu="none")
+        self.assertIn("CSS route", " ".join(rec["notes"]))
+
+    def test_a_pasted_document_is_read_only_at_its_start(self):
+        brief = "dentist website. " + "no motion, no 3d and nothing flashy. " * 3000
+        start = time.time()
+        rec = self.recommend(brief)
+        self.assertLess(time.time() - start, 3)
+        self.assertIn("only the first 10000 characters", " ".join(rec["notes"]))
+
+    def test_a_long_brief_is_clipped_in_the_echo(self):
+        rec = self.recommend("A very long brief about a dentist site. " * 2000)
+        first = rc.render_text(rec, "normal", self.layout.root, self.layout.home).split("\n")[1]
+        self.assertLess(len(first), 200)
+
+
+class PrecedenceTests(Briefs):
+    def test_flags_win_over_the_brief_and_the_brief_over_the_config(self):
+        config = "preferred_frameworks: [vue]\nwebgl_enabled: false\n"
+        brief = "settings page built with react, with a webgl preview"
+        rec = self.recommend(brief, config)
+        self.assertIn("framework react (brief)", rec["understood"])
+        self.assertFalse(rec["filters"]["no_webgl"])
+        rec = self.recommend(brief, config, frameworks=["svelte"], no_webgl=True)
+        self.assertIn("framework svelte (flag)", rec["understood"])
+        self.assertIn("no WebGL (flag)", rec["understood"])
+        self.assertIn("no WebGL (config)", self.recommend("settings page", config)["understood"])
+
+    def test_an_option_wins_and_the_understood_line_shows_the_result(self):
+        brief = "settings page, no react, no JavaScript, keep it light on weak hardware"
+        read = " ".join(self.recommend(brief)["understood"])
+        for part in ("not react (brief)", "no JavaScript (brief)", "light on the GPU (brief)"):
+            self.assertIn(part, read)
+        rec = self.recommend(brief, frameworks=["react"], max_gpu="high")
+        self.assertIn("framework react (flag)", rec["understood"])
+        self.assertIn("max GPU high (flag)", rec["understood"])
+        for gone in ("not react", "no JavaScript", "light on the GPU"):
+            self.assertNotIn(gone, " ".join(rec["understood"]))
+        self.assertTrue([p for p in rec["patterns"] if "react" in p["frameworks"]], self.ids(rec))
+
 
 class SearchCommandTests(helpers.TempDirTest):
     """The real catalog with nothing downloaded."""
