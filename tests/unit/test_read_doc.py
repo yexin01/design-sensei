@@ -419,5 +419,57 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual(read(self.layout, "ref:typography", "--toc", "--full")[0], 2)
 
 
+class BudgetAndPathTests(helpers.TempDirTest):
+    """Each case is a command that once printed too much, refused a path the toolkit prints, or ignored an option."""
+
+    def setUp(self):
+        super().setUp()
+        self.layout = fixture(self.tmp)
+        self.source = self.layout.sources_dir / "alpha" / "src"
+        (self.source / "big.json").write_text("x" * 500000, encoding="utf-8")
+
+    def ok(self, *argv):
+        code, out, err = read(self.layout, *argv)
+        self.assertEqual(code, 0, err)
+        return out
+
+    def test_a_huge_line_stays_within_the_budget(self):
+        target = "source:alpha:src/big.json"
+        out = self.ok(target, "--lines", "1:1", "--max-tokens", "100")
+        self.assertLess(len(out), 1000)
+        self.assertIn("--max-tokens N", out)
+        for argv in ((target,), (target, "--lines", "1:1"), (target, "--full")):
+            with self.subTest(argv=argv):
+                self.assertLess(len(self.ok(*argv)), rd.MAX_OUTPUT_CHARS + 1000)
+
+    def test_every_mode_honours_max_tokens_and_closes_fences(self):
+        guide = self.layout.root / "knowledge" / "animations" / "long.md"
+        guide.write_text("# Long\n\nIntro.\n\n## Code\n\n```js\n" + "const a = 1;\n" * 500 + "```\n", encoding="utf-8")
+        for mode in ([], ["--full"], ["--lines", "1:400"], ["--section", "Code"]):
+            with self.subTest(mode=mode):
+                out = self.ok("knowledge/animations/long.md", "--max-tokens", "100", *mode)
+                self.assertLess(len(out), 100 * 4 + rd.HEADER_CHARS + 300)
+                self.assertEqual(sum(1 for line in out.splitlines() if line.startswith("```")) % 2, 0, out)
+        self.assertGreater(len(self.ok("knowledge/animations/long.md", "--full")), 6000)  # a toolkit note is never cut by default
+
+    def test_paths_printed_by_the_toolkit_resolve(self):
+        self.assertIn("line1", self.ok("@lib/sources/alpha/src/a.js"))
+        for target in ("references/typography.md", "patterns/hero-sections.md", "design-styles/demo.md"):
+            with self.subTest(target=target):
+                self.ok(target)
+
+    def test_empty_and_impossible_options_are_errors(self):
+        for argv in (["cool-effect", "--section", ""], ["cool-effect", "--lines", ""], ["references/typography.md", "--recipe"]):
+            with self.subTest(argv=argv):
+                self.assertEqual(read(self.layout, *argv)[0], 2)
+
+    def test_a_heading_with_a_comma_is_one_section(self):
+        note = self.layout.root / "knowledge" / "animations" / "comma.md"
+        note.write_text("# C\n\n## Fast, small and safe\nOnly this.\n\n## Other\nNot this.\n", encoding="utf-8")
+        out = self.ok("knowledge/animations/comma.md", "--section", "Fast, small and safe")
+        self.assertIn("Only this.", out)
+        self.assertNotIn("Not this.", out)
+        self.assertNotIn("no heading", out)
+
 if __name__ == "__main__":
     unittest.main()

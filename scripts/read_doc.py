@@ -58,13 +58,17 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from dslib import EXIT_FAILURE, EXIT_OK, EXIT_USAGE
-from dslib import catalog, knowledge
+from dslib import catalog, compact, knowledge
 from dslib.cli import add_global_options, fail, printable, run_with_layout
 from dslib.paths import Layout
 
 CARD_BUDGET = 450  # estimated tokens the card tries to stay under
 DEFAULT_CODE_LINES = 80
 MAX_FILE_BYTES = 8 * 1024 * 1024
+# A downloaded file is bounded by nothing else (one line of minified JSON can be a megabyte); toolkit documents are.
+MAX_OUTPUT_CHARS = 100000
+MAX_LINE_CHARS = 2000
+HEADER_CHARS = 200
 # Never design material, and `read` runs without a permission prompt.
 _SECRET_NAME_RE = re.compile(
     r"^(\.env(\..*)?|\.netrc|\.npmrc|\.pypirc|\.git-credentials|id_(rsa|dsa|ecdsa|ed25519)|"
@@ -267,6 +271,16 @@ def _append_sections(out: List[str], doc: Document, sections: Sequence[Section],
     return "\n".join(out)
 
 
+def close_fence(lines: List[str]) -> List[str]:
+    """``lines`` with a closing fence added when a cut left a code block open."""
+    open_with = ""
+    for line in lines:
+        m = _FENCE_RE.match(line)
+        if m:
+            open_with = "" if open_with else m.group(1)
+    return lines + [open_with] if open_with else lines
+
+
 def _cut_lines(lines: Sequence[str], budget: int) -> Tuple[List[str], int]:
     """Keep leading lines that fit the budget; return them and the tokens dropped."""
     keep = []  # type: List[str]
@@ -274,10 +288,36 @@ def _cut_lines(lines: Sequence[str], budget: int) -> Tuple[List[str], int]:
     for i, line in enumerate(lines):
         cost = est_tokens(line + "\n")
         if used + cost > budget and keep:
-            return keep, est_tokens("\n".join(lines[i:]))
+            return close_fence(keep), est_tokens("\n".join(lines[i:]))
         keep.append(line)
         used += cost
     return keep, 0
+
+
+def bounded(text: str, max_tokens: Optional[int], downloaded: bool) -> str:
+    """The last step of every mode: the output stays within --max-tokens, or for a downloaded file within a hard limit."""
+    lines = text.split("\n")
+    notes = []  # type: List[str]
+    if max_tokens is None and downloaded:
+        long = sum(1 for line in lines if len(line) > MAX_LINE_CHARS)
+        if long:
+            lines = [line if len(line) <= MAX_LINE_CHARS else line[:MAX_LINE_CHARS] + "…" for line in lines]
+            notes.append("[%d long line(s) clipped at %d characters; --max-tokens N shows up to N tokens unclipped]" % (long, MAX_LINE_CHARS))
+    # the header line and a truncation notice come on top of the budget: the content is what was asked to be bounded
+    limit = max_tokens * 4 + HEADER_CHARS if max_tokens is not None else MAX_OUTPUT_CHARS if downloaded else len(text) + 1
+    used, keep = 0, []  # type: int, List[str]
+    for line in lines:
+        if used + len(line) + 1 > limit:
+            break
+        keep.append(line)
+        used += len(line) + 1
+    if len(keep) < len(lines):
+        if limit - used > 80:  # a line longer than the budget: show its start
+            keep.append(lines[len(keep)][:limit - used] + "…")
+        rest = est_tokens("\n".join(lines)) - used // 4
+        keep = close_fence(keep)
+        notes.append("[truncated: about %d more tokens; use --max-tokens N for more, or --lines A:B / --section]" % max(rest, 1))
+    return "\n".join(keep + notes)
 
 
 def render_max_tokens(doc: Document, max_tokens: int) -> str:
@@ -568,11 +608,11 @@ def resolve_path(layout: Layout, raw: str) -> Resolved:
     if "\0" in raw or ".." in re.split(r"[\\/]", raw):
         raise ReadError("refused: path must not contain '..'", EXIT_USAGE)
     try:
-        candidate = Path(raw).expanduser()
+        candidate = layout.home / raw[len(compact.LIB_PREFIX):] if raw.startswith(compact.LIB_PREFIX) else Path(raw).expanduser()
         if not candidate.is_absolute():
-            candidate = layout.root / candidate
-            if not candidate.exists() and (layout.home / raw).exists():
-                candidate = layout.home / raw
+            skill = layout.own_skill_dir()
+            bases = [layout.root, layout.home] + ([skill, skill / "references", skill / "patterns"] if skill else []) + [layout.knowledge_dir]
+            candidate = next((base / raw for base in bases if (base / raw).exists()), layout.root / raw)
         resolved = candidate.resolve()
     except (OSError, RuntimeError) as exc:  # over-long names, symlink loops, unknown ~user
         raise ReadError("cannot resolve %s: %s" % (clip(raw, 80), getattr(exc, "strerror", None) or exc)) from exc
@@ -638,6 +678,8 @@ def catalog_entry(pattern: Mapping[str, Any]) -> Resolved:
 
 def resolve_target(layout: Layout, target: str, want_recipe: bool = False) -> Resolved:
     target = target.strip()
+    if target and want_recipe and target not in _patterns(layout) and not target.startswith("recipe:"):
+        raise ReadError("--recipe needs a pattern id; %s is not one" % clip(target, 80), EXIT_USAGE)
     if not target:
         raise ReadError("give a target (a style slug, ref:NAME, playbook:NAME, recipe:SLUG, note:NAME, pattern id or path)", EXIT_USAGE)
     kinds = _kinds(layout)
@@ -736,6 +778,10 @@ def check_readable(layout: Layout, res: Resolved) -> None:
 
 
 def read_target(layout: Layout, args: argparse.Namespace) -> str:
+    if args.max_tokens is not None and args.max_tokens < 1:
+        raise ReadError("--max-tokens must be at least 1", EXIT_USAGE)
+    if len([m for m in ("card", "toc", "section", "lines", "full") if getattr(args, m, None) not in (None, False)]) > 1:
+        raise ReadError("choose one of --card, --toc, --section, --lines, --full", EXIT_USAGE)
     res = resolve_target(layout, args.target, want_recipe=args.recipe)
     if res.text is not None:
         text, source_id = res.text, res.source_id
@@ -748,6 +794,10 @@ def read_target(layout: Layout, args: argparse.Namespace) -> str:
         except OSError as exc:
             raise ReadError("cannot read %s: %s" % (res.label, exc)) from exc
         source_id = res.source_id or source_for_path(layout, res.path)
+    return bounded(_render(layout, args, res, text, source_id), args.max_tokens, res.text is None and source_id is not None)
+
+
+def _render(layout: Layout, args: argparse.Namespace, res: Resolved, text: str, source_id: Optional[str]) -> str:
     lic = licence_header(layout, source_id)
     is_md = res.path.suffix.lower() == ".md"
     if is_md and res.text is None and source_id is None:  # the toolkit's own documents, never upstream files
@@ -757,19 +807,14 @@ def read_target(layout: Layout, args: argparse.Namespace) -> str:
         all_lines.pop()
     total_tokens = est_tokens(text)
     head = []  # type: List[str]
-    modes = [m for m in ("card", "toc", "section", "lines", "full", "max_tokens") if getattr(args, m, None) not in (None, False)]
-    if len([m for m in modes if m != "max_tokens"]) > 1:
-        raise ReadError("choose one of --card, --toc, --section, --lines, --full", EXIT_USAGE)
-    if args.max_tokens is not None and args.max_tokens < 1:
-        raise ReadError("--max-tokens must be at least 1", EXIT_USAGE)
 
     if not is_md:
-        if args.card or args.toc or args.section:
+        if args.card or args.toc or args.section is not None:
             raise ReadError("--card, --toc and --section work on markdown files; use --lines A:B or --full for %s" % res.label, EXIT_USAGE)
         head.append("[%s, %d lines, ~%d tokens full]" % (res.label, len(all_lines), total_tokens))
         if lic:
             head.append(lic)
-        if args.lines:
+        if args.lines is not None:
             a, b = _parse_lines(args.lines, len(all_lines))
             if a > len(all_lines):
                 raise ReadError("%s has only %d lines" % (res.label, len(all_lines)))
@@ -782,27 +827,26 @@ def read_target(layout: Layout, args: argparse.Namespace) -> str:
             body = all_lines[:limit]
             if len(all_lines) > limit:
                 head.append("first %d of %d lines; use --lines A:B for more" % (limit, len(all_lines)))
-        out = "\n".join(head + [""] + body)
-        if args.max_tokens is not None and est_tokens(out) > args.max_tokens:
-            keep, dropped = _cut_lines(body, max(args.max_tokens - est_tokens("\n".join(head)), 10))
-            out = "\n".join(head + [""] + keep + ["", "[truncated: %d more tokens; use --lines A:B or --full]" % dropped])
-        return out
+        return "\n".join(head + [""] + body)
 
     doc = Document(text)
     label = res.label
     head_extra = ([lic] if lic else []) + ["note: %s" % n for n in res.notes]
-    if args.lines:
+    if args.lines is not None:
         a, b = _parse_lines(args.lines, len(all_lines))
         if a > len(all_lines):
             raise ReadError("%s has only %d lines" % (res.label, len(all_lines)))
         excerpt = ["[%s, lines %d-%d of %d]" % (label, a, b, len(all_lines))] + head_extra + [""] + all_lines[a - 1:b]
         return "\n".join(excerpt)
-    if args.full or (res.text is not None and not modes):  # a catalog entry is short: show all of it
+    plain = not (args.card or args.toc or args.section is not None or args.max_tokens is not None)
+    if args.full or (res.text is not None and plain):  # a catalog entry is short: show all of it
         return "\n".join([header_line(label, doc, total_tokens)] + head_extra + [""] + all_lines)
     if args.toc:
         return "\n".join([header_line(label, doc, total_tokens)] + head_extra + [render_toc(doc)])
-    if args.section:
-        wanted = [w for w in args.section.split(",") if w.strip()]
+    if args.section is not None:
+        # many headings contain a comma: try the whole text as one heading before splitting it
+        whole = args.section.strip() and match_sections(doc, [args.section])[0]
+        wanted = [args.section] if whole else [w for w in args.section.split(",") if w.strip()]
         if not wanted:
             raise ReadError("--section needs at least one heading", EXIT_USAGE)
         sections, missing = match_sections(doc, wanted)
@@ -837,8 +881,8 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     group.add_argument("--toc", action="store_true", help="headings with approximate token counts")
     group.add_argument("--section", metavar="A,B", help="sections whose heading starts with A or B (case-insensitive prefix)")
     group.add_argument("--lines", metavar="A:B", help="1-based inclusive line range")
-    group.add_argument("--full", action="store_true", help="the whole file")
-    parser.add_argument("--max-tokens", type=int, metavar="N", help="cut at a section boundary after about N tokens (estimate: characters / 4)")
+    group.add_argument("--full", action="store_true", help="the whole file (a large downloaded file is still cut unless --max-tokens allows more)")
+    parser.add_argument("--max-tokens", type=int, metavar="N", help="at most about N tokens in any mode (estimate: characters / 4); documents are cut at a section")
     parser.add_argument("--recipe", action="store_true", help="with a pattern id, open its implementation recipe instead of its knowledge note")
     add_global_options(parser)
     parser.set_defaults(func=lambda a: run_with_layout(a, cmd_read))
