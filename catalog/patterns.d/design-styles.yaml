@@ -14,8 +14,8 @@ patterns:
     implementation_status: reference_only
     use_cases: ["magazine and publication sites", "long-form journalism and essays", "case studies and annual reports", "cultural institution sites"]
     fit:
-      domains: [publishing, culture, law, nonprofit, photography, portfolio]
-      moods: [elegant, trustworthy, artistic]
+      domains: [publishing, culture, hospitality, law, nonprofit, photography, portfolio, wedding]
+      moods: [elegant, trustworthy, artistic, romantic]
       audiences: [older-adults]
       surfaces: [story, typography, layout]
       avoid_for: [dashboard, form, productivity]
@@ -51,7 +51,7 @@ patterns:
     implementation_status: reference_only
     use_cases: ["documentation and technical product sites", "research and institutional sites", "design and architecture studios", "event programmes and indexes"]
     fit:
-      domains: [docs, science, architecture, culture, government, law, finance]
+      domains: [docs, science, architecture, culture, government, law, finance, hardware, services]
       moods: [trustworthy, minimal, technical]
       audiences: [older-adults]
       surfaces: [layout, docs, typography]
@@ -87,7 +87,7 @@ patterns:
     implementation_status: reference_only
     use_cases: ["portfolios and single-message product pages", "focused tools, settings and forms", "documentation", "craft-led brands"]
     fit:
-      domains: [portfolio, productivity, docs, craft, law, healthcare]
+      domains: [portfolio, productivity, docs, craft, law, healthcare, agency]
       moods: [minimal, calm, elegant, trustworthy]
       surfaces: [form, layout, product]
       avoid_for: [dashboard, bold, playful, older-adults]
@@ -335,7 +335,7 @@ patterns:
     implementation_status: reference_only
     use_cases: ["AI, robotics and aerospace products", "hardware and mobility launches", "games and esports", "research labs and conferences"]
     fit:
-      domains: [ai, hardware, gaming, science, events]
+      domains: [hardware, gaming, ai, science, events]
       moods: [futuristic, technical, immersive, bold]
       surfaces: [hero, 3d, background]
       avoid_for: [wellness, craft, government, law, healthcare, children, calm, handmade, warm]
@@ -447,7 +447,7 @@ patterns:
     implementation_status: reference_only
     use_cases: ["audio and smart-home control panels", "calculators and dial showpieces", "concept work with few large controls"]
     fit:
-      domains: [music, hardware]
+      domains: [music]
       surfaces: [button]
       avoid_for: [accessible, older-adults, government, healthcare, docs, publishing, form]
       names: [neumorphism, neumorphic, soft-ui]
@@ -517,7 +517,7 @@ patterns:
     implementation_status: reference_only
     use_cases: ["hero statements and brand moments", "section openers and loaders", "campaign and event microsites", "portfolios"]
     fit:
-      domains: [events, music, fashion, culture, agency, portfolio]
+      domains: [events, music, fashion, sports, culture, agency, portfolio]
       moods: [bold, artistic, immersive, playful]
       surfaces: [typography, hero]
       avoid_for: [form, docs, government, healthcare, law, calm, accessible]
@@ -628,7 +628,7 @@ patterns:
     implementation_status: reference_only
     use_cases: ["logo and identity animation", "hero objects for launches", "loaders and posters", "brand moments"]
     fit:
-      domains: [ai, music, fashion]
+      domains: [music, fashion]
       moods: [futuristic, artistic]
       surfaces: [logo, hero, background]
       avoid_for: [docs, publishing, form, government, healthcare, law, trustworthy, calm, accessible]
@@ -667,7 +667,7 @@ patterns:
     implementation_status: reference_only
     use_cases: ["product launches and campaigns", "annual reports and data stories", "long-form features", "case studies"]
     fit:
-      domains: [events, publishing, nonprofit]
+      domains: [events]
       moods: [immersive, artistic]
       surfaces: [story]
       avoid_for: [form, dashboard, docs, productivity, government, accessible, calm]
@@ -705,8 +705,8 @@ patterns:
     implementation_status: reference_only
     use_cases: ["food, wellness and parenting products", "education and craft marketplaces", "gentle consumer apps"]
     fit:
-      domains: [food, wellness, education, craft, nature]
-      moods: [warm, calm, friendly, handmade]
+      domains: [craft, food, wellness, nature, education, hospitality, wedding]
+      moods: [warm, calm, friendly, handmade, romantic]
       audiences: [children]
       avoid_for: [crypto, security, developer, dashboard, futuristic, technical]
       names: [organic-tactile]
@@ -855,7 +855,7 @@ patterns:
     implementation_status: reference_only
     use_cases: ["hero backgrounds behind short headlines", "AI and software launches", "wellness and event pages", "section transitions"]
     fit:
-      domains: [ai, software, wellness, events]
+      domains: []
       moods: [futuristic, calm, immersive]
       surfaces: [hero, background]
       avoid_for: [dashboard, chart, docs, publishing, government, law]
@@ -894,7 +894,7 @@ patterns:
     implementation_status: reference_only
     use_cases: ["audio and music tools", "instruments and calculators", "hardware companion apps", "tactile brand moments"]
     fit:
-      domains: [music, hardware]
+      domains: [music]
       moods: [retro]
       surfaces: [button]
       avoid_for: [productivity, publishing, docs, accessible]
@@ -928,11 +928,11 @@ patterns:
     implementation_status: reference_only
     use_cases: ["bars, hotels, galas and weddings", "jewellery and premium spirits", "film and theatre promotion", "heritage boutiques"]
     fit:
-      domains: [wedding, hospitality, luxury, culture, events]
-      moods: [luxurious, elegant, romantic, retro]
+      domains: [luxury, culture, hospitality, events]
+      moods: [luxurious, elegant, retro, romantic]
       surfaces: [typography]
       avoid_for: [developer, dashboard, software, ai, children, productivity]
-      names: [art-deco]
+      names: [art-deco, roaring-twenties, speakeasy]
       context_names: [deco, gatsby]
       variance: [6, 8]
       density: [3, 6]

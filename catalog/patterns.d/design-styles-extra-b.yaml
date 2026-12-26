@@ -47,7 +47,7 @@ patterns:
     implementation_status: reference_only
     use_cases: ["education and children's products", "creative and whiteboarding tools", "indie products, blogs and portfolios", "onboarding, empty states and annotation layers"]
     fit:
-      domains: [education, nonprofit, portfolio, publishing]
+      domains: [education, portfolio, publishing, nonprofit]
       moods: [playful, friendly, handmade, warm]
       audiences: [children, creators]
       avoid_for: [finance, healthcare, law, dashboard, developer, luxury, elegant, luxurious]

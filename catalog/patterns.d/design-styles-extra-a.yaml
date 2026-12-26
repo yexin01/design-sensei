@@ -15,7 +15,7 @@ patterns:
     implementation_status: reference_only
     use_cases: ["marketing sites and content-first apps", "icon-led onboarding and mobile screens", "infographics and simple data summaries", "low-power or print-friendly interfaces"]
     fit:
-      domains: [software, education, government, ecommerce, healthcare]
+      domains: [software, education, government, ecommerce, healthcare, services]
       moods: [minimal, friendly, trustworthy]
       audiences: [older-adults]
       surfaces: [form, layout, chart]
