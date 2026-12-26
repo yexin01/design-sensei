@@ -16,8 +16,8 @@ from .. import cssscan, htmlscan
 
 SKIP_DIRS = {".git", "node_modules", "dist", "build", ".next", ".turbo", "coverage", "__pycache__", ".venv", ".cache", "out", ".vercel", ".nuxt", ".svelte-kit",
              ".astro", ".output", "vendor"}
-# those of them that can also be an address of the site, as in app/vendor/page.tsx
-_ALSO_ROUTES = {"dist", "build", "coverage", "out", "vendor"}
+# those of them that can also be an address of the site, as in app/vendor/page.tsx, or a part of its source, as in src/features/build
+_ALSO_SOURCE = {"dist", "build", "coverage", "out", "vendor"}
 _ROUTE_PARENTS = {"app", "pages", "routes"}
 _COMPONENT = re.compile(r"\.(?:tsx|jsx|vue|svelte|astro)$|^page\.js$", re.IGNORECASE)  # what is written, not what a build writes
 DIALECTS = {".html": "html", ".htm": "html", ".vue": "vue", ".svelte": "svelte", ".astro": "astro", ".jsx": "jsx", ".tsx": "jsx", ".js": "jsx",
@@ -49,6 +49,8 @@ def _css_comments(text: str, first: int, line_comments: bool) -> Iterator[Tuple[
 
 
 _INCLUDE = re.compile(r"\{%|<%|<\?(?:php|=)|\{\{[>{]")
+# CSS-in-JS: ${media.wide} { ... } is a query, ${Icon} { ... } a component
+_QUERY_IN_CODE = re.compile(r"(^|[;{}])([ \t]*)(?=var\(--js-expr-[a-z_$][\w$-]*\)[ \t]*\{)", re.MULTILINE)
 
 
 class Sheet(NamedTuple):
@@ -136,6 +138,7 @@ class SourceFile(object):
         for line, tag, content, assigned in self.scan.templates:
             if not tag:
                 continue
+            content = _QUERY_IN_CODE.sub(r"\1\2@media ", content)
             if tag.startswith("keyframes"):  # named as the ${name} that uses them reads
                 text = "@keyframes var(--js-expr-%s) {%s}" % (assigned, content)
             elif tag.startswith(("createGlobalStyle", "injectGlobal")):
@@ -248,9 +251,10 @@ def _matches(names: List[str], pattern: List[str]) -> bool:
     return False
 
 
-def _is_route(parents: Sequence[str], folder: Path) -> bool:
-    """A part of the site, told from build output or third-party code of the same name by the components in it."""
-    if not _ROUTE_PARENTS.intersection(parents):
+def _is_source(parents: Sequence[str], folder: Path) -> bool:
+    """A part of the site, told from build output or third-party code of the same name by where it is and the components in it."""
+    where = _ROUTE_PARENTS if folder.name == "vendor" else _ROUTE_PARENTS | {"src"}
+    if not where.intersection(parents):
         return False
     return any(_COMPONENT.search(name) for _, _, names in itertools.islice(os.walk(str(folder)), 200) for name in names)
 
@@ -272,9 +276,9 @@ def load_project(target: Path, exclude: Sequence[str] = (), root: Optional[Path]
         for dirpath, dirnames, filenames in os.walk(str(target), followlinks=False):
             here = Path(dirpath).relative_to(target).as_posix()
             within = [part for part in (above + here).split("/") if part not in ("", ".")]
-            routes = {d for d in _ALSO_ROUTES.intersection(dirnames) if _is_route(within, Path(dirpath) / d)}
-            skipped_folders.extend(posixpath.normpath(posixpath.join(here, d)) for d in sorted(_ALSO_ROUTES.intersection(dirnames) - routes))
-            dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS or d in routes)
+            source = {d for d in _ALSO_SOURCE.intersection(dirnames) if _is_source(within, Path(dirpath) / d)}
+            skipped_folders.extend(posixpath.normpath(posixpath.join(here, d)) for d in sorted(_ALSO_SOURCE.intersection(dirnames) - source))
+            dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS or d in source)
             for name in sorted(filenames):
                 p = Path(dirpath) / name
                 if is_supported(p) and not p.is_symlink():

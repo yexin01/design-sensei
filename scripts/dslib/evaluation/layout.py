@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import itertools
 import re
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from .. import cssscan
 from ..htmlscan import Node
@@ -73,6 +73,11 @@ def _viewport_units(ctx: Context) -> None:
                 ctx.add("RESP-003", source.rel, d.line, "inline %s uses 100vh" % d.prop)
 
 
+def _on_phones(variants: Sequence[str]) -> bool:
+    """Do these variants limit a utility to small or touch screens?"""
+    return any(re.search(r"max-|coarse|touch|hover:none", part) for part in variants)
+
+
 def _field_selector(selector: str) -> bool:
     last = parse_selector(selector).compounds[-1]
     if last.element or any(re.match(r"type=(?:%s)$" % "|".join(_NON_TEXT_INPUTS), a) for a in last.attrs):
@@ -106,7 +111,7 @@ def _small_fields(ctx: Context) -> None:
         sizes = [12.0 if u == "text-xs" else 14.0 if u == "text-sm" else _arbitrary_size(u) for u in plain]
         small = [s for s in sizes if s and s < 16]
         small += [s for s in (font_size_px(d.value) for d in inline_decls(node) if d.prop == "font-size") if s and s < 16]
-        touch = [u for v, u in map(split_variants, ctx.tokens(node)) if any(re.search(r"max-|coarse|touch|hover:none", part) for part in v)]
+        touch = [u for v, u in map(split_variants, ctx.tokens(node)) if _on_phones(v)]
         if small and not any(u in ("text-base", "text-lg") or re.match(r"text-\d?xl$", u) or (_arbitrary_size(u) or 0) >= 16 for u in touch):
             ctx.add("RESP-004", source.rel, node.line, "%gpx text on <%s>" % (small[0], node.name))
 
@@ -129,6 +134,19 @@ _NEGATIVE = re.compile(r"(?:^|\s)-\d|calc\([^)]*-")
 _STICKS_OUT = re.compile(r"^-(?:inset|m|top|right|bottom|left)[xytrbl]?-|^(?:inset|m)[xy]?-\[-")
 
 
+def _makes_room(decls: Iterable[cssscan.Decl]) -> bool:
+    """Would these declarations give a small box a size that is easy to hit?"""
+    for d in decls:
+        value = d.value.strip().lower()
+        if re.match(r"(?:min-)?(?:width|height|inline-size|block-size)$", d.prop):
+            px = length_px(value)
+            if px is None or px >= 24:
+                return True
+        elif d.prop.startswith("padding") and value not in ("0", "0px"):
+            return True
+    return False
+
+
 def _too_small(decls: Iterable[cssscan.Decl]) -> Optional[str]:
     values = {d.prop: d.value.strip().lower() for d in decls}
     width, height = (length_px(values.get(name, values.get(logical, ""))) for name, logical in (("width", "inline-size"), ("height", "block-size")))
@@ -139,6 +157,11 @@ def _too_small(decls: Iterable[cssscan.Decl]) -> Optional[str]:
     if any((length_px(values.get(name, "")) or 0) >= 24 for name in ("min-width", "min-height", "min-inline-size", "min-block-size")):
         return None
     return "%gx%g px" % (width, height)
+
+
+def _in_a_sentence(link: Node) -> bool:
+    """A target among words is exempt from the minimum size: the line height sets it."""
+    return link.parent is not None and any(len(text.strip()) > 1 for text, _ in link.parent.texts)
 
 
 class _Boxes(object):
@@ -175,8 +198,8 @@ class _Boxes(object):
             if (entry.sheet.scoped and entry.source is not source or sheets is not None and entry.source not in sheets
                     or not matches(node, selector, own, self.ctx.tokens)):
                 continue
-            if not entry.is_base():  # larger on touch screens, or on phones
-                if _too_small(entry.rule.decls) is None:
+            if not entry.is_base():
+                if not _desktop_only(entry) and _makes_room(entry.rule.decls):  # larger on touch screens, or on phones
                     return None, "", ""
                 continue
             found.append((specificity(selector), order, entry))
@@ -186,11 +209,15 @@ class _Boxes(object):
             if d.important or d.prop not in decls or not decls[d.prop].important:
                 decls[d.prop] = d
         size = _too_small(decls.values())
-        if not size or node.lname == "a" and (decls["display"].value.strip().lower() if "display" in decls else "") not in _BLOCKS:
+        display = decls["display"].value.strip().lower() if "display" in decls else ""
+        if not size or node.lname == "a" and (display not in _BLOCKS or display.startswith("inline") and _in_a_sentence(node)):
             return None, "", ""
         entry = next(e for _, _, e in reversed(found) if any(d.prop in ("width", "inline-size") for d in e.rule.decls))
         text = next((t for t in entry.rule.selectors if matches(node, parse_selector(t), own, self.ctx.tokens)), entry.rule.selectors[0])
         return entry, text, size
+
+
+_SIZE_UTILITY = re.compile(r"^(?:(?:min-)?[wh]|size|p[xytrbl]?)-")
 
 
 def _targets(ctx: Context) -> None:
@@ -208,6 +235,8 @@ def _targets(ctx: Context) -> None:
             if not is_dom(node, source.dialect) or not (node.lname in ("button", "summary") or node.static("role") == "button" or node.lname == "a" and node.has("href")):
                 continue
             tokens = [split_variants(t) for t in ctx.tokens(node)]
+            if any(_on_phones(v) and _SIZE_UTILITY.match(u) or not v and u == "sr-only" for v, u in tokens):
+                continue
             if any(v and v[-1] in ("before", "after") and _STICKS_OUT.match(u) for v, u in tokens) or any(
                     "absolute" in ctx.tokens(child) and any(_STICKS_OUT.match(t) for t in ctx.tokens(child)) for child in node.children):
                 continue  # a layer that sticks out takes the taps around it
@@ -237,12 +266,39 @@ def _targets(ctx: Context) -> None:
 _WIDEST = {"width": 480, "min-width": 400}  # px that still fit a phone
 _WIDTH_UTILITY = re.compile(r"^(min-)?w-\[(\d*\.?\d+(?:px|rem))\]$")
 _SCROLLS_OR_SCALES = ("table", "pre", "svg", "canvas")
+_SCROLLER = re.compile(r"Scroll|Carousel|Swiper|Slider|Marquee|Table")  # components that hold what is wider than they are
 _DRAWN_ONCE = re.compile(r"\bImageResponse\b|\bsatori\b|[\"']remotion[\"']")  # a social card or a video frame has one size
 
 
 def _too_wide(prop: str, value: str) -> Optional[float]:
     px = length_px(value) if prop in _WIDEST else None
     return px if px and px > _WIDEST[prop] else None
+
+
+class _Room(object):
+    """Whether something around an element lets it be wider than the screen: it scrolls, clips, or is not shown on a phone.
+    Each element is looked at once, however many wide ones it holds."""
+
+    def __init__(self, ctx: Context):
+        self.ctx = ctx
+        self.known = {}  # type: Dict[int, bool]
+
+    def holds(self, node: Node) -> bool:
+        return (node.lname == "table" or node.name[:1].isupper() and bool(_SCROLLER.search(node.name))
+                or any(t == "hidden" or re.match(r"overflow-(?:x-)?(?:auto|scroll|hidden|clip)$", t) for t in self.ctx.tokens(node)))
+
+    def around(self, node: Node) -> bool:
+        passed, found = [], False
+        for above in node.ancestors():
+            if id(above) in self.known:
+                found = self.known[id(above)]
+                break
+            passed.append(above)
+            if self.holds(above):
+                found = True
+                break
+        self.known.update((id(above), found) for above in passed)
+        return found
 
 
 def _fixed_widths(ctx: Context) -> None:
@@ -260,6 +316,8 @@ def _fixed_widths(ctx: Context) -> None:
                 ctx.add("RESP-006", entry.source.rel, d.line, "%s: %gpx on %s" % (d.prop, px, entry.rule.selectors[0]))
     capped = {parse_selector(s).compounds[-1].tag for e in ctx.entries if any(d.prop in ("max-width", "max-inline-size") for d in e.rule.decls)
               for s in e.rule.selectors}
+    room = _Room(ctx)
+    drawn_once = {source.rel for source in ctx.scripted() if _DRAWN_ONCE.search(source.text)}
     for source, node in ctx.nodes():
         tokens = [split_variants(t) for t in ctx.tokens(node)]
         own = {u for v, u in tokens if not v}
@@ -268,12 +326,11 @@ def _fixed_widths(ctx: Context) -> None:
         decls = inline_decls(node)
         written += [] if any(d.prop == "max-width" for d in decls) else ["%s: %s" % (d.prop, d.value) for d in decls if d.prop in _WIDEST]
         wide = [text for text in written if _too_wide(*text.split(": "))]
-        if not wide or not is_dom(node, source.dialect) or node.lname in _SCROLLS_OR_SCALES or node.lname in capped or _DRAWN_ONCE.search(source.text):
+        if not wide or not is_dom(node, source.dialect) or node.lname in _SCROLLS_OR_SCALES or node.lname in capped or source.rel in drawn_once:
             continue
-        # narrower at some width, capped, or decoration that lies outside the flow
-        if any(u.startswith("max-w-") or v and re.match(r"(?:min-)?w-", u) for v, u in tokens) or own & {"absolute", "fixed"} or node.static("aria-hidden") == "true":
-            continue
-        if any(a.lname == "table" or any(re.match(r"overflow-(?:x-)?(?:auto|scroll|hidden|clip)$", t) for t in ctx.tokens(a)) for a in node.ancestors()):
+        # narrower at some width, capped, not shown on a phone, or decoration that lies outside the flow
+        if (any(u.startswith("max-w-") or v and re.match(r"(?:min-)?w-", u) for v, u in tokens) or own & {"absolute", "fixed", "hidden"}
+                or node.static("aria-hidden") == "true" or room.around(node)):
             continue
         ctx.add("RESP-006", source.rel, node.line, "%s on <%s>" % (wide[0], node.name))
 

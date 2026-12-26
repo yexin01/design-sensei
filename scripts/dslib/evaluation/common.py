@@ -177,11 +177,12 @@ def inline_decls(node: Node) -> List[cssscan.Decl]:
 
 
 ICON_PACKAGES = r"(?:lucide-react|lucide-vue-next|lucide-svelte|@lucide/\w+|@heroicons/[\w/.-]+|react-icons(?:/\w+)?|@phosphor-icons/\w+|@radix-ui/react-icons|@tabler/icons(?:-\w+)?|@mui/icons-material(?:/\w+)?|react-feather)"
-_ICON_IMPORT = re.compile(r"""import\s+(?:type\s+)?(\{[^{}]*\}|[\w$]+)\s+from\s*["'](""" + ICON_PACKAGES + r""")["']""")
-_ICON_NAME = re.compile(r"(?:Icon$|^Icon[A-Z]|^(?:Fa|Fi|Hi|Io|Md|Lu|Bs|Ri|Tb|Ai|Ph)[A-Z]\w+)")
+_ICON_IMPORT = re.compile(r"""import\s+(?:type\s+)?(\{[^{}]*\}|(?:\*\s+as\s+)?[\w$]+)\s+from\s*["'](""" + ICON_PACKAGES + r""")["']""")
+_ICON_NAME = re.compile(r"Icon$|^Icon[A-Z]")
 
 
 def icon_imports(source: SourceFile) -> set:
+    """What the file calls the icons that it imports: one by one, or all of them (``import * as Icons``)."""
     names = set()  # type: set
     for m in _ICON_IMPORT.finditer(source.text):
         clause = m.group(1)
@@ -191,13 +192,13 @@ def icon_imports(source: SourceFile) -> set:
                 if words:
                     names.add(words[-1])
         else:
-            names.add(clause)
+            names.add(clause.split()[-1])
     return names
 
 
 def is_icon(node: Node, icons: set) -> bool:
-    last = node.name.split(".")[-1]
-    return node.name in icons or bool(_ICON_NAME.search(last))
+    parts = node.name.split(".")
+    return node.name in icons or parts[0] in icons or bool(_ICON_NAME.search(parts[-1]))
 
 
 _NAMING_ATTRS = ("aria-label", "aria-labelledby", "title")

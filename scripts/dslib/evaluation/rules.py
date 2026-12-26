@@ -32,7 +32,7 @@ def _table(category: str, rows) -> "list":
 _RULES = (
     _table("accessibility", [
         ("A11Y-001", ERROR, "image without an alt attribute", "add alt text, or alt=\"\" for decorative images"),
-        ("A11Y-002", WARNING, "focus outline removed with no visible focus replacement for those elements", "add a :focus-visible style (outline or box-shadow) that targets the same elements"),
+        ("A11Y-002", WARNING, "focus outline removed with no clear focus style in its place", "add a :focus-visible style (outline or box-shadow) for the same elements; new text colour alone is easy to miss"),
         ("A11Y-003", WARNING, "<html> without a lang attribute", "add lang=\"en\" (or the page language)"),
         ("A11Y-004", WARNING, "click handler on a non-interactive element without role, tabindex and a key handler", "use <button>/<a>, or add role, tabindex=\"0\" and Enter/Space handlers"),
         ("A11Y-005", ERROR, "viewport settings block zooming", "remove user-scalable=no / maximum-scale=1"),
@@ -100,7 +100,7 @@ _RULES = (
         ("TECH-002", WARNING, "placeholder text (lorem ipsum) still present", "replace with real copy"),
         ("TECH-003", INFO, "placeholder link (href=\"#\")", "link somewhere real or use a button"),
         ("TECH-004", WARNING, "package.json could not be used (invalid JSON or unexpected shape)", "fix package.json; dependency checks were skipped"),
-        ("TECH-005", INFO, "dark page or theme without color-scheme", "set color-scheme on :root (dark, or light dark): without it scrollbars and form fields stay light"),
+        ("TECH-005", INFO, "dark page or theme without color-scheme", "set color-scheme where the page turns dark (:root, or the selector that switches the theme): without it scrollbars and form fields stay light"),
         ("TECH-006", WARNING, "scan incomplete: files were skipped", "evaluate subdirectories separately, or leave a file out on purpose with --exclude"),
     ])
     + _table("ai-slop", [

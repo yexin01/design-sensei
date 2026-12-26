@@ -29,20 +29,51 @@ class FocusStylesThatDrawNothing(Samples):
         self.compare("A11Y-002", "a.jsx",
                      ["outline-none focus:ring-2", "outline-none focus:ring-blue-500", "border outline-none focus:ring-0 focus:border-blue-600",
                       "outline-none focus:[box-shadow:0_0_0_3px_blue]", "outline-none focus:inset-ring-2", "outline-none focus:shadow-[0_0_0_3px_blue]",
-                      "outline-none focus:bg-blue-50"],
+                      "outline-none focus:bg-blue-50", "outline-none focus:-translate-y-1", "sr-only outline-none focus:not-sr-only"],
                      ["outline-none focus:ring-0", "outline-none focus:ring-transparent", "outline-none focus:shadow-none", "outline-none focus:border-transparent",
-                      "outline-none focus:ring-offset-2", "outline-none focus:outline-offset-2", "outline-none focus:outline-0"], BUTTON)
+                      "outline-none focus:ring-offset-2", "outline-none focus:outline-offset-2", "outline-none focus:outline-0",
+                      "outline-none focus:ring-2 focus:ring-transparent", "outline-none focus:text-blue-700", "outline-none focus:font-bold"], BUTTON)
 
     def test_declarations(self):
         self.compare("A11Y-002", "a.scss",
                      ["box-shadow: var(--ring)", "box-shadow: 0 0 0 var(--w) blue", "box-shadow: 0 0 0 0 transparent, 0 0 0 3px blue", "box-shadow: inset 0 0 4px #00f",
-                      "box-shadow: 0 0 0 rem(3) $blue", "border-color: transparent transparent blue", "background: #eee 0 0 no-repeat"],
+                      "box-shadow: 0 0 0 rem(3) $blue", "border-color: transparent transparent blue", "background: #eee 0 0 no-repeat", "transform: scale(1.05)",
+                      "svg { stroke: blue; }", "text-decoration-thickness: 3px"],
                      ["box-shadow: 0 0 0 0 transparent", "box-shadow: 0 0 0 0px blue", "box-shadow: 0 0 0 3px rgba(0,0,0,0)", "border: 1px solid transparent",
-                      "background: transparent", "background: rgb(0 0 0 / 0)"], "button:focus { outline: none; %s }\n")
+                      "background: transparent", "background: rgb(0 0 0 / 0)", "color: blue", "font-weight: 700"], "button:focus { outline: none; %s }\n")
         self.compare("A11Y-002", "a.css",
                      ["outline-style: solid; outline-width: 2px", "outline-style: auto", "outline: thick solid blue", "text-decoration: underline"],
                      ["outline-width: 0", "outline: 2px solid rgba(0,0,0,0)"], "button { outline: none }\nbutton:focus-visible { %s }\n")
         self.compare("A11Y-002", "b.css", ["focus:ring-2"], ["focus:ring-0"], ".btn { @apply px-2 outline-none %s; }\n")
+
+    def test_the_focus_under_other_names(self):
+        ring = "{ outline: 2px solid blue }"
+        self.compare("A11Y-002", "a.css",
+                     [".btn { outline: none }\n.btn.focus-visible " + ring, ".js-focus-visible :focus:not(.focus-visible) { outline: 0 }", ".btn { outline: none }\n.btn[data-focus-visible] " + ring,
+                      ".btn { outline: none }\n[data-keyboard] .btn:focus " + ring, ".search { outline: none }\n.box:has(:focus-visible) " + ring, ".using-mouse .btn:focus { outline: none }", ":where(a, button):focus { outline: none }\nbutton:focus-visible, a:focus-visible " + ring],
+                     # a state on its own names none of the elements it is for
+                     [".btn { outline: none }\n[data-active] .copy { opacity: 1 }", ".btn { outline: none }\n:focus .copy " + ring, ".btn { outline: none }\n.other.focus-visible " + ring,
+                      ".btn.touch-target:focus { outline: none }", ".using-mouse .btn:focus { outline: none }\n.btn:focus { outline: none }",
+                      # the more specific removal wins over the general ring
+                      "form .btn:focus { outline: none }\n.btn:focus-visible " + ring], "%s\n")
+
+    def test_classes_that_cannot_all_be_read(self):
+        self.compare("A11Y-002", "a.tsx",
+                     ['cn("outline-none", focusRing)', 'clsx("outline-none", { "ring-2": focused })', "`outline-none ${styles.focus}`", 'cn("outline-none", isFocusVisible && "ring-2")'],
+                     ['cn("outline-none", className)', 'cn("outline-none", wide && "w-full")', '"outline-none"'], 'export const A = () => <button className={%s}>Go</button>;\n')
+        self.check("A11Y-002", [("a.tsx", 'const base = "focus-visible:ring-2";\nexport const A = () => <button className={`outline-none ${base}`}>Go</button>;\n'),
+                                ("a.svelte", '<button class="outline-none" class:ring-2={focused}>Go</button>')],
+                   [("a.svelte", '<button class="outline-none" class:wide={big}>Go</button>')])
+
+    def test_mixins_of_styled_components(self):
+        self.compare("A11Y-002", "a.tsx",
+                     ["outline: none;\n  &:focus-visible { ${focusRing} }", "outline: none;\n  &:focus-visible { ${({ theme }) => theme.focusRing}; }", "${focusRing}\n  outline: none;",
+                      "outline: none;\n  ${hidden}\n  &:focus-visible { outline: 2px solid blue; }"],
+                     ["outline: none;\n  ${spacing}", "${spacing}\n  outline: none;"], "export const B = styled.button`\n  %s\n`;\n")
+
+    def test_a_mixin_on_its_own_line_hides_nothing_that_follows(self):
+        self.compare("MOT-005", "a.tsx", ["${text}\n  color: red;"], ["${text}\n  transition: all 0.2s;", "${text};\n  transition: all 0.2s;", "${text} ${more}\n\n  ${third}\n  transition: all 0.2s;"],
+                     "const P = styled.p`\n  %s\n`;\n")
 
 
 class NamesOfComponents(Samples):
@@ -50,21 +81,27 @@ class NamesOfComponents(Samples):
         self.compare("A11Y-012", "a.tsx",
                      ['<Button size="icon"><X /><span className="sr-only">Close</span></Button>', '<Button size="icon" aria-label="Close"><X /></Button>',
                       '<Button size="icon" {...props}><X /></Button>', '<Button size="icon">{icon}</Button>', '<Tooltip title="Close"><IconButton><X /></IconButton></Tooltip>',
-                      "<CloseButton><X /></CloseButton>", "<Item render={<Button><X /></Button>}>Close</Item>", '<Button aria-hidden="true"><X /></Button>'],
-                     ['<Button size="icon"><X className="h-4" /></Button>', '<Button size="icon">{dark ? <Sun /> : <Moon />}</Button>', "<IconButton onClick={close}><X /></IconButton>"],
+                      "<CloseButton><X /></CloseButton>", "<Item render={<Button><X /></Button>}>Close</Item>", '<Button aria-hidden="true"><X /></Button>',
+                      '<Button slot="increment"><X /></Button>', "<ComboBox><Label>Pet</Label><Button><X /></Button></ComboBox>", "<DatePicker><Label>Day</Label><Button><X /></Button></DatePicker>",
+                      '<Hint description="Close"><Tooltip description="Close"><Button><X /></Button></Tooltip></Hint>'],
+                     ['<Button size="icon"><X className="h-4" /></Button>', '<Button size="icon">{dark ? <Sun /> : <Moon />}</Button>', "<IconButton onClick={close}><X /></IconButton>",
+                      '<Button slot="close"><X /></Button>', "<Tooltip><Button><X /></Button></Tooltip>"],
                      ICONS + "export default () => %s;\n")
         self.compare("A11Y-013", "a.tsx",
-                     ['<Link href="/x" aria-label="GitHub"><X /></Link>', '<Link href="/x"><X /> GitHub</Link>', '<Link href="/"><Logo /></Link>'],
-                     ['<Link href="/x"><X /></Link>', "<Button asChild><Link href='/x'><X /></Link></Button>"], ICONS + "export default () => %s;\n")
+                     ['<Link href="/x" aria-label="GitHub"><X /></Link>', '<Link href="/x"><X /> GitHub</Link>', '<Link href="/"><Logo /></Link>',
+                      '<Link href="/x"><AiCard /></Link>', '<Link href="/x"><MdPreview /></Link>', '<Link href="/x"><Icons /></Link>'],
+                     ['<Link href="/x"><X /></Link>', "<Button asChild><Link href='/x'><X /></Link></Button>", '<Link href="/x"><Lucide.Github /></Link>', '<Link href="/x"><GithubIcon /></Link>'],
+                     ICONS + "import * as Lucide from 'lucide-react';\nexport default () => %s;\n")
 
     def test_fields_named_only_by_a_placeholder(self):
         self.compare("A11Y-011", "a.tsx",
                      ['<TextField placeholder="Email" label="Email" />', '<Input aria-label="Email" placeholder="a@b.c" />',
                       '<Label htmlFor="e">Email</Label><Input id="e" placeholder="a@b.c" />', '<FormControl><Input placeholder="a@b.c" /></FormControl>',
                       '<Form.Item label="Email"><Input placeholder="a@b.c" /></Form.Item>', '<Input type="email" name="email" />', '<Row label="Email"><input type="email" /></Row>',
-                      '<Input placeholder="a@b.c" {...props} />'],
+                      '<Input placeholder="a@b.c" {...props} />', '<ComboBox><Label>Pet</Label><Input placeholder="Cat" /></ComboBox>', '<FormRow label="Email"><Input placeholder="a@b.c" /></FormRow>',
+                      '<Text as="label" htmlFor="e">Email</Text><Input id="e" placeholder="a@b.c" />'],
                      ['<TextField placeholder="Email" />', '<Input name="email" placeholder="a@b.c" />', '<Label>Email</Label><Input placeholder="a@b.c" />',
-                      '<Form.Item name="email"><Input placeholder="a@b.c" /></Form.Item>'],
+                      '<Form.Item name="email"><Input placeholder="a@b.c" /></Form.Item>', '<Text as="label">Email</Text><Input id="e" placeholder="a@b.c" />'],
                      "export default () => <form>%s</form>;\n")
 
     def test_the_tab_order_of_a_control_that_has_a_name(self):
@@ -83,22 +120,48 @@ class MotionBehindNames(Samples):
                       "export const s: Keyframes = keyframes`from { left: 9px }`;\nconst x = css`animation: ${s} ${time} ease;`;",
                       "const s = keyframes`from { left: 9px }`;\nconst P = styled.div`animation-name: ${s}; animation-duration: 1s;`;"])
 
+    def test_keyframes_belong_to_their_file(self):
+        fade, slide = ("export const s = keyframes`from { %s }`;\n" % what for what in ("opacity: 0", "left: 9px"))
+        used = "const P = styled.div`animation: ${s} 1s;`;\n"
+        guarded = "const P = styled.div`animation: ${s} 1s; @media (prefers-reduced-motion: reduce) { animation: none; }`;\n"
+        for files, expected in (({"a.ts": fade + used, "b.ts": slide + guarded}, []), ({"a.ts": slide + used, "b.ts": fade + used}, ["a.ts"]),
+                                ({"a.ts": "import { s } from './b';\n" + used, "b.ts": slide}, ["a.ts"]), ({"a.ts": "import { s } from './b';\n" + used, "b.ts": slide, "c.ts": fade}, [])):
+            with self.subTest(files):
+                self.assertEqual([f.path for f in self.findings(self.site(files)) if f.code == "MOT-001"], expected)
+
+    def test_named_queries_in_components(self):
+        self.compare("MOT-001", "a.ts",
+                     ["${media.motionOk} { animation: ${s} 1s; }", "animation: ${s} 1s; ${reducedMotion} { animation: none; }", "animation: ${s} 1s; ${media.reducedMotion`animation: none;`}",
+                      "@media ${(p) => p.theme.motionSafe} { animation: ${s} 1s; }", "animation: ${s} 1s; ${media.noMotion} { animation: none; }", "animation: ${s} 1s;\n  ${noMotion}"],
+                     ["${media.wide} { animation: ${s} 1s; }", "${Icon} { animation: ${s} 1s; }", "animation: ${s} 1s;\n  ${reducedPadding}"], "const s = keyframes`from { left: 9px }`;\nconst P = styled.div`\n  %s\n`;\n")
+
     def test_named_queries_and_mixins(self):
         self.compare("MOT-001", "a.css",
                      ["@custom-media --ok (prefers-reduced-motion: no-preference);\n@media (--ok) { .a { animation: slide 1s } }",
                       "@custom-media --ok (prefers-reduced-motion: no-preference);\n@custom-media --fancy (--ok);\n@media (--fancy) { .a { animation: slide 1s } }",
                       "@custom-media --calm (prefers-reduced-motion: reduce);\n@media not (--calm) { .a { animation: slide 1s } }",
-                      "@media (--motionOK) { .a { animation: slide 1s } }", ".a { animation: slide 1s }\n@media (--motionNotOK) { .a { animation: none } }"],
-                     ["@custom-media --md (width >= 48rem);\n@media (--md) { .a { animation: slide 1s } }"], SLIDE + "%s\n")
+                      "@media (--motionOK) { .a { animation: slide 1s } }", ".a { animation: slide 1s }\n@media (--motionNotOK) { .a { animation: none } }",
+                      ".a { @variant motion-safe { animation: slide 1s } }", ".a { animation: slide 1s; @variant motion-reduce { animation: none } }",
+                      "@custom-variant calm (@media (prefers-reduced-motion: reduce));\n.a { animation: slide 1s; @variant calm { animation: none } }",
+                      "@custom-variant calm { @media (prefers-reduced-motion: reduce) { @slot; } }\n.a { animation: slide 1s; @variant calm { animation: none } }"],
+                     ["@custom-media --md (width >= 48rem);\n@media (--md) { .a { animation: slide 1s } }", ".a { @variant md { animation: slide 1s } }",
+                      "@custom-variant motion-wide (@media (width >= 48rem));\n.a { @variant motion-wide { animation: slide 1s } }"], SLIDE + "%s\n")
+        self.compare("MOT-001", "a.less", ["@media @calm { .a { animation: none } }"], ["@media @wide { .a { animation: none } }"],
+                     SLIDE + "@calm: ~\"(prefers-reduced-motion: reduce)\";\n@wide: ~\"(min-width: 60em)\";\n.a { animation: slide 1s }\n%s\n")
         ok = "@mixin motion-ok { @media (prefers-reduced-motion: no-preference) { @content; } }\n"
         self.compare("MOT-001", "a.scss",
                      [ok + ".a { @include motion-ok { animation: slide 1s; } }", ok + ".a { @include m.motion-ok() { animation: slide 1s; } }",
                       "@mixin calm { @media (prefers-reduced-motion: reduce) { @content; } }\n.a { animation: slide 1s; @include calm { animation: none; } }",
                       "@mixin calm { @media (prefers-reduced-motion: reduce) { @content; } }\n.a { animation: slide 1s; @include tools.calm { animation: none; } }",
-                      ".a { animation: slide 1s; @include reduced-motion { animation: none; } }"],
+                      ".a { animation: slide 1s; @include reduced-motion { animation: none; } }", ".a { animation: slide 1s; @include respond(reduced-motion) { animation: none; } }",
+                      "$calm: '(prefers-reduced-motion: reduce)';\n.a { animation: slide 1s; @media #{$calm} { animation: none; } }",
+                      ".a { animation: slide 1s; @media #{$reduced-motion} { animation: none; } }",
+                      # one of the same name that wraps nothing says nothing about the other
+                      "@mixin calm { @media (prefers-reduced-motion: reduce) { @content; } }\n@mixin calm { color: red; }\n.a { animation: slide 1s; @include calm { animation: none; } }"],
                      ["@mixin wide { @media (min-width: 60em) { @content; } }\n.a { @include wide { animation: slide 1s; } }", ".a { @include tablet { animation: slide 1s; } }",
                       "@mixin motion-wide { @media (min-width: 60em) { @content; } }\n.a { @include motion-wide { animation: slide 1s; } }",
-                      "@mixin motion-hover { &:hover { @content; } }\n.a { @include motion-hover { animation: slide 1s; } }"], SLIDE + "%s\n")
+                      "@mixin motion-hover { &:hover { @content; } }\n.a { @include motion-hover { animation: slide 1s; } }", ".a { @include respond(tablet) { animation: slide 1s; } }",
+                      "$wide: '(min-width: 60em)';\n.a { @media #{$wide} { animation: slide 1s; } }"], SLIDE + "%s\n")
 
 
 class SizesOfRealControls(Samples):
@@ -111,13 +174,18 @@ class SizesOfRealControls(Samples):
                       small + "@media (pointer: coarse) { .x { width: 44px; height: 44px } }" + button, small + '</style><button type="button"><span class="x"></span> Close</button>',
                       ".x { position: relative; width: 16px; height: 16px } .x::after { content: ''; position: absolute; inset: -14px }" + button,
                       small + '</style><a class="x" href="/">x</a>', ".x { width: 44px !important } " + small + button,
-                      ".top .x { width: 44px; height: 44px } " + small + "</style><div class=top><button class=x type=button>x</button></div>"],
+                      ".top .x { width: 44px; height: 44px } " + small + "</style><div class=top><button class=x type=button>x</button></div>",
+                      small + "@media (max-width: 40em) { .x { padding: 14px } }" + button,
+                      ".x { display: inline-flex; width: 20px; height: 20px }</style><p>See the <a class=x href=/>map</a> for more</p>"],
                      [small + button, ".x { width: 44px; height: 44px } .bar .x { width: 16px; height: 16px }</style><p class=bar><button class=x type=button>x</button></p>",
-                      ".x { display: inline-flex; width: 20px; height: 20px }</style><a class=x href=/>x</a>", small + "</style><details><summary class=x>x</summary>a</details>"],
+                      ".x { display: inline-flex; width: 20px; height: 20px }</style><a class=x href=/>x</a>", small + "</style><details><summary class=x>x</summary>a</details>",
+                      small + "@media (max-width: 40em) { .x { color: red } }" + button, small + "@media (max-width: 40em) { .x { height: 20px } }" + button,
+                      small + "@media (min-width: 60em) { .x { width: 44px; height: 44px } }" + button],
                      "<style>%s")
         self.compare("RESP-005", "a.css", [".btn-close { position: relative; width: 16px; height: 16px }\n.btn-close::before { content: ''; position: absolute; inset: -14px }"],
                      [".btn-close { width: 16px; height: 16px }", ".btn-close { width: 16px; height: 16px }\n.tip::before { content: ''; position: absolute; inset: -14px }"])
-        self.compare("RESP-005", "a.jsx", ["relative h-4 w-4 before:absolute before:-inset-3", "h-4 w-4 p-3"], ["h-4 w-4"], BUTTON)
+        self.compare("RESP-005", "a.jsx", ["relative h-4 w-4 before:absolute before:-inset-3", "h-4 w-4 p-3", "h-4 w-4 max-md:h-11 max-md:w-11", "h-4 w-4 pointer-coarse:size-11", "sr-only h-4 w-4"],
+                     ["h-4 w-4", "h-4 w-4 max-md:opacity-50", "h-4 w-4 md:h-11"], BUTTON)
         self.check("RESP-005", [("a.jsx", "const A = () => <button type='button' className='relative h-4 w-4'><span className='absolute -inset-2.5' />x</button>;\n")],
                    [("a.vue", "<template><button v-for='i in 3' class=dot type=button>x</button></template>\n<style scoped>.dot { width: 8px; height: 8px }</style>\n")])
 
@@ -129,8 +197,11 @@ class SizesOfRealControls(Samples):
         self.compare("RESP-006", "a.jsx",
                      ["<div className='w-[900px] max-w-full'>x</div>", "<div className='md:w-[900px]'>x</div>", "<div className='w-[900px] max-md:w-full'>x</div>",
                       "<div className='absolute w-[900px] blur-3xl'>x</div>", "<div className='overflow-x-auto'><p className='w-[900px]'>x</p></div>", "<div className='w-[320px]'>x</div>",
-                      "<img alt='' src='a' className='w-[900px] h-auto' />", "<div style={{ width: 900, maxWidth: '100%' }}>x</div>", "new ImageResponse(<div style={{ width: 1200 }}>x</div>)"],
-                     ["<div className='w-[900px]'>x</div>", "<div className='min-w-[60rem]'>x</div>", "<div style={{ width: 900 }}>x</div>", "<iframe title='m' src='a' className='w-[900px]' />"],
+                      "<img alt='' src='a' className='w-[900px] h-auto' />", "<div style={{ width: 900, maxWidth: '100%' }}>x</div>", "new ImageResponse(<div style={{ width: 1200 }}>x</div>)",
+                      "<div className='hidden w-[900px] lg:block'>x</div>", "<div className='hidden lg:block'><p className='w-[900px]'>x</p></div>",
+                      "<ScrollArea><div><p className='w-[900px]'>x</p></div></ScrollArea>", "<CarouselContent><div className='w-[900px]'>x</div></CarouselContent>"],
+                     ["<div className='w-[900px]'>x</div>", "<div className='min-w-[60rem]'>x</div>", "<div style={{ width: 900 }}>x</div>", "<iframe title='m' src='a' className='w-[900px]' />",
+                      "<div><ScrollArea /><p className='w-[900px]'>x</p></div>", "<Card><p className='w-[900px]'>x</p></Card>"],
                      "export default () => %s;\n")
         image = '<img alt="" src=a style="width: 900px">'
         self.check("RESP-006", [("a.html", "<style>img { max-width: 100% }</style>" + image)], [("a.html", image), ("a.css", "img.hero { width: 900px }")])
@@ -140,9 +211,12 @@ class LinksAndFonts(Samples):
     def test_placeholder_links(self):
         self.compare("TECH-003", "a.jsx",
                      ['<a href="#">Back to top</a>', '<a href="#">Top</a>', '<a href="#" aria-label="Scroll to top">x</a>', '<a href="#pricing">Pricing</a>',
-                      '<b data-a={"#"}>x</b>', '<svg><use href="#" /></svg>'],
-                     ['<a href="#">Pricing</a>', '<a href="#">Top stories</a>', '<Link href="#">Pricing</Link>', '[{ name: "Docs", href: "#" }].map((n) => <a href={n.href}>{n.name}</a>)'],
+                      '<b data-a={"#"}>x</b>', '<svg><use href="#" /></svg>', '[{ name: "Docs", href: "#" + id }]', "[{ url: '#' + h.id, title: 'x' }]", '<A href={ok ? item.url : "#"}>x</A>',
+                      '<a href="#" role="button" data-bs-toggle="dropdown">More</a>'],
+                     ['<a href="#">Pricing</a>', '<a href="#">Top stories</a>', '<Link href="#">Pricing</Link>', '[{ name: "Docs", href: "#" }].map((n) => <a href={n.href}>{n.name}</a>)',
+                      '[{ href: "#", name: "Docs" }]'],
                      "export default () => <div>{%s}</div>;\n")
+        self.check("TECH-003", [("a.ts", 'type Item = { name: string; href: "#" | string };\n')], [("a.ts", 'export const nav = [\n  { name: "Docs",\n    href: "#" },\n];\n')])
 
     def test_icon_fonts_need_no_swap(self):
         self.compare("PERF-008", "a.html", ["css2?family=Material+Symbols+Outlined:opsz@24", "icon?family=Material+Icons|Material+Icons+Outlined", "css2?family=Lora&display=swap"],
@@ -153,8 +227,9 @@ class TextForScreenReaders(Samples):
     def test_it_is_not_judged_for_contrast_whatever_its_class_is_called(self):
         page = "<!doctype html><title>t</title><style>body { background: #fff } p { color: #ccc } .vh { %s }</style><p class=vh>For screen readers</p>"
         for name, wrap in (("a.html", page), ("a.css", ".vh { color: #ccc; background: #fff; %s }\n")):
-            self.compare("A11Y-016", name, ["width: 1px; height: 1px; overflow: hidden", "clip-path: inset(50%)", "position: absolute; clip: rect(0 0 0 0)"],
-                         ["position: absolute; overflow: hidden", "width: 1px; height: 1px", "clip: rect(0 0 0 0)"], wrap)
+            self.compare("A11Y-016", name, ["width: 1px; height: 1px; overflow: hidden", "clip-path: inset(50%)", "position: absolute; clip: rect(0 0 0 0)",
+                                            "position: absolute; left: -9999px", "position: fixed; top: -999em", "text-indent: -9999px"],
+                         ["position: absolute; overflow: hidden", "width: 1px; height: 1px", "clip: rect(0 0 0 0)", "left: -9999px", "position: absolute; left: -20px", "clip-path: inset(50% 0 0 0)"], wrap)
 
     def test_content_set_by_alpine_and_angular_names_a_control(self):
         self.compare("A11Y-012", "a.html", ["<button x-html='label'></button>", "<button ng-bind-html='label'></button>"], ["<button x-show='open'></button>"])
@@ -167,9 +242,15 @@ class DarkPages(Samples):
         self.compare("TECH-005", "index.html",
                      ["<style>body { background: #fff }</style>", "<style>:root { color-scheme: light dark } " + dark + "</style>",
                       "<meta name=color-scheme content='light dark'><style>" + dark + "</style>", "<style>" + dark + "</style><script>document.documentElement.style.colorScheme = 'dark'</script>",
-                      "<link rel=stylesheet href=theme.css><style>" + dark + "</style>", "<style>@media (prefers-color-scheme: dark) { img { opacity: 0.8 } }</style>"],
+                      "<link rel=stylesheet href=theme.css><style>" + dark + "</style>", "<style>@media (prefers-color-scheme: dark) { img { opacity: 0.8 } }</style>",
+                      "<style>.btn.dark { background: #111 }</style>", "<style>pre.dark { background: #111 }</style>", "<style>.card[data-variant='dark'] { background: #111 }</style>"],
                      ["<style>" + dark + "</style>", "<style>:root { --bg: #111 } body { background: var(--bg) }</style>", "<style>:root { --bg: #fff } .dark { --bg: #111 }</style>",
-                      "<style>[data-theme='dark'] { --bg: #111 }</style>"], page)
+                      "<style>[data-theme='dark'] { --bg: #111 }</style>", "<style>html.theme-dark { --bg: #111 }</style>", "<style>.dark .card { background: #111 }</style>",
+                      "<style>body.dark-mode { background: #111 }</style>", "<style>:where(.dark, .dark *) { --bg: #111 }</style>"], page)
+        section = page.replace("<p>x</p>", "<footer class=dark>x</footer>")
+        self.compare("TECH-005", "index.html", ["<style>.dark { --bg: #111 }</style>"], ["<style>:root.dark { --bg: #111 }</style>", "<style>html.dark { --bg: #111 }</style>"], section)
+        self.compare("TECH-005", "index.html", ["<style>[data-theme='dark'] { --bg: #111 }</style>"], ["<style>html[data-theme='dark'] { --bg: #111 }</style>"],
+                     page.replace("<p>x</p>", "<footer data-theme=dark>x</footer>"))
         self.check("TECH-005", [("a.html", "<!doctype html><title>t</title><body class='bg-white dark:bg-black'>x")], [("a.html", "<!doctype html><title>t</title><body class='bg-neutral-950 text-white'>x")])
 
 
@@ -177,13 +258,14 @@ class WhatAScanCovers(regressions.Base):
     def test_a_route_is_not_taken_for_build_output(self):
         page = "export default () => <img src='a.png' />;\n"
         root = self.site({"app/vendor/page.tsx": page, "src/pages/build/index.vue": "<template><img src=a></template>", "routes/out/x.svelte": "<img src=a>",
+                          "src/features/build/Card.tsx": page, "src/vendor/lib/a.jsx": page,
                           "app/dist/server/app/chunk.js": page, "vendor/lib/a.jsx": page, "dist/a.jsx": page, "node_modules/x/a.jsx": page})
         project = de.load_project(root)
-        self.assertEqual([s.rel for s in project.sources], ["app/vendor/page.tsx", "routes/out/x.svelte", "src/pages/build/index.vue"])
-        self.assertEqual(project.skipped_folders, ["dist", "vendor", "app/dist"])
+        self.assertEqual([s.rel for s in project.sources], ["app/vendor/page.tsx", "routes/out/x.svelte", "src/features/build/Card.tsx", "src/pages/build/index.vue"])
+        self.assertEqual(project.skipped_folders, ["dist", "vendor", "app/dist", "src/vendor"])
         code, out, _ = self.cli(str(root))
-        self.assertIn("not read, as build output or third-party code: dist, vendor, app/dist;", out)
-        self.assertEqual(json.loads(self.cli(str(root), "--json")[1])["skipped_folders"], ["dist", "vendor", "app/dist"])
+        self.assertIn("not read, as build output or third-party code: dist, vendor, app/dist, src/vendor;", out)
+        self.assertEqual(json.loads(self.cli(str(root), "--json")[1])["skipped_folders"], ["dist", "vendor", "app/dist", "src/vendor"])
         self.assertEqual([s.rel for s in de.load_project(root / "dist").sources], ["a.jsx"])  # named: read
 
     def test_an_incomplete_scan_is_not_a_pass(self):

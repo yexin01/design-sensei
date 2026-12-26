@@ -43,7 +43,7 @@ class StyleRule(NamedTuple):
     context: Tuple[Tuple[str, str], ...]  # enclosing at-rules as (name, params), outermost first
     order: int
     applies: Tuple[Tuple[str, int], ...]  # (@apply value, line)
-    mixes: bool = False  # @include or @extend: declarations written somewhere else
+    mixes: Tuple[str, ...] = ()  # what brings in declarations written somewhere else: @include, @extend, ${mixin}
 
 
 class Lines(object):
@@ -76,6 +76,12 @@ def _make_decl(text: str, line: int) -> Optional[Decl]:
 _LESS_CALL = re.compile(r"(?:&:extend\(.*\)|[.#][\w-]+(?:\s*(?:>\s*)?[.#][\w-]+)*(?:\s*\(.*\))?(?:\s*!important)?)\Z", re.DOTALL)
 
 
+# CSS-in-JS: a ${mixin} on a line of its own, as htmlscan spells it. It needs no semicolon, so what follows is told apart by the line.
+_HOLE = r"var\(--js-expr[^()\s]*\)"
+_HOLES_BEFORE = re.compile(r"(?:(?:%s[ \t]*)+\n\s*)+(?=\S)" % _HOLE)
+_HOLES_ONLY = re.compile(r"(?:%s\s*)+\Z" % _HOLE)
+
+
 def parse(text: str, first_line: int = 1, scss: bool = False) -> Block:
     """Parse a stylesheet (or a declaration list such as a ``style`` attribute)."""
     lines = Lines(text, first_line)
@@ -101,6 +107,11 @@ def parse(text: str, first_line: int = 1, scss: bool = False) -> Block:
         line = lines.at(start[0]) if start[0] >= 0 else first_line
         del pieces[:]
         start[0] = -1
+        holes = _HOLES_BEFORE.match(statement)
+        if holes:
+            block.statements.append(("mixin", " ".join(holes.group().split()), line))
+            line += holes.group().count("\n")
+            statement = statement[holes.end():]
         return statement, line
 
     def end_statement() -> None:
@@ -112,8 +123,8 @@ def parse(text: str, first_line: int = 1, scss: bool = False) -> Block:
             if m:
                 block.statements.append((m.group(1).lower(), m.group(2).strip(), line))
             return
-        if _LESS_CALL.match(statement):
-            block.statements.append(("less-call", statement, line))
+        if _LESS_CALL.match(statement) or _HOLES_ONLY.match(statement):
+            block.statements.append(("mixin", statement, line))
             return
         decl = _make_decl(statement, line)
         if decl:
@@ -241,7 +252,7 @@ def _combine(parents: Tuple[str, ...], selector: str) -> Tuple[str, ...]:
     return tuple(out)
 
 
-_MIXES = ("include", "extend", "less-call")  # statements that bring in declarations written somewhere else
+_MIXES = ("include", "extend", "mixin")  # statements that bring in declarations written somewhere else
 
 
 def style_rules(root: Block) -> Iterator[StyleRule]:
@@ -263,8 +274,8 @@ def style_rules(root: Block) -> Iterator[StyleRule]:
         if block.kind == "at" and block.name in ("font-face", "property", "theme", "page", "font-feature-values"):
             own = ("@" + block.name,)
         applies = tuple((params, line) for name, params, line in block.statements if name == "apply")
-        mixes = block.kind == "rule" and (any(name in _MIXES for name, _, _ in block.statements)
-                                          or any(child.kind == "at" and child.name in _MIXES for child in block.children))
+        mixes = () if block.kind != "rule" else tuple(
+            [params for name, params, _ in block.statements if name in _MIXES] + [child.prelude for child in block.children if child.kind == "at" and child.name in _MIXES])
         if own and (block.decls or applies or mixes):
             counter[0] += 1
             yield StyleRule(own, tuple(block.decls), block.line, context, counter[0], applies, mixes)

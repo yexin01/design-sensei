@@ -15,7 +15,7 @@ from .. import color as colour
 from .. import cssscan
 from ..htmlscan import Node
 from .colors import background_of, parse, resolve, root_variables
-from .common import (icon_imports, inline_decls, is_icon, length_px, matches, parse_selector, split_variants, visible_text_nodes)
+from .common import (expand_is, icon_imports, inline_decls, is_icon, length_px, matches, parse_selector, split_variants, visible_text_nodes)
 from .context import Context, StyleEntry
 from .project import SourceFile
 
@@ -450,8 +450,23 @@ def _art_direction(ctx: Context, variables: Dict[str, str]) -> None:
 
 # the property, its meta tag, the DOM's name for it, Tailwind's utilities, or a library that sets it with the theme
 _SETS_SCHEME = re.compile(r"(?<!prefers-)color-scheme|colorScheme|\bscheme-(?:dark|light)|next-themes")
-_DARK_THEME = re.compile(r"\.dark(?![\w-])|=[\"']?dark\b")  # a selector
+_DARK_NAME = re.compile(r"^(?:dark(?:-?(?:mode|theme))?|theme-?dark)$", re.IGNORECASE)
+_DARK_VALUE = re.compile(r"[~|^$*]?=dark(?![a-z])", re.IGNORECASE)  # of an attribute, as in [data-theme="dark"]
 _DARK_UTILITY = re.compile(r"^bg-(?:black|(?:slate|gray|zinc|neutral|stone)-9[05]0)$")
+
+
+def _turns_page_dark(selector: str, sections: Set[str]) -> bool:
+    """Does it switch the page to dark: ``html.dark``, or ``.dark`` and ``[data-theme=dark]`` with nothing else to them?
+    ``.btn.dark`` is only a dark button, and what the markup puts on a part of the page (``sections``) is about that part."""
+    if "dark" not in selector.lower():
+        return False
+    for written in expand_is(selector):
+        for part in parse_selector(written).compounds:
+            dark = [name for name in part.classes if _DARK_NAME.match(name)] + [spec for spec in part.attrs if _DARK_VALUE.search(spec)]
+            alone = not (part.tag or part.ids) and len(part.classes) + len(part.attrs) == 1
+            if dark and (part.tag in ("html", "body") or "root" in part.pseudos or alone and dark[0] not in sections):
+                return True
+    return False
 
 
 def _color_scheme(ctx: Context, variables: Dict[str, str]) -> None:
@@ -469,9 +484,11 @@ def _color_scheme(ctx: Context, variables: Dict[str, str]) -> None:
             if any(not v and _DARK_UTILITY.match(u) for v, u in map(split_variants, ctx.tokens(node))):
                 ctx.add("TECH-005", source.rel, node.line, "dark page")
                 return
-    for entry, d in ctx.declarations():
-        themed = any(re.search(r"color-scheme:\s*dark", query) for query in entry.media()) or any(map(_DARK_THEME.search, entry.rule.selectors))
-        if themed and (d.prop.startswith(("--", "background"))):
+    parts = [node for s in documents for node in s.scan.nodes if node.lname not in ("html", "body")]
+    sections = {name for node in parts for name in ctx.tokens(node)} | {"%s=%s" % (a.name, a.value) for node in parts for a in node.attrs if a.kind == "str"}
+    for entry in ctx.entries:
+        if any(d.prop.startswith(("--", "background")) for d in entry.rule.decls) and (
+                any(re.search(r"color-scheme:\s*dark", query) for query in entry.media()) or any(_turns_page_dark(selector, sections) for selector in entry.rule.selectors)):
             ctx.add("TECH-005", entry.source.rel, entry.rule.line, "dark theme")
             return
 

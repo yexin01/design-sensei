@@ -35,6 +35,7 @@ class Classes(NamedTuple):
     definite: List[str]  # classes the element certainly has
     conditional: List[str]  # classes it has only sometimes
     opaque: bool  # part of the list is computed and cannot be read
+    unread: List[str] = []  # the expressions that stand for such parts
 
 
 def string_at(text: str, i: int, dead: Dict[str, int]) -> Optional["re.Match"]:
@@ -58,6 +59,17 @@ def strings_in(text: str) -> Iterator["re.Match"]:
         if found:
             yield found
         m = _QUOTE.search(text, found.end() if found else m.start() + 1)
+
+
+def names_in(expr: str, depth: int = 0) -> str:
+    """``expr`` without the text of its strings: the names it uses, those in ``${...}`` included."""
+    out, last = [], 0
+    for m in strings_in(expr):
+        out.append(expr[last:m.start()])
+        if m.group().startswith("`") and depth < MAX_NESTING:
+            out.extend(names_in(hole, depth + 1) for hole in _HOLE.findall(m.group()))
+        last = m.end()
+    return " ".join(out + [expr[last:]])
 
 
 def _marks(text: str):
@@ -137,6 +149,7 @@ class _Reader(object):
         self.definite = []  # type: List[str]
         self.conditional = []  # type: List[str]
         self.opaque = False
+        self.unread = []  # type: List[str]
 
     def words(self, text: str, conditional: bool) -> None:
         (self.conditional if conditional else self.definite).extend(text.split())
@@ -238,6 +251,7 @@ class _Reader(object):
             return
         # a variable, a member, an unknown call: whatever strings it mentions are only possibilities
         self.opaque = True
+        self.unread.append(expr)
         for m in strings_in(expr):
             self.conditional.extend(m.group(0)[1:-1].split())
 
@@ -306,4 +320,4 @@ def classes_of(node: Node) -> Classes:
             reader.read(value)
     if any(a.kind == "spread" or a.name == "v-bind" for a in node.attrs):
         reader.opaque = True
-    return Classes(reader.definite, reader.conditional, reader.opaque)
+    return Classes(reader.definite, reader.conditional, reader.opaque, reader.unread)

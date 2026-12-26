@@ -27,6 +27,8 @@
     .blend { color: #ffffff; mix-blend-mode: difference; }
     .field, textarea, select { color: #cccccc; background: #ffffff; min-height: 30px; }
     .hint::placeholder { color: #cccccc; }
+    .filled { color: #ffffff; box-shadow: inset 0 0 0 100px #0033cc; }
+    .outlined { box-shadow: inset 0 0 0 1px #333333; }
     /* hit areas */
     .pair { display: flex; padding: 16px 0; }
     .pair a { display: inline-block; width: 80px; height: 44px; }
@@ -37,6 +39,7 @@
     #decorated::after { content: ""; position: absolute; top: 24px; left: 0; width: 60px; height: 2px; }
     .logo img { width: 24px; height: 40px; }
     .logo + a { margin-left: -4px; }
+    .own { width: 14px; height: 14px; }
   </style>
 </head>
 <body>
@@ -69,6 +72,8 @@
   <button type="button" id="image-name"><img alt="Help" width="24" height="24" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs="></button>
 
   <div style="background: #ffffff"><p class="blend" id="blended">Inverted against white</p></div>
+  <p class="filled" id="filled">Filled by a shadow</p>
+  <p class="outlined">Outlined by a shadow</p>
   <input class="field" id="pale-value" aria-label="Value" value="Typed in">
   <input class="field hint" id="pale-placeholder" aria-label="Hint" placeholder="Search the site">
   <textarea id="pale-area" aria-label="Note">A note</textarea>
@@ -82,6 +87,8 @@
   <div class="pair"><button type="button" class="small" id="by-offset" aria-label="By offset"></button><a href="#g">next</a></div>
   <div class="pair"><button type="button" class="small" id="decorated" aria-label="Underline only"></button><a href="#h">next</a></div>
   <div class="pair"><a href="#i" class="logo" aria-label="Logo"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs="></a><a href="#j">next</a></div>
+
+  <p><input type="checkbox" id="as-given" aria-label="As the browser makes it"><input type="checkbox" class="own" id="made-small" aria-label="Made small"></p>
 
   <div style="height: 900px"></div>
   <div style="content-visibility: auto; contain-intrinsic-size: auto 200px"><a href="#k" id="deferred" style="outline: none">Laid out on demand</a></div>

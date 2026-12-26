@@ -57,16 +57,20 @@ def _declared_size(d: cssscan.Decl, variables: Dict[str, str], parent: float) ->
     return font_size_px(value, parent) or _LARGE
 
 
-_CLIPPED = re.compile(r"inset\(\s*(?:50|100)%|rect\((?:\s*[01](?:px)?\s*,?){4}\)")
+_CLIPPED = re.compile(r"inset\((?:\s*(?:50|100)%)+\s*\)|rect\((?:\s*[01](?:px)?\s*,?){4}\)")
+_FAR_AWAY = re.compile(r"-(?:999|[1-9]\d{3,})(?:\.\d+)?[a-z]+$")  # -9999px, -999em
 
 
 def _for_screen_readers(decls) -> bool:
-    """Kept off the screen the usual way, whatever the class is called: clipped to nothing, or a box of one pixel."""
+    """Kept off the screen the usual way, whatever the class is called: clipped to nothing, a box of one pixel, or far to the side."""
     values = {d.prop: d.value.strip().lower() for d in decls}
+    lifted = values.get("position") in ("absolute", "fixed")
     tiny = [length_px(values.get(name, "")) for name in ("width", "height")]
+    moved = [values.get(name, "") for name in (("text-indent", "left", "top", "inset-inline-start") if lifted else ("text-indent",))]
     return bool(_CLIPPED.match(values.get("clip-path", ""))
-                or _CLIPPED.match(values.get("clip", "")) and values.get("position") in ("absolute", "fixed")
-                or values.get("overflow") in ("hidden", "clip") and all(size is not None and size <= 1 for size in tiny))
+                or _CLIPPED.match(values.get("clip", "")) and lifted
+                or values.get("overflow") in ("hidden", "clip") and all(size is not None and size <= 1 for size in tiny)
+                or any(map(_FAR_AWAY.match, moved)))
 
 
 MAX_MATCH_ATTEMPTS = 2_000_000  # per project; text left unmatched beyond this is counted as not verified
@@ -426,7 +430,7 @@ def _foreign_classes(tokens: Sequence[str], css_classes: AbstractSet[str]) -> bo
 
 def _mixed_in(entry: StyleEntry) -> List[cssscan.Decl]:
     """What a rule gets through ``@apply``, ``@include`` and ``@extend``: utilities are read, anything else is unknown."""
-    out, unknown = [], entry.rule.mixes  # type: Tuple[List[cssscan.Decl], bool]
+    out, unknown = [], bool(entry.rule.mixes)  # type: Tuple[List[cssscan.Decl], bool]
     for value, line in entry.rule.applies:
         names = [name for name in value.split() if name != "!important"]
         out.extend(_utility_decls(names, line))
