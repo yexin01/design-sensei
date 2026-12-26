@@ -30,9 +30,9 @@ class BrowserAuditTests(unittest.TestCase):
             raise unittest.SkipTest("node is not installed")
         command = [node, str(HERE / "browser_audit.test.js"), str(AUDIT)] + [str(HERE / "fixtures" / p / "index.html") for p in PAGES]
         command += [str(HERE / "fixtures" / folder / name) for folder, name in OTHER_PAGES]
-        result = subprocess.run(command, capture_output=True, text=True, timeout=180)
+        result = subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace", timeout=180)
         if result.returncode == UNAVAILABLE:
-            raise unittest.SkipTest("playwright or its browser is not available")
+            raise unittest.SkipTest("playwright or its browser is not available: " + " ".join(result.stderr.split())[:300])
         if result.returncode:
             raise AssertionError(result.stderr)
         cls.reports = json.loads(result.stdout)

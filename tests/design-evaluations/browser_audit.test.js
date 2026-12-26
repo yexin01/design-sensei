@@ -9,6 +9,7 @@ let chromium;
 try {
   ({ chromium } = require("playwright"));
 } catch (error) {
+  console.error(String(error));
   process.exit(77);
 }
 
