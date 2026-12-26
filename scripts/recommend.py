@@ -381,6 +381,8 @@ def understood(intent: Intent, settings: Mapping[str, Any]) -> List[str]:
     about = intent.main_domains + intent.audiences
     if about:
         out.append("for %s (brief)" % ", ".join(about))
+    if intent.styles:
+        out.append("style %s, named in the brief" % " and ".join(sorted(set(intent.styles.values()))))
     if intent.motion:
         detail = ": " + ", ".join(intent.health) if intent.health else ", which also asks for motion" if intent.conflict else ""
         out.append("motion %s (brief%s)" % (intent.motion, detail))
@@ -564,11 +566,11 @@ def named_styles(styles: Sequence[Mapping[str, Any]], words: Sequence[str]) -> D
     return out
 
 
-def ordinary_words(intent: Intent, styles: Sequence[Mapping[str, Any]]) -> frozenset:
+def ordinary_words(named: Mapping[str, str], styles: Sequence[Mapping[str, Any]]) -> frozenset:
     """Everyday words that name a style elsewhere but none here ("a flat in London", "glass vases"): they are no evidence
     for a style or for a decorative effect. Other patterns may still use them ("japanese localisation")."""
     ordinary = {t for style in styles for phrase, weak in _style_names(style) if weak for t in phrase}
-    return frozenset(ordinary - {t for name in named_styles(styles, intent.stream).values() for t in name.split()})
+    return frozenset(ordinary - {t for name in named.values() for t in name.split()})
 
 
 def _position(values: Sequence[str], term: str) -> float:
@@ -732,13 +734,12 @@ def rank_styles(patterns: Sequence[Mapping[str, Any]], intent: Intent, settings:
     for strong, weak in words.values():
         for token in strong | weak:
             frequency[token] = frequency.get(token, 0) + 1
-    named = named_styles(styles, intent.stream)
     out = []  # type: List[Candidate]
     for order, style in enumerate(styles):
         cand = Candidate(style, order)
-        if style["id"] in named:
+        if style["id"] in intent.styles:
             cand.named = True
-            cand.add(NAME_BONUS, "named:%s" % named[style["id"]])
+            cand.add(NAME_BONUS, "named:%s" % intent.styles[style["id"]])
         _score_intent(cand, intent)
         _score_words(cand, intent, words, frequency)
         if not cand.why:
@@ -1290,7 +1291,7 @@ def next_steps(styles: Mapping[str, Any], patterns: Sequence[Mapping[str, Any]],
                     wanted.append(sid)
             elif f["present"]:
                 present += 1
-    offline = settings["source_acquisition_mode"] == "offline" or os.environ.get("DESIGN_SENSEI_OFFLINE") == "1"
+    offline = settings["source_acquisition_mode"] == "offline" or ds_config.offline_by_environment()
     if missing and offline:
         steps.append("Sources not downloaded: %s. Offline mode: do not sync; work from the notes and recipes." % ", ".join(missing))
     elif missing:
@@ -1367,7 +1368,8 @@ def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dic
     entries = search_patterns.pattern_entries(layout, sources)
     styles_in_catalog = [e.payload for e in entries if e.payload["category"] == STYLE_CATEGORY]
     intent = extract_intent(read, [name for s in styles_in_catalog for name, _ in _style_names(s)])
-    intent.ordinary = ordinary_words(intent, styles_in_catalog)
+    intent.styles = named_styles(styles_in_catalog, intent.stream)
+    intent.ordinary = ordinary_words(intent.styles, styles_in_catalog)
     options_win(intent, opts)
     settings = resolve_settings(layout, opts, intent)
     policy = DependencyPolicy(settings["allowed_dependencies"], settings["project_dependencies"])

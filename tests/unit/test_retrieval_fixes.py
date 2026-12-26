@@ -35,6 +35,11 @@ class StyleNameTests(Briefs):
                 self.assertNotIn(style, self.styles(rec))
                 self.assertNotIn("asked for by name", " ".join(rec["notes"]))
 
+    def test_a_style_taken_from_the_brief_is_said_back(self):
+        rec = self.recommend("our current site is brutalist and we want something warmer, bakery")
+        self.assertIn("style brutalist, named in the brief", rec["understood"])  # rules cannot tell; the reader of this line can
+        self.assertNotIn("named in the brief", " ".join(self.recommend("a flat in London, bakery")["understood"]))
+
     def test_the_same_word_next_to_style_does(self):
         self.assertEqual(self.primary("poster site in a memphis style"), "memphis")
         self.assertEqual(self.primary("a glass style dashboard"), "glassmorphism")
@@ -43,7 +48,9 @@ class StyleNameTests(Briefs):
         cases = [
             ("cozy farming game website, nothing neon, nothing cyberpunk", "cyberpunk"), ("a law firm; brutalism is out", "brutalism"),
             ("we hate brutalism", "brutalism"), ("neo-brutalism? absolutely not", "neo-brutalism"), ("nothing brutalist please", "brutalism"),
-            ("glassmorphism is out. analytics dashboard", "glassmorphism"),
+            ("glassmorphism is out. analytics dashboard", "glassmorphism"), ("anything but brutalism, we are a law firm", "brutalism"),
+            ("less glassmorphism, more editorial. magazine site", "glassmorphism"), ("glassmorphism is overdone, use something else for our dashboard", "glassmorphism"),
+            ("move away from brutalism to something calmer, museum site", "brutalism"), ("please avoid: gradients, glass, neon. dental clinic", "glassmorphism"),
         ]
         for brief, style in cases:
             with self.subTest(brief=brief):
