@@ -62,6 +62,14 @@ need to read at their own pace, for forms, or for anything long. Keep total pinn
 }
 .story.is-pinned .story__beats { display: grid; }
 .story.is-pinned .beat { grid-area: 1 / 1; } /* all beats share one cell and cross-fade */
+
+@media print { /* undo the pin and the hidden beats */
+  .story.is-pinned .story__stage, .story.is-pinned .story__beats { display: block; min-height: 0; }
+  .story [data-beat] { opacity: 1 !important; transform: none !important; }
+  .story .pin-spacer { height: auto !important; min-height: 0 !important; padding: 0 !important; }
+  .story [data-stage] { position: static !important; transform: none !important; width: auto !important;
+    height: auto !important; max-width: none !important; max-height: none !important; }
+}
 ```
 
 ### 2. Branch with `gsap.matchMedia`

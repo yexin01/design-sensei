@@ -110,13 +110,14 @@ const io = new IntersectionObserver((entries) => {
     entry.target.classList.add('is-visible')
     io.unobserve(entry.target)
   }
-}, { rootMargin: '0px 0px -10% 0px' })
+}) // no negative rootMargin: the last items of a page can never scroll past it
 document.querySelectorAll('.reveal').forEach((el) => io.observe(el))
 ```
 ```css
-.js .reveal { opacity: 0; transform: translateY(var(--travel)); }
+@media screen and (prefers-reduced-motion: no-preference) {  /* paper and reduced motion hide nothing */
+  .js .reveal:not(.is-visible) { opacity: 0; transform: translateY(var(--travel)); }
+}
 .js .reveal.is-visible {
-  opacity: 1; transform: none;
   transition: opacity var(--duration-slow) var(--ease-out), transform var(--duration-slow) var(--ease-out);
 }
 ```
