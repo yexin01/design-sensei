@@ -20,7 +20,7 @@ Every part of 0.1.0 and 0.2.0 was reviewed again by trying to break it. This rel
 
 - `recommend` prints an `understood:` line: what it took from the brief, the options and the settings, with the effects and packages it takes for wanted. Check it first; a brief is read by rules, and they can be wrong.
 - `recommend --avoid gradients,brutalism,gsap`: what must not come back, whatever the brief says. It takes styles, effects, moods, libraries however they are written ("three.js", "magic ui") and the id of a single pattern. The skill and the commands put there what you refuse.
-- `recommend` knows the everyday kinds of site: 90 of 141 plain requests ("website for a plumber", "a to-do app") got no style and no patterns, now it is 10. Services and sports are new domains, and ages ("over 65") are read as an audience.
+- `recommend` knows the everyday kinds of site: 90 of 141 plain requests ("website for a plumber", "a to-do app") got no style, most of them no patterns either; now it is 10. Services and sports are new domains, and ages ("over 65") are read as an audience.
 - `read`, `search`, `recommend` and `sources show` state the licence of a file where it differs from that of its source. The catalog records such files for 16 sources (`license_exceptions`): share-alike data, CC BY icons, vendored libraries, fonts, ported shaders and components.
 - `contrast` takes several colour pairs in one call.
 - `eval --exclude` and the setting `eval_exclude`. Tests, stories, fixtures and generated files are left out of a folder by themselves, and counted.

@@ -39,7 +39,7 @@ Without a browser, read the code for the same items and say the visual half is *
 [scripts/browser-audit.js](../scripts/browser-audit.js) runs inside the page and returns JSON. Its `summary` counts are measured evidence
 for the Floor: horizontal overflow, low contrast, small tap targets, missing alt, missing focus style, heading order, unnamed
 controls and animations that move. A `null` count means that check failed, so it is **not verified**; so is everything under
-`unverified` (`transparent for now` is text that had not faded in: scroll through and run it again). It is 50 kB of code: do not
+`unverified` (`transparent for now` is text that had not faded in: scroll through and run it again). It is a long file of code: do not
 open or paste it, let the tool load it by its full path.
 
 - Playwright script: `await page.evaluate(fs.readFileSync(path, "utf8"))`.
