@@ -272,7 +272,7 @@ patterns:
     provenance: mixed
     tags: [physics, matter-js, gravity, drag, attractor, dom-bodies]
     source_ids: [fancy]
-    frameworks: [react, nextjs, tailwind, typescript, motion, matter-js]
+    frameworks: [react, nextjs, tailwind, typescript, matter-js]
     dependencies: [matter-js, "@types/matter-js", lodash, poly-decomp, svg-path-commander]
     implementation_status: recipe_available
     use_cases: [playful footers, tech stack sections, hero toys]
