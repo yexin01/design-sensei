@@ -9,6 +9,7 @@ from typing import Dict, Iterator, List, NamedTuple, Optional, Tuple
 
 from .. import cssscan
 from ..htmlscan import Node
+from .colors import _foreign_classes
 from .common import (MAX_CANDIDATES, SelectorIndex, class_tokens, closing, covers, element_tag, expand_is, has_accessible_name, has_naming_attribute, icon_imports,
                      inline_decls, is_dom, parse_selector, specificity, split_variants)
 from .jsexpr import CLASS_ATTRS
@@ -47,18 +48,19 @@ def _indicators(entry: StyleEntry) -> List[cssscan.Decl]:
 
 
 # a focus pseudo-class, or the attribute a library sets on the item the keyboard is on
-_FOCUS_PSEUDO = re.compile(r":focus(?:-visible|-within)?(?![-\w])|\[(?:data-highlighted|data-focus[-\w]*|data-selected|aria-selected)(?:=[^\]]*)?\]")
+_FOCUS_PSEUDO = re.compile(r":focus(?:-visible|-within)?(?![-\w])|\[(?:data-highlighted|data-active|data-focus[-\w]*|data-selected|aria-selected)(?:=[^\]]*)?\]")
 _HAS_FOCUS = re.compile(r":has\(([^()]*:focus(?:-visible|-within)?(?![-\w])[^()]*)\)")
 _CONTROL = re.compile(r"btn|button|link|input|field|search|control|select|tab|menu|option|toggle|switch|check|radio|slider|trigger|chip|close|nav", re.IGNORECASE)
 _FOCUSABLE_TAGS = ("a", "button", "input", "select", "textarea", "summary")
 _COMBINATOR = re.compile(r"(\s*[>+~]\s*|\s+)(?![^()]*\))")
+_CONTAINER = re.compile(r"(?:popup|popover|dialog|drawer|modal|positioner|backdrop|viewport|overlay)$", re.IGNORECASE)  # focused by script
 
 
 def _focusable(selector: str) -> bool:
     """Might someone tab to what this matches? Targets focused only by script (main, headings, app roots) are not."""
     read = parse_selector(selector)
     last = read.compounds[-1]
-    if last.tag in ("main", "h1", "h2", "h3", "h4", "h5", "h6") or last.ids & {"main", "content", "app", "root"}:
+    if last.tag in ("main", "h1", "h2", "h3", "h4", "h5", "h6") or last.ids & {"main", "content", "app", "root"} or any(map(_CONTAINER.search, last.classes)):
         return False
     if _FOCUS_PSEUDO.search(selector) or last.tag in _FOCUSABLE_TAGS:
         return True
@@ -215,7 +217,9 @@ def _outlines(ctx: Context) -> None:
         if entry.keyframes():
             continue
         applies = [t for value, _ in entry.rule.applies for t in value.split()]
-        removal = next((d for d in entry.rule.decls if removes_outline(d)), None)
+        removal = None
+        for d in entry.rule.decls:  # a later outline in the same rule replaces the removal
+            removal = d if removes_outline(d) else None if d.prop in ("outline", "outline-style") else removal
         line, label = (removal.line, "outline removed") if removal else (0, "")
         if not removal and _removes_by_utility(applies) and not _shows_focus(applies):
             line, label = entry.rule.applies[0][1], "outline removed with @apply outline-none"
@@ -268,7 +272,7 @@ def _variant_definitions(ctx: Context, source: SourceFile) -> None:
             last = lines.at(closes.get(m.end() - 1, len(block)))
             tokens = [t for n, value in by_line[bisect.bisect_left(by_line, (line, "")):bisect.bisect_left(by_line, (last + 1, ""))] for t in value.split()]
             token = _removes_by_utility(tokens)
-            if token and not _shows_focus(tokens):
+            if token and not _shows_focus(tokens) and not _foreign_classes(tokens, frozenset()):  # such a class may draw it
                 ctx.add("A11Y-002", source.rel, line, "%s in a class variant definition with no focus-visible replacement" % token)
 
 
