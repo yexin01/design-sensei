@@ -41,11 +41,12 @@ _BAD_REF_RE = re.compile(r"^-|\.\.|@\{|[\x00-\x20\x7f~^:?*\[\\]")
 _BAD_URL_RE = re.compile(r"[\x00-\x20\x7f]")
 _PROTOCOLS = ("https", "ssh")
 _SAFE_CONFIG = (
-    "core.hooksPath=/dev/null", "core.fsmonitor=false", "advice.detachedHead=false", "gc.auto=0",
+    "core.hooksPath=/dev/null", "core.fsmonitor=false", "advice.detachedHead=false", "gc.auto=0", "maintenance.auto=false",
     "protocol.version=2",  # with it every server hands out a commit by its hash; git before 2.26 has to be told
     "submodule.recurse=false", "fetch.recurseSubmodules=false", "protocol.ext.allow=never",
     # preferences of the user that would give a download another content or layout than everybody else's
     "core.attributesFile=/dev/null", "core.sharedRepository=false", "core.splitIndex=false", "core.quotePath=false",
+    "core.ignoreStat=false",
 )
 # Variables that would point git at another repository than the one it was given.
 _REPOSITORY_ENV = (
@@ -85,10 +86,16 @@ _RUNNING_LOCK = threading.RLock()
 _INTERRUPTED_CODES = frozenset([-2, -15, 130, 143, 0xC000013A])
 
 
-def _written(stream) -> str:
-    """What git wrote to ``stream``: UTF-8 whatever the platform's locale, with plain line ends."""
+def _written(stream, errors: str = "surrogateescape") -> str:
+    """What git wrote to ``stream``: UTF-8 whatever the platform's locale. A file name can hold any byte, line ends
+    included, and two that differ must not read the same: a byte that is no UTF-8 becomes a surrogate of its own."""
     stream.seek(0)
-    return stream.read().decode("utf-8", "replace").replace("\r\n", "\n").replace("\r", "\n")
+    return stream.read().decode("utf-8", errors)
+
+
+def file_name(path: str) -> str:
+    """A path from the file system as git writes it, see :func:`_written`."""
+    return os.fsencode(path).decode("utf-8", "surrogateescape").replace(os.sep, "/")
 
 
 def stop_if_cancelled() -> None:
@@ -341,10 +348,10 @@ def _config_settings(git: str, name: str) -> List[Tuple[str, str, str, str]]:
     return parse_config(text)
 
 
-def _core_settings(git: str) -> Dict[str, str]:
-    """The ``core`` settings of a repository; none when its configuration is not one that git writes itself."""
+def core_settings(path: str) -> Dict[str, str]:
+    """The ``core`` settings of the checkout at ``path``; none when its configuration is not one that git writes itself."""
     try:
-        return {key: value for section, _, key, value in _config_settings(git, "config") if section == "core"}
+        return {key: value for section, _, key, value in _config_settings(os.path.join(path, ".git"), "config") if section == "core"}
     except ValueError:
         return {}
 
@@ -432,7 +439,7 @@ def run_git(args: Sequence[str], cwd: Optional[str] = None, timeout: Optional[in
             finally:
                 with _RUNNING_LOCK:
                     _RUNNING.discard(child)
-            out, err = _written(out_file), _written(err_file)
+            out, err = _written(out_file), "\n".join(_written(err_file, "replace").splitlines())
     except subprocess.TimeoutExpired as exc:
         raise GitError("git %s timed out after %ss" % (args[0], exc.timeout), 124, "", "timeout") from exc
     except OSError as exc:
@@ -522,7 +529,7 @@ def _beside(path: str, commit: str) -> Iterator[Callable[[Sequence[str]], str]]:
     objects = os.path.join(git or "", "objects")
     if git is None or os.path.islink(objects):
         raise GitError("cannot read the objects of %s" % path, 128, "", "git_error")
-    theirs = _core_settings(git)
+    theirs = core_settings(path)
     # Sync turns the conversion of line ends off in every checkout it makes; those of version 0.1.0 followed the user's
     # settings. "input" sees no difference between a line end and its converted form.
     core = ["repositoryformatversion = 0", "bare = false", "eol = lf",
@@ -532,8 +539,11 @@ def _beside(path: str, commit: str) -> Iterator[Callable[[Sequence[str]], str]]:
     with tempfile.TemporaryDirectory(prefix="ds-status-") as tmp:
         ours = os.path.join(tmp, "repo")
         os.makedirs(os.path.join(ours, "refs"))
-        for name, text in (("HEAD", commit + "\n"), ("config", "[core]\n" + "".join("\t%s\n" % line for line in core))):
-            with open(os.path.join(ours, name), "w", encoding="utf-8") as handle:
+        os.mkdir(os.path.join(ours, "info"))
+        attributes = _read_git_file(os.path.join(git, "info", "attributes")) or ""  # how its files were written; no program runs for them here
+        for name, text in (("HEAD", commit + "\n"), ("config", "[core]\n" + "".join("\t%s\n" % line for line in core)),
+                           (os.path.join("info", "attributes"), attributes)):
+            with open(os.path.join(ours, name), "w", encoding="utf-8", newline="") as handle:
                 handle.write(text)
         for name in os.listdir(git):  # an index can be split over more than one file
             source = os.path.join(git, name)
@@ -584,7 +594,7 @@ _KEPT_BY_GIT_RE = re.compile(
 def _files_other_than(path: str, upstreams: Sequence[str]) -> List[str]:
     """What is in the folder and not among the files ``upstreams``; a folder with none of these in it is one name, and
     ``.git`` is left out. A folder that cannot be listed is named too: nobody can say what is in it."""
-    core = _core_settings(os.path.join(path, ".git"))
+    core = core_settings(path)
 
     def comparable(name: str) -> str:  # where the file system takes two spellings for one name, git may know the other
         if core.get("precomposeunicode") == "true":
@@ -596,7 +606,7 @@ def _files_other_than(path: str, upstreams: Sequence[str]) -> List[str]:
     found = {}  # type: Dict[str, None]  # each name once, in order
 
     def look_at(full: str) -> None:
-        name = os.fsencode(os.path.relpath(full, path)).decode("utf-8", "replace").replace(os.sep, "/")
+        name = file_name(os.path.relpath(full, path))
         if comparable(name) not in known:
             parts, keys = name.split("/"), comparable(name).split("/")
             depth = next((n for n in range(1, len(keys)) if "/".join(keys[:n]) not in folders), 0)
@@ -641,6 +651,18 @@ def additions(path: str) -> List[str]:
     found += [".git/" + name for name in sorted(os.listdir(git)) if not _KEPT_BY_GIT_RE.match(name) and name not in _TRACES]
     refs = run_git(["for-each-ref", "--format=%(refname)"], cwd=path, timeout=60).stdout.splitlines()
     return found + [ref for ref in refs if not ref.startswith("refs/remotes/")]
+
+
+def linked_worktrees(path: str) -> List[str]:
+    """The folders that ``git worktree add`` made from the checkout at ``path``, as far as they still exist: they need it
+    to stay what and where it is."""
+    entries = os.path.join(path, ".git", "worktrees")
+    found = []  # type: List[str]
+    for name in sorted(os.listdir(entries)) if os.path.isdir(entries) else []:
+        link = (_read_git_file(os.path.join(entries, name, "gitdir")) or "").strip()  # to the ".git" file in that folder
+        if link and os.path.lexists(os.path.join(entries, name, link)):
+            found.append(os.path.dirname(link))
+    return found
 
 
 def sparse_list(path: str) -> List[str]:

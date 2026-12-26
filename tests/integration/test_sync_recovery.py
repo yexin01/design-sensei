@@ -127,9 +127,10 @@ class UpdateTests(Base):
             log = path / ".git" / "logs" / "HEAD"
             log.write_bytes(log.read_bytes().replace(b"mine", b"m\xefne") + b"\t\tcheckout: filler\n" * 60000)  # more than 1 MiB
 
-        def linked_worktree(path):
+        def linked_worktree_of_which_the_folder_is_gone(path):
             git("worktree", "add", "-q", "--detach", str(self.tmp / "linked"), cwd=str(path))
             git("commit", "-q", "--allow-empty", "-m", "mine", cwd=str(self.tmp / "linked"))
+            helpers.rmtree(self.tmp / "linked")
 
         def repository_in_a_folder_of_upstream(path):
             git("init", "-q", str(path / "src"))
@@ -149,7 +150,7 @@ class UpdateTests(Base):
         named = {new_file: "my notes.txt", ignored_folder: "node_modules/", file_the_new_commit_brings_too: "extra.txt",
                  branch: "refs/heads/keep", stash: "refs/stash", commit_on_no_branch: "commits", commit_without_a_log: "commits",
                  amended_commit: "commits", commit_left_behind: "commits", commit_left_behind_with_a_message_in_latin_1: "commits",
-                 linked_worktree: ".git/worktrees", repository_in_a_folder_of_upstream: "src/.git/",
+                 linked_worktree_of_which_the_folder_is_gone: ".git/worktrees", repository_in_a_folder_of_upstream: "src/.git/",
                  change_that_git_was_told_to_overlook: "README.md", hook: "hooks", script_among_compiled_ones: "src/__pycache__/"}
         for change, name in named.items():
             with self.subTest(change.__name__):
@@ -228,21 +229,25 @@ class UpdateTests(Base):
     @unittest.skipIf(os.name == "nt" or sys.platform == "darwin", "file names are Unicode there")
     def test_so_are_names_that_are_no_text(self):
         os.makedirs(os.fsencode(str(self.up.path)) + b"/caf\xe9")
-        with open(os.fsencode(str(self.up.path)) + b"/caf\xe9/men\xfc.txt", "wb") as handle:
-            handle.write(b"x")
+        for name in (b"/caf\xe9/men\xfc.txt", b"/Icon\r"):
+            with open(os.fsencode(str(self.up.path)) + name, "wb") as handle:
+                handle.write(b"x")
         src = dict(self.make(), pinned_commit=self.up.commit({}))
         self.sync(src)
         self.assertEqual(gitops.additions(str(self.dest())), [])
-        with open(os.fsencode(str(self.dest())) + b"/caf\xe9/mine\xfc.txt", "wb") as handle:
-            handle.write(b"x")
-        self.assertEqual(gitops.additions(str(self.dest())), ["caf\ufffd/mine\ufffd.txt"])
+        mine = b"/caf\xe9/men\xe9.txt"  # looks the same as upstream's where neither can be shown
+        with open(os.fsencode(str(self.dest())) + mine, "wb") as handle:
+            handle.write(b"mine")
+        res = self.sync(dict(src, pinned_commit=self.c2))
+        self.assertIn("(caf?/men?.txt)", res.message)
+        self.assertTrue(os.path.isfile(os.fsencode(str(self.old_folder())) + mine))
 
     def test_the_same_name_in_the_file_systems_spelling_is_upstreams(self):  # as on Windows and macOS
         self.sync(self.make())
         os.rename(str(self.dest() / "docs"), str(self.dest() / "other"))
         os.rename(str(self.dest() / "other"), str(self.dest() / "Docs"))
         with mock.patch.object(gitops, "_status", return_value=[]):
-            expected = [] if gitops._core_settings(str(self.dest() / ".git")).get("ignorecase") == "true" else ["Docs/"]
+            expected = [] if gitops.core_settings(str(self.dest())).get("ignorecase") == "true" else ["Docs/"]
             self.assertEqual(gitops.additions(str(self.dest())), expected)
             git("config", "core.ignorecase", "true", cwd=str(self.dest()))
             self.assertEqual(gitops.additions(str(self.dest())), [])
@@ -261,6 +266,20 @@ class UpdateTests(Base):
         git("checkout", "-q", "HEAD", "--", "src/a.js", cwd=str(self.dest()))
         self.assertEqual(self.sync(dict(src, pinned_commit=self.c2)).message, "%s -> %s" % (self.c1[:7], self.c2[:7]))
         self.assertEqual(self.folders(), ["alpha"])
+
+    def test_a_download_with_linked_worktrees_stays_where_they_expect_it(self):
+        src = self.make()
+        self.sync(src)
+        linked = self.tmp / "linked"
+        git("worktree", "add", "-q", "--detach", str(linked), cwd=str(self.dest()))
+        newer = dict(src, pinned_commit=self.c2)
+        res = self.sync(newer)
+        self.assertEqual((res.status, self.folders()), (ss.BLOCKED, ["alpha"]))
+        self.assertIn(linked.name, res.message)
+        self.assertEqual(git("rev-parse", "HEAD", cwd=str(linked)), self.c1)  # it still works
+        self.assertEqual(self.sync(newer, dry_run=True).status, ss.BLOCKED)
+        git("worktree", "remove", str(linked), cwd=str(self.dest()))
+        self.assertEqual((self.sync(newer).status, self.folders()), (ss.UPDATED, ["alpha"]))
 
     def test_a_file_edited_during_the_download_is_not_lost(self):
         src = self.make()
@@ -453,6 +472,30 @@ class KilledTests(FakeGitBase):
             self.assertEqual(gitops.head_commit(str(self.dest("s0"))), commit)
             self.assertEqual([p.name for p in self.layout.sources_dir.iterdir()], ["s0"])
 
+    def test_ctrl_c_once_an_update_is_in_place_leaves_a_folder_that_doctor_and_the_next_sync_know(self):
+        started = self.tmp / "started"
+        argv, env = self.fake_git(": > %s; exec sleep 25" % shlex.quote(str(started)), "for-each-ref")  # which looks into the old folder
+        argv = argv[:4] + ["s0"] + argv[5:]  # instead of --all
+        real_git = helpers.cli_env(self.layout.root)
+        self.assertEqual(subprocess.run(argv, stdout=subprocess.DEVNULL, timeout=60, env=real_git).returncode, 0)
+        (self.dest("s0") / "notes.txt").write_text("mine", encoding="utf-8")
+        helpers.make_toolkit(self.tmp, sources=[make_source("s0", url=self.up.url, pinned_commit=self.c2)])
+        proc = self.start(argv, env)
+        self.until(started, proc)
+        os.killpg(proc.pid, signal.SIGINT)
+        _, err = proc.communicate(timeout=20)
+        self.assertEqual((proc.returncode, err), (130, b"interrupted\n"))
+        self.assertEqual(ss.read_lock(self.layout)["sources"]["s0"]["commit"], self.c2)
+        old = ".s0.partial-%d-old" % proc.pid
+        self.assertEqual(sorted(p.name for p in self.layout.sources_dir.iterdir()), [old, "s0"])
+        _, stopped = doctor.check_sources(self.layout)[0]
+        self.assertEqual((stopped.level, old in stopped.message, "sources sync s0" in stopped.hint), (doctor.WARN, True, True))
+        done = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60, env=real_git)
+        self.assertEqual(done.returncode, 0)
+        kept, = [p for p in self.layout.sources_dir.iterdir() if p.name != "s0"]
+        self.assertIn(str(kept).encode(), done.stderr)
+        self.assertEqual((kept / "notes.txt").read_text(encoding="utf-8"), "mine")
+
     def test_what_was_downloaded_before_ctrl_c_is_recorded_and_indexed_later(self):
         started = self.tmp / "started"
         # the fourth download hangs
@@ -503,17 +546,48 @@ class GitSettingsTests(Base):
             ("[core]\n\tsplitIndex = true\n", {}),
             ("[core]\n\tsharedRepository = group\n\tuntrackedCache = true\n[feature]\n\tmanyFiles = true\n[fetch]\n\twriteCommitGraph = true\n", {}),
             ("[init]\n\ttemplateDir = %s\n[core]\n\tattributesFile = %s\n\tautocrlf = true\n" % (template.as_posix(), attributes.as_posix()), {}),
+            ("[core]\n\tsymlinks = false\n\tignoreStat = true\n", {}),
             ("[init]\n\tdefaultObjectFormat = sha256\n\tdefaultRefFormat = reftable\n", {"GIT_DEFAULT_HASH": "sha256", "GIT_DEFAULT_REF_FORMAT": "reftable"}),
         ]
+        blob = subprocess.run(["git", "hash-object", "-w", "--stdin"], input=b"src/a.js", stdout=subprocess.PIPE, cwd=str(self.up.path), check=True).stdout.decode().strip()
+        git("update-index", "--add", "--cacheinfo", "120000,%s,link.js" % blob, cwd=str(self.up.path))
+        git("commit", "-q", "-m", "a link", cwd=str(self.up.path))
+        pin, newer = git("rev-parse", "HEAD", cwd=str(self.up.path)), self.up.commit({"new.txt": "x"})
         for number, (text, env) in enumerate(cases):
             with self.subTest(text=text), self.with_config(text, env):
-                src = self.make(local_path="copy%d" % number)
+                src = dict(self.make(local_path="copy%d" % number), pinned_commit=pin)
                 self.assertEqual(self.sync(src).status, ss.ACQUIRED)
                 self.assertEqual((self.dest("copy%d" % number) / "README.md").read_bytes(), b"# one\n")
                 self.assertEqual(self.state(src), "at_pin")
-                src["pinned_commit"] = self.c2
-                self.assertEqual(self.sync(src).status, ss.UPDATED)
+                src["pinned_commit"] = newer
+                res = self.sync(src)
+                self.assertEqual((res.status, res.message.count("old folder")), (ss.UPDATED, 0), res.message)
                 self.assertEqual(self.state(src), "at_pin")
+
+    def test_files_are_as_upstream_committed_them_whatever_its_attributes_ask_for(self):
+        contents = {"run.bat": b"one\r\ntwo\r\n", "unix.bat": b"one\ntwo\n", "a.wide": b"plain\n", "id.md": b"$Id: 1 $\n"}
+        attributes = "*.bat text eol=crlf\n*.wide working-tree-encoding=UTF-16LE\n*.md ident\n"
+        self.up.commit({".gitattributes": attributes})
+        for name, content in contents.items():  # as a web editor or another program commits them, unconverted
+            blob = subprocess.run(["git", "hash-object", "-w", "--stdin"], input=content, stdout=subprocess.PIPE, cwd=str(self.up.path), check=True).stdout.decode().strip()
+            git("update-index", "--add", "--cacheinfo", "100644,%s,%s" % (blob, name), cwd=str(self.up.path))
+        git("commit", "-q", "-m", "files", cwd=str(self.up.path))
+        src = dict(self.make(), pinned_commit=git("rev-parse", "HEAD", cwd=str(self.up.path)))
+        self.assertEqual(self.sync(src).status, ss.ACQUIRED)
+        self.assertEqual({name: self.files()[name] for name in contents}, contents)
+        self.assertEqual((self.state(src), gitops.additions(str(self.dest()))), ("at_pin", []))
+        self.assertEqual(self.sync(dict(src, pinned_commit=self.c2)).message.count("old folder"), 0)
+
+    def test_a_download_of_version_020_is_judged_by_the_attributes_it_was_made_with(self):
+        src = dict(self.make(), pinned_commit=self.up.commit({".gitattributes": "*.bat text eol=crlf\n", "run.bat": "one\ntwo\n"}))
+        self.sync(src)
+        (self.dest() / ".git" / "info" / "attributes").write_text("* -filter\n", encoding="utf-8")
+        (self.dest() / "run.bat").unlink()
+        git("checkout", "-q", "HEAD", "--", "run.bat", cwd=str(self.dest()))
+        self.assertEqual((self.dest() / "run.bat").read_bytes(), b"one\r\ntwo\r\n")
+        self.assertEqual((self.state(src), gitops.additions(str(self.dest()))), ("at_pin", []))
+        self.assertEqual(self.sync(dict(src, pinned_commit=self.c2)).message.count("old folder"), 0)
+        self.assertNotIn("alpha.old", " ".join(p.name for p in self.dest().parent.iterdir()))
 
     def test_a_filter_of_the_user_under_a_name_that_upstream_uses_changes_nothing(self):
         config = '[filter "upper"]\n\tsmudge = tr a-z A-Z\n\tclean = tr A-Z a-z\n\trequired = true\n'
@@ -773,9 +847,9 @@ class DoctorTests(Base):
                 (level, message, hint), = said()
                 self.assertEqual((level, "cannot be read: cannot read the checked-out commit" in message), (doctor.FAIL, True))
         head.write_bytes(commit)
-        (self.layout.sources_dir / "left-behind").mkdir()
-        self.assertIn("left-behind", said()[0][1])
-        self.assertEqual(said()[0][0], doctor.INFO)
+        for name in ("left-behind", ".other.partial-1"):
+            (self.layout.sources_dir / name).mkdir()
+        self.assertEqual([(level, "left-behind" in message, ".other.partial-1" in message) for level, message, _ in said()], [(doctor.INFO, True, True)])
 
     def test_a_git_without_sparse_checkouts_is_named(self):
         for version, level in (("git version 2.24.4 (Apple Git-1)", doctor.WARN), ("git version 2.25.0.windows.1", doctor.OK), ("git version 3.0.1", doctor.OK)):

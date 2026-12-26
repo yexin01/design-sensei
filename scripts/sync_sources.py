@@ -203,9 +203,13 @@ def _download(tmp: str, src: Dict[str, Any], sha: str, opts: SyncOptions) -> Non
         _remove(tmp)  # what an attempt that failed has left: this one starts from nothing
     gitops.run_git(["init", "-q", "--template=", tmp])  # nothing from the user's own template folder
     os.mkdir(os.path.join(tmp, ".git", "info"))  # git before 2.36 expects it for a sparse checkout
+    # Every file as upstream committed it, whatever upstream's own attributes ask for: licence checksums then match on every
+    # platform, and none looks changed because it was converted. Without filters there is no LFS download either, and no
+    # program that the user's settings have under a name upstream uses.
     with open(os.path.join(tmp, ".git", "info", "attributes"), "w", encoding="utf-8") as attributes:
-        attributes.write("* -filter\n")  # no LFS download, and no program that the user's settings have under a name upstream uses
-    # Keep upstream bytes as committed, so licence checksums match on every platform.
+        attributes.write("* -text -ident -filter !working-tree-encoding\n")
+    if "symlinks" not in gitops.core_settings(tmp):  # `init` has tried it: links work here, whatever the user's settings say
+        git("config", "core.symlinks", "true")
     git("config", "core.autocrlf", "false")
     git("config", "core.eol", "lf")
     git("remote", "add", "--", "origin", src["url"])
@@ -236,11 +240,19 @@ def _checkout(path: str, sha: str, opts: SyncOptions) -> None:
 
 
 _REPLACED = "-old"  # ends the name of a folder that a download is about to take the place of
+_TEMPORARY_RE = re.compile(r"\.(?P<name>.+)\.partial-\d+(?P<replaced>%s)?\Z" % _REPLACED, re.DOTALL)
 
 
 def _temporary(dest: Path) -> str:
     """How the names of the folders begin that a sync of ``dest`` works in, beside it."""
     return ".%s.partial-" % dest.name
+
+
+def temporary_folder(name: str) -> Optional[Tuple[str, bool]]:
+    """(name of the download, whether this is the folder that was there before) for a folder in which a sync works or has
+    been stopped; None for any other name."""
+    match = _TEMPORARY_RE.match(name)
+    return (match.group("name"), match.group("replaced") is not None) if match else None
 
 
 def _tidy_up(dest: Path) -> None:
@@ -342,12 +354,13 @@ def _retire(old: Path, dest: Path) -> str:
     """Delete a folder that a download has replaced, or keep it under a name that says so and return why.
 
     Nothing else deletes a folder that was in use. It is looked at after it was moved, when nobody adds to it any more."""
+    later = "the old folder is still there as %s (%s); the next sync tries again"
     try:
         more = gitops.additions(str(old))
         why = "holds more than upstream's files (%s)" % _some(more) if more else ""
     except (gitops.GitError, OSError) as exc:
-        if isinstance(exc, gitops.GitError) and exc.kind == "interrupted":
-            raise
+        if isinstance(exc, gitops.GitError) and exc.kind == "interrupted":  # the new one is in place all the same
+            return later % (old, exc)
         why = "cannot be read (%s)" % exc
     try:
         if why:
@@ -359,7 +372,7 @@ def _retire(old: Path, dest: Path) -> str:
         _remove(garbage)
         return ""
     except OSError as exc:
-        return "the old folder is still there as %s (%s); the next sync tries again" % (old, exc.strerror or exc)
+        return later % (old, exc.strerror or exc)
 
 
 @contextlib.contextmanager
@@ -374,7 +387,8 @@ def _reading(dest: Path) -> Iterator[None]:
 
 
 def _some(names: Sequence[str]) -> str:
-    return ", ".join(names[:3]) + (" and %d more" % (len(names) - 3) if len(names) > 3 else "")
+    shown = [name.encode("utf-8", "replace").decode("utf-8") for name in names[:3]]  # a name need not be text
+    return ", ".join(shown) + (" and %d more" % (len(names) - 3) if len(names) > 3 else "")
 
 
 def _not_ours(src: Dict[str, Any], path: str) -> Optional[Tuple[str, str]]:
@@ -427,6 +441,9 @@ def _sync_existing(src: Dict[str, Any], dest: Path, opts: SyncOptions) -> SyncRe
     sha = resolve_target(src, opts)
     if head == sha and same_folders:
         return SyncResult(sid, UP_TO_DATE, "already at %s" % short(sha), commit=sha, path=dest)
+    linked = gitops.linked_worktrees(path)
+    if linked:
+        return blocked("%s has linked worktrees that an update would break (%s); remove them with git worktree remove, and sync again" % (dest, _some(linked)))
     change = "%s -> %s" % (short(head), short(sha)) if head != sha else "folders: %s" % (", ".join(folders) or "all")
     if opts.dry_run:
         return SyncResult(sid, WOULD_UPDATE, "would update, " + change, commit=head, path=dest)
