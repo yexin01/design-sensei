@@ -13,7 +13,7 @@ from ..brief import Intent, extract_intent
 from ..paths import Layout
 from ..textutil import has_non_ascii_word
 from .advice import NO_MATCH_HINT, dial_notes, fallback_for, license_gate, next_steps, over_limit_notes, why_no_patterns
-from .patterns import pattern_view, possible, rank_patterns
+from .patterns import Ranked, pattern_view, possible, rank_patterns
 from .render import render_text
 from .settings import DependencyPolicy, Options, options_win, resolve_settings, understood
 from .styles import named_styles, ordinary_words, pick_styles, style_names
@@ -60,11 +60,9 @@ def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dic
     policy = DependencyPolicy(settings["allowed_dependencies"], settings["project_dependencies"])
     universe = possible(layout, entries, sources, settings)
     styles = pick_styles(universe, intent, settings)
-    held_back = []  # type: List[str]
-    held_generic = []  # type: List[str]
-    pool = [] if intent.out_of_scope else rank_patterns(layout, entries, sources, intent, settings, styles, opts.limit, held_back, held_generic)
-    shown = [pattern_view(layout, p, sources, policy) for p in pool[: opts.limit]]
-    notes = overruled + list(settings["notes"]) + policy.doubts() + styles.pop("warnings") + dial_notes(universe, intent, settings, styles, held_back)
+    ranked = Ranked([], [], False, []) if intent.out_of_scope else rank_patterns(layout, entries, sources, intent, settings, styles, opts.limit)
+    shown = [pattern_view(layout, p, sources, policy) for p in ranked.patterns[: opts.limit]]
+    notes = overruled + list(settings["notes"]) + policy.doubts() + styles.pop("warnings") + dial_notes(universe, intent, settings, styles, ranked.held_back)
     if intent.unclear:
         notes.append(UNCLEAR_NOTE % {"names": ", ".join(intent.unclear)})
     unread = [" ".join(p) for p in intent.unread_refusals if not any(is_ruled_out(e.payload, p) for e in entries)]
@@ -74,8 +72,8 @@ def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dic
     notes += over_limit_notes(universe, styles, settings)
     if intent.restrained:
         notes.append(RESTRAINT_NOTE)
-    if held_generic:
-        notes.append(GENERIC_ONLY_NOTE if "" in held_generic else GENERIC_NOTE)
+    if ranked.vague or ranked.generic_only:
+        notes.append(GENERIC_ONLY_NOTE if ranked.vague else GENERIC_NOTE)
     if len(read) < len(brief):
         notes.append("only the first %d characters of the brief were read" % len(read))
     if has_non_ascii_word(read):
@@ -83,10 +81,10 @@ def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dic
     notes += _framework_notes(entries, shown, settings, intent)
     if intent.out_of_scope:
         notes.append(OUT_OF_SCOPE_NOTE % intent.out_of_scope)
-    elif not shown and "" not in held_generic:
+    elif not shown and not ranked.vague:
         hint = "" if styles["primary"] else "; %s, or see `design-sensei search --facets` for the vocabulary" % NO_MATCH_HINT
         notes.append("no matches for patterns: %s%s" % (why_no_patterns(intent, settings), hint))
-    fallback = fallback_for(shown[0] if shown else None, pool, policy)
+    fallback = fallback_for(shown[0] if shown else None, ranked.patterns, policy)
     filters = {key: settings[key] for key in ("preferred_frameworks", "max_gpu", "no_webgl", "reduced_motion_safe", "reduced_motion", "allowed_dependencies",
                                               "performance_budget", "source_acquisition_mode", "dials", "origins")}
     return {

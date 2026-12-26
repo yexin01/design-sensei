@@ -54,13 +54,18 @@ Provenance is machine-checked. A pattern lists `source_ids` and `source_paths` (
 | `sync_sources.py` | acquisition, pinning, status, non-destructive updates |
 | `index_sources.py` | deterministic file-level index of downloaded sources |
 | `build_index.py` | pattern index documents (Markdown + JSON) and `index build` |
-| `search_patterns.py` | ranked search over patterns, notes and files, with filters |
-| `recommend.py` | one-call brief to recommendation: primary and supporting style, top patterns, licence gate, fallback, next steps |
+| `search_patterns.py` | `search`: ranked search over patterns, notes and files, with filters |
+| `recommend.py` | `recommend`: one-call brief to recommendation (primary and supporting style, top patterns, licence gate, fallback, next steps) |
+| `dslib/retrieval.py` | what both commands rank and filter by: entries, weights, synonyms, licence and GPU information |
 | `dslib/brief.py`, `brief_refusals.py`, `brief_words.py` | how `recommend` reads a brief: what it is about, what it refuses, and the vocabulary for both |
+| `dslib/recommendation/` | what `recommend` makes of the reading: `settings` (options, project settings, brief, in that order), `styles`, `patterns`, `advice` (licence gate, fallback, next steps, notes), `render` |
+| `read_doc.py` | `read`: one card, outline, section or line range of a note, reference, recipe or source file |
 | `validate_catalog.py` | schemas, cross references, license rules, file references and citations in all Markdown |
 | `check_licenses.py` | license detection, ledger, attribution report |
 | `doctor.py` | environment and installation diagnostics |
 | `design_eval.py`, `dslib/evaluation/` | `eval`: static rules over parsed markup and CSS |
+| `contrast.py` | `contrast`: WCAG contrast of two colours, with a passing suggestion |
+| `token_report.py` | `tokens`: estimated context cost of what the skill loads and the commands print, against `catalog/token-budgets.yaml` |
 | `build_portable_skill.py` | `package-skill`: self-contained skill folder with a private `toolkit/` (and a deterministic zip) that works when copied anywhere, see [installation.md](installation.md#option-b2---portable-bundle-copy-it-no-clone-needed) |
 | `dslib/` | `yamlite` (YAML subset parser), `jsonschema_lite`, git wrapper, paths, catalog and config loaders, licence text recognition (`spdx`), Markdown link and citation checks (`mdcheck`), HTML and CSS scanners (`htmlscan`, `cssscan`), colour and contrast maths (`color`), output helpers |
 
