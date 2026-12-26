@@ -61,7 +61,10 @@ const flat = new Map();
     return;
   }
   for (const [key, child] of Object.entries(node)) {
-    if (!key.startsWith("$")) walk(child, [...path, key], inherited);
+    if (key === "$extends" || key === "$ref") {
+      throw new Error(`${key} is not supported (${path.join(".") || "top level"})`); // skipping it would drop tokens
+    }
+    if (key === "$root" || !key.startsWith("$")) walk(child, [...path, key], inherited);
   }
 })(file, [], undefined);
 
@@ -76,9 +79,10 @@ function resolve(name, seen = new Set()) {
 }
 
 function css({ value, type }) {
-  if (type === "color" && value.colorSpace === "oklch") return `oklch(${value.components.join(" ")})`;
+  const alpha = (value.alpha ?? 1) < 1 ? ` / ${value.alpha}` : "";
+  if (type === "color" && value.colorSpace === "oklch") return `oklch(${value.components.join(" ")}${alpha})`;
   if (type === "color" && value.colorSpace === "srgb") {
-    return `rgb(${value.components.map((c) => Math.round(c * 255)).join(" ")})`;
+    return `rgb(${value.components.map((c) => Math.round(c * 255)).join(" ")}${alpha})`;
   }
   if (type === "dimension" || type === "duration") return `${value.value}${value.unit}`;
   if (type === "cubicBezier") return `cubic-bezier(${value.join(", ")})`;
@@ -86,14 +90,16 @@ function css({ value, type }) {
   throw new Error(`unsupported type ${type}`);
 }
 
-const lines = [...flat.keys()].map((name) => `  --${name.replaceAll(".", "-")}: ${css(resolve(name))};`);
+const property = (name) => name.replace(/\.\$root$/, "").replaceAll(".", "-"); // a group's $root takes its name
+const lines = [...flat.keys()].map((name) => `  --${property(name)}: ${css(resolve(name))};`);
 console.log(`:root {\n${lines.join("\n")}\n}`);
 ```
 
 ### 3. Check the output
 
 Run it, diff the CSS in review and fail the build on any thrown error. An alias takes the type of its target. The script
-handles curly-brace aliases to whole tokens only, not JSON Pointer `$ref` or `$extends`, and stops on unsupported types.
+handles curly-brace aliases to whole tokens only, and stops on JSON Pointer `$ref`, `$extends` and unsupported types.
+A colour's `alpha` and a group's `$root` token are kept.
 
 ### 4. Validate shape
 

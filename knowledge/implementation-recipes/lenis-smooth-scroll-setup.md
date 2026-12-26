@@ -141,35 +141,32 @@ The controller from step 2 holds the lock, so it survives a live reduced-motion 
 Calling `lockScroll` twice needs only one `unlockScroll`.
 
 ```js
-const dialog = document.querySelector('.dialog')
+const dialog = document.querySelector('dialog.dialog')
 
 export function openDialog() {
-  dialog.hidden = false
+  dialog.showModal() // focus moves in, the page behind is inert, Escape closes
   scroller.lockScroll()
 }
 
-export function closeDialog() {
-  dialog.hidden = true
-  scroller.unlockScroll()
-}
+// fires for the button, Escape and dialog.close() alike
+dialog.addEventListener('close', () => scroller.unlockScroll())
 ```
 
 ```html
-<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" hidden>
-  <div class="dialog__panel" data-lenis-prevent>
-    <h2 id="dialog-title">Title</h2>
-    <div class="dialog__body">Long content</div>
-  </div>
-</div>
+<dialog class="dialog" aria-labelledby="dialog-title" data-lenis-prevent>
+  <form method="dialog"><button>Close</button></form>
+  <h2 id="dialog-title">Title</h2>
+  <div>Long content</div>
+</dialog>
 ```
 
 `stop()` adds `lenis-stopped`, which the stylesheet turns into `overflow: clip`, and Lenis cancels wheel and touch
-defaults. That would also block the dialog's own scrolling, so the scrollable panel carries `data-lenis-prevent`; the
-nested-scroll check runs before the stopped check. Give the panel `max-height` with `overflow: auto`, for example
-`.dialog__panel { max-height: 80vh; overflow: auto; overscroll-behavior: contain }` (set `overscroll-behavior` yourself:
-the stylesheet's rule applies only while Lenis exists). Other nested scrollers use the same attribute, or
-`allowNestedScroll: true` for automatic detection at a per-event DOM cost. This step covers scroll only: focus trapping
-and Escape handling belong to `<dialog>` or your modal library.
+defaults. That would also block the dialog's own scrolling, so the dialog carries `data-lenis-prevent`; the
+nested-scroll check runs before the stopped check. A `<dialog>` scrolls by itself once taller than the window; add
+`.dialog { max-height: 80vh; overscroll-behavior: contain }` (set `overscroll-behavior` yourself: the stylesheet's rule
+applies only while Lenis exists). Other nested scrollers use the same attribute, or `allowNestedScroll: true` for
+automatic detection at a per-event DOM cost. With a modal library instead of `<dialog>`, lock and unlock from its open
+and close events.
 
 ### 5. React or Next.js
 

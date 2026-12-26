@@ -79,7 +79,12 @@ const read = (path) => {
   return found;
 };
 
-const [before, after] = process.argv.slice(2).map(read);
+const paths = process.argv.slice(2);
+if (paths.length !== 2) {
+  console.error("usage: node keeplist.mjs before.html after.html");
+  process.exit(2);
+}
+const [before, after] = paths.map(read);
 let lost = 0;
 for (const key of Object.keys(before)) {
   const gone = [...before[key]].filter(([v, n]) => (after[key].get(v) || 0) < n);

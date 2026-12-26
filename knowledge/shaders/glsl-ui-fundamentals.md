@@ -20,9 +20,13 @@ A shader background is a canvas the GPU fills pixel by pixel. You draw one shape
 Cover the viewport with one oversized triangle (corners at (-1,-1), (3,-1), (-1,3)) rather than a quad: one draw call, no diagonal seam, nothing to clip. The vertex shader only forwards positions. A fragment shader that drifts a gradient (GLSL ES 1.00, works in WebGL 1 and 2):
 
 ```glsl
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 uniform vec2 uRes;    // drawing-buffer size in pixels
-uniform float uTime;  // seconds
+uniform float uTime;  // seconds; the caller sends it modulo 2π, the period of this wave
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;                 // 0..1, origin bottom-left
   float wave = 0.5 + 0.5 * sin(uv.x * 6.0 + uTime);

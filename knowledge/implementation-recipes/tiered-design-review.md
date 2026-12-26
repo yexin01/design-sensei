@@ -47,12 +47,19 @@ import { readFileSync } from "node:fs";
 
 const RULES = [
   ["floor", "transition-all", /transition(-property)?\s*:\s*all\b/i],
-  ["floor", "outline-removed", /outline\s*:\s*(none|0)\b/i],
+  ["floor", "outline-removed", /outline(-style|-width)?\s*:\s*(none|0(px|r?em)?)(?![.\w%])/i],
   ["reflex", "gradient-text", /background-clip\s*:\s*text/i],
   ["reflex", "side-stripe", /border-(left|inline-start)\s*:\s*([3-9]|\d\d)px/i],
   ["reflex", "default-indigo", /#(6366f1|4f46e5|8b5cf6|7c3aed)\b/i],
   ["finish", "three-dot-ellipsis", />[^<]*\.\.\.[^<]*</],
 ];
+
+// Colour and opacity changes are not movement; animations and other transitions may be.
+const STILL = /^(none|([\w-]+-)?color|background|opacity|box-shadow|fill|stroke|visibility)(\s|$)/i;
+const moves = (text) =>
+  /animation(-name)?\s*:(?!\s*none)/i.test(text) ||
+  [...text.matchAll(/transition(?:-property)?\s*:\s*["']?([^;{}"']+)/gi)].some(([, value]) =>
+    value.replace(/\([^()]*\)/g, "").split(",").some((part) => !STILL.test(part.trim())));
 
 let failed = false;
 for (const file of process.argv.slice(2)) {
@@ -66,8 +73,8 @@ for (const file of process.argv.slice(2)) {
       }
     }
   });
-  if (/(transition|animation)\s*:/i.test(text) && !/prefers-reduced-motion/i.test(text)) {
-    console.log(`floor\tno-reduced-motion\t${file}:1\tfile animates but has no reduced-motion query`);
+  if (moves(text) && !/prefers-reduced-motion/i.test(text)) {
+    console.log(`floor\tno-reduced-motion\t${file}:1\tfile moves but has no reduced-motion query`);
     failed = true;
   }
 }

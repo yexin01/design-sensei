@@ -1,7 +1,7 @@
 ---
 title: "Sticky header that reacts when it sticks"
 kind: recipe
-summary: "Add a shadow and compact spacing to a sticky header with a scroll-state container query, with an IntersectionObserver fallback for engines without it."
+summary: "Add a shadow to a sticky header with a scroll-state container query, with an IntersectionObserver fallback for engines without it."
 source_ids: [web-features]
 pattern_ids: [sticky-header-scroll-state]
 updated: "2026-12-25"
@@ -38,11 +38,12 @@ The header gains a shadow once content scrolls underneath it, without a scroll l
   body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
   .sentinel { block-size: 1px; margin-block-end: -1px; }
   header { position: sticky; inset-block-start: 0; container-type: scroll-state; }
-  header > nav { padding: 1.25rem 1rem; background: #fff; transition: box-shadow .2s, padding .2s; }
+  header > nav { padding: 1.25rem 1rem; background: #fff; border-block-end: 1px solid transparent; /* forced colours */
+    transition: box-shadow .2s; }
   @container scroll-state(stuck: top) {
-    header > nav { box-shadow: 0 4px 16px rgb(0 0 0 / .15); padding-block: .75rem; }
+    header > nav { box-shadow: 0 4px 16px rgb(0 0 0 / .15); }
   }
-  header.is-stuck > nav { box-shadow: 0 4px 16px rgb(0 0 0 / .15); padding-block: .75rem; }
+  header.is-stuck > nav { box-shadow: 0 4px 16px rgb(0 0 0 / .15); }
   main { padding: 1rem; block-size: 200vh; }
   @media (prefers-reduced-motion: reduce) { header > nav { transition: none; } }
 </style>
@@ -66,13 +67,13 @@ The header gains a shadow once content scrolls underneath it, without a scroll l
 
 ## Reduced-motion path
 
-The shadow and spacing change still happen, without the transition.
+The shadow still appears, without the transition.
 
 ## Verification checklist
 
 - [ ] Unscrolled, the header has no shadow; after scrolling past the header there is.
 - [ ] Forcing the fallback branch gives the same result.
-- [ ] The compact header does not shift content enough to cause a scroll jump.
+- [ ] The header keeps its height when it sticks: a shorter header would move the content and can flip the state back and forth.
 - [ ] Anchor targets are not hidden under the header (`scroll-margin-top`).
 
 ## Upstream references
