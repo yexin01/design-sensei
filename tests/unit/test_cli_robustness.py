@@ -291,7 +291,7 @@ class ControlCharacterTests(helpers.TempDirTest):
             self.assertIsNone(self.UNSAFE.search(text), repr(text[:400]))
 
     def test_eval_text_and_annotations(self):
-        (self.tmp / "a.css").write_text(".x%s{outline:none}" % self.HOSTILE, encoding="utf-8")
+        (self.tmp / "a.css").write_text(".x%s:focus{outline:none}" % self.HOSTILE, encoding="utf-8")
         for extra in ((), ("--format", "github")):
             with self.subTest(extra):
                 code, out, err = helpers.run_cli(["eval", str(self.tmp)] + list(extra))
@@ -300,7 +300,7 @@ class ControlCharacterTests(helpers.TempDirTest):
                 self.assert_clean(out, err)
 
     def test_json_keeps_the_text_as_escapes(self):
-        (self.tmp / "a.css").write_text(".x%s{outline:none}" % self.HOSTILE, encoding="utf-8")
+        (self.tmp / "a.css").write_text(".x%s:focus{outline:none}" % self.HOSTILE, encoding="utf-8")
         code, out, err = helpers.run_cli(["eval", str(self.tmp), "--json"])
         self.assert_clean(out, err)
         self.assertIn("\x1b[2J", "".join(f["message"] for f in json.loads(out)["findings"]))  # nothing is lost
