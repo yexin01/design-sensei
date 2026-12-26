@@ -42,7 +42,8 @@ const small = matchMedia('(max-width: 768px), (pointer: coarse)');
 const COUNT = small.matches ? 8000 : 40000;
 
 const renderer = new THREE.WebGPURenderer({ canvas, antialias: false });
-await renderer.init();
+// init rejects without both WebGPU and WebGL 2: remove the empty canvas and stop here
+await renderer.init().catch((error) => { canvas.remove(); throw error; });
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
@@ -59,7 +60,7 @@ const seed = Fn(() => {
 const drift = Fn(() => {
   const p = positions.element(instanceIndex);
   const swirl = vec3(p.y.negate(), p.x, p.z.mul(-0.2));
-  p.addAssign(swirl.mul(deltaTime).mul(0.15));
+  p.addAssign(swirl.mul(deltaTime.min(1 / 30)).mul(0.15)); // a long gap must not fling the cloud apart
 })().compute(COUNT);
 
 const material = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false });
@@ -79,6 +80,7 @@ const resize = () => {
   renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
   camera.aspect = canvas.clientWidth / canvas.clientHeight;
   camera.updateProjectionMatrix();
+  if (reduce.matches) renderer.render(scene, camera); // setSize cleared the canvas and no loop will redraw it
 };
 new ResizeObserver(resize).observe(canvas);
 resize();

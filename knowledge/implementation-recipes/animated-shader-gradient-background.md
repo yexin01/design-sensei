@@ -156,7 +156,7 @@ export function startGradientBackground(canvas, opts = {}) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  const shouldAnimate = () => !dead && inView && !document.hidden && !motion.matches;
+  const shouldAnimate = () => !dead && !gl.isContextLost() && inView && !document.hidden && !motion.matches;
   function tick(now) {
     raf = 0;
     if (!shouldAnimate()) return;
@@ -195,7 +195,8 @@ export function startGradientBackground(canvas, opts = {}) {
     motion.removeEventListener('change', sync);
     canvas.removeEventListener('webglcontextlost', onLost);
     canvas.removeEventListener('webglcontextrestored', onRestored);
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    // Only for a canvas that has left the page: a canvas started again would get this dead context back.
+    if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
 }
 ```
@@ -206,7 +207,7 @@ export function startGradientBackground(canvas, opts = {}) {
 <script type="module">
   import { startGradientBackground } from '/js/gradient-background.js';
   const stop = startGradientBackground(document.querySelector('.hero__bg'));
-  // call stop() when the section is removed (route change in a single-page app)
+  // call stop() after the section is removed (route change in a single-page app)
 </script>
 ```
 

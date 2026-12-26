@@ -4,7 +4,7 @@ kind: recipe
 summary: "Load a dotLottie animation only when rendered, keep a still frame for reduced motion, give a pause button, self-host the WASM file and rely on the default offscreen freeze."
 source_ids: [dotlottie-web]
 pattern_ids: [dotlottie-lazy-offscreen-pause]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Recipe: lazy dotLottie hero
@@ -36,13 +36,26 @@ have checked.
 
 ```tsx
 'use client'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { DotLottie } from '@lottiefiles/dotlottie-react'
 
 const DotLottieReact = lazy(async () => {
   const mod = await import('@lottiefiles/dotlottie-react')
   return { default: mod.DotLottieReact }
 })
+
+const LABEL = 'Orders moving from warehouse to door'
+const still = ( // block: an inline image adds a few pixels below itself, and the page would move when the player replaces it
+  <img src="/hero-still.svg" alt={LABEL} style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain' }} />
+)
+
+// A player chunk that fails to load throws while rendering: show the still, not a blank page.
+class KeepStill extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch() { this.props.onError() } // also takes the pause button away
+  render() { return this.state.failed ? still : this.props.children }
+}
 
 function useReduceMotion() {
   const [reduce, setReduce] = useState(true) // assume reduced until the browser answers
@@ -60,6 +73,12 @@ export function HeroAnimation() {
   const reduce = useReduceMotion()
   const [player, setPlayer] = useState<DotLottie | null>(null)
   const [paused, setPaused] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  const attach = useCallback((instance: DotLottie | null) => {
+    instance?.addEventListener('loadError', () => setFailed(true)) // the .lottie or the WASM did not load
+    setPlayer(instance)
+  }, [])
 
   useEffect(() => {
     if (!player) return
@@ -79,19 +98,18 @@ export function HeroAnimation() {
   }, [player, reduce, paused])
 
   return (
-    <figure style={{ aspectRatio: '4 / 3' }}>
-      <Suspense fallback={<img src="/hero-still.svg" alt="" />}>
-        <DotLottieReact
-          src="/hero.lottie"
-          loop
-          autoplay={false}
-          dotLottieRefCallback={setPlayer}
-          role="img"
-          aria-label="Orders moving from warehouse to door"
-        />
-      </Suspense>
-      {!reduce && (
-        <button type="button" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+    <figure style={{ position: 'relative', aspectRatio: '4 / 3' }}>
+      {failed ? still : (
+        <KeepStill onError={() => setFailed(true)}>
+          <Suspense fallback={still}>
+            <DotLottieReact src="/hero.lottie" loop autoplay={false} dotLottieRefCallback={attach}
+              role="img" aria-label={LABEL} />
+          </Suspense>
+        </KeepStill>
+      )}
+      {!reduce && !failed && ( // over the picture, so that it does not push the page when it appears
+        <button type="button" aria-pressed={paused} onClick={() => setPaused((p) => !p)}
+          style={{ position: 'absolute', insetInlineEnd: 8, insetBlockEnd: 8 }}>
           Pause animation
         </button>
       )}
@@ -105,14 +123,15 @@ Pick the still frame that reads best; the last frame is only a default. The play
 
 ## Reduced motion
 
-No autoplay, a still frame and no pause button, because nothing moves.
+No autoplay, a still frame and no pause button, because nothing moves. A file that fails to load leaves the still image.
 
 ## Verification checklist
 
 - [ ] The WASM and player code load after first paint (network panel).
 - [ ] Reduced motion shows one frame.
 - [ ] Scrolling away stops rendering; navigating away leaves no growing memory.
-- [ ] The box keeps its aspect ratio while loading.
+- [ ] The box keeps its size while loading and when the pause button appears.
+- [ ] A blocked `.lottie`, WASM file or player chunk leaves the still image and no empty canvas.
 
 ## Upstream references
 

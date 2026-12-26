@@ -72,7 +72,7 @@ Listen on the section or window, not on a canvas that has `pointer-events: none`
 ## Pause, throttle and release
 
 - Pause with `IntersectionObserver` and `document.visibilitychange`. ShaderGradient's React canvas goes further and unmounts itself offscreen (`shadergradient:packages/shadergradient/src/hooks/useInView.ts`).
-- On teardown: cancel the frame, disconnect observers, delete buffers, textures and programs, then call `getExtension('WEBGL_lose_context')?.loseContext()`. Browsers cap live contexts and drop the oldest; the Vue package releases contexts explicitly for that reason (`shadergradient:packages/shadergradient-vue/src/ShaderGradientCanvas.ts`).
+- On teardown: cancel the frame, disconnect observers, delete buffers, textures and programs, then, if the canvas will not be used again (a canvas asked twice returns the same dead context), call `getExtension('WEBGL_lose_context')?.loseContext()`. Browsers cap live contexts and drop the oldest; the Vue package releases contexts explicitly for that reason (`shadergradient:packages/shadergradient-vue/src/ShaderGradientCanvas.ts`).
 - Many views, one context: render once and copy the canvas into 2D canvases with `drawImage`, as `shadergradient:packages/shadergradient-vue/src/shared.ts` does.
 
 ## Context loss

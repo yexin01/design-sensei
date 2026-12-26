@@ -40,7 +40,9 @@ import { useEffect, useState } from 'react'
 export function hasWebGL(): boolean {
   try {
     const canvas = document.createElement('canvas') // discarded after the probe
-    return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'))
+    const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
+    gl?.getExtension('WEBGL_lose_context')?.loseContext() // browsers cap live contexts
+    return Boolean(gl)
   } catch {
     return false
   }

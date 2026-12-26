@@ -4,7 +4,7 @@ kind: recipe
 summary: "Start a three.js WebGPURenderer without risking a blank hero: poster first, awaited init, automatic WebGL2 fallback, device-loss handling, reduced-motion still frame and offscreen pause."
 source_ids: [threejs]
 pattern_ids: [webgpu-safe-boot, webgpu-device-loss-fallback]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # WebGPU safe boot with WebGL2 fallback and poster
@@ -36,7 +36,7 @@ The page shows a poster immediately. The renderer replaces it only after the fir
 <script type="module" src="main.js"></script>
 ```
 
-2. Boot function. The renderer is created only when the section is near the viewport, and every failure path returns the same fallback.
+2. Boot function. three.js is fetched and the renderer created only when the section is near the viewport, and every failure path ends on the same fallback. A failed or lost renderer returns `null`.
 
 ```js
 // file: safe-boot.js
@@ -51,8 +51,19 @@ export async function bootStage(stage, createScene, { forceWebGL = false } = {})
     return null;
   };
 
-  const probe = document.createElement('canvas');
-  if (!navigator.gpu && !probe.getContext('webgl2')) return fail('no-webgl2-no-webgpu');
+  if (!navigator.gpu) {
+    const test = document.createElement('canvas').getContext('webgl2');
+    if (!test) return fail('no-webgl2-no-webgpu');
+    test.getExtension('WEBGL_lose_context')?.loseContext(); // browsers cap live contexts
+  }
+
+  // Fetch three.js only once the section is near the viewport.
+  await new Promise((resolve) => {
+    const near = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { near.disconnect(); resolve(); }
+    }, { rootMargin: '400px' });
+    near.observe(stage);
+  });
 
   let renderer;
   try {
@@ -67,13 +78,23 @@ export async function bootStage(stage, createScene, { forceWebGL = false } = {})
   const defaultLost = renderer.onDeviceLost;
   let raf = 0;
   let visible = true;
+  let stopped = false; // device lost or torn down: nothing may restart the loop
   renderer.onDeviceLost = function (info) {
     defaultLost.call(this, info);
+    stopped = true;
     cancelAnimationFrame(raf);
     fail('device-lost');
   };
 
-  const { scene, camera, update } = await createScene(renderer);
+  let built;
+  try {
+    built = await createScene(renderer);
+  } catch (error) {
+    console.warn('3D scene failed, keeping poster', error);
+    renderer.dispose();
+    return fail('scene-failed');
+  }
+  const { scene, camera, update } = built;
   const resize = () => {
     const { clientWidth: w, clientHeight: h } = stage;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -87,20 +108,34 @@ export async function bootStage(stage, createScene, { forceWebGL = false } = {})
   const loop = (t) => { draw(t); raf = requestAnimationFrame(loop); };
   const start = () => {
     cancelAnimationFrame(raf);
+    if (stopped) return;
     if (reduceQuery.matches) draw(0);
     else if (visible && !document.hidden) raf = requestAnimationFrame(loop);
   };
 
-  new ResizeObserver(() => { resize(); start(); }).observe(stage);
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : cancelAnimationFrame(raf); }).observe(stage);
-  document.addEventListener('visibilitychange', () => (document.hidden ? cancelAnimationFrame(raf) : start()));
+  const sized = new ResizeObserver(() => { resize(); start(); });
+  const seen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : cancelAnimationFrame(raf); });
+  const onVisibility = () => (document.hidden ? cancelAnimationFrame(raf) : start());
+  sized.observe(stage);
+  seen.observe(stage);
+  document.addEventListener('visibilitychange', onVisibility);
   reduceQuery.addEventListener('change', start);
 
   draw(0);
   canvas.style.opacity = '1';
   stage.dataset.renderer = renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2';
   start();
-  return renderer;
+
+  const destroy = () => {
+    stopped = true;
+    cancelAnimationFrame(raf);
+    sized.disconnect();
+    seen.disconnect();
+    document.removeEventListener('visibilitychange', onVisibility);
+    reduceQuery.removeEventListener('change', start);
+    renderer.dispose();
+  };
+  return { renderer, destroy };
 }
 ```
 
@@ -121,7 +156,7 @@ bootStage(document.getElementById('stage'), async () => {
 }, { forceWebGL: new URLSearchParams(location.search).has('webgl') });
 ```
 
-`?webgl` forces the fallback backend so you can test it on a WebGPU machine. Release resources with `renderer.dispose()` (it waits for init, `threejs:src/renderers/common/Renderer.js`) and dispose geometries and materials you created.
+`?webgl` forces the fallback backend so you can test it on a WebGPU machine. In a single-page app call `destroy()` when the section goes away; it ends the loop and calls `renderer.dispose()` (which waits for init, `threejs:src/renderers/common/Renderer.js`). Dispose the geometries and materials you created yourself.
 
 ## Reduced-motion path
 
@@ -130,7 +165,8 @@ One frame is drawn at time zero and the loop never starts. Changing the setting 
 ## Verification checklist
 
 - [ ] With WebGPU available the stage reports `webgpu`; with `?webgl` it reports `webgl2`.
-- [ ] With both disabled the poster stays and the console shows one warning.
+- [ ] With both disabled the poster stays and `data-reason` says why.
+- [ ] A failed `init()` or a scene that throws keeps the poster and logs one warning.
 - [ ] Reduced motion draws a still frame.
 - [ ] Scrolled off screen or in a hidden tab the loop stops.
 - [ ] The poster matches the first frame closely enough that the swap is not jarring.
