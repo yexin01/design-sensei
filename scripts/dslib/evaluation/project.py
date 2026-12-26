@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import os
 import re
 import stat
@@ -180,6 +181,7 @@ class Project(object):
         self.skipped["failed"] += 1
         self.skipped_files.append({"path": rel, "reason": why})
         self.left_out.append(rel)
+        self.__dict__.pop("partial_styles", None)
 
     def only(self, source: SourceFile) -> "Project":
         one = Project(self.root, [source], dict(self.skipped), 1, [])
@@ -191,7 +193,7 @@ class Project(object):
         """Something was left out, so nothing can be said to be missing from the project."""
         return bool(self.left_out)
 
-    @property
+    @functools.cached_property  # asked for every element; a large project leaves thousands of files out
     def partial_styles(self) -> bool:
         return any(os.path.splitext(rel)[1].lower() in STYLE_EXTS for rel in self.left_out)
 

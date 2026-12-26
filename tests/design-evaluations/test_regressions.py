@@ -528,6 +528,12 @@ class TruncatedScans(Base):
         site = self.site({"a.css": ".a{animation: spin 1s infinite}", "big.css": "/*" + "x" * 700000 + "*/"})
         self.assertEqual(self.codes(site), {"TECH-006"})
 
+    def test_the_unread_stylesheet_flag_follows_a_file_given_up_later(self):
+        project = de.load_project(self.site({"a.css": ".a { color: red }"}))
+        self.assertFalse(project.partial_styles)
+        project.give_up("a.css", "boom")
+        self.assertTrue(project.partial_styles)
+
 
 class BudgetsBelongToOnePage(Base):
     PAGE = "<!doctype html><html lang=en><head><title>t</title><meta name=viewport content='width=device-width'>%s</head><body><h1>t</h1>%s</body></html>"
