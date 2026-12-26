@@ -134,7 +134,7 @@ class SearchTests(helpers.TempDirTest):
         self.assertIn("read 'alpha:my shader.glsl' --lines 1:80", out)
         self.assertNotIn("<pattern-id>", out)
         _, out, _ = self.text(["refraction", "--scope", "docs"])
-        self.assertIn("design-sensei read glass --toc", out)
+        self.assertIn("design-sensei read knowledge/guides/glass.md --toc", out)
 
     def test_framework_spellings_are_one_name(self):
         items = [make_pattern("utility-card", frameworks=["tailwind"], source_ids=["alpha"])]

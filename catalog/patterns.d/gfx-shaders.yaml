@@ -288,7 +288,7 @@ patterns:
     provenance: upstream
     tags: [shadergradient, configuration, query-string, customizer, design-handoff]
     source_ids: [shadergradient]
-    frameworks: [react, vue, typescript]
+    frameworks: [react, vue, typescript, webgl]
     dependencies: ["@shadergradient/react"]
     implementation_status: reference_only
     use_cases: ["hand a designed gradient to developers as a URL", "reuse a customizer look without retyping props"]
