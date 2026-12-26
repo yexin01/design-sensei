@@ -4,7 +4,7 @@ kind: recipe
 summary: "Show a poster, and only when the visitor asks for it download three.js, Spark and a splat file, render with a capped pixel ratio and no MSAA, and dispose everything when closed."
 source_ids: [spark]
 pattern_ids: [splat-hero-poster-load-on-intent]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Splat hero loaded on intent
@@ -33,6 +33,7 @@ A captured scene or object in 3D without paying its download on every visit.
   <button type="button" style="position:absolute;right:1rem;bottom:1rem">View in 3D</button>
   <p role="status" style="position:absolute;left:1rem;bottom:0;color:#fff"></p>
 </figure>
+<style>@media print { #hero canvas, #hero button { display: none; } }</style> <!-- paper gets the poster -->
 <script type="module" src="main.js"></script>
 ```
 
@@ -43,66 +44,86 @@ const canvas = figure.querySelector('canvas');
 const button = figure.querySelector('button');
 const status = figure.querySelector('[role="status"]');
 const URL_SPLAT = 'scene.splat';
+const label = button.textContent;
+let busy = false;
+let close = null;
 
-button.addEventListener('click', async () => {
-  button.disabled = true;
-  status.textContent = 'Loading';
-  try {
-    const [THREE, { SparkRenderer, SplatMesh }, { OrbitControls }] = await Promise.all([
-      import('three'),
-      import('@sparkjsdev/spark'),
-      import('three/addons/controls/OrbitControls.js'),
-    ]);
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+async function open() { // returns its own teardown
+  const [THREE, { SparkRenderer, SplatMesh }, { OrbitControls }] = await Promise.all([
+    import('three'),
+    import('@sparkjsdev/spark'),
+    import('three/addons/controls/OrbitControls.js'),
+  ]);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+  camera.position.set(0, 0, 3);
+  const spark = new SparkRenderer({ renderer });
+  scene.add(spark);
+  const splat = new SplatMesh({ url: URL_SPLAT });
+  splat.quaternion.set(1, 0, 0, 0); // OpenCV captures are upside down for three.js
+  scene.add(splat);
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let controls, sized, seen;
+  const turn = () => { controls.autoRotate = !motion.matches; };
+  const dispose = () => {
+    motion.removeEventListener('change', turn);
+    sized?.disconnect(); seen?.disconnect();
+    renderer.setAnimationLoop(null);
+    controls?.dispose(); splat.dispose(); spark.dispose(); renderer.dispose();
+    canvas.hidden = true;
+  };
+  try { await splat.initialized; } catch (error) { dispose(); throw error; }
+
+  controls = new OrbitControls(camera, canvas);
+  turn();
+  motion.addEventListener('change', turn);
+  const frame = () => { controls.update(); renderer.render(scene, camera); };
+  canvas.hidden = false;
+  sized = new ResizeObserver(() => { // rotating a phone changes the box: without this the scene stretches
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     renderer.setSize(figure.clientWidth, figure.clientHeight, false);
-    canvas.hidden = false;
+    camera.aspect = figure.clientWidth / figure.clientHeight;
+    camera.updateProjectionMatrix();
+  });
+  sized.observe(figure);
+  seen = new IntersectionObserver(([e]) => renderer.setAnimationLoop(e.isIntersecting ? frame : null)); // idle off screen
+  seen.observe(figure);
+  return dispose;
+}
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(60, figure.clientWidth / figure.clientHeight, 0.1, 100);
-    camera.position.set(0, 0, 3);
-    const spark = new SparkRenderer({ renderer });
-    scene.add(spark);
-
-    const splat = new SplatMesh({ url: URL_SPLAT });
-    splat.quaternion.set(1, 0, 0, 0); // OpenCV captures are upside down for three.js
-    scene.add(splat);
-    await splat.initialized;
-
-    const controls = new OrbitControls(camera, canvas);
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    controls.autoRotate = !still;
-    renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+button.addEventListener('click', async () => {
+  if (busy) return;
+  if (close) { close(); close = null; button.textContent = label; delete figure.dataset.state; return; }
+  busy = true;
+  button.setAttribute('aria-disabled', 'true'); // not `disabled`, which drops keyboard focus
+  status.textContent = 'Loading';
+  try {
+    close = await open();
     status.textContent = '';
     figure.dataset.state = 'ready';
     button.textContent = 'Close 3D view';
-    button.disabled = false;
-    button.addEventListener('click', () => {
-      renderer.setAnimationLoop(null);
-      controls.dispose();
-      splat.dispose();
-      spark.dispose();
-      renderer.dispose();
-      location.reload();
-    }, { once: true });
   } catch (error) {
     console.warn(error);
-    canvas.hidden = true;
-    status.textContent = 'This browser cannot show the 3D view.';
+    status.textContent = 'The 3D view could not load. Try again.';
+  } finally {
+    busy = false;
+    button.removeAttribute('aria-disabled');
   }
-}, { once: true });
+});
 ```
 
-For a long-running page replace `location.reload()` with your own teardown and re-create the objects on the next click. The `quaternion.set(1, 0, 0, 0)` re-orientation comes from the project's loading guide (`spark:docs/docs/loading-splats.md`).
+Closing disposes everything, and the next press builds it again. The `quaternion.set(1, 0, 0, 0)` re-orientation comes from the project's loading guide (`spark:docs/docs/loading-splats.md`).
 
 ## Reduced-motion path
 
-Auto-rotation is off; dragging still works.
+Auto-rotation is off, also when the setting changes while the view is open; dragging still works.
 
 ## Verification checklist
 
 - [ ] No three or Spark request is made before the click.
-- [ ] A missing file shows the message and keeps the poster.
+- [ ] A missing file shows the message, keeps the poster and can be retried.
+- [ ] Close and open again with the keyboard: focus stays on the button. Rotating the phone does not stretch the scene.
 - [ ] The poster has descriptive alt text; the splat view is not the only source of information.
 - [ ] Orientation and scale are right for your capture.
 

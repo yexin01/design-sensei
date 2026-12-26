@@ -37,7 +37,8 @@ A confirm dialog with a fading backdrop and a small scale-in, opened and closed 
 <title>Dialog</title>
 <style>
   body { font: 16px/1.5 system-ui, sans-serif; margin: 3rem; }
-  dialog { border: 0; border-radius: 14px; padding: 1.5rem; max-inline-size: 24rem;
+  dialog { border: 1px solid transparent; /* forced colours draw it: no shadow or backdrop edge there */
+    border-radius: 14px; padding: 1.5rem; max-inline-size: 24rem;
     opacity: 0; scale: .96;
     transition: opacity .2s, scale .2s, overlay .2s allow-discrete, display .2s allow-discrete; }
   dialog[open] { opacity: 1; scale: 1; }

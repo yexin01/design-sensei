@@ -35,6 +35,10 @@ Shoppers rotate a product and, on supported phones, place it in their room. The 
   style="width:100%;height:60vh">
   <button slot="ar-button" type="button">View in your space</button>
 </model-viewer>
+<style> /* before the script has run, or if it never does: the poster, without the button */
+  model-viewer:not(:defined) { display: block; background: url(poster.svg) center / contain no-repeat; }
+  model-viewer:not(:defined) > * { display: none; }
+</style>
 <script type="module" src="main.js"></script>
 ```
 
@@ -57,7 +61,10 @@ function applyMotion() {
 applyMotion();
 reduce.addEventListener('change', applyMotion);
 
-viewer.addEventListener('error', () => viewer.replaceWith(Object.assign(new Image(), { src: 'poster.svg', alt: viewer.alt })));
+viewer.addEventListener('error', (event) => { // other errors (a lost context, an environment map) keep the viewer
+  if (event.detail?.type !== 'loadfailure') return;
+  viewer.replaceWith(Object.assign(new Image(), { src: 'poster.svg', alt: viewer.alt }));
+});
 viewer.addEventListener('load', () => { viewer.dataset.loaded = 'true'; });
 ```
 

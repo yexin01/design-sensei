@@ -24,7 +24,7 @@ Panels that open smoothly to their natural height, only one open at a time, with
 
 ## Steps
 
-1. Use `<details name="faq">` for each item.
+1. Use `<details name="faq">` for each item. A `name` is one group across the whole page, so give each accordion its own.
 2. Opt into keyword interpolation and transition `::details-content`.
 3. For a custom disclosure that must animate in every engine, animate `grid-template-rows` from `0fr` to `1fr` and set `inert` on the closed panel.
 

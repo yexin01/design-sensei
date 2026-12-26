@@ -79,7 +79,7 @@ A card's title block grows into the detail heading as everything else cross-fade
         detail.hidden = false;
         heading.focus();
       });
-      window.__lastTransition = transition;
+      transition?.ready.catch(() => {}); // a newer transition skips this one; the DOM update still ran
     });
 
     document.getElementById('back').addEventListener('click', () => {

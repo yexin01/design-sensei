@@ -70,7 +70,7 @@ Each table gives the decision a dial drives in each area; "-" means that dial do
 
 | Area | design_variance | motion_intensity | visual_density |
 | --- | --- | --- | --- |
-| Typography | one family (plus mono at most); scale ratio 1.2; one alignment throughout | no kinetic type | body 18 px, leading 1.65, measure 55-70 ch; large display is fine because little competes |
+| Typography | one family (plus mono at most); scale ratio 1.2; one alignment throughout | no kinetic type | body 18 px, leading 1.65, measure 55-70 characters (about `48ch`: `1ch` is the width of "0", wider than an average letter); large display is fine because little competes |
 | Colour | neutral ramp plus one accent for the primary action and links; no gradients | - | calm fields; colour never encodes data; 4.5:1 or better for body text |
 | Layout | symmetric 12-column grid; centred or 50/50 hero; 2-3 section layouts, repetition accepted | - | one idea per viewport; at most 3 items per row |
 | Spacing | equal paddings on an 8 px base | - | section padding 80-160 px, gaps 40 px |
@@ -145,7 +145,9 @@ export function toCssVars(d: Dials): string {
   const s = DENSITY[toBand(d.visual_density)];
   const rem = (n: number) => s.bodyRem * v.ratio ** n;
   const step = (n: number) => `${rem(n).toFixed(3)}rem`;
-  const floor = `${Math.min(2.5, rem(5)).toFixed(3)}rem`;
+  // The display size may grow at most 2.5 times from its floor, so that browser zoom can still double it.
+  const max = rem(5);
+  const floor = `${Math.max(max / 2.5, Math.min(2.5, max)).toFixed(3)}rem`;
   const lines = [
     `--section-pad: ${s.sectionPad};`,
     `--gap: ${s.gap};`,
@@ -170,12 +172,14 @@ export const reducedMotionCss = `@media (prefers-reduced-motion: reduce) {
 }`;
 
 // JS-driven motion (scroll scenes, canvas, WebGL) must check this itself; CSS variables do not reach it.
+// Call it in effects and event handlers, not while rendering: on the server it can only answer false.
 export const prefersReducedMotion = (): boolean =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 ```
 
 For the defaults 6 / 5 / 5, `toCssVars` yields a 4-6 rem section padding, 1.333 type steps (display up to about 67 px), 300 ms
-base timing and a 60 ms stagger. Ship `reducedMotionCss` with the stylesheet, and gate every JS scene, parallax and pinned
+base timing and a 60 ms stagger. At high variance the display floor rises to as much as 3.4 rem: check that the longest word
+in the headline fits at 320 px. Ship `reducedMotionCss` with the stylesheet, and gate every JS scene, parallax and pinned
 section on `prefersReducedMotion()` with a static layout as the alternative. Do not use scroll event listeners; use
 `IntersectionObserver`, CSS scroll-driven animation where supported (with a fallback), or the animation library's ticker.
 

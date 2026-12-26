@@ -11,8 +11,8 @@ updated: "2026-12-25"
 
 ## Goal
 
-Internal links cover the page with a curtain, swap the content while it is covered, then reveal the new page. Scroll resets,
-focus moves, the title updates, per-page animation is torn down and rebuilt, and visitors who prefer reduced motion get an
+Internal links cover the page with a curtain, swap the content while it is covered, then reveal the new page. A new page
+starts at the top (Back and Forward return to where you were), focus moves, the title updates, per-page animation is torn down and rebuilt, and visitors who prefer reduced motion get an
 instant swap. The design is original; GSAP supplies the timing.
 
 ## When to use, and when not
@@ -135,17 +135,19 @@ export function startRouter({ transition, page, getLenis = () => null, outlet = 
   async function load(url) {
     const response = await fetch(url, { headers: { Accept: 'text/html' } })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    if (response.redirected) throw new Error('Redirected') // the address bar must show the final URL
     return new DOMParser().parseFromString(await response.text(), 'text/html')
   }
 
-  function resetScroll(hash) {
-    const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null
+  // y is where the visitor left this history entry: Back and Forward return there, a new visit starts at the top
+  function resetScroll(hash, y) {
+    const target = y === undefined && hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null
     const lenis = getLenis()
     if (lenis) {
       lenis.resize() // the new page may be taller than the limit Lenis last measured
-      lenis.scrollTo(target ?? 0, { immediate: true, force: true })
+      lenis.scrollTo(target ?? y ?? 0, { immediate: true, force: true })
     } else if (target) target.scrollIntoView()
-    else window.scrollTo(0, 0)
+    else window.scrollTo(0, y ?? 0)
   }
 
   async function go(url, { push = true } = {}) {
@@ -154,6 +156,8 @@ export function startRouter({ transition, page, getLenis = () => null, outlet = 
     getLenis()?.stop()
     const from = new URL(location.href)
     let failed = false
+    if (push) history.replaceState({ ...history.state, y: window.scrollY }, '')
+    const y = push ? undefined : history.state?.y
 
     try {
       const [next] = await Promise.all([load(url), transition.leave()])
@@ -168,7 +172,7 @@ export function startRouter({ transition, page, getLenis = () => null, outlet = 
       if (push) history.pushState({}, '', url)
       current = new URL(url, location.href)
 
-      resetScroll(current.hash)
+      resetScroll(current.hash, y)
       page.mount(incoming)
       requestAnimationFrame(() => ScrollTrigger.refresh())
 
@@ -240,9 +244,10 @@ Lines marked (run) behaved as written on 2026-12-25 in headless Chromium 159 on 
       during a transition leaves no curtain behind (run).
 - [ ] Keyboard focus lands on `main` and Tab continues from there (run); that a screen reader announces the new title is
       not verified.
-- [ ] Scroll resets to the top, Lenis resumes and wheel scrolling works once the transition ends (run).
+- [ ] A new page starts at the top, Back and Forward return to the earlier position, Lenis resumes and wheel scrolling
+      works once the transition ends (run).
 - [ ] `ScrollTrigger.getAll().length` matches the new page's own triggers after every navigation (it must not grow) (run).
-- [ ] Double-clicking a link does not navigate twice; a failed fetch falls back to a normal page load (run).
+- [ ] Double-clicking a link does not navigate twice; a failed or redirected fetch falls back to a normal page load (run).
 - [ ] No layout shift when content swaps; the whole transition stays inside the project's motion budget (not measured).
 
 ## Upstream references

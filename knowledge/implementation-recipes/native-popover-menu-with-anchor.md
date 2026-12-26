@@ -66,9 +66,9 @@ A dropdown that sits under its button, flips upward if space runs out, fades in 
 <body>
   <button id="menu-button" popovertarget="menu">Options</button>
   <ul id="menu" popover>
-    <li><button type="button">Rename</button></li>
-    <li><button type="button">Duplicate</button></li>
-    <li><button type="button">Delete</button></li>
+    <li><button type="button" popovertarget="menu" popovertargetaction="hide">Rename</button></li>
+    <li><button type="button" popovertarget="menu" popovertargetaction="hide">Duplicate</button></li>
+    <li><button type="button" popovertarget="menu" popovertargetaction="hide">Delete</button></li>
   </ul>
 </body>
 </html>

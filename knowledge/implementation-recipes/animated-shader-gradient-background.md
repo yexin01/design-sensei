@@ -47,6 +47,7 @@ The CSS gradient is both the fallback and the first paint. Keep its colours equa
 .hero { position: relative; isolation: isolate; min-height: 100svh;
         background: linear-gradient(135deg, #0f1b3d, #33307a 55%, #7a3f8f); }
 .hero__bg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+@media print { .hero__bg { display: none; } }   /* this opaque canvas prints black, over the gradient */
 ```
 
 ### A2. The module (`gradient-background.js`)
@@ -106,7 +107,7 @@ export function startGradientBackground(canvas, opts = {}) {
   const {
     colors = ['#0f1b3d', '#33307a', '#7a3f8f'],
     renderScale = 0.5,     // a soft gradient does not need full resolution: 0.5 is a quarter of the pixels
-    maxDpr = 2,
+    maxDpr = 1.5,          // this shader covers a whole viewport section
     maxPixels = 1.2e6,     // hard ceiling for the drawing buffer
     maxFps = 30,
     staticTime = 12,       // the still frame used for reduced motion
@@ -156,7 +157,7 @@ export function startGradientBackground(canvas, opts = {}) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  const shouldAnimate = () => !dead && inView && !document.hidden && !motion.matches;
+  const shouldAnimate = () => !dead && !gl.isContextLost() && inView && !document.hidden && !motion.matches;
   function tick(now) {
     raf = 0;
     if (!shouldAnimate()) return;
@@ -195,7 +196,8 @@ export function startGradientBackground(canvas, opts = {}) {
     motion.removeEventListener('change', sync);
     canvas.removeEventListener('webglcontextlost', onLost);
     canvas.removeEventListener('webglcontextrestored', onRestored);
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    // Only for a canvas that has left the page: a canvas started again would get this dead context back.
+    if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
 }
 ```
@@ -206,13 +208,13 @@ export function startGradientBackground(canvas, opts = {}) {
 <script type="module">
   import { startGradientBackground } from '/js/gradient-background.js';
   const stop = startGradientBackground(document.querySelector('.hero__bg'));
-  // call stop() when the section is removed (route change in a single-page app)
+  // call stop() after the section is removed (route change in a single-page app)
 </script>
 ```
 
 ### A4. Choose colours for the text on top
 
-One text colour has to work across the whole animation. I rendered two palettes and measured white text against every sampled pixel of a frame: the dark palette above never fell below 7.2 : 1, whereas a palette ending in a light peach (`#f4b6a6`) fell to 1.7 : 1. If you want a light end, put the text on a card or use dark text on an all-light palette. Also avoid mixing complementary hues directly (navy into orange gave a muddy grey in my first test); add a mid-tone or pick analogous colours.
+One text colour has to work across the whole animation. I rendered two palettes and measured white text against every sampled pixel of a frame: the dark palette above never fell below 7.1 : 1, whereas a palette ending in a light peach (`#f4b6a6`) fell to 1.7 : 1. If you want a light end, put the text on a card or use dark text on an all-light palette. Also avoid mixing complementary hues directly (navy into orange gave a muddy grey in my first test); add a mid-tone or pick analogous colours.
 
 ### A5. Tune
 
@@ -235,10 +237,11 @@ import { useEffect, useState } from 'react'
 import { ShaderGradientCanvas, ShaderGradient } from '@shadergradient/react'
 
 function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [reduced, setReduced] = useState<boolean | null>(null) // unknown on the server and in the first render
   useEffect(() => {
     const mq = matchMedia('(prefers-reduced-motion: reduce)')
     const update = () => setReduced(mq.matches)
+    update()
     mq.addEventListener('change', update)
     return () => mq.removeEventListener('change', update)
   }, [])
@@ -247,6 +250,7 @@ function usePrefersReducedMotion() {
 
 export default function HeroGradient() {
   const reduced = usePrefersReducedMotion()
+  if (reduced === null) return null // the parent's CSS gradient shows until the setting is known
   return (
     <div aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: -1 }}>
       <ShaderGradientCanvas pixelDensity={1} pointerEvents="none" style={{ position: 'absolute', inset: 0 }}>
@@ -275,7 +279,7 @@ export default function HeroGradient() {
 
 Notes:
 
-- The first `useState` initialiser reads `matchMedia` on render, so load this component on the client only. In Next.js import it from a client component with `dynamic(() => import('./HeroGradient'), { ssr: false })`, as the package's starter does (`shadergradient:apps/examples/example-nextjs/app/page.tsx`); the Vite starter needs nothing special (`shadergradient:apps/examples/example-vite-react/src/App.tsx`).
+- The canvas draws on the client only. In Next.js the package's starter imports its scene with `dynamic(..., { ssr: false })` (`shadergradient:apps/examples/example-nextjs/app/page.tsx`); the Vite starter needs nothing special (`shadergradient:apps/examples/example-vite-react/src/App.tsx`).
 - Give the parent a real size and put a CSS gradient behind it. `lazyLoad` defaults to on and leaves the wrapper empty until it is scrolled to.
 - `animate="off"` plus a fixed `uTime` gives a still frame, but the render loop keeps running (see `knowledge/shaders/shadergradient.md`). Changing these props at runtime rebuilds the material, so expect a brief hitch when the preference flips.
 - `grain="off"` skips the halftone post-pass, which is on by default. `pixelDensity` 1 is the cheap setting; `lightType="env"` would download three HDR files, so avoid it for backgrounds.
@@ -294,7 +298,11 @@ Notes:
 - Throttle the CPU 4x and watch frame time; on a mid-range phone try `renderScale` 0.35 to 0.5 for route A.
 - A route A page with the module blocked or the context lost keeps the CSS gradient.
 
-I ran route A in headless Chrome on macOS with software rendering: it compiled and drew at the capped buffer size (a 1200 by 713 CSS-pixel hero at DPR 2 gave a 1200 by 713 buffer), reduced motion drew only the fixed still frame and requested no animation frames, and the palette contrast numbers above were measured on its output. Not checked: real GPUs, Safari, Firefox, phones, and all of route B.
+I ran route A in headless Chromium 159 with software rendering on 2026-12-25, with `requireHardware: false`: a 1200 by
+713 CSS-pixel hero at DPR 2 got a 900 by 535 buffer, reduced motion drew only the fixed still frame and requested no
+animation frames, a lost context stopped the loop until it was restored, and `stop()` followed by a second start on the same
+canvas animated again. The palette contrast numbers above were measured on its output. Not checked: real GPUs, Safari,
+Firefox, phones, and all of route B.
 
 ## Upstream references
 

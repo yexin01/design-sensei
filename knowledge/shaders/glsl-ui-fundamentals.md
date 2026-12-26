@@ -20,9 +20,13 @@ A shader background is a canvas the GPU fills pixel by pixel. You draw one shape
 Cover the viewport with one oversized triangle (corners at (-1,-1), (3,-1), (-1,3)) rather than a quad: one draw call, no diagonal seam, nothing to clip. The vertex shader only forwards positions. A fragment shader that drifts a gradient (GLSL ES 1.00, works in WebGL 1 and 2):
 
 ```glsl
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 uniform vec2 uRes;    // drawing-buffer size in pixels
-uniform float uTime;  // seconds
+uniform float uTime;  // seconds; the caller sends it modulo 2π, the period of this wave
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;                 // 0..1, origin bottom-left
   float wave = 0.5 + 0.5 * sin(uv.x * 6.0 + uTime);
@@ -49,7 +53,7 @@ Always check `COMPILE_STATUS` and `LINK_STATUS` and print the info log; shader e
 ## Size, DPR and resize
 
 ```js
-const dpr = Math.min(window.devicePixelRatio || 1, 2) * renderScale;       // cap DPR; renderScale 0.5 to 1
+const dpr = Math.min(window.devicePixelRatio || 1, 1.5) * renderScale;     // cap: 1.5 full viewport, 2 small canvas
 const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
 const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
 if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -72,7 +76,7 @@ Listen on the section or window, not on a canvas that has `pointer-events: none`
 ## Pause, throttle and release
 
 - Pause with `IntersectionObserver` and `document.visibilitychange`. ShaderGradient's React canvas goes further and unmounts itself offscreen (`shadergradient:packages/shadergradient/src/hooks/useInView.ts`).
-- On teardown: cancel the frame, disconnect observers, delete buffers, textures and programs, then call `getExtension('WEBGL_lose_context')?.loseContext()`. Browsers cap live contexts and drop the oldest; the Vue package releases contexts explicitly for that reason (`shadergradient:packages/shadergradient-vue/src/ShaderGradientCanvas.ts`).
+- On teardown: cancel the frame, disconnect observers, delete buffers, textures and programs, then, if the canvas will not be used again (a canvas asked twice returns the same dead context), call `getExtension('WEBGL_lose_context')?.loseContext()`. Browsers cap live contexts and drop the oldest; the Vue package releases contexts explicitly for that reason (`shadergradient:packages/shadergradient-vue/src/ShaderGradientCanvas.ts`).
 - Many views, one context: render once and copy the canvas into 2D canvases with `drawImage`, as `shadergradient:packages/shadergradient-vue/src/shared.ts` does.
 
 ## Context loss

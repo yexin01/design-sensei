@@ -26,7 +26,7 @@ Short lists (tens of items) where order is meaningful. For hundreds of rows use 
 
 ```tsx
 'use client'
-import { useState, useSyncExternalStore } from 'react'
+import { useId, useState, useSyncExternalStore } from 'react'
 import { Reorder, useDragControls } from 'motion/react'
 
 type Task = { id: string; label: string }
@@ -49,6 +49,7 @@ function useReducedMotion() {
 export function TaskOrder({ initial }: { initial: Task[] }) {
   const [tasks, setTasks] = useState(initial)
   const [message, setMessage] = useState('')
+  const help = useId() // one per list, so two lists do not share an id
 
   function commit(next: Task[], moved: Task) {
     setTasks(next)
@@ -66,12 +67,12 @@ export function TaskOrder({ initial }: { initial: Task[] }) {
 
   return (
     <>
-      <p id="reorder-help" className="sr-only">
+      <p id={help} className="sr-only">
         Press Space to pick up an item, arrow keys to move it, Space to drop, Escape to cancel.
       </p>
       <Reorder.Group axis="y" values={tasks} onReorder={commit}>
         {tasks.map((task, index) => (
-          <Row key={task.id} task={task} first={index === 0} last={index === tasks.length - 1} step={step} />
+          <Row key={task.id} task={task} help={help} first={index === 0} last={index === tasks.length - 1} step={step} />
         ))}
       </Reorder.Group>
       <p aria-live="polite" className="sr-only">{message}</p>
@@ -79,7 +80,9 @@ export function TaskOrder({ initial }: { initial: Task[] }) {
   )
 }
 
-function Row({ task, first, last, step }: { task: Task; first: boolean; last: boolean; step: (t: Task, d: number) => void }) {
+type RowProps = { task: Task; help: string; first: boolean; last: boolean; step: (t: Task, d: number) => void }
+
+function Row({ task, help, first, last, step }: RowProps) {
   const controls = useDragControls()
   const reduced = useReducedMotion()
   return (
@@ -88,7 +91,7 @@ function Row({ task, first, last, step }: { task: Task; first: boolean; last: bo
       dragListener={false}
       dragControls={controls}
       transition={reduced ? { duration: 0 } : undefined}
-      aria-describedby="reorder-help"
+      aria-describedby={help}
     >
       <span aria-hidden="true" style={{ touchAction: 'none', cursor: 'grab' }} onPointerDown={(e) => controls.start(e)}>
         ::

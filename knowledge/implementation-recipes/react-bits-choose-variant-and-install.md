@@ -101,8 +101,8 @@ Add one or more React Bits components to an existing React app as files in your 
    }
 
    export function MotionGate({ children, fallback = null, requireFinePointer = false }: MotionGateProps) {
-     // Server snapshot: render the animated branch; the client corrects it right after hydration.
-     const reduced = useMediaQuery('(prefers-reduced-motion: reduce)', false);
+     // Server snapshot: assume reduced motion, so the HTML holds the static fallback and never plays unasked.
+     const reduced = useMediaQuery('(prefers-reduced-motion: reduce)', true);
      const finePointer = useMediaQuery('(hover: hover) and (pointer: fine)', true);
      const allowed = !reduced && (!requireFinePointer || finePointer);
      return <>{allowed ? children : fallback}</>;
@@ -118,10 +118,10 @@ Add one or more React Bits components to an existing React app as files in your 
    import TargetCursor from '@/components/TargetCursor';
    import { MotionGate } from '@/lib/motion-gate';
 
-   export function HeroTitle({ text }: { text: string }) {
+   export function SectionTitle({ text }: { text: string }) {
      return (
-       <MotionGate fallback={<h1 className="text-center text-6xl font-semibold">{text}</h1>}>
-         <SplitText text={text} tag="h1" splitType="words" delay={60} className="text-6xl font-semibold" />
+       <MotionGate fallback={<h2 className="text-center text-6xl font-semibold">{text}</h2>}>
+         <SplitText text={text} tag="h2" splitType="words" delay={60} className="text-6xl font-semibold" />
        </MotionGate>
      );
    }
@@ -137,9 +137,9 @@ Add one or more React Bits components to an existing React app as files in your 
 
    Both snippets type-check under TypeScript 5.9 strict mode against React 19 types with stub components. With those
    stubs they were also run in headless Chromium 159 (server render, hydration, live setting changes, touch
-   emulation); no React Bits component was run. `SplitText` renders its text hidden until its script has run and fonts
-   have loaded (read from the upstream file), and the server renders this branch for everyone, so do not use it on the
-   heading that should paint first, as `HeroTitle` would on many landing pages.
+   emulation); no React Bits component was run. The server sends the fallback, and the animated branch replaces it after
+   hydration. `SplitText` keeps its text hidden until its script has run and fonts have loaded (read from the upstream
+   file), so that swap makes the text blink out: use it below the fold, not on the heading that should paint first.
 
 6. **Replace baked-in defaults.** Swap remote placeholder images (15 files use Unsplash, picsum or pravatar), supply your own logo to StaggeredMenu, host fonts yourself (TextPressure loads a Google font by default), and keep the native cursor unless you offer a fallback. Record the upstream commit or date you copied from next to each file.
 

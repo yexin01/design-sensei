@@ -62,6 +62,14 @@ need to read at their own pace, for forms, or for anything long. Keep total pinn
 }
 .story.is-pinned .story__beats { display: grid; }
 .story.is-pinned .beat { grid-area: 1 / 1; } /* all beats share one cell and cross-fade */
+
+@media print { /* undo the pin and the hidden beats */
+  .story.is-pinned .story__stage, .story.is-pinned .story__beats { display: block; min-height: 0; }
+  .story [data-beat] { opacity: 1 !important; transform: none !important; }
+  .story .pin-spacer { height: auto !important; min-height: 0 !important; padding: 0 !important; }
+  .story [data-stage] { position: static !important; transform: none !important; width: auto !important;
+    height: auto !important; max-width: none !important; max-height: none !important; }
+}
 ```
 
 ### 2. Branch with `gsap.matchMedia`
@@ -171,24 +179,26 @@ there is no motion at all.
 ```tsx
 // React
 'use client'
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { initStory } from '@/lib/story'
 
-export function Story({ children }: { children: React.ReactNode }) {
+export function Story({ title, children }: { title: string; children: React.ReactNode }) {
   const ref = useRef<HTMLElement>(null)
+  const titleId = useId() // two stories on one page need two ids
   useEffect(() => {
     const mm = ref.current ? initStory(ref.current) : null
     return () => mm?.revert()
   }, [])
   return (
-    <section ref={ref} className="story" data-story aria-labelledby="story-title">
+    <section ref={ref} className="story" data-story aria-labelledby={titleId}>
+      <h2 id={titleId}>{title}</h2>
       {children}
     </section>
   )
 }
 ```
 
-In plain JavaScript call `initStory(document.querySelector('[data-story]'))` after load and `mm.revert()` on teardown.
+`children` is the `data-stage` block from the markup above. In plain JavaScript call `initStory(document.querySelector('[data-story]'))` after load and `mm.revert()` on teardown.
 `revert()` restores inline styles, kills the ScrollTriggers, removes the pin spacer and calls the returned cleanup, so the
 `is-pinned` class disappears too. The cleanups above also clear the transform and opacity properties on the beats, so do
 not put those two in a beat's own `style` attribute.

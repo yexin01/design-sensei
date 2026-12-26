@@ -1,10 +1,10 @@
 ---
 title: "Merged post effects in R3F with bloom, vignette and SMAA"
 kind: recipe
-summary: "Add bloom, vignette and SMAA to an R3F scene with one merged EffectPass where possible, a half-resolution tier for small devices, a version pin for the postprocessing three range and effects off under reduced motion."
+summary: "Add bloom, vignette and SMAA to an R3F scene with one merged EffectPass where possible, a half-resolution tier for small devices, a version pin for the postprocessing three range and a still frame under reduced motion."
 source_ids: [react-postprocessing, postprocessing, react-three-fiber]
 pattern_ids: [merged-effect-pass, selective-bloom-emissive, smaa-pass]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Merged post effects in R3F
@@ -32,6 +32,7 @@ Glow on bright objects, a gentle vignette and anti-aliasing with few full-screen
 // file: Effects.jsx
 import { Canvas } from '@react-three/fiber';
 import { Bloom, EffectComposer, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
 
 export function Scene({ still, small }) {
   return (
@@ -39,17 +40,16 @@ export function Scene({ still, small }) {
       <color attach="background" args={['#05070f']} />
       <mesh>
         <icosahedronGeometry args={[1, 1]} />
-        {/* emissive above 1 is what crosses the bloom threshold */}
-        <meshStandardMaterial emissive="#4c6ef5" emissiveIntensity={3} color="#111" />
+        {/* bloom starts where luminance passes 1: this blue needs an intensity of about 8 to get there */}
+        <meshStandardMaterial emissive="#4c6ef5" emissiveIntensity={8} color="#111" />
       </mesh>
-      {!still && (
-        <EffectComposer multisampling={0}>
-          <Bloom mipmapBlur intensity={0.8} luminanceThreshold={1} />
-          <Vignette offset={0.2} darkness={0.7} />
-          <SMAA />
-          <ToneMapping />
-        </EffectComposer>
-      )}
+      {/* kept under reduced motion: these effects do not move, and dropping them changes the picture */}
+      <EffectComposer multisampling={0}>
+        <Bloom mipmapBlur intensity={0.8} luminanceThreshold={1} />
+        <Vignette offset={0.2} darkness={0.7} />
+        <SMAA />
+        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} /> {/* the curve R3F uses without a composer */}
+      </EffectComposer>
     </Canvas>
   );
 }
@@ -57,21 +57,32 @@ export function Scene({ still, small }) {
 
 ```jsx
 // file: main.jsx
+import { useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Scene } from './Effects.jsx';
 
-createRoot(document.getElementById('root')).render(
-  <div style={{ height: '60vh' }}>
-    <Scene still={matchMedia('(prefers-reduced-motion: reduce)').matches} small={matchMedia('(pointer: coarse)').matches} />
-  </div>,
-);
+function useMedia(query) { // follows changes on an open page
+  return useSyncExternalStore((notify) => {
+    const list = matchMedia(query);
+    list.addEventListener('change', notify);
+    return () => list.removeEventListener('change', notify);
+  }, () => matchMedia(query).matches);
+}
+
+function App() {
+  const still = useMedia('(prefers-reduced-motion: reduce)');
+  const small = useMedia('(pointer: coarse)');
+  return <div style={{ height: '60vh' }}><Scene still={still} small={small} /></div>;
+}
+
+createRoot(document.getElementById('root')).render(<App />);
 ```
 
 `Bloom` above 1.0 threshold with emissive intensity above 1 gives selective glow without a second scene. For object lists use `SelectiveBloom` with a `selection` (`react-postprocessing:src/effects/SelectiveBloom.tsx`), which costs an extra pass.
 
 ## Reduced-motion path
 
-The composer is not mounted and the frame loop is on demand, so the scene is a still image without extra passes.
+The frame loop is on demand, so the same picture is drawn once and then left alone. The effects stay: they are not motion.
 
 ## Verification checklist
 

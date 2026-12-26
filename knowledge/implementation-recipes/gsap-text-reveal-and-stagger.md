@@ -60,10 +60,15 @@ An inline script in `<head>` adds `js` to `<html>`. Hidden starting states apply
 and a CSS timer reveals the hero if script fails later.
 
 ```css
-@media (prefers-reduced-motion: no-preference) {
+@media screen and (prefers-reduced-motion: no-preference) {
   .js [data-hero] { visibility: hidden; animation: hero-failsafe 0s 2.5s forwards; }
 }
 @keyframes hero-failsafe { to { visibility: visible; } }
+/* Paper shows what nobody has scrolled to yet. */
+@media print {
+  [data-card] { opacity: 1 !important; transform: none !important; }
+  .split-line { transform: none !important; }
+}
 
 /* Masks clip with overflow: clip; give glyph overhang room without moving the layout. */
 .split-line-mask { padding-block: 0.1em; margin-block: -0.1em; }
@@ -195,6 +200,8 @@ export function heroIntro(root = document) {
     (ctx) => {
       const hero = root.querySelector('[data-hero]')
       if (!hero || ctx.conditions.reduce) return // content is already visible
+      // a late bundle: the CSS failsafe has shown the hero, and animating now would blank it again
+      if (hero.getAnimations().some((a) => a.animationName === 'hero-failsafe' && a.playState === 'finished')) return
 
       const part = (name) => hero.querySelectorAll(`[data-hero-${name}]`)
       gsap.set(hero, { autoAlpha: 1 })
