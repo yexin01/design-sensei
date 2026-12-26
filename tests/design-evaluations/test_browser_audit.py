@@ -200,6 +200,12 @@ class BrowserAuditTests(unittest.TestCase):
         self.assertEqual(contrast["reasons"].get("blend mode"), 1)
         self.assertNotIn("hunter2", json.dumps(self.report("audit-findings")))
 
+    def test_an_enlarged_hit_area_counts(self):
+        found = self.ids(self.report("audit-findings")["tapTargets"]["undersized"])
+        self.assertIn("decorated", found)  # an underline below the button adds no hit area
+        for name in ("by-child", "by-pseudo", "by-offset", "a.logo"):
+            self.assertNotIn(name, found)
+
     def test_overflow_to_the_left_of_a_right_to_left_page(self):
         overflow = self.report("audit-rtl")["overflow"]
         self.assertTrue(overflow["overflows"])

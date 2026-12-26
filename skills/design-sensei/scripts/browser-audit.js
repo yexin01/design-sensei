@@ -383,18 +383,41 @@
 
   // ---- tap targets (WCAG 2.2 SC 2.5.8) --------------------------------------
   const TARGETS = "a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=tab], [tabindex]:not([tabindex='-1'])";
+  const labelsOf = (el) => (matches(el, "button, input, meter, output, progress, select, textarea") && el.labels ? [...el.labels] : []);
 
   const hitBox = (el) => {
-    let r = rectOf(el);
-    const label = matches(el, "input") && el.labels && el.labels[0];
-    if (label && /^(checkbox|radio)$/.test(el.type)) {
-      const l = rectOf(label);
-      const left = Math.min(r.left, l.left), top = Math.min(r.top, l.top);
-      r = { left, top, right: Math.max(r.right, l.right), bottom: Math.max(r.bottom, l.bottom) };
-      r.width = r.right - r.left;
-      r.height = r.bottom - r.top;
+    const r = rectOf(el);
+    const label = labelsOf(el).map(rectOf).find((l) => l.width && l.height);
+    return label && /^(checkbox|radio)$/.test(el.type) ? union(r, label) : r;
+  };
+
+  // where an absolutely positioned ::before or ::after is: the DOM has no rect for it
+  const generatedBox = (el, s) => {
+    const holder = chain(el).find((n) => css(n).position !== "static" || traps(css(n))) || doc;
+    const from = rectOf(holder), move = new DOMMatrixReadOnly(s.transform), width = px(s.width), height = px(s.height);
+    const [x = 0, y = 0] = s.translate === "none" ? [] : s.translate.split(" ").map((v, i) => (v.endsWith("%") ? (px(v) / 100) * (i ? height : width) : px(v)));
+    const left = from.left + px(css(holder).borderLeftWidth) + px(s.left) + px(s.marginLeft) + move.e + x;
+    const top = from.top + px(css(holder).borderTopWidth) + px(s.top) + px(s.marginTop) + move.f + y;
+    return area(left, top, left + width, top + height);
+  };
+  // A small target's hit area also takes in what sticks out of it: its content (an image in a link), and absolutely
+  // positioned children or generated boxes that cover it, the usual way to enlarge a target.
+  const reach = (el, r) => {
+    if (css(el).position !== "static" && css(el).overflow !== "visible") return r; // clipped to the box
+    let all = r;
+    const add = (s, b) => { // returns whether to look further inside
+      const out = /absolute|fixed/.test(s.position);
+      const covers = b.left <= r.left + 1 && b.top <= r.top + 1 && b.right >= r.right - 1 && b.bottom >= r.bottom - 1;
+      const counts = s.pointerEvents !== "none" && s.visibility === "visible" && b.width > 0 && b.height > 0 && (!out || covers);
+      if (counts) all = union(all, b);
+      return counts || !out;
+    };
+    const walk = (node) => childNodesOf(node).forEach((child) => child instanceof Element && add(css(child), rectOf(child)) && walk(child));
+    walk(el);
+    for (const s of ["::before", "::after"].map((which) => getComputedStyle(el, which))) {
+      if (!/^(none|normal)$/.test(s.content) && s.position === "absolute") add(s, generatedBox(el, s));
     }
-    return r;
+    return all;
   };
 
   const inSentence = (el) => css(el).display === "inline" && parentElement(el) &&
@@ -402,20 +425,22 @@
 
   const tapTargets = () => {
     const targets = query(TARGETS).filter(visible).map((el) => ({ el, r: hitBox(el) }));
-    const small = (t) => t.r.width < 23.5 || t.r.height < 23.5;
+    const small = (r) => r.width < 23.5 || r.height < 23.5;
     const undersized = [];
     let spacingExempt = 0;
-    for (const t of targets.slice(0, MAX_TARGETS).filter(small)) {
+    for (const t of targets.slice(0, MAX_TARGETS).filter((t) => small(t.r))) {
       if (inSentence(t.el)) continue;
+      const full = reach(t.el, t.r);
+      if (!small(full)) continue;
       const cx = t.r.left + t.r.width / 2, cy = t.r.top + t.r.height / 2;
       // spacing exception: a 24px circle on the target touches no other target or undersized circle
       const crowded = targets.some((o) => {
         if (o === t || contains(o.el, t.el) || contains(t.el, o.el)) return false;
         const dx = Math.max(o.r.left - cx, 0, cx - o.r.right), dy = Math.max(o.r.top - cy, 0, cy - o.r.bottom);
         if (Math.hypot(dx, dy) < 12) return true;
-        return small(o) && Math.hypot(o.r.left + o.r.width / 2 - cx, o.r.top + o.r.height / 2 - cy) < 24;
+        return small(o.r) && Math.hypot(o.r.left + o.r.width / 2 - cx, o.r.top + o.r.height / 2 - cy) < 24;
       });
-      if (crowded) undersized.push({ selector: selector(t.el), width: Math.round(t.r.width), height: Math.round(t.r.height) });
+      if (crowded) undersized.push({ selector: selector(t.el), width: Math.round(full.width), height: Math.round(full.height) });
       else spacingExempt++;
     }
     const checked = Math.min(targets.length, MAX_TARGETS);
