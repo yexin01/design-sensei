@@ -1,5 +1,5 @@
-"""The words a design brief is read by (see ``dslib/brief.py``): what each canonical term is called, and where a word means
-something else. Tables only.
+"""The words a design brief is read by (see ``dslib/brief.py``): what each canonical term is called, which effects and
+packages a brief names, and where a word means something else. Tables only.
 """
 
 from __future__ import annotations
@@ -7,6 +7,14 @@ from __future__ import annotations
 from typing import Dict, List, Tuple
 
 from dslib.textutil import tokenize
+
+Phrase = Tuple[str, ...]
+
+
+def phrases(text: str) -> Tuple[Phrase, ...]:
+    """The phrases of a "|" separated list, longest first, so that "no go" is found before "no"."""
+    return tuple(sorted((tuple(phrase.split()) for phrase in text.split("|")), key=len, reverse=True))
+
 
 # canonical term -> the words and phrases ("|" separated) that mean it. The terms are the values allowed in the `fit` block
 # of a pattern (catalog/schemas/patterns.schema.json); tests keep the two lists in step.
@@ -52,21 +60,21 @@ DOMAIN_WORDS = {
 }
 
 MOOD_WORDS = {
-    "calm": "calm|serene|serenity|peaceful|relaxed|relaxing|soothing|quiet|gentle|tranquil|zen|mindful|funeral|cemetery|memorial|bereavement|grief|mourning|hospice",
-    "trustworthy": "trustworthy|trust|reliable|credible|credibility|professional|serious|conservative|corporate|formal|authoritative|reassuring|dependable|established|sober|honest|authentic|sincere|traditional|academic|scholarly",
-    "friendly": "friendly|approachable|welcoming|inviting|down to earth|optimistic|uplifting|hopeful|upbeat",
-    "playful": "playful|fun|cheerful|whimsical|quirky|cute|joyful|silly|lighthearted|youthful|witty|humorous|funny|irreverent",
-    "warm": "warm|cozy|cosy|homely|earthy|rustic|hygge",
-    "elegant": "elegant|sophisticated|refined|classy|graceful|chic|tasteful|timeless|classic|delicate|feminine",
-    "luxurious": "luxury|luxurious|premium|opulent|exclusive|high end|upscale|lavish",
+    "calm": "calm|calmness|unhurried|restful|hushed|serene|serenity|peaceful|relaxed|relaxing|soothing|quiet|gentle|tranquil|zen|mindful|funeral|cemetery|memorial|bereavement|grief|mourning|hospice",
+    "trustworthy": "trustworthy|trust|rely on|businesslike|business like|buttoned up|steady|seriousness|professionalism|reliable|credible|credibility|professional|serious|conservative|corporate|formal|authoritative|reassuring|dependable|established|sober|honest|authentic|sincere|traditional|academic|scholarly",
+    "friendly": "friendly|friendliness|approachable|welcoming|inviting|down to earth|optimistic|uplifting|hopeful|upbeat",
+    "playful": "playful|playfulness|mischief|mischievous|giggle|bouncy|fun|cheerful|whimsical|quirky|cute|joyful|silly|lighthearted|youthful|witty|humorous|funny|irreverent",
+    "warm": "warm|warmth|cozy|cosy|homely|earthy|rustic|hygge",
+    "elegant": "elegant|elegance|sophisticated|refined|classy|graceful|chic|tasteful|timeless|classic|delicate|feminine",
+    "luxurious": "luxury|luxurious|upmarket|look expensive|premium|opulent|exclusive|high end|upscale|lavish",
     "romantic": "romantic|romance|dreamy|intimate",
     "bold": "bold|loud|flashy|aggressive|striking|vibrant|energetic|expressive|punchy|colourful|colorful|vivid|psychedelic|trippy|eclectic|neon|adventurous|adventure|daring|athletic|sport|gym|fitness|workout|football|soccer|basketball|rugby|boxing|martial art|climbing|skateboard|skateboarding|surf|surfing|marathon|triathlon|athlete|crossfit",
-    "edgy": "edgy|rebellious|raw|punk|gritty|underground|provocative|dystopian|gothic|spooky|eerie|sinister",
+    "edgy": "edgy|grungy|grunge|grit|menace|menacing|with attitude|confrontational|rebellious|raw|punk|gritty|underground|provocative|dystopian|gothic|spooky|eerie|sinister",
     "futuristic": "futuristic|futurism|sci fi|scifi|cutting edge|innovative|high tech|next gen|neon",
     "technical": "technical|technological|engineering|precise|nerdy",
-    "retro": "retro|vintage|nostalgic|nostalgia|old school|70s|80s|90s|mid century",
-    "minimal": "minimal|minimalist|minimalism|clean|simple|simplicity|uncluttered|understated|whitespace|sleek|airy|spacious|scandinavian|nordic",
-    "artistic": "artistic|creative|experimental|avant garde|unconventional|unusual|distinctive|surreal|psychedelic",
+    "retro": "retro|vintage|nostalgic|nostalgia|old school|old time|old fashioned|throwback|50s|60s|70s|80s|90s|1950s|1960s|1970s|1980s|1990s|fifties|sixties|seventies|eighties|nineties|mid century",
+    "minimal": "minimal|minimalist|minimalism|pared back|pared down|stripped back|stripped down|clean|simple|simplicity|uncluttered|understated|whitespace|sleek|airy|spacious|scandinavian|nordic",
+    "artistic": "artistic|weird|creative|experimental|avant garde|unconventional|unusual|distinctive|surreal|psychedelic",
     "handmade": "handmade|handcrafted|hand crafted|artisan|artisanal|crafted|organic|tactile|homemade|natural",
     "immersive": "immersive|cinematic|atmospheric|story driven|moody|mysterious|dramatic",
 }
@@ -113,12 +121,30 @@ CONSTRAINT_WORDS = {
 
 # review words that ask to judge or repair what exists, not for something to build
 PROCESS_PHRASES = frozenset(SURFACE_WORDS["review"].split("|")) - {"workflow", "testing", "lint"}
+# Most of them have other uses ("nail polish", "customer reviews", "a packing checklist"), so they count only where they are
+# aimed at a page. The verbs: after one of these words, and with a page or its look as their object ...
+PROCESS_VERBS = frozenset("review audit polish critique improve fix".split())
+ASKS_TO = frozenset("to please and then you us me help just also first should must s want need or".split())
+PAGE_WORDS = frozenset("page site website webpage app ui ux design look style layout interface screen view homepage landing hero header footer section component css html frontend code "
+                       "accessibility a11y contrast spacing hierarchy typography font colour color palette usability readability performance speed motion animation responsiveness mobile "
+                       "copy flow experience conversion mess bug issue problem".split())
+# ... the nouns: between one of the first and one of the second
+SAID_OF_A_REVIEW = frozenset("a an the our design ui ux site website page accessibility a11y quick full visual code seo performance usability heuristic final thorough critical expert "
+                             "launch qa quality release need do run give".split())
+GOES_ON_AS_A_REVIEW = frozenset(", . of for before on and with pass round".split())
+# what each of the others needs next to it: (words before it, words after it)
+PROCESS_SIGNS = {
+    ("generic",): (frozenset("look looking feel feeling too so very is are be less seem bit".split()), frozenset("look looking ai".split())),
+    ("ai", "generated"): (frozenset("look looking feel too so very less seem bit".split()), frozenset("look looking feel slop design page site website ui landing layout code".split())),
+    ("checklist",): (frozenset("launch accessibility a11y qa design ux ui ship shipping quality review site web website performance release visual final".split()), frozenset(["before"])),
+}
+A_CHECK = frozenset("check review audit test ready final checklist look pass".split())  # with "before launch"; alone that is a date
 
 # What a site in this domain usually needs, when the brief names no surface itself.
 DOMAIN_SURFACES = {domain: surfaces.split() for domains, surfaces in (
     ("law", "typography layout form"), ("healthcare government", "form layout"), ("wellness", "form typography"), ("finance productivity", "dashboard form"), ("services", "form layout"), ("sports", "form cards"),
-    ("crypto", "chart dashboard"), ("education", "cards button"), ("food hospitality", "form gallery"), ("events", "typography layout form"), ("music", "gallery typography"),
-    ("culture craft", "gallery typography"), ("fashion luxury", "gallery product"), ("wedding", "typography gallery form"), ("gaming ai", "cards typography"),
+    ("crypto", "chart dashboard"), ("education", "cards button"), ("food hospitality", "form cards gallery"), ("events", "typography layout form"), ("music", "gallery typography"),
+    ("culture craft", "gallery typography"), ("fashion luxury", "gallery product typography"), ("wedding", "typography gallery form"), ("gaming ai", "cards typography"),
     ("developer", "theming layout"), ("software", "cards typography layout"), ("ecommerce", "product cards"), ("portfolio agency", "gallery typography"), ("photography", "gallery"),
     ("publishing", "typography layout"), ("docs", "navigation layout"), ("architecture", "gallery layout"), ("science security nature", "layout"),
     ("hardware", "product gallery layout"), ("nonprofit", "form cards")) for domain in domains.split()}
@@ -135,11 +161,12 @@ MASKS = {("long", "form"): 1, ("art", "deco"): 0, ("pixel", "art"): 1, ("line", 
           ("memorial", "day"): 0, ("solar", "system"): 0, ("developer", "friend"): 0, ("designer", "friend"): 0}
 for _index, _second, _firsts in (
         (1, "bar", "progress nav navigation side app tool search status scroll tab menu top bottom"),
-        (1, "club", "football soccer tennis golf rugby hockey boxing sport running rowing sailing swimming surf book chess youth fan country"),
+        (1, "club", "football soccer tennis golf rugby hockey boxing sport running rowing sailing swimming surf book chess youth fan country wine supper"),
         (1, "library", "javascript js positioning component ui animation motion chart icon source"),
         (1, "review", "customer user restaurant movie book hotel star product wine game verified")):
     MASKS.update({(first, _second): _index for first in _firsts.split()})
 MASKS.update({("review", w): 0 for w in "site app section platform card widget carousel score rating wall".split()})
+MASKS.update({("legal", w): 0 for w in "team department approve approved approval sign say want need counsel requirement reason notice page".split()})
 MASKS.update({("car", w): 0 for w in "dealer dealership repair rental wash".split()})
 MASKS.update({("senior", w): 0 for w in "developer engineer designer manager consultant analyst partner role position staff".split()})
 MASKS.update({("retirement", w): 0 for w in "plan planning saving fund calculator account party".split()})
@@ -156,15 +183,37 @@ TRADE_WORDS = {
 HOMONYMS = {
     "neon": "sign light tube lamp", "3d": "print printer printing printed scan scanner scanning", "gradient": "descent boosting dyed yarn",
     "raw": "juice food honey denim milk material data vegan fish meat chocolate cacao bar", "cyber": "monday week", "liquid": "death soap asset nitrogen fertiliser fertilizer diet",
-    "dark": "chocolate roast matter web rum comedy humour humor sky", "motion": "picture sensor detector capture", "shadow": "puppet boxing banking",
+    "dark": "chocolate roast matter web rum comedy humour humor sky pattern", "motion": "picture sensor detector capture", "shadow": "puppet boxing banking",
     "particle": "physics accelerator board", "carousel": "ride horse", "bold": "flavour flavor coffee roast taste", "terminal": "illness cancer care building",
 }
 # Words that colour a mood without naming it: refusing one ("not corporate") is a wish for less of it, not for the opposite.
 OVERTONES = frozenset("corporate formal serious conservative authoritative established sober traditional academic scholarly classic delicate feminine clean simple sleek "
                       "innovative raw youthful silly cute rustic earthy".split())
 
+# Things a brief names besides the terms above, as stemmed words.
+WEBGL_WORDS = frozenset("3d webgl webgpu threejs r3f shader glb gltf".split())
+MOTION_WORDS = frozenset("motion animation animate animated animating move movement moving".split())
+ANY_MOTION = frozenset("css js javascript web website site ui part kind type sort form element object item".split())  # "no css animations" is still all of them
+# "no autoplay animations" or "no animated gifs" refuses one kind; any other word next to the motion is an opinion ("no silly animations")
+MOTION_TRIGGERS = frozenset("scroll scrolling hover load loading loader autoplay entrance intro exit splash loop looping infinite click tap typing "
+                            "typewriter marquee parallax transition".split())
+MOTION_KINDS = MOTION_TRIGGERS | frozenset("gif particle video image photo icon illustration character mascot letter number counter background text headline cursor "
+                                           "button hero header menu card logo route 3d confetti emoji banner".split())
+EFFECT_WORDS = frozenset("gradient parallax autoplay video audio sound carousel slider popup modal shadow cursor particle glow blur neon confetti glass".split())
+FRAMEWORKS = {phrase: name for name, spellings in (
+    ("vue", "vue|vuej|vue js"), ("nuxt", "nuxt|nuxtj|nuxt js"), ("svelte", "svelte|sveltekit"), ("nextjs", "nextj|next js"), ("react", "react|reactj|react js"),
+    ("angular", "angular")) for phrase in phrases(spellings)}
+FRAMEWORK_WORDS = frozenset(word for spelling in FRAMEWORKS for word in spelling)
+FRAMER_MOTION = ("framer", "motion")
+NAMED_THINGS = phrases("liquid glass|glass morphism|scroll jacking|scroll hijacking|smooth scroll|neo brutalism|art deco|dark mode|stock photo|three js|framer motion")
+LIBRARY_WORDS = frozenset("library dependency package npm plugin".split())
+# "no third-party libraries" is about packages; "no-nonsense public library" is about books
+LIBRARY_KINDS = frozenset("third 3rd party external extra additional new other further outside heavy big js javascript css ui component animation motion chart icon npm "
+                          "node frontend runtime jquery".split()) | LIBRARY_WORDS
+MORE_THAN_THERE_ARE = frozenset("new extra additional further other".split())  # "no extra packages": the installed ones may be used
+
 KINDS = ("domains", "moods", "audiences", "surfaces", "constraints")
 # kind -> [(canonical term, the stemmed words of one phrase that means it)], in vocabulary order
-VOCABULARY: Dict[str, List[Tuple[str, Tuple[str, ...]]]] = {
+VOCABULARY: Dict[str, List[Tuple[str, Phrase]]] = {
     kind: [(term, phrase) for term, words in table.items() for phrase in (tuple(tokenize(p, short=True)) for p in words.split("|")) if phrase]
     for kind, table in zip(KINDS, (DOMAIN_WORDS, MOOD_WORDS, AUDIENCE_WORDS, SURFACE_WORDS, CONSTRAINT_WORDS))}

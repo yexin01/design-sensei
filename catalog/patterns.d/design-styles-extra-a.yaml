@@ -20,7 +20,7 @@ patterns:
       audiences: [older-adults]
       surfaces: [form, layout, chart]
       avoid_for: [luxury, craft, luxurious, warm, handmade]
-      names: [flat-design]
+      names: [flat-design, flat-icon, flat-illustration, flat-shape, flat-ui]
       context_names: [flat]
       variance: [2, 4]
       density: [3, 6]

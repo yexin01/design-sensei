@@ -108,6 +108,7 @@ def options_win(intent: Intent, opts: Options) -> List[str]:
     intent.negated_phrases = [p for p in intent.negated_phrases if not asked & set(p)]
     intent.ruled_out = [name for name in intent.ruled_out if not asked & set(name.split())]
     intent.unread_refusals = [p for p in intent.unread_refusals if not asked & set(p)]
+    intent.unclear = [p for p in intent.unclear if not asked & set(p)]
     return notes
 
 
@@ -187,6 +188,10 @@ def understood(intent: Intent, settings: Mapping[str, Any]) -> List[str]:
         out.append("mood %s (brief)" % compact.capped(intent.moods, 4))
     if intent.styles:
         out.append("style %s, named in the brief" % " and ".join(sorted(set(intent.styles.values()))))
+    in_a_style = {word for name in intent.styles.values() for word in tokenize(name, short=True)}
+    wants = [name for name in intent.wants if name not in in_a_style]
+    if wants:
+        out.append("wants %s (brief)" % compact.capped(wants, 6))
     if intent.motion:
         detail = ": " + ", ".join(intent.health) if intent.health else ", which also asks for motion" if intent.conflict else ""
         out.append("motion %s (%s%s)" % (intent.motion, said, detail))

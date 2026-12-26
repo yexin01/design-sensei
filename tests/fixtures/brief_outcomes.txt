@@ -1,0 +1,423 @@
+# Briefs and what they ask for: outcomes, " | " and the brief; " / " stands for a line break. Written for this project, by
+# somebody who had not seen how briefs are read, except for the first part, which holds one brief for each way of saying it.
+#   +x  asked for       -x  refused, or left out because it is not clearly wanted       ?x  only mentioned; not checked
+#   =x  the level of motion (none, low, high, any) or a constraint (no-webgl, no-js)    x/y  either word
+#   !   at the start: known to be misread. test_brief.py fails when such a line is read rightly, so that the mark goes.
++dark -webgl =low +trustworthy | SaaS landing page, trustworthy, no WebGL, subtle motion, dark mode
+-gradient +animation +calm | fintech dashboard, calm, no gradients, smooth animations
+-gradient -parallax =high | portfolio, no gradients, no parallax, lots of motion
++webgl -parallax | agency site with a WebGL hero but no parallax
+-webgl | agency site without a WebGL hero
++webgl | A museum site. The hero is a WebGL scene of a vase. Motion is slow.
++dark +neon | The page has a dark background with neon accents
++gradient | The hero is a full-bleed gradient. Type is oversized.
+-carousel | Our current homepage has a carousel. We want a static hero.
+?parallax | The site currently uses parallax everywhere; keep one or two moments of it
++bold -shadow | Don't be afraid of bold color. No drop shadows.
+-corporate | I don't want it to feel cold or corporate
+-playful | Nothing too playful, we are an insurer
++playful | Make it playful, but not childish
+-shadow -gradient | Less is more: no shadows, no gradients, no rounded corners
+-shadow -gradient | no shadows/gradients
+-shadow -gradient -glow | no shadows or gradients or glows
+-shadow -gradient | neither gradients nor shadows
+-parallax -video | we want neither parallax nor video
+=no-js | it has to work without JavaScript
+=none | without JS animations
++animation | animations only on hover
+=low | only subtle animations
+=low | keep animations subtle
+=low | keep the animations to a minimum
+=low | animation should be used sparingly
++animation | animations should never block reading
++animation | animations must respect prefers-reduced-motion
+?animation | no animation for users who prefer reduced motion
+?animation | if a user prefers reduced motion, turn animations off
+?parallax | turn off parallax on mobile
+?parallax | no parallax on mobile
+?carousel | disable the carousel on small screens
++video | hide the video on phones
++video | the hero video should not autoplay
++video -autoplay | video hero, muted, no autoplay
++carousel | a carousel that does not auto-rotate
++gradient | gradients that don't look like every AI startup
++dark | a dark theme that isn't pure black
++glassmorphism | glassmorphism, but legible
++glassmorphism | glassmorphism done right, not a blurry mess
++brutal | brutalist but not ugly
+-brutalist +bold | not brutalist but bold
+?brutalist | more editorial than brutalist
+?brutalist | closer to swiss than to brutalist
+-carousel | anything other than a carousel
+-carousel | instead of a carousel, a grid
+-carousel | a grid instead of a carousel
+-carousel | grid, not carousel
+-carousel | replace the carousel by a grid
+-carousel | swap our carousel for a grid
+-carousel | we're replacing our carousel with a static grid
+-carousel | goodbye carousel, hello grid
+-carousel | the carousel needs to go
++carousel | the carousel stays
++carousel -video | keep the carousel, drop the video
++carousel -video | lose the video but keep the carousel
+-carousel | we removed the carousel last year
++carousel | the client insists on a carousel
+-carousel | the client is against a carousel
+-carousel | the client doesn't want a carousel
++carousel | my boss wants a carousel
+?carousel | my boss wants a carousel but I don't
+-carousel | everyone hates carousels
++carousel | people love carousels
+?carousel | carousels are evil
+-carousel | carousels? please, no
+-carousel | carousels: absolutely not
+-carousel | do we need a carousel? no.
++carousel | do we need a carousel? yes.
+-carousel | do we need a carousel? I don't think so.
+-carousel | is a carousel necessary? not really
++carousel | should there be a carousel
+-carousel | hold off on the carousel for now
+-carousel | no carousel for now
+-carousel | no carousel at launch
+-carousel | no carousel, please!
+-carousel | NO CAROUSEL!!!
+-carousel | no 🎠 carousel
+?carousel | carousel ❌
+-carousel | ❌ carousel
++dark -gradient | ✅ dark mode ❌ gradients
++dark -gradient -popup | Yes: dark mode, big type. No: gradients, popups.
++dark -gradient | Yes to dark mode, no to gradients
++animation -gradient | Want: animations. Don't want: gradients
+-video | Must: accessible. Must not: autoplay video
++brutalism -gradient | What we love: brutalism. What we hate: gradients
++calm -corporate -3d =low | Tone: calm, not corporate. Visuals: photography, no 3D. Motion: subtle.
+=none | Motion: none
+=low | Motion: minimal
+=low | Animation level: low
+=low | Animations: yes, subtle
+?webgl | WebGL: optional
+?3d | 3D: only if cheap
+=low | No motion beyond micro-interactions
+=low | no motion except micro-interactions
+-gradient | zero gradients
+-gradient | gradient-free
+-gradient | a gradient-free, motion-light page
+-gradient | gradients are not allowed
+-gradient | gradients aren't really our thing
+?gradient | gradients aren't my favourite
++gradient | gradients could work
+-gradient | gradients might be too much
++gradient | gradients would be nice
+?gradient | gradients: maybe
+?gradient | not sure about gradients
+-gradient | not sold on gradients
+?gradient | not convinced by gradients
+?gradient | we aren't gradient people
+-gradient | we don't do gradients
+-gradient | we never use gradients
+?gradient | gradients don't belong on a bank site
+?gradient | gradients have no place on a bank site
+-gradient | there is no place for gradients on a bank site
+-gradient | no place for gradients
+-gradient | stop using gradients
+?gradient | quit it with the gradients
+?gradient | enough gradients already
+-gradient | gradients again? no thanks
+-gradient | can we not do gradients
+-gradient | can we please not use gradients
+-gradient | could you avoid gradients
+-gradient | please refrain from gradients
+-gradient | I beg you, no gradients
+-gradient | under no circumstances use gradients
+-gradient | by no means use gradients
+-gradient | use no gradients
+-gradient | use gradients nowhere
+-gradient | use anything but gradients
+?gradient | gradients are so 2021
+-gradient | gradients feel dated to me
+?gradient | gradients look cheap on our screens
+?gradient | I find gradients tacky
+?brutalism | we find brutalism too harsh
+?brutalism | brutalism scares our customers
+?brutalism | brutalism turned our customers away
+?brutalism | brutalism didn't test well
+?brutalism | brutalism tested badly
+-brutalism | brutalism isn't right for a hospice
++brutalism | brutalism is right for us
++brutalism | brutalism is the direction
++brutalism | brutalism, but friendlier
++brutalism | think brutalism meets bauhaus
++brutalism | half brutalism, half bauhaus
++brutalism | a hint of brutalism
++glassmorphism | a touch of glassmorphism on the cards
++glassmorphism | some glassmorphism, not everywhere
++glassmorphism | glassmorphism for the nav only
++glassmorphism | glassmorphism on the nav and nowhere else
++warm -popup | bakery website, warm and cosy, no popups
++dark -carousel/slider | photographer portfolio dark theme, carousels annoy me
++trustworthy | law firm homepage. has to look trustworthy
++neon | gaming clan page neon everything
++calm +handmade/organic | yoga studio landing page calm, soft, organic shapes
++bento +dark | fintech dashboard bento grid dark mode
++playful -animation | kids dentist site playful but skip the animations
++flat -gradient | crypto app, so tired of gradients, go flat
++minimal ?neon | neon sign shop needs a website, keep it minimal
++elegant +animation | wedding invite page elegant slow fade animations
++edgy +bold +brutal | skate shop. edgy. loud. brutalist type.
++friendly ?warm | warm meal delivery rota app, friendly, big buttons
++luxur -popup | hotel site luxury feel, zero popups
++y2k +cursor | y2k fashion drop page, chrome, bubbles, sparkly cursor
++trustworthy -video | accounting pricing page, corporate, stock video makes us cringe
++retro -parallax | retro diner menu site, parallax makes me queasy
++3d/three/webgl +three | 3d shoe configurator three.js
++swiss | swiss style poster page for design conference
++material | banking app redesign material design pls
+-video | meditation app onboarding, soothing colours, video-free
++dark ?flat | flat rental listings in Berlin, map view, dark theme
++neumorph | neumorphic smart home controls
++glass | glassmorphism weather widget
++elegant -brutal | florist: soft, elegant, anything but brutalism
++maximal +retro | record store site, maximalist, vintage vibe, more is more
++bold -carousel/slider | podcast site, big bold type, ditch the carousel
++dark -cursor | developer docs, dark mode default, leave my cursor alone
++trustworthy ?3d/three/webgl | 3d printing service quote form, trustworthy look
++trustworthy ?particle | particle physics lab intranet, keep it corporate
++warm -popup | charity donation page, warm, countdown popups are banned
++webgl | artist site with a webgl background please
++gsap | gsap scroll reveals for architecture studio
++friendly -trustworthy | vet clinic app, friendly, rounded, not corporate
++video | car dealer homepage with video hero and slider
++particle +neon +parallax | sci-fi game promo, particles, neon, parallax
++warm ?bento | bento box restaurant ordering screen, keep it warm
++skeuo | leather journal app, skeuomorphic stitching and paper
++elegant ?swiss | swiss watch repair shop site, elegant please
++trustworthy -gradient ?video | video call tool landing page. trustworthy. gradients: hard pass
++dark +neon -minimal | nightclub tickets, dark, neon, minimalism can get lost
+-animation | senior centre events page, animations off, big text
+! +flat -skeuo | old site was skeuomorphic, want flat now
++playful +3d/three/webgl -popup | kids science museum, playful 3d planets, popups not invited
++luxur -parallax | sommelier portfolio, luxury feel, parallax is a no
++handmade/organic ?bold | coffee roaster selling bold blends, want earthy organic look
+-animation | less motion on our blog. readable above all.
++calm -popup | insurance claims portal, calm, reassuring, kill the chat popup
++maximal +cursor | streetwear store maximalist stickers everywhere, cursor trail
++minimal ?particle | competitor has particles. us: minimal crm landing
++gradient ?popup | pop-up shop announcement page, bright gradients
++playful -dark | ice cream truck site!! fun!! dark mode would ruin it
++friendly | editorial team directory, intranet, friendly
++parallax +video | mountain guide booking, parallax peaks, drone video
++calm -neon | physio clinic, calm blues, neon would be awful
++retro -webgl | 90s desktop portfolio, retro, keep webgl out of it
++swiss ?animation | animation school homepage, swiss grid, black and white
+! +bento -glass | startup landing. heard glassmorphism is dead, agreed. bento.
+-popup | Hi, I run a small plant nursery and need a website where people can see what's in stock. I'd love it to feel earthy and flowing, like leaves, not boxy. Please no pop-ups asking for emails.
++trustworthy ?video | We're a B2B logistics company and the board wants the new homepage to look serious and corporate. Marketing keeps pushing for a video behind the headline but nobody has decided.
++material +dark | can you design a settings screen for our android app following Google's material guidelines, with a night theme toggle
++calm +dark -animation | I'm a nurse and I want a shift-swap app for our ward that's calm to look at at 3am, so dark background, nothing that bounces or slides around.
+-maximal ?carousel/slider | Our competitor's site has a giant rotating carousel on top and honestly I can't tell if people like it. Design us a homepage for our kitchen fitting business that feels dependable, and please spare me the cram-everything-in, more-is-more style.
+-minimal | Portfolio for my illustration work: chaotic, colourful, every inch covered, the opposite of those empty white gallery sites.
+-animation | My dad restores antique radios and needs one page with photos and his phone number. Something with an old-time feel would suit him, but please don't make it move.
++3d/three/webgl | We need a pitch page for a Series A. Think Apple-style feature tiles in different sizes, with a little 3D render of the device in the biggest one.
+-neon | I teach year 4 and want a class homepage the kids will giggle at. Bouncy things are great, but flashing neon colours are not an option because one of my pupils gets migraines.
+-animation -popup | PM here. The checkout redesign should drop all the animations and the upsell modal; both were removed after user testing and must not come back.
++three +trustworthy | Looking for a hero section that uses three.js to show a globe people can spin, for our travel insurance product. Keep the rest of the page sober so people trust us.
+-elegant | Student project: a website about punk history. It should look rough and rebellious, like a photocopied flyer, definitely not polished or elegant.
+-video | We sell high-end candles and the site should feel unmistakably premium. Autoplaying video makes a shop feel like an advert to me, so leave it out.
++brutal -gsap ?cursor | As a developer I'd like the landing page for our CLI tool, a helper for the Cursor editor, to be plain HTML brutalism: system fonts, visible borders, blue links. I'd rather not pull in GSAP either.
+-calm | our gym's page needs to hit hard: huge type, strong black and red, with a training clip playing in the background. Don't give me pastel serenity.
+?friendly | I'm helping my mum set up a site for her knitting group. She liked how the library's site had slideshows, so please include one for our finished jumpers, all made from eco-friendly wool.
++elegant -parallax | The client is a private bank. They've asked for elegance above all, and their chairman has personally banned parallax after feeling seasick on another site.
++glass -neumorph | Redesign our recipe app so the cards look like frosted glass over food photos. The previous version used soft embossed neumorphic buttons and I never want to see those again.
++friendly ?handmade/organic | We're a co-op grocery selling organic vegetables. The site should be friendly and easy for older members, and I'd like the weekly box shown up front.
++dark | I need a one-pager for an 80s throwback music festival with glowing pink and purple tube lettering on a dark background. A drifting field of tiny dots behind the lineup would be lovely.
+! +flat -skeuo | Could the dashboard for our warehouse stock tool just be flat and functional? Bevels, drop shadows and fake real-world textures slow the old tablets down and confuse people.
+?animation | We're an animation studio and want the portfolio to get out of the way of our drawings: white background, tiny nav, nothing else competing.
++warm | Is it possible to have a product page where the story of how our honey is made unfolds as you scroll? We want it warm, like a kitchen in the morning.
+?dark | Make the new app look like it came out in 2001: glossy chrome, bubble buttons, butterfly stickers. My co-founder suggested dark mode too but we're still arguing about it.
++calm -animation -popup -playful | We're a funeral home and the page must be gentle and quiet. Moving elements, a pop-up chat or anything playful would all be badly out of place.
+-cursor | I'd like the museum exhibit page to read like a printed magazine spread, with columns, pull quotes and big photography. Please resist doing anything clever to the mouse pointer.
++webgl +cursor -trustworthy | For our agency's own site we want to show off: WebGL distortion on hover, a custom cursor, the works. Boring corporate layouts are what we are running from.
+?minimal | Sole trader electrician here. I just want customers to think I'm reliable and to find my number fast. I've only got a minimal budget, if that matters.
++dark -neon | Our data team wants a dark analytics console. Whoever suggested neon accent lines on the charts can forget it, they wash out in screenshots.
++warm | I'm writing this for my grandmother, who sells quilts at a Sunday market. A cosy, homely page with a photo slider of her quilts would make her day.
++edgy +dark -animation | We run a tattoo parlour and want something with attitude, dark and grungy. The artists said they'd quit if it looked like a dentist's website with little bouncing icons.
+! +friendly +flat -popup | Need an onboarding flow for a budgeting app aimed at students. Friendly mascot, flat rounded illustrations, and please don't ambush them with modal windows.
+-carousel/slider -particle | The old intranet had three carousels and a falling snow effect. Staff complained about every single one, so the new version should have none of them.
++neumorph +calm | Can we try a neumorphic concept for the thermostat app? I saw it on Dribbble, soft pillowy buttons on pale grey, and I think it suits a calm home.
++elegant | I want my wedding photography site to be elegant and romantic, and I'd like the photos to drift at a different speed from the page as you scroll.
+-playful -neo-brutal | Our tax advisory firm is often told we look stuffy. Make us approachable without turning us into a toy shop or going for the chunky neo-brutalist look my nephew recommends.
++neo-brutal | Building a leaderboard page for a hackathon. Neo-brutalism is the direction: chunky outlines, acid yellow, offset shadows.
++3d/three/webgl -video | We sell office chairs. Let people rotate the chair in 3D, but do it without video, the files are too heavy for our hosting.
++trustworthy ?bento | My boss came back from a conference saying everything has to be bento boxes now. I'm not sure either way, so treat it as an idea he floated; what I need for certain is a trustworthy layout for our HR software.
++y2k +cursor | Hey! I'm making a fan site for a 2000s girl group and I want it SO Y2K it hurts, glitter cursor and all.
++warm -dark | For the children's hospital donation page, please keep it warm and hopeful. A heavy, moody black design would be completely wrong here.
++friendly ?gradient | We want a landing page for our gradient descent tutoring course. Think whiteboard and marker, friendly, nothing intimidating.
+-carousel/slider -gradient | The restaurant owner hates anything that looks like a template: he won't tolerate sliding banners or stock gradient blobs. He wants it to feel like the printed menu, classy and typographic.
++swiss -popup | Please design a pricing table for a SaaS with a Swiss grid, strong alignment and one accent colour. The sales lead wants a popup with a discount; I am overruling that.
++playful ?dark | We are a toy library and need a booking screen that's fun for parents and kids alike. Not sure about dark mode, some parents asked, some hate it.
+?glass | Glass is our whole business (windows, shower screens, balustrades) and we need a quote request page. Make customers feel they can rely on us.
+-animation | Our app's audience is mostly over seventy. Whatever else you do, I don't want things sliding, fading or spinning at them.
++webgl | Design a launch page for a perfume. I picture liquid-looking WebGL, slow and sensual, very high-end.
+! +trustworthy -carousel/slider | Marketing wants a hero carousel, engineering says carousels don't convert, and I have been told to side with engineering. Otherwise it's a straightforward corporate site for a cement producer.
+-flat | I'd like a habit tracker that feels like a real paper planner, with page curls and a wooden desk behind it. I've had it up to here with lifeless flat icons.
++warm -swiss | Our juice bar wants blobby shapes, leafy colours and a warm mood. We tried a strict Swiss grid before and it felt like a tax office.
+-animation | We're a law clinic run by students. Something sober and credible please, and none of that animated nonsense our last volunteer added.
++bold -minimal | For a sneaker raffle page, go loud: huge type, giant countdown, marquee text running across. My designer friend keeps saying minimalism, ignore him.
+-3d/three/webgl | We have an old site with a big 3D logo. Lose it and anything else 3D, our visitors are on cheap phones.
++trustworthy | Can the investor update page tell the year as a story, chapter by chapter while you scroll? Keep it corporate; it goes to pension funds.
+-gradient | Wanted: a community garden page with a hand-drawn, natural feel. Nothing slick, nothing glossy, and for heaven's sake nothing that looks like a tech startup's purple gradient.
+-particle -3d/three/webgl | I'm a physics teacher and need a page for our robotics club. The kids want particles and a 3D robot; I want it to load on the school's ancient computers, so I'm saying no to both.
+?material | We make software for dentists. Our mobile app already uses Material Design, but nobody has said the help centre needs to. Give the help centre a buttoned-up, business-like tone.
++elegant ?parallax | Our bar is called Parallax and we need a menu page. Elegant is the word, like a good cocktail list.
++friendly ?gsap ?animation | The marketing agency two floors down animates everything with GSAP. I don't know what that is, I just need a contact page for my cleaning firm that feels friendly.
++gsap ?retro | Please use GSAP for the timeline on our company history page, each decade sliding in as you reach it. The old version had a retro typewriter theme; nobody has said whether to keep it.
+?video | Sketch a hiking club site with layered mountains that move at different depths when scrolling. Two members want a video intro and three are against it, so leave that question open.
+-y2k | I want my CV site to look like a Windows 98 program, little grey title bars and all. Not the glossy Y2K stuff though, that's a different thing I can't stand.
+-animation | The pension app should feel steady and unhurried. Our research showed that red flashing badges and bouncing arrows made members panic.
+-warm | Our architecture practice wants concrete: exposed structure, monospace labels, square corners, the web equivalent of our buildings. Cosiness is not something we do.
++warm -neumorph | We've got a meal kit service and the CEO is obsessed with neumorphism. The rest of us think it's unreadable, and since I'm writing the brief, it's out. Warm and appetising instead.
++dark | Design a kiosk screen for a cinema lobby showing trailers full-bleed with the showtimes over the top. It sits in a dim foyer so a dark theme makes sense.
+-animation -popup | Small translation bureau looking for a new homepage. Our last one had an intro animation and a cookie popup the size of a door, and we'd like to be done with both.
+?y2k | I sell handmade leather wallets and I'd like the product page to look like a real workbench, with buttons that seem stitched from actual leather. I've been making wallets since before the Y2K bug, if that helps the About section.
++edgy -trustworthy | We're a youth radio station. Our listeners are fifteen to twenty, so it should be edgy and a bit weird, and if it looks like a bank we've failed.
++dark +animation -bold | Set up a landing page for a sleep app: deep navy night mode, a slowly animated breathing circle, nothing that shouts.
++material -gradient | The brief from head office is to align with Material 3, with elevation, FABs and the usual components. Our brand team would add gradients if they could but the guidelines don't allow it.
+-cursor | We're redesigning the site for a hair salon, chic and upmarket. My sister says add a cursor that turns into scissors, I say that's tacky.
++flat -bento | A page for our allotment society's annual seed swap. Last year's poster was bright flat shapes and people loved it, so carry that over. Those tile-grid layouts everyone copies from Apple can stay with Apple.
++webgl -video | We want the developer conference site to feature a WebGL shader hero. If it can't run smoothly, fall back to a still image, not to an autoplaying movie.
++elegant -popup | My husband repairs pianos. His site should be quietly elegant, and I'd be grateful if visitors weren't pestered by boxes popping up to demand their email.
+?particle ?3d/three/webgl | Our comparison page lists rivals: one uses particle backgrounds, another has a 3D mascot. We're a payroll company and only want to come across as dependable.
++bold -minimal | Please make the sports club app bold and energetic. Stark white minimalism is what we have now and members say it looks like a pharmacy.
++flat +friendly ?neumorph | As the product owner I want the onboarding to use a swipeable set of three cards. Keep the visual style flat and the tone friendly. The rival app is neumorphic, for the record.
++gradient ?swiss | We're a Swiss chocolate importer in Leeds. The site should feel indulgent and premium, with melting gradients of cocoa and cream.
+-popup | A wildlife charity needs a campaign page where footage of the otters plays behind the headline. Please don't bury it under a donate overlay the moment people arrive.
+?brutal | I'm a student making a poster site for a typography module and I chose the International Typographic Style; Müller-Brockmann is my hero. My course partner is doing hers on brutalism.
+! -three | We have a vinyl shop and a very small budget. I'd like groovy seventies colours and lettering; three.js cleverness that we'd have to pay someone to maintain is beyond us.
++cursor | Our escape room company wants visitors to feel like they're being hunted. Torch-like cursor on a black page, flickering text, proper menace.
+?carousel/slider ?video | For the recycling centre's opening hours page, do whatever is clearest. The council's other site has a carousel and a video, for what it's worth.
+-minimal | We're rebuilding a theatre's site and the artistic director wants drama: oversized type, saturated colour, curtains that part as you arrive. She has vetoed anything that smells of minimalism.
++dark ?particle | Our SaaS has a light theme today and users keep emailing for a darker one. Please design the dashboard in both, starting with the night version. A rival's dashboard has a particle background, if you're curious.
++calm -neon | I'm opening a pilates studio and want it to feel serene, with soft curving shapes. I looked at neon gym sites for inspiration and realised that's exactly what I don't want.
++parallax ?neo-brutal | Could you do a page for our brewery's tap room? The lads reckon a parallax hop field would be class, and so do I. The brewery next door went neo-brutalist, which is their business.
+-parallax -carousel/slider | We're a housing association. Tenants include people with vestibular disorders, so treat parallax and auto-advancing slides as prohibited.
++playful -animation | A quick one for the PTA bake sale: fun and colourful, with pictures of the cakes. Don't spend time on anything clever that moves.
+?minimal | Our wine estate has been in the family for six generations. The site should carry that: refined, with large serif headlines and essays laid out like a quarterly journal. Our neighbours' estate went very minimal last year.
++trustworthy -particle -3d/three/webgl | We're a cybersecurity startup but please spare us the cliché of green particles and spinning 3D wireframe globes. We want something that a nervous CFO would trust.
++gradient | The client is a sweet shop and wants candy-coloured gradients, bouncy hover effects and a general sense of mischief. The first draft read like a Sunday magazine, all columns and essays, and she sent it straight back.
++glass | Make our event app's schedule screen in a glassy, translucent style. I know the accessibility folks mutter about it, but we've decided.
+! -neon -cursor | We're replacing a site built by my nephew. He loved neon and a skull cursor; we're a retirement village, so you can imagine how that went down.
++warm -carousel/slider | We've run a family garden centre outside Norwich since 1987. The website was last touched in 2014 and my son keeps telling me it's embarrassing. It had a slideshow on the front page that nobody ever waited for, so that's not coming back. What I'd like is something that feels green and alive, with soft edges and natural shapes. Our customers are mostly retired and they like a cup of tea and a chat, so it should feel welcoming and warm. We also run a café on Saturdays. Opening hours need to be obvious.
+! -glass -popup | I manage product at a mid-size insurance firm. We're rebuilding the quote journey, which currently takes eleven screens. Design asked for glassmorphism, compliance said the contrast fails, and compliance won. Legal want every term visible, so pop-ups that tuck things away are out too. The main thing is that people should feel their money is safe with us. Our colours are teal and slate. We launch in April.
+! +edgy +bold +video -y2k -trustworthy ?neon | Right, so this is for my band. We play ugly, brilliant music in basements. Our bassist wants a glittery Y2K look but the rest of us would sooner split up. Give us something raw, confrontational and bold, ransom-note lettering and all. Anything that makes us look trustworthy, sensible or insurable is a betrayal. A video of our last gig should sit near the top because it sells us better than words. We don't have a record deal or a budget. Also, our drummer is called Neon, which has nothing to do with the design.
++warm -animation ?video | Our hospice has a volunteer sign-up page that hardly anyone completes. I've worked here nine years and I think it's because it feels like a government form. We'd like it gentler, with photographs of real volunteers and a tone that's warm without being sugary. One trustee suggested a video of the matron speaking, and we haven't discussed it yet. Anything that moves by itself has to stay off the page, since some of our readers are very tired or unwell. It needs to work on phones. Thank you for your help.
++three +3d/three/webgl +dark -carousel/slider -cursor | Hello, I'm a developer and I'm finally building my own portfolio after years of putting it off. I've been playing with three.js at weekends and want the landing section to be a little 3D room you can look around. I'd like it in dark mode, because I am, let's be honest, a creature of the night. Recruiters have told me to add a carousel of projects, which I refuse to do. A plain list is fine. I'm also not doing that custom pointer thing every portfolio has. Loading time matters somewhat.
++elegant -popup | This is for a roving supper club that runs once a month in a converted chapel or wherever will have us. Guests book six weeks ahead and we sell out. I want the page to feel like opening a beautiful food magazine, with generous photography, proper captions and a long piece about the chef. Elegance matters more than cleverness. My partner wanted a countdown timer in a popup and I've talked him out of it. Dietary requirements go on the booking form.
++playful ?video ?carousel/slider | I coach an under-12s football team and somehow got volunteered to make our site. Parents need fixtures, kit info and where to park. The club secretary likes the look of the Premier League sites, with all their video and sliding panels, but I honestly haven't decided if we need any of that. The kids chose lime green, God help us. Make it fun and easy to use. I only have Sunday evenings to update it.
+-glass ?webgl | Our museum of computing is reopening after a flood. The director wants visitors to remember the machines they grew up with, so the site should look like an old green-screen terminal or an early desktop. We've had a proposal for a WebGL flythrough of the galleries, and the trustees are still weighing it against the cost. I'd like opening day announced at the top. Please avoid the sleek modern glass-panel style; it's the exact opposite of our collection. School groups book through a separate system. The café is not reopening until summer.
++dark -animation | I'm a freelance copywriter who has, for six years, had no website, which is embarrassing given my job. Words are the product, so the design should be pared right back: one column, one typeface, lots of breathing room. I looked at friends' sites and felt exhausted by things zooming around. None of that, please. A dark version would be nice for people reading at night. My cat appears in my bio. Clients are mostly charities.
++bold -handmade/organic -3d/three/webgl | We are a chain of three climbing gyms. The current site is all stock photos of smiling people and soft organic blobs, which our members mock relentlessly. We want grit, chalk, attitude. Think big bold condensed capitals and hard edges. The marketing intern proposed a 3D boulder you can spin; I love her enthusiasm but we won't be doing it this year. Timetables and day passes must be two taps away. Our Leeds branch has a new kettle.
+-popup ?carousel/slider | I'm helping my mother, who is seventy-eight, put her watercolours online. She paints hedgerows and estuaries, mostly in very pale washes. The site needs to stay out of the way of the pictures, so nothing decorative at all, just white space and captions. My brother suggested a slideshow and she asked what that was, so we've left it undecided. Things popping up on the screen would, in her words, be the end of our relationship. I'll be doing the updates. She'd like her email on every page.
+! +neo-brutal +trustworthy | Context: we're a fintech aimed at people in their early twenties who think banks are for their parents. The last brand refresh gave us navy, stock photos and a handshake icon, and signups fell. Now we want swagger. Thick outlines, blocks of hot colour, shadows that don't pretend to be light, the neo-brutalist thing everyone's doing. Our head of risk asked whether it'll still look safe, and yes, it has to, people are handing us wages. Just don't let it drift back to looking like a corporate bank. We ship in two sprints.
++warm -luxur | My wife and I are opening a guesthouse on the west coast of Scotland. There are four rooms, a peat fire and a dog called Biscuit. We'd like people to feel the warmth of the place before they arrive. A short film of the view from the breakfast table is something we already have, and it should be the first thing you see. The luxury spa route isn't for us, because we are not that and guests would be disappointed. Bookings go through an external widget. We don't mind what it's built with.
+-particle | Our department runs an online magazine written by sociology students. Submissions have doubled and the old blog theme can't cope. We want it to look like a serious publication: strong hierarchy, columns, standfirsts, footnotes that work. Last term someone installed a plugin that sprinkled floating dots over every article, and we still get jokes about it. Never again. The editorial board meets on Thursdays and would like to approve colours. Accessibility is a university requirement.
++playful -popup | I run social media for a zoo and I've been asked to brief the new kids' zone. The audience is five to nine, so think wobbly buttons, animals that peek in from the sides and sounds if we're allowed. Fun is the whole point. Our safeguarding lead insists on no pop-ups whatsoever because children click anything. The grown-ups' site is navy and sensible and can stay that way. We have about 200 photos of the red pandas.
++trustworthy ?dark ?gradient | We make industrial refrigeration units and have done since the sixties. Our buyers are facilities managers who compare spec sheets at their desks. The owner's daughter has joined and wants the site to stop looking like a fax. She mentioned dark mode, gradients and something called scrollytelling, all of which she saw at a trade show, and none of which we have agreed or ruled out. What everyone does agree on is that it must look like a proper, established corporate supplier. Downloads need to be easy to find.
+-video -popup | This is for a meditation retreat in the Pyrenees. People find us when they're burnt out. The page should slow them down and feel like a long exhale. Our teacher was clear that videos, ticking counters and offers jumping out at people have no place on it. We accept twelve guests per week. Vegetarian meals are included.
++3d/three/webgl +gsap +animation -brutal | Our agency is pitching to a sneaker brand on Friday and I need a microsite concept. The client's deck says immersive eleven times. We want the shoe rendered in 3D, turning as you scroll, with the story of its design unfolding alongside. GSAP for the animation choreography, since that's what our front-end person knows. The client specifically said they're sick of brutalism because every competitor did it last season. The launch city is Rotterdam. Budget is healthy for once.
++flat -neumorph | I'm a pharmacist and we've got a repeat prescription app that our patients hate. Most of the complaints are about tiny grey text and buttons that don't look like buttons, which I'm told comes from the soft, extruded neumorphic style the developer was fond of. So please, away with that. We want high contrast, clear flat controls and a reassuring manner. The app must not startle anyone. We serve a lot of elderly people. Delivery tracking would be a bonus.
+-minimal | We're a wedding and events florist with a studio above a pub. Our brides scroll Instagram all day, so the site has to hold its own visually. I've been collecting screenshots of lush, overflowing layouts where flowers spill over the text and every corner has something going on. That's us. Friends in tech keep telling me to keep it minimal and I keep telling them to stick to tech. A gentle slideshow of recent work would help. Prices are on request.
++bento -dark -neon | Background: our SaaS does shift rostering for care homes. The users are managers, often interrupted, often on an old desktop. The previous designer gave us a gorgeous dark interface with glowing neon accents that looked brilliant in the portfolio and awful in a sunlit office. We're reverting to a light theme and the glow has to go. Keep it orderly and business-like. I'd also like the overview arranged as bento-style tiles. Payroll export is the most used button.
+! +webgl -cursor | My students are building a website about coral bleaching for a regional competition. Judges give marks for storytelling, so we'd like readers to scroll through the reef's decline, with the colour draining as they go. One pupil can do a little WebGL and is desperate to show it off; I've said yes. Another wants background music, which is not happening. The other thing I've ruled out is a cartoon fish that follows the mouse around. Please keep the text at a reading age of about twelve.
+-video -popup | We're a boutique hotel group with five properties, all in old buildings. The current website was built on a budget and it shows. We want restraint and richness together: deep colours, fine serif type, photography that fills the screen, the sense that nobody is in a hurry. Our competitors all open with a drone video and we are bored of it. Nor do we want a booking offer that leaps out after ten seconds. Think five stars without saying so.
+-three -3d/three/webgl -popup | I sell refurbished games consoles from a unit behind the station. Business is decent but the website looks like a spreadsheet. I want it to feel like 1989: chunky pixels, arcade cabinet colours, a high-score table for best-selling items. A mate offered to add three.js and spin a 3D console around, but my stock changes daily and I can't model each one, so leave it. Newsletter pop-ups can go too, I never send newsletters. The returns policy needs to be clear.
++warm +friendly -video -animation | We're a parish church with a small but stubborn congregation. The vicar would like newcomers to feel they'd be welcomed by name. The church council would like the service times not to be hidden. I, as the person actually doing this, would like fewer arguments. We've agreed on warm colours, friendly language and photographs from the harvest supper. We have also agreed, unanimously for once, that video backgrounds and things sliding about are staying off.
+! +brutal -carousel/slider | Our label makes workwear: aprons, chore coats, overalls. Everything we sell is stitched twice and built to last. We'd like the shop to reflect that honesty with an unadorned, almost raw layout, exposed grid lines and one typewriter font. The word brutalist has been used in meetings and I'm happy with it. We've tried a lookbook carousel before and analytics showed people never got past the first image, so it's gone. Shipping is free over sixty pounds.
+-parallax -3d/three/webgl ?elegant | I'm the office manager at a firm of surveyors and I've been handed the website because I once fixed the printer. We are not exciting and do not wish to appear so. Clients come to us because their house might be falling down. So: sober, dependable, easy to phone. The graduate keeps sending me links with parallax and spinning 3D buildings. Tempting as it is to humour him, the answer is no to both. The firm down the road has a very elegant site, which is their affair.
+?neon ?maximal | We run an independent cinema with two screens and very good cake. The redesign is overdue; the old site still advertises a film from 2022. Our programmer wants it to have the glamour of a 1950s picture palace, ticket stubs and all. I'd add that trailers should play right on the film pages. Someone on the committee asked about neon, someone else said neon is a diner thing, and we left it there. The volunteer who ran the old site was a self-declared maximalist, for what that's worth. Ticketing stays with the current supplier.
+-popup | This brief is for a personal finance newsletter. I have 9,000 subscribers and a website that is basically a signup box. I'd like an archive that's pleasant to read, set like a good broadsheet. The one thing I absolutely will not have is the full-screen modal begging people to subscribe, because I've closed a thousand of those and resented every one. An inline box at the end of each piece is plenty. I write on Tuesdays. Charts matter more than pictures.
++friendly -animation -edgy | We're a social enterprise that repairs bikes and trains young people. Funders visit the site, and so do lads wanting a cheap second-hand bike. It should be friendly to both without trying to be edgy. Our old site had a splash animation of a spinning wheel that took four seconds, and the trainees used to time each other skipping it. That's history now. The logo is orange. Please keep it light on data.
++dark -material ?skeuo | I'm a product manager on a smart speaker companion app. Research says users open it in bed, so dim dark screens are the priority. The visual direction from our last workshop was 'soft hardware': controls that look gently pressed into the surface, no borders, subtle double shadows. Engineering raised the contrast problem, which we'll solve with stronger icons. The 2013 version was heavily skeuomorphic, wooden hi-fi cabinet and all, and opinions on it still differ. We're not doing Material, since we don't want to look like every other Android app. Launch is tied to the speaker shipping. Marketing have their own page.
++luxur +cursor -minimal | Our cocktail bar turns five next month and we're relaunching everything. The room is all velvet, brass and mirrored walls, and regulars call it excessive with affection. The site should be the same: layered patterns, clashing prints, three typefaces fighting it out, luxury turned up past sensible. Under no circumstances should it be tasteful white space. We'd love a shimmering cursor too. Reservations are by phone. We close on Mondays.
+-gradient | I breed and sell orchids, which is less glamorous than it sounds and involves a lot of compost. The plants, however, are extremely glamorous. I want each one presented like jewellery: black background, a single spotlight, as if in a Bond Street window. The website my niece made uses bright green gradients and cartoon leaves and I can't bear to look at it. It's the thing I most want to get away from. Orders are shipped in spring only.
++flat +dark -3d/three/webgl -animation | We're building an internal tool for a water utility to log leak reports. Field crews use it with gloves on, in rain, often at night. There's a proposal from a vendor with a 3D map of the pipe network, which looked impressive in the demo and froze on our actual handsets. I've taken it out of scope. We want large flat buttons, strong contrast and a dark theme for night shifts. Nothing should animate, because every delay costs a tap. The control room has its own system.
+! -popup ?video | Our family has made cheese in the same valley for four generations. The new website is a present to my father, who is retiring and hates computers. He'd like visitors to see the cows, the caves and the people, in that order. I'd like it to feel handmade and rural, with uneven, natural shapes rather than boxes. We have a few short video clips of the milking that my cousin shot. He is not a professional and it shows, so we haven't decided whether to use them. If a pop-up appears, dad will disown me.
++dark ?webgl | I'm on the committee of an amateur astronomy society. We have 130 members and a telescope named Doreen. The younger members want a drifting star field and layers that move at different speeds as you scroll; the older ones want the meeting dates. After a lively annual meeting, it was voted that both groups get what they asked for, so please include all of it. Dark background, naturally. Our logo was drawn by a child in 1998 and must stay. The society in the next county has a WebGL planet on its home page.
++calm -playful | We're a two-person studio making a budgeting app and we disagree about everything. Jo wants it to feel like a game. I want it to feel like a quiet ledger that never judges you. Since I'm paying for the design, I win: calm, plain and unhurried. Streaks, mascots and the rest of the playful stuff are dead. Jo would also like it noted that she thinks this is a mistake. It syncs with most banks.
++minimal -parallax ?video | Our council is consulting on a new cycle route and we need a page people can respond to. It has to serve everyone, including residents using screen readers and those who are furious about parking. Please write it plainly and keep the design minimal. Communications suggested an explainer video, and accessibility officers are still considering captions and budget. We will not be using parallax or anything similar, as it failed our last audit. Responses close on the thirtieth. The route is 2.4 kilometres.
++y2k -calm -friendly | I'm a games developer with a horror title coming out in October. The game is set in a flooded shopping centre in 2003. Our site should feel like a corrupted website from that exact Y2K moment, with glitter text, tiled backgrounds and a visitor counter, but wrong somehow. Embedded gameplay footage is a must. Calm or friendly, even for a second, would kill it. Press kit goes in the footer. The publisher has no opinions, which is a relief.
++material +calm -animation | We're a dental practice that's been taken over by a larger group. Head office sent a forty-page brand book that requires rounded cards, their blue, and Google's Material components. Our local manager wanted to keep the bouncy animated menu, but the brand book forbids it. So follow the book. Patients should still feel calm when they land on it. Online booking is the priority. Parking is behind the chemist.
++elegant +luxur -animation | This is for our annual charity gala, black tie, at the town's one grand hotel. Tickets are £180 and the people buying them expect a certain standard. I'd like champagne and ivory, engraved-invitation typography, an air of elegance and luxury. Last year's page had balloons flying across it, which was mortifying. Nothing flies anywhere this year. The auctioneer's photo needs to be recent.
++friendly ?glass ?bento ?edgy | I'm a solo founder building a language-learning app for adults. I've read a lot of design blogs this month, possibly too many. Some praise claymorphism, some swear by glass effects, others say bento or nothing, and I cannot tell which is a fad. Another founder swears her edgy look doubled signups, though I have no view on that. Ignore all that chatter unless you think it helps. What I actually care about is that it feels encouraging and friendly, like a patient neighbour. Lessons are five minutes long.
+! +swiss -handmade/organic -video | We're a specialist coffee importer selling to cafés, not consumers. Our buyers want origin data, cupping scores and availability. We'd love the origin pages laid out on a rigorous modular grid with Helvetica, very much in the Swiss tradition. Photography of farms is good; we have plenty. Our founder adores hand-drawn, earthy, organic shapes on the packaging, but that's the packaging, and the site shouldn't copy it. Background video is a non-starter because the cafés order from their phones in basements. Samples ship weekly.
+! +playful +animation -popup | Our app helps people split bills with housemates. The tone has to defuse awkwardness. We'd like it light-hearted and playful, with little animated celebrations when a debt is settled. The one thing we have removed, after much testing, is the leaderboard popup, which ruined at least one friendship. It is not to be resurrected in any form. Android comes first.
++retro -trustworthy | We're restoring a Victorian pier and raising money for the last two hundred metres. Donors love the history, so the page should walk them along the pier from shore to sea as they scroll, each section a different decade. Old postcards and a vintage hand-tinted look would be right for it. An engineer offered drone footage of the damage, which we'd like included. Slick and corporate would put people off; it's a town effort. We have until March.
++warm +calm -maximal | I'm writing on behalf of my parents, who run a Gujarati vegetarian takeaway. They've had the same leaflet for fifteen years and finally want a website. Dad wants everything in red and gold with the whole menu, all eighty dishes, crammed on one page with borders and starbursts the way the leaflet is. Mum thinks that's a headache and wants it calmer. In the end they agreed Mum was right. Warm colours, yes, but the crammed starburst business stays on paper. No ordering system yet.
+-gradient -particle | We're a university spin-out working on lithium recycling. Investors and two government bodies will read the site. Our designer friend mocked up something with iridescent mesh gradients and floating particles. The scientists on the team said it looked like a cryptocurrency scam, and they're right. Strip all that out. We want it measured, factual and credible. The lab photos are real and should be labelled as such.
++bold +video | Our theatre company performs in car parks, warehouses and once, memorably, a swimming pool. The work is strange and physical. We want a website with the same nerve: bold jagged type, black and acid green, images torn and overlapping. Edginess is the point and safe is the enemy. If someone says it looks nice, we've gone wrong. Oh, and a short video trailer should run on the home page.
++warm +friendly -popup -carousel/slider | PROJECT: vegan bakery site / / Do: / - warm colours / - rounded, friendly type / - big photos of the bread / / Don't: / - pop-ups / - auto-sliding banners
++trustworthy +trustworthy -neon -gradient -video | Tone: corporate, trustworthy / Avoid: neon, gradients, stock video / Pages: home, services, contact
++calm -animation -dark | Q: What should it feel like? / A: Like a spa. Slow and calm. / Q: Any animations? / A: God, please, none. / Q: Dark or light? / A: Light. Dark feels like a nightclub.
++glass +dark -particle | Sam: can we do glass cards for the dashboard? / Priya: yes, love it / Sam: and a particle background? / Priya: god no, it'll melt the laptops / Sam: ok particles are dead. dark theme? / Priya: obviously
++bento -video -parallax ?dark | | element | decision | / |------------|-----------| / | hero video | no | / | parallax | no | / | bento grid | yes | / | dark mode | undecided |
++bold +animation +gsap -elegant | Brief: sports drink microsite / * audience: 16-25 / * vibe: loud, bold, a bit rude / * motion: lots, GSAP welcome / * not wanted: anything elegant or restrained
++3d/three/webgl +dark +gradient -cursor -popup | MUST HAVE / 1. 3D model of the lamp you can rotate / 2. night theme / NICE TO HAVE / 3. soft gradient behind the price / MUST NOT / 4. custom cursor / 5. newsletter overlay
+-carousel/slider ?video | Client notes (from the call): / - hates her current site / - current site = carousel + beige / - wants it to feel like a magazine / - "never ever another carousel" / - competitor uses video, she shrugged
++material -neumorph -glass | Kind of page: app settings screen / Style: Material Design / Accent: green / Ruled out: neumorphism, glass effects
++warm -animation -dark | Mum: I'd like flowers on it / Me: moving ones? / Mum: no, keep them still, keep everything still / Me: colours? / Mum: gentle and warm. Not that black look your brother has / Me: ok, dark mode is out
++bold -particle -retro | ## Goal / - collect sign-ups for the half marathon / ## Look / - energetic, bold headline type / - route map with elevation / ## Please skip / - particle effects / - anything retro (last year's theme, we're moving on)
++flat +friendly -3d/three/webgl | design system notes / base: flat design / mood: friendly / illustrations: yes / 3D icons: absolutely not
++y2k -trustworthy -calm -minimal | Moodboard keywords: Y2K, chrome, holographic, butterfly clips / Anti-keywords: corporate, calm, minimal
++video -particle -cursor ?3d/three/webgl | FEEDBACK ROUND 2 / - the floating dots: remove / - the mouse follower: remove / - the video in the header: keep, people love it / - headline: bigger / - FYI the rival shop now has a 3D viewer
++calm -animation -popup | We are: a family law practice / We are not: a tech startup / Please: calm, reassuring, readable / Off limits: animating things, popping anything up
+-webgl | [14:02] Dev: the WebGL hero is 4MB / [14:03] Lead: can we keep it? / [14:05] Client: I never asked for it tbh. Take it out. Plain photo is fine. / [14:06] Client: the scrollytelling bit stays though, that was my favourite
++dark +neumorph -gradient -carousel/slider | Screen: login / Theme: dark by default / Buttons: soft pressed-in neumorphic / No: gradients, illustrations, carousel of features
++bold +cursor -minimal -luxur | Shop: comics and collectables / Wanted: / - loud, crowded, pop-art overload / - custom cursor shaped like a lightning bolt / Unwanted: / - sleek minimalism / - luxury boutique vibes
+-carousel/slider | Homepage redesign: what we learnt / 1. Visitors never clicked past slide one. / 2. The intro animation lost us 30% on mobile. / 3. People praised the big photos. / So: drop the slider, drop the intro animation, keep the photos.
+! +swiss -neo-brutal -brutal -y2k -bento | Project type: conference site / Look: Swiss (grid, Helvetica, red/white/black) / Extras wanted: none / Rejected by the committee: neo-brutalism, brutalism, Y2K, bento
++playful +friendly +cursor ?carousel/slider | Questionnaire / 1. Business: dog groomer / 2. Three words: playful, friendly, bright / 3. Extras: yes please to a paw-print cursor / 4. Anything to avoid: sad muted colours / 5. Old site: had a slideshow (no opinion)
+-popup ?animation ?video | SPEC (draft) / - hero: full width product photo / - animations: subtle fade?? TBC / - video: TBC / - popups: never / - mood: premium
++dark -3d/three/webgl -animation -carousel/slider | User: night-shift security guard / Needs: incident log, rota / Interface: dark, high contrast / Leave out: maps in 3D, animations, onboarding slideshow
++handmade/organic +dark ?parallax | agency handover / > brand: outdoor gear / > look: earthy, organic, natural textures / > heard from client: "our old supplier kept pushing parallax" / > heard from client: "some people liked it, some didn't" / > dark mode: client said yes
++animation -popup -video | Do: / - lay it out like a magazine feature / - long story that unfolds on scroll / - charts that animate as they appear / Don't: / - pop-ups / - video / - stock photography
++trustworthy -playful ?three | Slack export / jo: the founder mentioned three.js / mel: for what? / jo: unclear. he read it somewhere / mel: let's park it, no decision / jo: fine. what we DO know: he wants it trustworthy and hates anything playful
++handmade/organic +warm -gradient -cursor -carousel/slider | Landing page for ceramics studio / Yes please / * handmade, wobbly organic shapes / * terracotta warmth / No thank you / * glossy gradients / * anything that follows the mouse / * carousels
++warm +elegant ?dark ?particle ?bento ?video ?brutal ?calm ?playful ?trustworthy | Competitor audit (for reference only) / A: dark mode, particles / B: bento layout, big video / C: brutalist / D: calm, playful, very corporate / Our direction: warm and elegant
++flat +trustworthy -parallax -neon | TO: design / RE: lobby kiosk / - big touch targets / - flat icons / - tone: corporate / - parallax: banned / - neon is not on brand
++3d/three/webgl +three +particle +playful -popup -trustworthy | What I want: / 1) a game-like 3D island built in three.js / 2) particles when you collect something / 3) playful as anything / What I don't: / 1) sign-up walls that pop up / 2) a corporate feel
++trustworthy ?luxur | I'm a no-nonsense plumber, mostly doing bathrooms in luxury apartment blocks, and I need a website that makes people trust me.
++gradient | We can't wait to see the gradients you come up with for our music app.
++carousel/slider | Nothing beats a good carousel for showing off holiday cottages, so put one front and centre.
++dark | Not a day goes by without a user asking for dark mode, so let's finally do it.
++dark | I would hate to lose the dark theme in the redesign of our reading app. Please carry it across.
++brutal | Why not go brutalist? Our gallery is in an old car park, after all.
++animation | Don't hold back on the animations for the circus school, the more the merrier.
++parallax | We never get tired of parallax, so layer up that forest scene on our campsite page.
++neon | There's no such thing as too much neon for a roller disco.
++retro | I can't say no to a bit of retro, so give my barber shop the full 1950s treatment.
++warm +friendly | No kidding, we want our no-kill animal shelter's adoption page to feel warm and friendly.
++video ?glass | Without a video of the kiln at full heat the glassworks page would be pointless, so please include one.
++glass | You can't go wrong with glassmorphism for a weather app, can you? Let's do it.
++3d/three/webgl +luxur | Never mind the cost, we want the engagement ring shown in 3D and the whole shop to feel luxurious.
++minimal | Not only should it be minimal, it should be the most minimal invoicing app anyone has ever seen.
++calm | Our non-profit runs a night helpline. For the volunteers' screen we don't just want calm, we need it.
++popup | I don't mind admitting I love a popup, so please add a first-visit discount one to my sock shop.
++trustworthy | We have nothing against corporate. In fact that's exactly the look our auditing firm is after.
++bold | Why not shout about it? Big bold posters for our boxing nights.
++elegant | The client won't accept anything less than elegant for the harp recital page.
+! +handmade/organic | It wouldn't be our brand if the organic, pebble-like shapes disappeared, so keep those on the new skincare shop.
++particle | Can't imagine the fireworks shop without sparks and particles drifting across the hero.
+! +cursor | I'm not going to pretend I don't want a custom cursor on my portfolio; I really, really do.
++bento | If there's one thing you mustn't forget, it's the bento grid for the features section of our note-taking app.
++webgl ?trustworthy | No pressure, but my students would be thrilled if the club page used some WebGL wizardry. The club studies whether online reviews are trustworthy.
++three +3d/three/webgl | Leave no stone unturned with three.js: our quarry tour should let people walk around the rock face in 3D.
++y2k | Nobody does Y2K like we want to do Y2K, so bring the chrome and the lip-gloss shine to our phone case shop.
++neo-brutal | You needn't be shy about neo-brutalism; our zine fair organisers adore thick borders and hard shadows.
++swiss | The type foundry site is crying out for a proper Swiss grid, and I for one can't argue.
++flat | Not gonna lie, I want the bus times app flat as a pancake: flat icons, flat colour, flat everything.
++neumorph | Stop me if this is dated. Actually, don't stop me: neumorphic dials for the mixer screen.
++playful ?trustworthy | Our no-waste refill shop has no shortage of character, and the site should be playful to match. We also take corporate gift orders, so there'll need to be a form for those.
++edgy | Don't worry about being too edgy, that is literally what our knife-throwing act is going for.
++material | We'd be lost without Material Design on this one, as the whole suite already uses it.
++gsap +animation | Honestly no complaints about the GSAP animations on the old site, people still mention them, so bring them over.
++maximal ?elegant | More is never too much for us: a maximalist jumble of prints for our fancy dress hire shop, The Elegant Elephant.
++warm | No offence to the current designer, but it's not warm enough yet, so please turn up the warmth on our soup kitchen's volunteer page.

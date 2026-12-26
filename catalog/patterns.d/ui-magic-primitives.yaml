@@ -71,6 +71,7 @@ patterns:
     use_cases: [global presence sections, edge network pages, event locations]
     fit:
       surfaces: [hero, 3d]
+      on_request: true
     performance:
       gpu_intensity: high
       fallback_required: true

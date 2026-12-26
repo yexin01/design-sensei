@@ -9,13 +9,15 @@ LICENSE GATE line, a FALLBACK when the top pattern is heavy or needs disallowed 
 
 How ranking works (``--explain`` prints the signals for each result)
   * Constraints: an option wins over the brief, the brief over the configuration and package.json. "no X", "without X",
-    "X is not allowed" rule X out; "less motion" lowers motion; naming a defect to avoid rules nothing out.
+    "X is not allowed" rule X out; "less motion" lowers motion; naming a defect to avoid rules nothing out. A look, an
+    effect or a library that is only talked about ("the last agency suggested parallax") is left out, and a note says so.
   * A style needs positive evidence: it is named, its ``fit`` domains, moods or audiences match, or a brief word is in
     its title or tags. An everyday word ("flat", "glass") names a style only next to "style", "look" and the like.
     ``fit.avoid_for`` removes a style unless the brief asks for it by name: then it stays, with a warning. What the brief
     rules out stays out, named or not. 3D-first styles need a 3D or immersive brief.
   * A pattern needs a surface the brief names, a word of its own in the brief, or a surface typical for the domain.
-    "A landing page" alone gets a question instead. A review or redesign brief leads with the process guides.
+    "A landing page" alone gets a question instead. What only the domain suggests must work on any page as long as no
+    framework is known. A review or redesign brief leads with the process guides.
     Platform beats package, light beats GPU heavy, free-to-copy beats restricted terms, and variety beats repetition.
   * Calm, accessibility, healthcare, government, children, older-adult and low-motion briefs leave out intense motion,
     high GPU load and cursor effects.

@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Mapping, NamedTuple, Optional, Sequence, Tup
 
 from .. import catalog, frameworks as fw, retrieval
 from ..brief import Intent
-from ..brief_refusals import FRAMEWORK_WORDS, MOTION_WORDS
+from ..brief_words import FRAMEWORK_WORDS, MOTION_WORDS
 from ..paths import Layout
 from ..textutil import tokenize, truncate, unique
 from .settings import DependencyPolicy
@@ -53,7 +53,8 @@ REUSE_COST_FACTORS = {"license_review_required": 0.92, "verify_first": 0.92, "re
 OPT_IN_CATEGORIES = {"cursor": ("cursor",), "interactive-logo": ("logo",), "image-to-3d": ("3d",), "three-scene": ("3d",),
                      "background-shader": ("background",), "page-transition": ("transition",), "liquid-glass": ()}
 DECORATIVE_CATEGORIES = ("cursor", "interactive-logo", "background-shader")  # effects: many look nothing like each other
-MOTION_CATEGORIES = ("animation", "scroll")  # their subject is movement: even subtle ones go when the brief wants none
+# their subject is movement: even subtle ones go when the brief wants none
+MOTION_CATEGORIES = ("animation", "scroll", "background-shader", "cursor", "interactive-logo", "page-transition")
 WEBGL_SURFACES = ("3d", "background", "logo")  # a WebGL pattern needs one of these, or a specific word
 # Only these kinds of pattern are offered just because they are typical for the brief's domain.
 STRUCTURAL_CATEGORIES = ("button", "card-grid", "data-visualization", "design-system", "hero", "navigation", "product-showcase",
@@ -298,9 +299,10 @@ class _Reason(NamedTuple):
 class _Evidence(object):
     """What a brief says that can be a reason to show a pattern."""
 
-    def __init__(self, intent: Intent, entries: Sequence[retrieval.Entry]):
+    def __init__(self, intent: Intent, entries: Sequence[retrieval.Entry], frameworks: Sequence[str]):
         framework_words = FRAMEWORK_WORDS | {t for name in intent.frameworks for t in tokenize(name)}
         self.intent = intent
+        self.frameworks = frameworks  # what the page is built with, as far as anyone said
         self.entries = {e.key: e for e in entries}
         self.idf = retrieval.build_idf(list(self.entries.values()))
         self.constraints = intent.matched("constraints")
@@ -318,6 +320,8 @@ class _Evidence(object):
         self.ordered, self.modifiers = intent.surface_order()
         if "hero" in self.ordered and set(intent.words["hero"]) <= PAGE_TYPES and not EXPRESSIVE_MOODS & set(intent.moods):
             self.ordered.remove("hero")  # "a landing page for a bakery" needs what a bakery needs, not a moving headline
+        if "dashboard" in self.ordered and "product" in self.ordered and set(intent.words["product"]) == {"product"}:
+            self.ordered.remove("product")  # an admin panel lists products, it does not present them
         self.known, self.unknown = split_words(intent, framework_words)
         self.understood = len(self.unknown) <= max(MAX_UNKNOWN_WORDS, len(self.known))
         self.generic_only = []  # type: List[str]
@@ -383,12 +387,16 @@ class _Evidence(object):
             typical = []
         return _Reason(words, strong, named, typical, specific, guide, checks) if strong or named or typical else None
 
-    @staticmethod
-    def _is_plain_default(r: Mapping[str, Any]) -> bool:
-        """Fit to be offered unasked, only because the kind of site usually needs it: plain, light, structural and free."""
-        return (r["category"] in STRUCTURAL_CATEGORIES and r["category"] != "workflow" and retrieval.gpu_of(r) == "none"
+    def _is_plain_default(self, r: Mapping[str, Any]) -> bool:
+        """Fit to be offered unasked, only because the kind of site usually needs it: plain, light, structural, free, and
+        usable with what the page is built with. When nobody said what that is, it must work on any page."""
+        listed = r.get("frameworks") or []
+        if not (fw.fit(listed, self.frameworks)[0] if self.frameworks else set(listed) <= fw.AGNOSTIC):
+            return False
+        return (r["category"] in STRUCTURAL_CATEGORIES and "review" not in pattern_surfaces(r) and retrieval.gpu_of(r) == "none"
                 and (r.get("accessibility") or {}).get("motion", "none") in ("none", "subtle")
-                and len(r.get("dependencies") or []) <= DEFAULT_MAX_DEPENDENCIES and r.get("reuse") in FREE_REUSE)
+                and len(r.get("dependencies") or []) <= DEFAULT_MAX_DEPENDENCIES
+                and (r.get("reuse") in FREE_REUSE or bool(r.get("recipe"))))  # the code of a recipe is our own, whatever its sources allow
 
     def score(self, r: Mapping[str, Any], reason: _Reason) -> Tuple[float, List[str]]:
         """(points, what they are for)."""
@@ -476,7 +484,7 @@ def rank_patterns(layout: Layout, entries: Sequence[retrieval.Entry], sources: M
     ``preferred_frameworks`` get a small boost; fewer packages, lighter GPU load and freer licences decide close calls.
     Fewer than ``limit`` come back when no more have a reason.
     """
-    evidence = _Evidence(intent, entries)
+    evidence = _Evidence(intent, entries, settings["frameworks"] or settings["preferred_frameworks"])
     if evidence.vague:
         return Ranked([], [], True, [])
     policy = DependencyPolicy(settings["allowed_dependencies"], settings["project_dependencies"])

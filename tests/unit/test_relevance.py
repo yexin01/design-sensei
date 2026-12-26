@@ -7,7 +7,7 @@ from pathlib import Path
 
 from tests import helpers
 import recommend as rc
-from dslib import brief as reading, brief_refusals, brief_words
+from dslib import brief as reading, brief_text, brief_words
 from dslib import catalog, frameworks, retrieval, textutil
 from dslib.paths import Layout
 from dslib.recommendation.patterns import pattern_surfaces
@@ -223,7 +223,7 @@ class IntentTests(unittest.TestCase):
 
     def test_a_negated_phrase_is_negated_whole(self):
         for brief, words in (("portfolio without liquid glass", ("liquid", "glass")), ("no scroll jacking", ("scroll", "jacking")),
-                             ("don't want dark mode", ("dark", "mode"))):
+                             ("don't want dark mode", ("dark",))):
             with self.subTest(brief=brief):
                 intent = reading.extract_intent(brief)
                 self.assertIn(words, intent.negated_phrases)
@@ -288,7 +288,7 @@ class IntentTests(unittest.TestCase):
     def test_a_long_repetitive_brief_is_read_in_linear_time(self):
         brief = "why " * 25000 + "we have no " * 10000
         start = time.perf_counter()
-        brief_refusals.ruling_text(brief)
+        brief_text.ruling_text(brief)
         self.assertLess(time.perf_counter() - start, 5)
 
 
@@ -436,7 +436,55 @@ class BehaviourTests(RealCatalog):
 
     def test_process_checklists_are_not_used_as_padding(self):
         for brief in ("skincare brand, clean and premium", "note taking app, focused and quiet"):
-            self.assertFalse([p for p in self.recommend(brief)["patterns"] if p["category"] == "workflow"], brief)
+            shown = self.ids(self.recommend(brief))
+            self.assertFalse([p for p in shown if "review" in pattern_surfaces(self.patterns[p])], brief)
+
+    def test_what_nobody_asked_for_must_fit_any_page(self):
+        """Without a framework, a default may need none: no React component for a bakery that said nothing about React."""
+        for brief in ("bakery, warm", "small law firm, serious", "hotel by the sea, elegant", "band website, loud"):
+            shown = self.ids(self.recommend(brief))
+            self.assertTrue(shown, brief)
+            for pattern in shown:
+                self.assertTrue(frameworks.AGNOSTIC & set(self.patterns[pattern]["frameworks"]), (brief, pattern))
+        named = self.ids(self.recommend("bakery, warm, built with react"))
+        self.assertNotEqual(named, self.ids(self.recommend("bakery, warm")))
+
+    def test_avoid_takes_the_names_of_libraries_and_of_single_entries(self):
+        def libraries(brief, *avoid):
+            rec = self.recommend(brief, avoid=avoid, limit=8)
+            return {name for p in rec["patterns"] for name in self.patterns[p["id"]]["dependencies"] + self.patterns[p["id"]]["source_ids"]}, self.ids(rec)
+
+        brief = "interactive 3d product viewer with webgl, react"
+        self.assertIn("three", libraries(brief)[0])
+        for name in ("three.js", "threejs", "three"):
+            self.assertNotIn("three", libraries(brief, name)[0], name)
+        self.assertIn("gsap", libraries("text reveal animation with gsap")[0])
+        for name in ("gsap", "GSAP"):
+            self.assertNotIn("gsap", libraries("text reveal animation", name)[0], name)
+        self.assertNotIn("magicui", libraries("logo wall marquee, react", "magic ui")[0])
+        self.assertTrue(any("react" in self.patterns[p]["frameworks"] for p in libraries("animated text in react", "react-three-fiber")[1]))
+        all_of_them = libraries("logo wall marquee, react")[1]
+        one_less = libraries("logo wall marquee, react", all_of_them[0])[1]
+        self.assertNotIn(all_of_them[0], one_less)
+        self.assertTrue(set(all_of_them[1:]) <= set(one_less))
+
+    def test_what_is_refused_shows_up_nowhere(self):
+        rec = self.recommend("portfolio of an illustrator, playful", avoid=["neo-brutalism", "animations", "carousels"])
+        self.assertNotIn("neo-brutalism", rec["style"]["primary"]["pairs_well_with"])
+        self.assertFalse([p for p in rec["patterns"] if p["motion"] not in ("none", "subtle")])
+        self.assertIn("carousels", " ".join(rec["understood"]))
+
+    def test_what_is_only_mentioned_is_left_out_and_said_back(self):
+        rec = self.recommend("museum site, calm. The last agency suggested parallax and a custom cursor")
+        self.assertFalse({"parallax", "cursor"} & {word for p in rec["patterns"] for word in p["id"].split("-")})
+        note = next(n for n in rec["notes"] if "without clearly asking for it" in n)
+        self.assertIn('--avoid "parallax, cursor"', note)
+        self.assertNotIn("wants", " ".join(rec["understood"]))
+        self.assertIn("wants parallax, cursor (brief)", self.recommend("museum site, calm, with parallax and a custom cursor")["understood"])
+
+    def test_a_list_of_goods_is_no_product_page(self):
+        shown = self.ids(self.recommend("admin dashboard for our products, orders and customers"))
+        self.assertFalse([p for p in shown if "configurator" in p or "viewer" in p], shown)
 
     def test_why_names_the_signals(self):
         rec = self.recommend("law firm website, trustworthy and conservative")
