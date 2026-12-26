@@ -145,7 +145,7 @@ class SafetyTests(SyncBase):
         gitops.run_git(["remote", "set-url", "origin", "https://example.com/other/repo"], cwd=str(self.dest()))
         res = ss.sync_one(self.layout, src, self.opts)
         self.assertEqual(res.status, ss.BLOCKED)
-        self.assertIn("expected", res.message)
+        self.assertIn("its remote is https://example.com/other/repo", res.message)
 
     def test_non_https_urls_are_refused(self):
         for url in ("http://example.com/x.git", "ext::sh -c touch /tmp/pwned", "ssh://git@example.com/x.git", "file:///etc"):
@@ -301,9 +301,9 @@ class UpdateAndStatusTests(SyncBase):
     def test_lock_file_records_commits(self):
         src = self.make()
         results = ss.sync_many(self.layout, [src], self.opts, jobs=1)
-        lock = json.loads(self.layout.lock_path.read_text())
-        self.assertEqual(lock["sources"]["alpha"]["commit"], self.c1)
-        self.assertEqual(lock["sources"]["alpha"]["url"], self.up.url)
+        entry = json.loads(self.layout.lock_path.read_text())["sources"]["alpha"]
+        self.assertEqual((sorted(entry), entry["commit"]), (["commit", "synced_at"], self.c1))
+        self.assertEqual(ss.source_status(self.layout, src)["synced_at"], entry["synced_at"])
         self.assertEqual(results[0].status, ss.ACQUIRED)
 
 
@@ -316,6 +316,7 @@ class ExitCodeAndCliTests(SyncBase):
         self.assertEqual(ss.exit_code_for([self.R(ss.ACQUIRED), self.R(ss.FAILED, "network")]), 3)
         self.assertEqual(ss.exit_code_for([self.R(ss.FAILED, "network")]), 4)
         self.assertEqual(ss.exit_code_for([self.R(ss.SKIPPED_OFFLINE, "offline")]), 4)
+        self.assertEqual(ss.exit_code_for([self.R(ss.SKIPPED_OFFLINE, "offline"), self.R(ss.REFERENCE_ONLY)]), 4)
         self.assertEqual(ss.exit_code_for([self.R(ss.UP_TO_DATE), self.R(ss.SKIPPED_OFFLINE, "offline")]), 3)
         self.assertEqual(ss.exit_code_for([self.R(ss.BLOCKED, "policy")]), 1)
 

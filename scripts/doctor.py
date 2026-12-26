@@ -31,6 +31,7 @@ from dslib.paths import Layout
 
 OK, WARN, FAIL, INFO = "ok", "warn", "fail", "info"
 MIN_PYTHON = (3, 9)
+MIN_GIT = (2, 25)  # the first with sparse-checkout
 SKILL_DESCRIPTION_LIMIT = 1536
 
 
@@ -53,7 +54,11 @@ def check_git(online: bool) -> List[Check]:
     version = gitops.git_version()
     if not version:
         return [Check(WARN, "git", "git not found on PATH", "install git; without it sources cannot be downloaded (existing sources keep working)")]
-    out = [Check(OK, "git", version)]
+    number = re.search(r"(\d+)\.(\d+)", version)
+    if number and (int(number.group(1)), int(number.group(2))) < MIN_GIT:
+        out = [Check(WARN, "git", "%s is too old for sources of which only some folders are downloaded" % version, "install git %d.%d or newer" % MIN_GIT)]
+    else:
+        out = [Check(OK, "git", version)]
     if online:
         try:
             sha = gitops.ls_remote("https://github.com/pmndrs/react-three-fiber", "HEAD", attempts=2)
@@ -187,10 +192,10 @@ def check_plugin(layout: Layout) -> List[Check]:
 # state of a download (sync_sources.source_status) -> level, message, hint
 _SOURCE_STATES = {
     "not_git": (FAIL, "{path} is not a git checkout", "move it away, then: design-sensei sources sync {id}"),
-    "remote_mismatch": (FAIL, "the checkout has another remote than the catalog", "delete {path}, then: design-sensei sources sync {id}"),
+    "remote_mismatch": (FAIL, "the checkout has another remote than the catalog", "move {path} away, then: design-sensei sources sync {id}"),
     "custom_config": (FAIL, "{problem}; sync will not touch it", "move {path} away, then: design-sensei sources sync {id}"),
     "unreadable": (FAIL, "cannot be read: {problem}", "delete {path}, then: design-sensei sources sync {id}"),
-    "interrupted": (WARN, "an update was stopped half-way", "design-sensei sources sync {id}"),
+    "interrupted": (WARN, "an update was stopped half-way, or is running now", "design-sensei sources sync {id}"),
     "dirty": (WARN, "{dirty_files} locally modified file(s); sync will not touch it", ""),
     "off_pin": (WARN, "stale checkout: at {commit:.7} but catalog pins {pinned:.7}", "design-sensei sources sync {id}"),
     "other_folders": (WARN, "the catalog lists other folders of it now", "design-sensei sources sync {id}"),
@@ -214,7 +219,8 @@ def check_sources(layout: Layout) -> Tuple[List[Check], int, int]:
                 message += " ({problem})"
             out.append(Check(level, "source:%s" % info["id"], message.format(**info), hint.format(**info)))
     known = {str(s.get("local_path") or s["id"]).split("/")[0] for s in downloadable}
-    folders = sorted(f.name for f in layout.sources_dir.iterdir() if f.is_dir()) if layout.sources_dir.is_dir() else []
+    library = catalog.library_dir(layout)
+    folders = sorted(f.name for f in library.iterdir() if f.is_dir()) if library is not None and library.is_dir() else []
     others = [name for name in folders if name not in known]
     if others:
         out.append(Check(INFO, "sources", "in %s but not in the catalog: %s (delete what you do not need)" % (layout.sources_dir, compact.capped(others, 6))))

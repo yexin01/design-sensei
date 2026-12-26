@@ -232,8 +232,19 @@ class BrokenPipeTests(helpers.TempDirTest):
                 proc.stdout.close()  # the reader is gone before anything is written
                 err = proc.stderr.read().decode("utf-8", "replace")
                 proc.stderr.close()
-                self.assertEqual(proc.wait(), 0, err)
+                self.assertIn(proc.wait(), (0, 141), err)  # done before anybody noticed, or ended there
                 self.assertEqual(err, "")
+
+    def test_findings_nobody_read_to_the_end_are_no_success(self):
+        for number in range(400):  # more than fits into a pipe
+            (self.tmp / ("page%d.html" % number)).write_text('<html lang="en"><img src="a.png"></html>', encoding="utf-8")
+        argv = [sys.executable, ENTRY, "eval", str(self.tmp)]
+        proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(helpers.ROOT))
+        proc.stdout.readline()
+        proc.stdout.close()
+        err = proc.stderr.read().decode("utf-8", "replace")
+        proc.stderr.close()
+        self.assertEqual((proc.wait(), err), (141, ""))
 
 
 class GuardTests(unittest.TestCase):
@@ -250,7 +261,7 @@ class GuardTests(unittest.TestCase):
 
     def test_exit_codes_and_one_line_messages(self):
         cases = ((KeyboardInterrupt(), 130, "interrupted"), (yamlite.YamlError("boom", 3, "f.yaml"), 1, "f.yaml:3: boom"),
-                 (PermissionError(13, "Permission denied", "/x/y"), 1, "Permission denied: /x/y"), (BrokenPipeError(), 0, ""),
+                 (PermissionError(13, "Permission denied", "/x/y"), 1, "Permission denied: /x/y"), (BrokenPipeError(), 141, ""),
                  (ValueError("odd"), 5, "ValueError: odd"), (RecursionError("deep"), 5, "--debug"))
         for exc, code, needle in cases:
             with self.subTest(exc=type(exc).__name__):
@@ -291,7 +302,7 @@ class ControlCharacterTests(helpers.TempDirTest):
             self.assertIsNone(self.UNSAFE.search(text), repr(text[:400]))
 
     def test_eval_text_and_annotations(self):
-        (self.tmp / "a.css").write_text(".x%s{outline:none}" % self.HOSTILE, encoding="utf-8")
+        (self.tmp / "a.css").write_text(".x%s:focus{outline:none}" % self.HOSTILE, encoding="utf-8")
         for extra in ((), ("--format", "github")):
             with self.subTest(extra):
                 code, out, err = helpers.run_cli(["eval", str(self.tmp)] + list(extra))
@@ -300,7 +311,7 @@ class ControlCharacterTests(helpers.TempDirTest):
                 self.assert_clean(out, err)
 
     def test_json_keeps_the_text_as_escapes(self):
-        (self.tmp / "a.css").write_text(".x%s{outline:none}" % self.HOSTILE, encoding="utf-8")
+        (self.tmp / "a.css").write_text(".x%s:focus{outline:none}" % self.HOSTILE, encoding="utf-8")
         code, out, err = helpers.run_cli(["eval", str(self.tmp), "--json"])
         self.assert_clean(out, err)
         self.assertIn("\x1b[2J", "".join(f["message"] for f in json.loads(out)["findings"]))  # nothing is lost

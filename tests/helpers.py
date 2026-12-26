@@ -95,7 +95,8 @@ class Upstream(object):
     def __init__(self, base: Path, name: str = "upstream repo"):
         self.path = base / name
         self.path.mkdir(parents=True)
-        self._git("init", "-q", "-b", "main")
+        self._git("init", "-q")
+        self._git("symbolic-ref", "HEAD", "refs/heads/main")  # "init -b" needs git 2.28, the tool only 2.25
 
     @property
     def url(self) -> str:

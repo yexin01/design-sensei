@@ -11,7 +11,7 @@ Design Sensei has two parts that you install separately on purpose:
 | --- | --- | --- |
 | Claude Code | the skill | plugin commands need a version that has `claude plugin ...` (0.2.0 developed against 2.1.358) |
 | Python 3.9 or newer | the CLI | standard library only, no `pip install` |
-| git | downloading sources | not needed to search the catalog |
+| git 2.25 or newer | downloading sources | not needed to search the catalog |
 | A browser tool (Playwright MCP, Chrome DevTools, a headless browser skill) | visual verification | optional; the skill says so when it is missing |
 
 What has actually been tested:

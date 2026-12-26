@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import codecs
+import contextlib
 import errno
 import json
 import os
@@ -11,7 +12,7 @@ import re
 import sys
 from typing import Any, Callable, List, Mapping, Optional, Sequence
 
-from . import EXIT_BUG, EXIT_FAILURE, EXIT_OK, EXIT_USAGE
+from . import EXIT_BUG, EXIT_FAILURE, EXIT_USAGE
 from .catalog import CatalogError
 from .gitops import GitError
 from .jsonschema_lite import SchemaError
@@ -107,13 +108,27 @@ def debug_requested(args: Optional[argparse.Namespace] = None, env: Optional[Map
     return bool(getattr(args, "debug", False)) or env.get(DEBUG_ENV, "") not in ("", "0")
 
 
-def _broken_pipe() -> int:
-    """The reader went away (``| head``): silence the interpreter's final flush and succeed."""
+def _reader_gone(exc: OSError) -> bool:
+    """``| head`` has seen enough and closed the pipe; Windows calls that an invalid argument."""
+    return isinstance(exc, BrokenPipeError) or (os.name == "nt" and exc.errno == errno.EINVAL and exc.filename is None)
+
+
+def _silence_stdout() -> None:
+    """Let what is still printed, the interpreter's final flush included, go nowhere."""
+    with contextlib.suppress(AttributeError, OSError, ValueError):
+        nowhere = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(nowhere, sys.stdout.fileno())
+        os.close(nowhere)
+
+
+def print_progress(text: str) -> None:
+    """Print a line about work that is under way. The work goes on when nobody reads any more."""
     try:
-        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
-    except (AttributeError, OSError, ValueError):
-        pass
-    return EXIT_OK
+        print(text, flush=True)
+    except OSError as exc:
+        if not _reader_gone(exc):
+            raise
+        _silence_stdout()
 
 
 def guard(fn: Callable[[], int], debug: bool = False) -> int:
@@ -122,17 +137,18 @@ def guard(fn: Callable[[], int], debug: bool = False) -> int:
         code = fn()
         try:
             sys.stdout.flush()  # surface a broken pipe here rather than at interpreter exit
-        except BrokenPipeError:
-            _broken_pipe()  # the command already finished: keep its exit code
+        except OSError as exc:
+            if not _reader_gone(exc):
+                raise
+            _silence_stdout()  # the command already finished: keep its exit code
         return code
     except KeyboardInterrupt:
         eprint("interrupted")
         return 130
-    except BrokenPipeError:
-        return _broken_pipe()
     except OSError as exc:
-        if os.name == "nt" and exc.errno == errno.EINVAL and exc.filename is None:
-            return _broken_pipe()  # how Windows reports a closed pipe
+        if _reader_gone(exc):
+            _silence_stdout()
+            return 141  # as a program that SIGPIPE ended: what it would have said or returned is not known
         if debug:
             raise
         return fail("%s: %s" % (exc.strerror or exc, exc.filename) if exc.filename else str(exc))
