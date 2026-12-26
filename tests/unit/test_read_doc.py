@@ -300,6 +300,17 @@ class FixtureTests(unittest.TestCase):
                 self.assertEqual(code, 2, out + err)
                 self.assertNotIn("TOP SECRET", out + err)
 
+    def test_a_link_in_a_checkout_cannot_lead_out_of_it(self):
+        outside = Path(self._tmp.name) / "private.js"
+        outside.write_text("TOP SECRET\n", encoding="utf-8")
+        link = self.layout.sources_dir / "alpha" / "src" / "link.js"
+        self.link(link, outside)
+        for target in ("alpha:src/link.js", "sources/alpha/src/link.js", str(link)):
+            with self.subTest(target=target):
+                code, out, err = read(self.layout, target, "--full")
+                self.assertEqual(code, 2, out + err)
+                self.assertNotIn("TOP SECRET", out + err)
+
     def test_only_catalog_checkouts_are_readable_in_the_library(self):
         stray = self.layout.sources_dir / "not-in-catalog" / "notes.txt"
         stray.parent.mkdir(parents=True)

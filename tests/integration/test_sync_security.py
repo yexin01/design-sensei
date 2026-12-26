@@ -544,7 +544,7 @@ class HostileCheckoutTests(SyncBase):
     def test_fsmonitor_ssh_command_credential_helper_and_friends(self):
         for name, text in (("fsmonitor", "[core]\n\tfsmonitor = %s\n"), ("ssh", "[core]\n\tsshCommand = %s\n"),
                            ("helper", '[credential]\n\thelper = "!%s"\n'), ("pack", '[remote "origin"]\n\tuploadpack = %s\n'),
-                           ("proxy", "[core]\n\tgitProxy = %s\n"), ("oneline", "[core] fsmonitor = %s\n"),
+                           ("proxy", "[core]\n\tgitProxy = %s\n"), ("second", '[remote "origin"]\n\turl = %s\n'), ("oneline", "[core] fsmonitor = %s\n"),
                            ("continued", "[core]\n\tbare = false \\\n# %s\n")):
             with self.subTest(name=name):
                 original = (self.dest() / ".git" / "config").read_bytes()

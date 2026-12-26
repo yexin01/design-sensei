@@ -10,6 +10,7 @@ from pathlib import Path
 
 from tests import helpers
 from tests.helpers import make_pattern, run_cli
+import doctor
 
 COMMANDS = [
     [], ["setup"], ["sources"], ["sources", "list"], ["sources", "sync"], ["sources", "status"], ["sources", "show"], ["index"], ["index", "build"],
@@ -82,6 +83,32 @@ class FlowTests(helpers.TempDirTest):
         (self.tmp / "lib home" / "config.yaml").write_text("source_acquisition_mode: offline\n", encoding="utf-8")
         code, out, _ = run_cli(setup, self.env())
         self.assertEqual((code, "skipped_offline" in out), (4, True), out)
+
+    def test_setup_stops_at_an_invalid_catalog_and_creates_nothing(self):
+        layout = helpers.make_toolkit(self.tmp, patterns=[make_pattern("one", source_ids=["ghost"])])
+        code, out, err = run_cli(["setup"], self.env(), root=layout.root)
+        self.assertEqual(code, 1, out)
+        self.assertIn("the catalog is invalid", err)
+        self.assertFalse((self.tmp / "lib home").exists())
+
+    @unittest.skipUnless(os.name == "posix", "needs an executable bit")
+    def test_doctor_reports_a_launcher_that_cannot_run(self):
+        layout = helpers.make_toolkit(self.tmp)
+        (layout.root / "bundle.json").write_text("{}\n", encoding="utf-8")
+        launcher = layout.skill_dir / "scripts" / "design-sensei"
+        launcher.parent.mkdir()
+        launcher.write_text("#!/bin/sh\n", encoding="utf-8")
+        for mode, reported in ((0o644, True), (0o755, False)):
+            launcher.chmod(mode)
+            with self.subTest(oct(mode)):
+                self.assertEqual("not executable" in " ".join(c.message for c in doctor.check_bundle(layout)), reported)
+
+    def test_doctor_reports_broken_settings(self):
+        layout = helpers.make_toolkit(self.tmp)
+        layout.home.mkdir()
+        for text, level in (("motion_intensity: 99\n", doctor.FAIL), ("motion_intensity: 9\n", doctor.OK)):
+            layout.user_config_path.write_text(text, encoding="utf-8")
+            self.assertEqual([c.level for c in doctor.check_config(layout)], [level])
 
     def test_setup_usage_errors(self):
         for extra in (["--sources", ""], ["--sources", " , "], ["--full", "--offline", "--online"]):

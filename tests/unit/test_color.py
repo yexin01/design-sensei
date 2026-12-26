@@ -3,6 +3,7 @@
 import json
 import re
 import unittest
+from unittest import mock
 
 from tests import helpers
 import contrast
@@ -204,6 +205,11 @@ class ContrastCommandTests(unittest.TestCase):
 
     def test_target_translucency_and_bad_input(self):
         self.assertEqual(helpers.call_main(contrast.main, ["#777", "#fff", "--target", "3"])[0], 0)
+        self.assertEqual(helpers.call_main(contrast.main, ["#000", "#fff", "--target", "21"])[0], 0)  # exactly the target is enough
+        with mock.patch.object(contrast, "LEVELS", (("aa_normal", 21.0),)):
+            self.assertEqual(contrast.analyse("#000", "#fff")["passes"], {"aa_normal": True})
+        report = contrast.analyse("#000", "rgb(0 0 0 / 50%)")  # over white this is mid grey, not black
+        self.assertEqual((report["ratio"], report["background"]["hex"]), (5.32, "#808080"))
         _, out, _ = helpers.call_main(contrast.main, ["rgb(0 0 0 / 50%)", "#fff"])
         self.assertIn("composited", out)
         code, _, err = helpers.call_main(contrast.main, ["var(--ink)", "#fff"])

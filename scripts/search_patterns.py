@@ -561,8 +561,6 @@ def _content_hits(layout: Layout, sources: Mapping[str, Mapping[str, Any]], args
             linked.append(sid)
             continue
         info = _license_info([sid], sources)
-        if not passes_filters(dict(info, type="file", source_id=sid, source_ids=None), args):
-            continue
         hits = []  # type: List[Dict[str, Any]]
         for dirpath, dirnames, filenames in os.walk(str(root), followlinks=False):
             dirnames[:] = sorted(d for d in dirnames if d.isprintable() and d not in (".git", "node_modules", "dist", "build", ".next"))

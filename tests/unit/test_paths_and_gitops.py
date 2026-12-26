@@ -115,6 +115,11 @@ class ProjectBoundaryTests(helpers.TempDirTest):
 
 
 class GitOpsTests(unittest.TestCase):
+    def test_git_never_asks_for_a_password(self):
+        with mock.patch.dict(os.environ, {"GIT_TERMINAL_PROMPT": "1", "GIT_ASKPASS": "/usr/bin/ksshaskpass"}):
+            env = gitops._env(None, False)
+        self.assertEqual((env["GIT_TERMINAL_PROMPT"], env["GIT_ASKPASS"], env["GCM_INTERACTIVE"]), ("0", "true", "never"))
+
     def test_classify_error(self):
         self.assertEqual(gitops.classify_error("fatal: unable to access 'x': Could not resolve host: github.com"), "network")
         self.assertEqual(gitops.classify_error("fatal: repository 'x' not found"), "not_found")
