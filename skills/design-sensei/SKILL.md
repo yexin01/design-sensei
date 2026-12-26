@@ -13,6 +13,8 @@ description: >-
 license: MIT
 compatibility: Claude Code. Needs python3 3.9+; git only when downloading upstream sources; a browser tool is optional for visual checks.
 allowed-tools:
+  - Read(/${CLAUDE_SKILL_DIR}/**)
+  - Read(/${CLAUDE_PLUGIN_ROOT}/**)
   - Bash(${CLAUDE_SKILL_DIR}/scripts/design-sensei search *)
   - Bash("${CLAUDE_SKILL_DIR}/scripts/design-sensei" search *)
   - Bash(${CLAUDE_SKILL_DIR}/scripts/design-sensei recommend *)

@@ -3,9 +3,7 @@ description: Write the art-direction brief for a UI task (no code yet)
 argument-hint: "[goal, e.g. landing page for a ceramics studio]"
 disable-model-invocation: true
 allowed-tools:
-  - Read
-  - Grep
-  - Glob
+  - Read(/${CLAUDE_PLUGIN_ROOT}/**)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei recommend *)
   - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" recommend *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei search *)

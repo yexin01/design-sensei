@@ -3,9 +3,7 @@ description: Compare 2-3 design style options for an audience and mood
 argument-hint: "[audience and mood, e.g. calm editorial for readers]"
 disable-model-invocation: true
 allowed-tools:
-  - Read
-  - Grep
-  - Glob
+  - Read(/${CLAUDE_PLUGIN_ROOT}/**)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei recommend *)
   - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" recommend *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei search *)

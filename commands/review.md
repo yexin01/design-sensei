@@ -2,9 +2,7 @@
 description: Review UI work and get a ship, fix or rebuild verdict
 argument-hint: "[project dir, file or URL; default is the current project]"
 allowed-tools:
-  - Read
-  - Grep
-  - Glob
+  - Read(/${CLAUDE_PLUGIN_ROOT}/**)
   - Agent
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei eval *)
   - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" eval *)

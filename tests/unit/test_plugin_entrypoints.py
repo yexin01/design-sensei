@@ -148,6 +148,18 @@ class CommandTests(unittest.TestCase):
             names = {t.split("(")[0] for t in as_list(meta["allowed-tools"])}
             self.assertFalse(names & WRITE_TOOLS, "%s grants a write tool" % path.name)
 
+    def test_reading_is_pre_approved_for_the_toolkit_only(self):
+        # A bare Read opens every file on the computer. Without a rule the toolkit's own files need a prompt, because
+        # an installed plugin lies outside the project. "/" before the variable, itself an absolute path, makes the
+        # "//" that starts an absolute rule.
+        rule = "Read(/%s/**)" % PLUGIN_ROOT_VAR
+        for path in self.files:
+            tools = as_list(load(path)[0]["allowed-tools"])
+            self.assertEqual([t for t in tools if t.split("(")[0] in READ_ONLY_TOOLS], [rule], path.name)
+        meta, _, _ = load(ROOT / "skills" / "design-sensei" / "SKILL.md")
+        reads = [t for t in as_list(meta["allowed-tools"]) if t.split("(")[0] in READ_ONLY_TOOLS]
+        self.assertEqual(reads, ["Read(/${CLAUDE_SKILL_DIR}/**)", rule])  # the first also serves a skill-only install
+
     def test_bash_permissions_point_at_the_launcher_and_real_subcommands(self):
         for path in self.files:
             meta, _, _ = load(path)
