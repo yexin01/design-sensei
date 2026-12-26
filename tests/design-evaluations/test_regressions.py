@@ -848,7 +848,7 @@ class OptInRules(Base):
             code, out, _ = self.cli(str(root), "--json", *argv)
             self.assertEqual("PERF-003" in {f["rule"] for f in json.loads(out)["findings"]}, expected, argv)
         rules = json.loads(self.cli("--rules", "--json")[1])["rules"]
-        self.assertEqual({r["id"] for r in rules if r["opt_in"]}, {"ART-002", "PERF-003", "SLOP-013"})
+        self.assertEqual({r["id"] for r in rules if r["opt_in"]}, {"ART-002", "PERF-003", "RESP-002", "SLOP-013"})
 
 
 class OwnGuidance(Base):

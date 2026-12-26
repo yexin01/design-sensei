@@ -13,7 +13,7 @@ from typing import Any, Dict, NamedTuple, Optional
 
 ERROR, WARNING, INFO, ADVISORY = "error", "warning", "info", "advisory"
 SEVERITIES = (ERROR, WARNING, INFO, ADVISORY)
-OPT_IN = frozenset({"ART-002", "PERF-003", "SLOP-013"})
+OPT_IN = frozenset({"ART-002", "PERF-003", "RESP-002", "SLOP-013"})
 CATEGORIES = ["accessibility", "motion", "performance", "responsive", "typography", "art-direction", "provenance", "technical", "ai-slop"]
 
 
@@ -72,7 +72,7 @@ _RULES = (
     ])
     + _table("responsive", [
         ("RESP-001", ERROR, "HTML document without a viewport meta tag", "add <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"),
-        ("RESP-002", WARNING, "no responsive technique found in the styles", "use fluid sizing (clamp), media/container queries or a responsive grid"),
+        ("RESP-002", ADVISORY, "no responsive technique found in the styles", "use fluid sizing (clamp), media/container queries or a responsive grid"),
         ("RESP-003", INFO, "100vh without a dvh/svh fallback", "mobile browser chrome makes 100vh taller than the visible area; add 100dvh or 100svh"),
         ("RESP-004", WARNING, "form field text smaller than 16px (iOS zooms on focus)", "use at least 16px on inputs, selects and textareas"),
         ("RESP-005", WARNING, "touch target smaller than 24 by 24 CSS px (WCAG 2.2 SC 2.5.8)", "make the hit area at least 24px (44px is comfortable)"),
