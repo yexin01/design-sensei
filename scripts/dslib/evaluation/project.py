@@ -74,7 +74,7 @@ class SourceFile(object):
     @property
     def whole_head(self) -> bool:
         """A page whose head is all here: it has one or a doctype, and no include or component may add to it."""
-        if any("respec" in (n.static("src") or "") for n in self.scan.find("script")):
+        if any(re.search(r"respec(?![a-z])", n.static("src") or "") for n in self.scan.find("script")):
             return False  # ReSpec builds the head of a specification when the page opens
         head = next(self.scan.find("head"), None) if self.is_document else None
         if head is None:

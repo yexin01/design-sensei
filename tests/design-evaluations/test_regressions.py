@@ -837,14 +837,14 @@ class SampledFalsePositives(Cases):
 
     def test_urls_gradients_cards_and_specifications(self):
         url = "const u = `https://fonts.googleapis.com/css2?family=${name}:wght@${weight}%s`;\n"
-        self.check("PERF-008", [("a.js", url % "&display=swap"), ("a.js", "const help = 'https://fonts.googleapis.com/css2?family=\u2026';\n")],
+        self.check("PERF-008", [("a.js", url % "&display=swap"), ("a.js", "const u = `https://fonts.googleapis.com/css2?${params}`;\n"), ("a.js", "const help = 'https://fonts.googleapis.com/css2?family=\u2026';\n")],
                    [("a.js", url % "")])
         self.check("SLOP-001", [("a.css", ".a { background: linear-gradient(90deg, #ff0000, #8b5cf6, #ec4899, #00ff00) }"),
                                 ("a.css", ".a { background: radial-gradient(#8b5cf6, transparent), radial-gradient(#ec4899, transparent) }")],
                    [("a.css", ".a { background: linear-gradient(90deg, #6366f1, #a855f7) }")])
         head = '<!doctype html><html lang="en"><head><title>T</title>%s</head><body></body></html>'
         self.check("RESP-001", [("index.html", head % '<script src="https://www.w3.org/Tools/respec/respec-w3c" class="remove"></script>')],
-                   [("index.html", head % "")])
+                   [("index.html", head % ""), ("index.html", head % '<script src="/respect-cookies.js"></script>')])
 
 
 class OptInRules(Base):

@@ -159,7 +159,7 @@ def _fonts(ctx: Context) -> None:
     requests = [(source.rel, line, url.replace("&amp;", "&")) for source, line, url in font_requests(ctx)]
     for rel, line, url in requests:
         # a URL put together at run time is not all here; display=block and auto are choices someone wrote
-        if "/icon" not in url and not re.search("[?&]display=|\\$\\{|\\{\\{|…|[=&](?:var\\(--js-expr\\))?$", url):
+        if "/icon" not in url and not re.search("[?&]display=|\\$\\{|\\{\\{|…|[?=&](?:var\\(--js-expr\\))?$", url):
             ctx.add("PERF-008", rel, line)
     for page in ctx.per_page(requests):
         families, weights = set(), set()  # type: Set[str], Set[Tuple[str, str]]
