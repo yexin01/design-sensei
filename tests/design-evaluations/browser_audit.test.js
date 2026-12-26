@@ -29,9 +29,22 @@ try {
       const page = await context.newPage();
       await page.route(/^https?:/, (route) => route.abort()); // fixtures must not use the network
       await page.goto(pathToFileURL(file).href, { waitUntil: "load" });
-      const before = await page.content();
-      const report = await page.evaluate(audit);
-      report.pageUnchanged = before === (await page.content());
+      // what the audit has to leave as it found it
+      const state = () => page.evaluate(() => {
+        const selection = getSelection();
+        const focused = document.querySelector(":focus");
+        return JSON.stringify([scrollX, scrollY, document.querySelectorAll("*").length, selection.toString(), selection.anchorOffset,
+          focused && focused.outerHTML, focused && focused.selectionStart, focused && focused.selectionEnd]);
+      });
+      const before = [await page.content(), await state()];
+      const report = await page.evaluate(audit).catch((error) => ({ crashed: String(error) }));
+      const after = [await page.content(), await state()];
+      report.pageUnchanged = before.join() === after.join();
+      report.sheetsLeft = await page.evaluate(() => {
+        const read = (proto, name, of) => Object.getOwnPropertyDescriptor(proto, name).get.call(of); // past named form fields
+        return [...document.querySelectorAll("*")].reduce((n, el) => n + (read(Element.prototype, "shadowRoot", el)?.adoptedStyleSheets.length || 0),
+          read(Document.prototype, "adoptedStyleSheets", document).length);
+      });
       reports[`${require("path").basename(require("path").dirname(file))}:${reducedMotion}`] = report;
       await context.close();
     }

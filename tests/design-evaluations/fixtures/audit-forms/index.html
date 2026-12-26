@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fixture: form fields named like DOM properties</title>
+  <style>
+    body { margin: 8px; font: 16px/1.5 sans-serif; background: #ffffff; color: #111111; }
+    input { min-height: 30px; }
+    .faint { color: #dddddd; }
+  </style>
+</head>
+<body>
+  <!-- named elements of these kinds also shadow properties of document -->
+  <img name="body" alt="" width="1" height="1">
+  <img name="title" alt="" width="1" height="1">
+  <img name="fonts" alt="" width="1" height="1">
+  <img name="activeElement" alt="" width="1" height="1">
+  <img name="createRange" alt="" width="1" height="1">
+  <h1>Booking</h1>
+  <form>
+    <label>Children <input type="number" name="children" value="0"></label>
+    <input name="tagName" aria-label="a">
+    <input name="localName" aria-label="b">
+    <input name="parentElement" aria-label="c">
+    <input name="parentNode" aria-label="d">
+    <input name="childNodes" aria-label="e">
+    <input name="matches" aria-label="f">
+    <input name="closest" aria-label="g">
+    <input name="id" aria-label="h">
+    <input name="getAttribute" aria-label="i">
+    <input name="classList" aria-label="j">
+    <input name="shadowRoot" aria-label="k">
+    <input name="nodeType" aria-label="l">
+    <input name="getBoundingClientRect" aria-label="m">
+    <input name="getRootNode" aria-label="n">
+    <input name="contains" aria-label="o">
+    <input name="assignedSlot" aria-label="p">
+    <p class="faint">Faint text inside the form</p>
+  </form>
+  <script>
+    window.matchMedia = () => { throw new Error("broken by the page"); };
+  </script>
+</body>
+</html>

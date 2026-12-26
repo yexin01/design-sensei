@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fixture: browser audit, reviewed cases</title>
+  <style>
+    body { margin: 0; padding: 0 8px; font: 16px/1.5 sans-serif; background: #ffffff; color: #111111; }
+    /* images */
+    .sized { width: 100px; height: 60px; }
+    .frame { width: 100px; height: 100px; }
+    .frame img { width: 100%; height: 100%; }
+    .pinned { position: fixed; right: 0; bottom: 0; }
+    .row { display: flex; }
+    .row img { flex: 0 0 80px; height: 40px; }
+    /* focus styles */
+    .focus a { display: inline-block; min-height: 30px; margin: 0 8px; outline: none; }
+    #lift:focus-visible { transform: translateY(-3px); }
+    #glow:focus-visible { filter: brightness(1.6); }
+    #fade { opacity: 0.6; }
+    #fade:focus-visible { opacity: 1; }
+    .choice { position: relative; display: flex; gap: 8px; align-items: center; min-height: 30px; }
+    .choice input { position: absolute; opacity: 0; width: 24px; height: 24px; margin: 0; }
+    .choice span { width: 20px; height: 20px; border: 1px solid #333333; }
+    #custom:focus-visible + span { outline: 2px solid #0033cc; }
+    /* contrast */
+    .blend { color: #ffffff; mix-blend-mode: difference; }
+    .field, textarea, select { color: #cccccc; background: #ffffff; min-height: 30px; }
+    .hint::placeholder { color: #cccccc; }
+    /* hit areas */
+    .pair { display: flex; padding: 16px 0; }
+    .pair a { display: inline-block; width: 80px; height: 44px; }
+    .small { position: relative; width: 20px; height: 20px; padding: 0; border: 0; margin: 12px 0 12px 12px; background: #333333; }
+    #by-child span { position: absolute; inset: -6px; }
+    #by-pseudo::after { content: ""; position: absolute; inset: -6px; }
+    #by-offset::after { content: ""; position: absolute; top: 50%; left: 50%; width: 32px; height: 32px; translate: -50% -50%; }
+    #decorated::after { content: ""; position: absolute; top: 24px; left: 0; width: 60px; height: 2px; }
+    .logo img { width: 24px; height: 40px; }
+    .logo + a { margin-left: -4px; }
+  </style>
+</head>
+<body>
+  <h1>Reviewed cases</h1>
+  <p id="chosen">Some selected words that should stay selected.</p>
+  <div style="display: none"><h1>Duplicate in a hidden block</h1></div>
+  <div aria-hidden="true"><h3>Decorative heading</h3></div>
+
+  <img class="sized" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs=">
+  <div class="frame"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs="></div>
+  <div class="row"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs="></div>
+  <img class="pinned" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs=">
+  <div style="display: none"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs="></div>
+  <img role="none" width="1" height="1" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs=">
+  <img id="unsized" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs=">
+
+  <p class="focus">
+    <a href="#a" id="lift">Lifts</a>
+    <a href="#b" id="glow">Glows</a>
+    <a href="#c" id="fade">Brightens</a>
+    <a href="#d" id="bare">Nothing</a>
+  </p>
+  <label class="choice"><input type="checkbox" id="custom"><span></span> Drawn box with a ring</label>
+  <label class="choice"><input type="checkbox" id="custom-bare"><span></span> Drawn box without one</label>
+
+  <button type="button" id="hidden-text"><span style="display: none">Menu</span></button>
+  <button type="button" id="hidden-title"><svg aria-hidden="true" width="24" height="24"><title>Close</title></svg></button>
+  <button type="button" id="hidden-from-at"><span aria-hidden="true">&times;</span></button>
+  <button type="button" id="svg-title"><svg width="24" height="24"><title>Search</title></svg></button>
+  <button type="button" id="image-name"><img alt="Help" width="24" height="24" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs="></button>
+
+  <div style="background: #ffffff"><p class="blend" id="blended">Inverted against white</p></div>
+  <input class="field" id="pale-value" aria-label="Value" value="Typed in">
+  <input class="field hint" id="pale-placeholder" aria-label="Hint" placeholder="Search the site">
+  <textarea id="pale-area" aria-label="Note">A note</textarea>
+  <select id="pale-select" aria-label="Choice"><option>First option</option></select>
+  <input id="fine" aria-label="Fine" value="Readable">
+  <select id="list-box" aria-label="List" multiple><option selected>Highlighted row</option></select>
+  <input type="password" aria-label="Password" value="hunter2" style="color: #cccccc">
+
+  <div class="pair"><button type="button" class="small" id="by-child" aria-label="By child"><span></span></button><a href="#e">next</a></div>
+  <div class="pair"><button type="button" class="small" id="by-pseudo" aria-label="By pseudo"></button><a href="#f">next</a></div>
+  <div class="pair"><button type="button" class="small" id="by-offset" aria-label="By offset"></button><a href="#g">next</a></div>
+  <div class="pair"><button type="button" class="small" id="decorated" aria-label="Underline only"></button><a href="#h">next</a></div>
+  <div class="pair"><a href="#i" class="logo" aria-label="Logo"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs="></a><a href="#j">next</a></div>
+
+  <div style="height: 900px"></div>
+  <div style="content-visibility: auto; contain-intrinsic-size: auto 200px"><a href="#k" id="deferred" style="outline: none">Laid out on demand</a></div>
+  <script>
+    getSelection().selectAllChildren(document.getElementById("chosen"));
+    scrollTo(0, 60);
+  </script>
+</body>
+</html>
