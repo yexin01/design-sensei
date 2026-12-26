@@ -161,7 +161,7 @@ def _words(line: str) -> List[str]:
 
 def _is_condition(line: str) -> bool:
     """Whether a copyright line, or a holder on a line of their own, says more than who and when."""
-    small = [word for word in _SMALL_WORD_RE.findall(re.sub(r"\S+@\S+", " ", line)) if word.islower() and word not in _SMALL_WORDS]
+    small = [word for word in _SMALL_WORD_RE.findall(re.sub(r"(?<!\S)[^\s@]+@\S+", " ", line)) if word.islower() and word not in _SMALL_WORDS]
     return len(small) > 1 or bool(_CONDITION_RE.search(line.lower()))
 
 

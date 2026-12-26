@@ -9,7 +9,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 from .. import cssscan
 from ..htmlscan import Node
 from .colors import resolve, root_variables
-from .common import (MAX_CANDIDATES, Selector, SelectorIndex, covers, font_size_px, inline_decls, is_dom, last_value, length_px, matches, parse_selector, specificity,
+from .common import (MAX_CANDIDATES, NUMBER, Selector, SelectorIndex, covers, font_size_px, inline_decls, is_dom, last_value, length_px, matches, parse_selector, specificity,
                      split_variants)
 from .context import Context, StyleEntry
 from .project import SourceFile
@@ -117,7 +117,7 @@ def _small_fields(ctx: Context) -> None:
 
 
 def _arbitrary_size(utility: str) -> Optional[float]:
-    m = re.match(r"^text-\[(\d*\.?\d+(?:px|rem))\]$", utility)
+    m = re.match(r"^text-\[(" + NUMBER + r"(?:px|rem))\]$", utility)
     return length_px(m.group(1)) if m else None
 
 
@@ -217,7 +217,7 @@ class _Boxes(object):
         return entry, text, size
 
 
-_SIZE_UTILITY = re.compile(r"^(?:(?:min-)?[wh]|size|p[xytrbl]?)-(?:(\d+(?:\.\d+)?)|px|\[(\d*\.?\d+(?:px|rem))\]|.+)$")
+_SIZE_UTILITY = re.compile(r"^(?:(?:min-)?[wh]|size|p[xytrbl]?)-(?:(\d+(?:\.\d+)?)|px|\[(" + NUMBER + r"(?:px|rem))\]|.+)$")
 
 
 def _enlarges(utility: str) -> bool:
@@ -273,11 +273,12 @@ def _targets(ctx: Context) -> None:
 
 
 _WIDEST = {"width": 480, "min-width": 400}  # px that still fit a phone
-_WIDTH_UTILITY = re.compile(r"^(min-)?w-\[(\d*\.?\d+(?:px|rem))\]$")
+_WIDTH_UTILITY = re.compile(r"^(min-)?w-\[(" + NUMBER + r"(?:px|rem))\]$")
 _SCROLLS_OR_SCALES = ("table", "pre", "svg", "canvas")
-# components that hold what is wider than they are; not ScrollReveal or TableOfContents
-_SCROLLER = re.compile(r"Carousel|Swiper|Slide(?:r|show)|Marquee|Table(?!OfContents)"
-                       r"|Scroll(?:$|\.|(?:able|Area|Box|Container|er|List|Pane|Panel|Region|Row|Shadow|Snap|View|Viewport|Wrapper|X)(?![a-z]))")
+# components that hold what is wider than they are; not TableOfContents, or those that move something with the scroll position or are a button for it
+_SCROLLER = re.compile(r"Carousel|Swiper|Slide(?:r|show)|Marquee|SimpleBar|Table(?!OfContents)"
+                       r"|(?<!On)(?<!No)(?<!Smooth)(?<!Parallax)Scroll(?!(?:ed|To|Up|Down|Top|Bottom|In|Button|Link|Hint|Cue|Arrow|Indicator|Progress|Spy|Trigger|Reveal|Fade|Blur|Zoom|Scale|"
+                       r"Expand|Rotat\w*|Stack|Float|Text|Anim\w*|Motion|Effects?|Smooth\w*|Velocity|Parallax|Based|Linked|Driven|Story|Section|Scene|Restor\w*|Lock|Provider|Listener)(?![a-z]))")
 _DRAWN_ONCE = re.compile(r"\bImageResponse\b|\bsatori\b|[\"']remotion[\"']")  # a social card or a video frame has one size
 
 
@@ -356,7 +357,7 @@ def _family(value: str, variables) -> str:
     return parts[0].strip().strip("'\"") if parts else ""
 
 
-_SIZE = re.compile(r"^(?:\d*\.?\d+(?:px|rem|em|%|pt|vw|vh|vmin|cqi)|(?:clamp|calc|min|max)\(.*\)|(?:x{1,3}-)?(?:small|large)|medium|smaller|larger)(?:/.*)?$")
+_SIZE = re.compile(r"^(?:" + NUMBER + r"(?:px|rem|em|%|pt|vw|vh|vmin|cqi)|(?:clamp|calc|min|max)\(.*\)|(?:x{1,3}-)?(?:small|large)|medium|smaller|larger)(?:/.*)?$")
 
 
 def _shorthand_family(value: str) -> str:
@@ -440,7 +441,7 @@ def _typography(ctx: Context) -> None:
             if d.prop == "font-size":
                 text = d.value
             elif d.prop == "font":
-                m = re.search(r"(?:^|\s)(\d*\.?\d+(?:px|rem|pt))(?=\s|/)", d.value)
+                m = re.search(r"(?:^|\s)(" + NUMBER + r"(?:px|rem|pt))(?=\s|/)", d.value)
                 text = m.group(1) if m else ""
             else:
                 continue

@@ -680,11 +680,13 @@ class Cases(Base):
     checked = 0  # each case gets a folder of its own: files of another one would be part of the same project
 
     def check(self, rule, quiet, loud):
+        """A case is one file, (name, text), or several: {name: text, ...}."""
         for expected, cases in ((False, quiet), (True, loud)):
-            for name, text in cases:
+            for case in cases:
+                files = case if isinstance(case, dict) else dict([case])
                 self.checked += 1
-                with self.subTest(rule=rule, text=text):
-                    self.assertEqual(rule in self.codes(self.site({name: text}, name="case%d" % self.checked)), expected)
+                with self.subTest(rule=rule, text=files):
+                    self.assertEqual(rule in self.codes(self.site(files, name="case%d" % self.checked)), expected)
 
     def page(self, body, viewport=""):
         return ("index.html", self.PAGE % (viewport, body))

@@ -43,11 +43,13 @@ def _motion_query(name: str) -> str:
     name = _spaced(name)
     if "motion" not in name:
         return ""
-    return "(prefers-reduced-motion: %s)" % ("reduce" if re.search(r"reduc|not|less|(?<![a-z])(?:no|off)(?![a-z])", name) else "no-preference")
+    return "(prefers-reduced-motion: %s)" % ("reduce" if re.search(r"(?<![a-z])(?:reduc[a-z]*|no|not|less|off)(?![a-z])", name) else "no-preference")
 
 
-_MINDS_MOTION = re.compile(r"(?:reduc\w*|prefers?|respect\w*|no|not|less|safe|ok|disable\w*|without|accessible|a11y)[-_]?(?:motion|anim)|(?<![a-z])motion[-_]?(?:reduc|prefer|safe|ok|off|less|a11y)"
-                           r"|(?<![a-z])(?:motion|anim\w*)[-_~^*|=\"']{1,3}(?:reduc|prefer|off|less|a11y|none|disabled|false)")
+# whole words only: "seamless-animation" and "piano-animation" say nothing
+_MINDS_MOTION = re.compile(r"(?<![a-z])(?:(?:reduc[a-z]*|prefers?|respect[a-z]*|no|not|less|safe|ok|disable[a-z]*|without|accessible|a11y)[-_]?(?:motions?|anims?|animat(?:e[ds]?|ions?))"
+                           r"|motion[-_]?(?:reduc[a-z]*|prefer[a-z]*|safe|ok|off|less|a11y)"
+                           r"|(?:motions?|anims?|animat(?:e[ds]?|ions?))[-_~^*|=\"']{1,3}(?:reduc[a-z]*|prefer[a-z]*|off|less|a11y|none|disabled?|false))(?![a-z])")
 
 
 def minds_motion(name: str) -> bool:

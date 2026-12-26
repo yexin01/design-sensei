@@ -176,20 +176,30 @@ def inline_decls(node: Node) -> List[cssscan.Decl]:
     return inline_style(node).decls
 
 
-_NAMED_IMPORT = re.compile(r"""import\s+(?:type\s+)?(\{[^{}]*\}|(?:\*\s+as\s+)?[\w$]+)\s+from\s*["']([^"'\n]+)["']""")
-# a package or a folder of icons, by its name: react-icons, @tabler/icons-react, @/components/icons, ./social-icons; not ./icon-button
-_HOLDS_ICONS = re.compile(r"(?:^|[/@~-])(?:hero|huge)?icons(?:-[\w-]+)?(?:$|/)|(?:^|[/-])icon$|(?:^|[/@-])(?:lucide|phosphor|iconoir|octicons|unicons|remixicon|feather)(?:$|[/-])")
-_NO_ICON = re.compile(r"(?:Button|Label|Text|Link)$|^(?:Logo|Wordmark)\b")  # what else such a folder may hold; a logo often names itself
-_ICON_NAME = re.compile(r"Icon$|^Icon[A-Z]")
+_NAMED_IMPORT = re.compile(r"""import\s+(?:type\s+)?(\{[^{}]*\}|(?:\*\s+as\s+)?[\w$]+)\s+from\s*["']([^"'\n]{1,300})["']""")
+# a package of icons, or a folder of them in a project, by its name: react-icons, @tabler/icons-react, @/components/icons, ./social-icons
+_HOLDS_ICONS = re.compile(r"(?:^|[/@~-])(?:(?:box|hero|huge|ion|oct|un)?icons|icon-park|iconoir|iconsax|remixicon|lucide|phosphor|material-symbols|feather)(?=$|[/-])")
+_ONE_ICON = re.compile(r"(?:^|[/-])(?<!-with-)icon$")  # ./close-icon: what such a file gives away on its own; not ./row-with-icon
+_NO_ICON = re.compile(r"(?:Button|Label|Text|Link)$")
+# what else a folder of the project may hold. A logo often names itself, and only Phosphor calls the icons of brands so
+_MAY_HOLD_TEXT = re.compile(r"Logo|Brand|Wordmark|Avatar|Badge|Illustration|(?:Card|Item|List|Row|State)$")
+_OWN = re.compile(r"^(?:\.|/|[@~#]/|src/|\$)")
 
 
 def icon_imports(source: SourceFile) -> set:
     """What the file calls the icons that it imports: one by one, or all of them (``import * as Icons``)."""
     names = set()  # type: set
     for clause, path in _NAMED_IMPORT.findall(source.text):
-        if _HOLDS_ICONS.search(path):
-            names.update(part.split()[-1] for part in clause.strip("{}").split(",") if part.strip() and not _NO_ICON.search(part.strip()))
+        if not (_HOLDS_ICONS.search(path) or clause[0] != "{" and _ONE_ICON.search(path)):
+            continue
+        own = bool(_OWN.search(path))
+        for part in filter(None, map(str.strip, clause.strip("{}").split(","))):
+            if not (_NO_ICON.search(part) or own and _MAY_HOLD_TEXT.search(part) or "Logo" in part and "phosphor" not in path):
+                names.add(part.split()[-1])
     return names
+
+
+_ICON_NAME = re.compile(r"Icon$|^Icon[A-Z]")
 
 
 def is_icon(node: Node, icons: set) -> bool:
@@ -283,7 +293,7 @@ class Selector(NamedTuple):
     combinators: Tuple[str, ...]  # between compounds: " ", ">", "+", "~"
 
 
-_SIMPLE = re.compile(r"""(::?[-\w]+(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?)|\.((?:\\.|[-\w\u0080-\uffff])+)|\#((?:\\.|[-\w])+)|(\[(?:[^\]"']|"[^"]*"|'[^']*')*\])|(\*|[A-Za-z][-\w]*|%[-\w]*)|(\s*[>+~]\s*|\s+)""")
+_SIMPLE = re.compile(r"""(::?[-\w]+(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?)|\.((?:\\.|[-\w\u0080-\uffff])+)|\#((?:\\.|[-\w])+)|(\[(?:[^\]\["']|"[^"]*"|'[^']*'){0,300}\])|(\*|[A-Za-z][-\w]*|%[-\w]*)|(\s*[>+~]\s*|\s+)""")
 _PSEUDO_ELEMENTS = ("before", "after", "placeholder", "first-line", "first-letter", "marker", "selection", "backdrop")
 _CACHE = {}  # type: dict
 
@@ -325,6 +335,16 @@ def parse_selector(text: str) -> Selector:
     return result
 
 
+def split_selector(text: str) -> List[str]:
+    """The compounds as they are written, in between what joins them: ``["ul", " > ", "li:hover"]``."""
+    out, start = [], 0  # type: List[str], int
+    for m in _SIMPLE.finditer(text):
+        if m.lastindex == 6:
+            out += [text[start:m.start()], m.group()]
+            start = m.end()
+    return out + [text[start:]]
+
+
 _IS_WHERE = re.compile(r":(?:is|where)\(([^()]*)\)")
 MAX_EXPANSIONS = 24
 
@@ -343,7 +363,10 @@ def expand_is(selector: str) -> List[str]:
     return out
 
 
-def specificity(selector: Selector) -> Tuple[int, int, int]:
+Weight = Tuple[int, int, int]
+
+
+def specificity(selector: Selector) -> Weight:
     a = b = c = 0
     for comp in selector.compounds:
         a += len(comp.ids)
@@ -366,17 +389,27 @@ def _compound_within(general: Compound, specific: Compound) -> bool:
             and set(general.attrs) <= set(specific.attrs))
 
 
+def _rooted(compound: Compound) -> Compound:
+    """``:root`` is ``html`` by another name."""
+    return compound._replace(tag="html", pseudos=tuple(p for p in compound.pseudos if p != "root")) if "root" in compound.pseudos else compound
+
+
+_AROUND_ALL = {Compound(tag, frozenset(), frozenset(), (), (), "") for tag in ("html", "body")}
+
+
 def covers(general: str, specific: str, ignore_pseudos: Sequence[str] = ()) -> bool:
     """True when every element matched by ``specific`` is certainly matched by ``general``."""
     g, s = parse_selector(general), parse_selector(specific)
-    g_last, s_last = g.compounds[-1], s.compounds[-1]
+    g_last, s_last = _rooted(g.compounds[-1]), _rooted(s.compounds[-1])
     if g_last.element != s_last.element or not _compound_within(g_last, s_last):
         return False
     wanted = {p for p in g_last.pseudos if p.split("(")[0] not in ignore_pseudos}
     if not wanted <= set(s_last.pseudos):
         return False
     remaining = list(s.compounds[:-1])
-    for compound in reversed(g.compounds[:-1]):
+    for compound, joined in zip(reversed(g.compounds[:-1]), reversed(g.combinators)):
+        if joined == " " and _rooted(compound) in _AROUND_ALL:
+            continue
         while remaining:
             candidate = remaining.pop()
             if _compound_within(compound, candidate) and set(compound.pseudos) <= set(candidate.pseudos):
@@ -487,7 +520,8 @@ def matches(node: Node, selector: Selector, classes: AbstractSet[str], tokens_of
 
 # --- values -------------------------------------------------------------------
 
-_LENGTH = re.compile(r"^(-?\d*\.?\d+)(px|rem|pt)?$")
+NUMBER = r"(?:\d+(?:\.\d+)?|\.\d+)"  # each digit has one place in it: on a long row of digits "\d*\.?\d+" would try them all twice over
+_LENGTH = re.compile(r"^(-?" + NUMBER + r")(px|rem|pt)?$")
 
 
 def length_px(value: str) -> Optional[float]:
@@ -516,14 +550,14 @@ def font_size_px(value: str, parent: Optional[float] = None) -> Optional[float]:
     if fixed is not None:
         return fixed
     if parent is not None:
-        m = re.match(r"^(\d*\.?\d+)(em|%)$", v)
+        m = re.match(r"^(" + NUMBER + r")(em|%)$", v)
         if m:
             return parent * float(m.group(1)) / (100.0 if m.group(2) == "%" else 1.0)
     return None
 
 
 def seconds(value: str) -> Optional[float]:
-    m = re.match(r"^(\d*\.?\d+)(ms|s)$", value.strip().lower())
+    m = re.match(r"^(" + NUMBER + r")(ms|s)$", value.strip().lower())
     if not m:
         return None
     return float(m.group(1)) / (1000.0 if m.group(2) == "ms" else 1.0)

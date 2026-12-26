@@ -12,14 +12,15 @@ Reduced-motion coverage is judged where the motion is, never once for the whole 
 
 from __future__ import annotations
 
+import functools
 import itertools
 import posixpath
 import re
 from typing import Callable, Container, Dict, Iterable, Iterator, List, Optional, Set, Tuple
 
 from .. import cssscan
-from .common import (MAX_CANDIDATES, SelectorIndex, class_tokens, closing, covers, inline_decls, last_value, parse_selector, seconds, specificity,
-                     split_variants)
+from .common import (MAX_CANDIDATES, NUMBER, SelectorIndex, Weight, class_tokens, closing, covers, inline_decls, last_value, parse_selector, seconds, specificity,
+                     split_selector, split_variants)
 from .context import Context, StyleEntry, minds_motion
 from .project import SourceFile
 
@@ -32,7 +33,35 @@ _ANIM_KEYWORDS = {"ease", "ease-in", "ease-out", "ease-in-out", "linear", "step-
                   "normal", "forwards", "backwards", "both", "none", "running", "paused", "initial", "inherit", "unset", "revert", "allow-discrete"}
 _UNIVERSAL = {"*", "*::before", "*::after", "*:before", "*:after", "html *", "body *", ":root *"}
 _REMOVES = ("display", "visibility", "content")  # these stop motion without touching the property that declares it
-_MARK = re.compile(r"\[[^\]]*\]|\.[-\w]+")  # a class or an attribute
+# what a script may put on the page, or its absence: .reduce-motion, [data-motion="off"], :not(.motion-ok)
+_MARK = re.compile(r":not\(\s*(\[[^\[\]]*\]|\.[-\w]+)\s*\)|\[[^\[\]]*\]|\.[-\w]+")
+_PAGE = re.compile(r"^(?:html|body|:root|:host|[#.](?:app|root|page|site|layout|__next|__nuxt|svelte))?$", re.IGNORECASE)
+_WISH = re.compile(r"reduc|prefer|respect|a11y|accessible", re.IGNORECASE)
+_MAY_BE_MARKED = re.compile(r"motion|anim", re.IGNORECASE)
+
+
+def _is_mark(m: "re.Match") -> bool:
+    return minds_motion(m.group(1) or m.group())
+
+
+def _unmarked(selector: str) -> Optional[str]:
+    """What a rule for a page that a script has marked is for: ``.x`` for ``html[data-motion="reduced"] .x``. None without such
+    a mark. One that only says "off" has to be on the page: ``.x.no-animation`` is a variant of .x, but whoever sets
+    ``.x[data-reduced-motion]`` knows what the reader wants."""
+    pieces, found = split_selector(selector.strip()), False
+    for i in range(0, len(pieces), 2):
+        marks = [m.group() for m in _MARK.finditer(pieces[i]) if _is_mark(m)]
+        if not marks:
+            continue
+        found = True
+        rest = _MARK.sub(lambda m: "" if _is_mark(m) else m.group(), pieces[i])
+        if _PAGE.match(rest) and (rest or not i):
+            pieces[i:i + 2] = ["", ""] if i < len(pieces) - 1 else [rest or "html"]  # everything is in the page
+        elif rest and any(map(_WISH.search, marks)):
+            pieces[i] = rest
+        else:
+            return None
+    return "".join(pieces) if found else None
 
 
 def _animation_parts(value: str, known: Container[str]) -> List[Tuple[str, Optional[float], bool]]:
@@ -47,7 +76,7 @@ def _animation_parts(value: str, known: Container[str]) -> List[Tuple[str, Optio
                 duration = seconds(low) if duration is None else duration
             elif low == "infinite":
                 infinite = True
-            elif token not in known and (low in _ANIM_KEYWORDS or "(" in low or re.match(r"^-?\d*\.?\d+$", low)):
+            elif token not in known and (low in _ANIM_KEYWORDS or "(" in low or re.match(r"^-?" + NUMBER + "$", low)):
                 continue
             else:
                 name = token.strip("\"'")
@@ -88,26 +117,23 @@ class _Motion(object):
         intensity = config.get("motion_intensity")
         self.intensity = intensity if isinstance(intensity, int) else 5
         self.level = "error" if self.static_first else "warning"
-        self.overrides = [e for e in ctx.entries if e.motion_query() == "reduce"] + list(self._switched_off(ctx.entries))
+        self.overrides = list(self._for_less_motion(ctx.entries))
         self._indexes: Dict[str, SelectorIndex] = {}
         self._moves: Dict[Tuple[str, str], bool] = {}
         self.universal = {kind: self._universal_reset(kind) for kind in ("animation", "transition", "scroll")}
 
     # -- CSS coverage ------------------------------------------------------------
     @staticmethod
-    def _switched_off(entries: Iterable[StyleEntry]) -> Iterator[StyleEntry]:
-        """Rules for a page that a script has marked: ``html[data-motion="reduced"] .x``, ``.reduce-motion *``. Each stands
-        for the same rule without the mark, as if it were inside the media query."""
+    def _for_less_motion(entries: Iterable[StyleEntry]) -> Iterator[Tuple[StyleEntry, List[Tuple[str, Weight]]]]:
+        """The rules for those who want less motion, by the media query or by a mark on the page. With each: what it is for, and
+        how much its selector weighs."""
         for entry in entries:
-            if entry.motion_query() or entry.keyframes() or not any("motion" in s or "anim" in s for s in entry.rule.selectors):
+            query = entry.motion_query()
+            if entry.keyframes() or query == "no-preference":
                 continue
-            bare = []
-            for selector in entry.rule.selectors:
-                marked = _MARK.sub(lambda m: "" if minds_motion(m.group()) else m.group(), selector)
-                if marked != selector:
-                    bare.append(marked.strip(" >") or "*")
-            if bare:
-                yield entry._replace(rule=entry.rule._replace(selectors=tuple(bare)))
+            targets = [(s if query else _unmarked(s), s) for s in entry.rule.selectors if query or _MAY_BE_MARKED.search(s)]
+            if any(target for target, _ in targets):
+                yield entry, [(target, specificity(parse_selector(s))) for target, s in targets if target]
 
     def keyframes_move(self, source: SourceFile, name: str) -> bool:
         """Whichever of the keyframes with this name the file means."""
@@ -147,18 +173,18 @@ class _Motion(object):
 
     def _universal_reset(self, kind: str) -> List[SourceFile]:
         """Files whose ``reduce`` rules reset every element; an empty list when there is none."""
-        return [e.source for e in self.overrides
-                if not e.sheet.scoped and any(s in _UNIVERSAL for s in e.rule.selectors) and self.neutralizes(e, kind, important_only=True)]
+        return [e.source for e, targets in self.overrides
+                if not e.sheet.scoped and any(target in _UNIVERSAL for target, _ in targets) and self.neutralizes(e, kind, important_only=True)]
 
     def covered(self, entry: StyleEntry, selector: str, kind: str) -> bool:
-        if entry.motion_query() or self.ctx.project.partial_styles:
+        if entry.motion_query() or self.ctx.project.partial_styles or _MAY_BE_MARKED.search(selector) and _unmarked(selector):
             return True
         if (self.universal[kind] and not entry.sheet.scoped) or entry.source in self.universal[kind]:
             return True
         wanted = specificity(parse_selector(selector))
         declared = {d.prop for d in entry.rule.decls}
         index = self._index(kind)
-        for read, (other, candidate, important, stops) in enumerate(itertools.chain(index.candidates(selector), index.universal)):
+        for read, (other, candidate, weight, important, stops) in enumerate(itertools.chain(index.candidates(selector), index.universal)):
             if read >= MAX_CANDIDATES:
                 return True
             if other.sheet is not entry.sheet and (other.sheet.scoped and other.source is not entry.source):
@@ -168,35 +194,40 @@ class _Motion(object):
             if other.sheet is entry.sheet and parse_selector(candidate).compounds[-len(narrowed):] == narrowed:
                 return True
             if candidate not in _UNIVERSAL and covers(candidate, selector):
-                weight = specificity(parse_selector(candidate))
                 later = other.sheet is not entry.sheet or other.rule.order > entry.rule.order
                 # the cascade only weighs rules that set the same property; "animation: none" also takes away the duration, which a rule
-                # with nothing but a name does not give back
+                # with nothing but a name does not give back, unless another one does
                 if important or weight > wanted or (weight == wanted and later) or any(p in _REMOVES and p not in declared for p in stops) or (
-                        "animation" in stops and not declared & {"animation", "animation-duration"}):
+                        "animation" in stops and not declared & {"animation", "animation-duration"} and not any(w > weight for w in self._durations.candidates(selector))):
                     return True
             elif candidate in _UNIVERSAL and important:
                 return True
         return False
+
+    @functools.cached_property
+    def _durations(self) -> "SelectorIndex[Weight]":
+        """How much each selector weighs that sets nothing but the duration of an animation, by what it targets."""
+        return SelectorIndex([(s, specificity(parse_selector(s))) for e in self.ctx.entries if not (e.motion_query() or e.keyframes())
+                              and any(d.prop == "animation-duration" for d in e.rule.decls) for s in e.rule.selectors])
 
     def _index(self, kind: str) -> "SelectorIndex":
         """The ``reduce`` rules that stop this kind of motion, by what they target."""
         found = self._indexes.get(kind)
         if found is None:
             pairs, universal = [], []
-            for other in self.overrides:
+            for other, targets in self.overrides:
                 stops = self.neutralizes(other, kind)
                 if not stops:
                     continue
                 important = bool(self.neutralizes(other, kind, important_only=True))
-                for candidate in other.rule.selectors:
-                    item = (other, candidate, important, stops)
+                for candidate, weight in targets:
+                    item = (other, candidate, weight, important, stops)
                     if candidate in _UNIVERSAL:
                         universal.append(item)
                     else:
                         pairs.append((candidate, item))
             found = self._indexes[kind] = SelectorIndex(pairs)
-            found.universal = [item for item in universal if item[2]]  # only an !important one covers
+            found.universal = [item for item in universal if item[3]]  # only an !important one covers
         return found
 
     def uncovered(self, entry: StyleEntry, kind: str) -> str:

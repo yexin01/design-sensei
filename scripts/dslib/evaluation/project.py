@@ -263,10 +263,11 @@ def load_project(target: Path, exclude: Sequence[str] = (), root: Optional[Path]
     """Read up to MAX_FILES supported files below ``target`` (or ``target`` itself). Unsupported files are ignored.
 
     ``exclude`` holds globs relative to ``target`` or to ``root``, the project it belongs to if that is known; one without a "/"
-    matches a name at any depth.
+    matches a name at any depth. Of an unknown project the name of ``target`` is known at least: it may be its src.
     """
     globs = [(["**"] if "/" not in p.strip("/") else []) + [part for part in p.split("/") if part not in ("", ".")] for p in exclude]
-    above = target.resolve().relative_to(root.resolve()).as_posix() + "/" if root and target.is_dir() else ""
+    whole = target.resolve()
+    above = (whole.relative_to(root.resolve()).as_posix() if root else whole.name) + "/" if target.is_dir() else ""
     paths = []  # type: List[Path]
     skipped_folders = []  # type: List[str]
     excluded = 0

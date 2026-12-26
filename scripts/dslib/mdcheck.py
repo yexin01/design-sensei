@@ -16,7 +16,7 @@ ROOT_FILES = ("README.md", "CONTRIBUTING.md", "SECURITY.md")
 _SKIP_DIRS = {"node_modules", "dist", "build"}
 
 _FENCE_RE = re.compile(r"^[ \t>]*(`{3,}|~{3,})(.*)$")
-_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
+_COMMENT_RE = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
 _CODE_SPAN_RE = re.compile(r"(?<!`)(`+)(?!`)((?:(?!\n[ \t]*\n).)*?)(?<!`)\1(?!`)", re.S)
 _REFERENCE_RE = re.compile(r"^[ \t]{0,3}\[(?!\^)[^\]\n]+\]:[ \t]*(<[^>\n]*>|\S+)", re.M)
 _HTML_LINK_RE = re.compile(r"<[A-Za-z][^<>]*?\s(?:href|src)\s*=\s*(?:\"([^\"]*)\"|'([^']*)')")
