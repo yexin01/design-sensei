@@ -24,9 +24,11 @@ try {
     process.exit(77);
   }
   const reports = {};
+  const settings = { "no-preference": {}, reduce: { reducedMotion: "reduce" }, "forced-colors": { forcedColors: "active", colorScheme: "dark" } };
   for (const file of pages) {
-    for (const reducedMotion of ["no-preference", "reduce"]) {
-      const context = await browser.newContext({ viewport: { width: 375, height: 700 }, reducedMotion });
+    for (const [name, options] of Object.entries(settings)) {
+      if (name === "forced-colors" && !/good-site|well-designed|audit-dark/.test(file)) continue;
+      const context = await browser.newContext({ viewport: { width: 375, height: 700 }, ...options });
       const page = await context.newPage();
       await page.route(/^https?:/, (route) => route.abort()); // fixtures must not use the network
       await page.goto(pathToFileURL(file).href, { waitUntil: "load" });
@@ -46,7 +48,9 @@ try {
         return [...document.querySelectorAll("*")].reduce((n, el) => n + (read(Element.prototype, "shadowRoot", el)?.adoptedStyleSheets.length || 0),
           read(Document.prototype, "adoptedStyleSheets", document).length);
       });
-      reports[`${require("path").basename(require("path").dirname(file))}:${reducedMotion}`] = report;
+      await page.keyboard.press("Tab"); // whoever walks through the page afterwards starts at its top
+      report.nextTab = await page.evaluate(() => Object.getOwnPropertyDescriptor(Document.prototype, "activeElement").get.call(document)?.getAttribute?.("id"));
+      reports[`${require("path").basename(require("path").dirname(file))}:${name}`] = report;
       await context.close();
     }
   }

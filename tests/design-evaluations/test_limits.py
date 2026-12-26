@@ -42,6 +42,9 @@ CASES = {
     "unclosed-svelte-block": ("a.svelte", "{#if '" + "\\'" * 200000 + "}<p>x</p>{/if}"),
     # each level of nesting once repeated the selectors of all the levels above it
     # a name that stands for a hundred others, each of them for a hundred more
+    "wide-elements": ("a.html", "<!doctype html><title>t</title>" + '<div style="width: 624px">x</div>' * 15000),
+    "wide-elements-nested": ("a.html", "<!doctype html><title>t</title>" + '<div style="width: 624px">' * 15000),
+    "siblings-without-outline": ("a.jsx", "export const A = () => <div>" + '<button className="outline-none">x</button>' * 6000 + "</div>;\n"),
     "query-bomb": ("a.css", "@custom-media --a %s;\n" % ("(--a) " * 160) + "@media (--a) { .a { color: red } }\n" * 400),
 }
 

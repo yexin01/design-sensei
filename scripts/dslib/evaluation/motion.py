@@ -20,7 +20,7 @@ from typing import Callable, Container, Dict, List, Optional, Set, Tuple
 from .. import cssscan
 from .common import (MAX_CANDIDATES, SelectorIndex, class_tokens, closing, covers, inline_decls, last_value, parse_selector, seconds, specificity,
                      split_variants)
-from .context import Context, StyleEntry
+from .context import Context, StyleEntry, minds_motion
 from .project import SourceFile
 
 LAYOUT_PROP = re.compile(r"^(?:(?:min-|max-)?(?:width|height)|top|left|right|bottom|(?:margin|padding|inset)(?:-[a-z-]+)?)$")
@@ -92,17 +92,18 @@ class _Motion(object):
         self.universal = {kind: self._universal_reset(kind) for kind in ("animation", "transition", "scroll")}
 
     # -- CSS coverage ------------------------------------------------------------
-    def keyframes_move(self, name: str) -> bool:
-        blocks = self.ctx.keyframes.get(name)
+    def keyframes_move(self, source: SourceFile, name: str) -> bool:
+        """Whichever of the keyframes with this name the file means."""
+        blocks = self.ctx.keyframes_for(source, name)
         if not blocks:
             return not re.search(r"fade|colou?r|opacity|blink|shimmer|glow", name, re.IGNORECASE)
-        return any(not _STILL_PROP.match(d.prop) for e in blocks for d in e.rule.decls)
+        return all(any(not _STILL_PROP.match(d.prop) for e in entries for d in e.rule.decls) for entries in blocks)
 
     def neutralizes(self, entry: StyleEntry, kind: str, important_only: bool = False) -> Set[str]:
         """The properties of this rule that switch this kind of motion off."""
-        return {d.prop for d in entry.rule.decls if (d.important or not important_only) and self._stops(d, kind)}
+        return {d.prop for d in entry.rule.decls if (d.important or not important_only) and self._stops(entry.source, d, kind)}
 
-    def _stops(self, d: cssscan.Decl, kind: str) -> bool:
+    def _stops(self, source: SourceFile, d: cssscan.Decl, kind: str) -> bool:
         value = d.value.lower()
         if d.prop in _REMOVES:
             return value in ("none", "hidden") and kind != "scroll"
@@ -115,8 +116,8 @@ class _Motion(object):
             parts = _animation_parts(d.value, self.ctx.keyframes) if d.prop == "animation" else []
             return (d.prop in ("animation", "animation-name") and value == "none"
                     or d.prop == "animation-play-state" and value == "paused"
-                    or bool(parts) and not any(self.keyframes_move(n) for n, _, _ in parts)
-                    or d.prop == "animation-name" and value in self.ctx.keyframes and not self.keyframes_move(value))
+                    or bool(parts) and not any(self.keyframes_move(source, n) for n, _, _ in parts)
+                    or d.prop == "animation-name" and value in self.ctx.keyframes and not self.keyframes_move(source, value))
         if d.prop == "transition-property":
             return value == "none" or all(_STILL_PROP.match(p) for p in cssscan.split_list(value))
         if d.prop == "transition":
@@ -177,6 +178,9 @@ class _Motion(object):
         return found
 
     def uncovered(self, entry: StyleEntry, kind: str) -> str:
+        """The first selector of a rule whose motion nobody can switch off; "" when there is none."""
+        if any(map(minds_motion, entry.rule.mixes)):  # @include reduced-motion; ${noMotion}
+            return ""
         for selector in entry.rule.selectors:
             if not self.covered(entry, selector, kind):
                 return selector
@@ -202,7 +206,7 @@ class _Motion(object):
                             continue
                         if self.intensity <= 3 and infinite:
                             ctx.add("MOT-008", rel, d.line, "infinite animation '%s' on %s while motion_intensity is %d" % (name, entry.rule.selectors[0], self.intensity))
-                        if not self.keyframes_move(name):
+                        if not self.keyframes_move(entry.source, name):
                             continue
                         selector = self.uncovered(entry, "animation")
                         if selector:
@@ -217,13 +221,11 @@ class _Motion(object):
             for value, line in entry.rule.applies:
                 self.classes(value.split(), rel, line, None)
 
-        for name, blocks in sorted(ctx.keyframes.items()):
-            seen = set()
-            for entry in blocks:
-                for d in entry.rule.decls:
-                    if LAYOUT_PROP.match(d.prop) and entry.source.rel not in seen:
-                        seen.add(entry.source.rel)
-                        ctx.add("MOT-004", entry.source.rel, d.line, "@keyframes %s animates a layout property (%s)" % (name, d.prop))
+        for name, files in sorted(ctx.keyframes.items()):
+            for rel, entries in files.items():
+                first = next((d for e in entries for d in e.rule.decls if LAYOUT_PROP.match(d.prop)), None)
+                if first is not None:
+                    ctx.add("MOT-004", rel, first.line, "@keyframes %s animates a layout property (%s)" % (name, first.prop))
 
     def transition(self, entry: StyleEntry, d: cssscan.Decl) -> None:
         ctx, rel = self.ctx, entry.source.rel
@@ -296,7 +298,7 @@ class _Motion(object):
                             self.ctx.add("MOT-005", source.rel, d.line, "transition on all properties (inline style)")
                         elif LAYOUT_PROP.match(prop) and duration != 0:
                             self.ctx.add("MOT-004", source.rel, d.line, "transition on a layout property (%s)" % prop)
-                elif d.prop == "animation" and any(self.keyframes_move(n) for n, t, _ in _animation_parts(d.value, self.ctx.keyframes) if t != 0):
+                elif d.prop == "animation" and any(self.keyframes_move(source, n) for n, t, _ in _animation_parts(d.value, self.ctx.keyframes) if t != 0):
                     if not (self.universal["animation"] or self.ctx.project.partial_styles or _handles(source)):
                         self.ctx.add("MOT-001", source.rel, d.line, "inline animation without reduced-motion handling in this file", severity=self.level)
 

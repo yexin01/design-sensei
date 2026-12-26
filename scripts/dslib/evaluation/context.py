@@ -18,65 +18,97 @@ Conditions = Tuple[Tuple[str, str], ...]  # at-rules around a rule as (name, par
 MAX_QUERY = 1000  # characters of a media query while names in it are replaced by what they stand for
 
 
-def _around_content(mixin: cssscan.Block) -> Optional[Conditions]:
-    """The at-rules an SCSS mixin puts around its ``@content``; None when a selector, or more than one way, is around it."""
+def _around_content(mixin: cssscan.Block) -> Set[Optional[Conditions]]:
+    """The at-rules an SCSS mixin, or a ``@custom-variant``, puts around its content, one way each; None: a selector is around it."""
     found = set()  # type: Set[Optional[Conditions]]
     stack = [(mixin, ())]  # type: List[Tuple[cssscan.Block, Optional[Conditions]]]
     while stack:
         block, around = stack.pop()
-        if any(name == "content" for name, _, _ in block.statements):
+        if any(name in ("content", "slot") for name, _, _ in block.statements):
             found.add(around)
         for child in block.children:
             inner = None if child.kind == "rule" or around is None else around
             if inner is not None and child.name in ("media", "container", "supports", "layer"):
                 inner += ((child.name, " ".join(child.prelude.split())),)
             stack.append((child, inner))
-    return found.pop() if len(found) == 1 else None
+    return found
+
+
+def _spaced(name: str) -> str:
+    return re.sub(r"(?<=[a-z\d])(?=[A-Z])", "-", name).lower()  # noMotion: no-motion
 
 
 def _motion_query(name: str) -> str:
     """What a query or mixin that is defined out of sight says about motion, by its name; "" when it is about something else."""
-    if "motion" not in name.lower():
+    name = _spaced(name)
+    if "motion" not in name:
         return ""
-    return "(prefers-reduced-motion: %s)" % ("reduce" if re.search(r"reduc|not|less|(?<![a-z])(?:no|off)(?![a-z])", name, re.IGNORECASE) else "no-preference")
+    return "(prefers-reduced-motion: %s)" % ("reduce" if re.search(r"reduc|not|less|(?<![a-z])(?:no|off)(?![a-z])", name) else "no-preference")
+
+
+def minds_motion(name: str) -> bool:
+    """Does a mixin say, by its name, that it deals with the wish for less motion?"""
+    name = _spaced(name)
+    return bool(re.search(r"motion|anim", name) and re.search(r"reduc|prefer|respect|(?<![a-z])(?:no|off|ok|less|safe)(?![a-z])", name))
+
+
+def _unquoted(value: str) -> str:
+    return re.sub(r"^~?([\"'])(.*)\1$", r"\2", value)
+
+
+# a name in the place of a query: (--calm), #{$calm}, $calm, @calm, ${calm}
+_NAMED_QUERY = re.compile(r"\(\s*(--[\w-]+)\s*\)|#\{\s*(?:[\w-]+\.)?(\$[\w-]+)\s*\}|var\(--js-expr-([\w$-]+)\)|((?<![\w-])[$@][\w-]+)")
 
 
 class _Names(object):
-    """The conditions a project gives a name: ``@custom-media --wide (...)`` and SCSS mixins that wrap ``@content``."""
+    """The conditions a project gives a name: ``@custom-media --wide (...)``, ``$wide: "(...)"``, SCSS mixins that wrap
+    ``@content`` and Tailwind's ``@custom-variant``."""
 
     def __init__(self, sheets: Iterable[Sheet]):
         self.queries = {}  # type: Dict[str, str]
-        self.mixins = {}  # type: Dict[str, Optional[Conditions]]
+        self.wrappers = {}  # type: Dict[str, Set[Optional[Conditions]]]  # by the name of the mixin or variant
         for sheet in sheets:
             stack = [sheet.root]
             while stack:
                 block = stack.pop()
-                if block.kind == "at" and block.name == "mixin":
-                    self.mixins[re.split(r"[\s(]", block.prelude, maxsplit=1)[0]] = _around_content(block)
+                if block.kind == "at" and block.name in ("mixin", "custom-variant"):
+                    around = _around_content(block)
+                    if around:  # one without content is no wrapper
+                        self.wrappers.setdefault(re.split(r"[\s(]", block.prelude, maxsplit=1)[0], set()).update(around)
                     continue
                 stack.extend(block.children)
+                for decl in block.decls:
+                    if decl.prop.startswith("$") and "(" in decl.value and len(decl.value) <= MAX_QUERY:
+                        self.queries[decl.prop] = _unquoted(decl.value)
                 for name, params, _ in block.statements:
-                    if name == "custom-media" and params.startswith("--") and len(params) <= MAX_QUERY:
-                        custom, _, query = params.partition(" ")
+                    if params.startswith(":") and "(" in params and len(params) <= MAX_QUERY:  # Less: @wide: ~"(...)"
+                        self.queries["@" + name] = _unquoted(params[1:].strip())
+                    custom, _, query = params.partition(" ")
+                    if name == "custom-media" and custom.startswith("--") and len(params) <= MAX_QUERY:
                         self.queries[custom] = query.strip()
+                    elif name == "custom-variant" and len(params) <= MAX_QUERY:  # @custom-variant calm (@media (...));
+                        at = re.match(r"\(\s*@media\s+(.*)\)$", query.strip())
+                        self.wrappers.setdefault(custom, set()).add((("media", at.group(1)),) if at else None)
 
     def spelled_out(self, context: Conditions) -> Conditions:
         """The same conditions with each name replaced by what it stands for."""
         out = []  # type: List[Tuple[str, str]]
         for name, params in context:
-            if name == "include":
-                mixin = re.split(r"[\s(]", params, maxsplit=1)[0].split(".")[-1]
-                around, guess = self.mixins.get(mixin), _motion_query(mixin)
+            if name in ("include", "variant"):
+                called = re.split(r"[\s(]", params, maxsplit=1)[0].split(".")[-1]
+                ways = self.wrappers.get(called, set())
+                around = next(iter(ways)) if len(ways) == 1 else None
                 if around is not None:
                     out.extend(around)
                     continue
-                if mixin not in self.mixins and guess:
+                guess = _motion_query(params[params.find(called) + len(called):] if ways else params)  # what a known one does is in its arguments
+                if guess:
                     name, params = "media", guess
-            elif name == "media" and "--" in params:
+            elif name == "media" and re.search(r"--|[$@]", params):
                 for _ in range(3):  # one may be defined by another
                     if len(params) > MAX_QUERY:
                         break
-                    params = re.sub(r"\(\s*(--[\w-]+)\s*\)", lambda m: self.queries.get(m.group(1)) or _motion_query(m.group(1)) or m.group(0), params)
+                    params = _NAMED_QUERY.sub(lambda m: self.queries.get(m.group(m.lastindex or 0)) or _motion_query(m.group(m.lastindex or 0)) or m.group(), params)
             out.append((name, params))
         return tuple(out)
 
@@ -126,11 +158,11 @@ class Context(object):
         names = _Names(sheet for s in project.sources for sheet in s.sheets)
         self.entries = [StyleEntry(s, sheet, rule._replace(context=names.spelled_out(rule.context)) if rule.context else rule)
                         for s in project.sources for sheet in s.sheets for rule in sheet.rules]
-        self.keyframes = {}  # type: Dict[str, List[StyleEntry]]
+        self.keyframes = {}  # type: Dict[str, Dict[str, List[StyleEntry]]]  # by name, then by the file they are written in
         for entry in self.entries:
             name = entry.keyframes()
             if name:
-                self.keyframes.setdefault(name, []).append(entry)
+                self.keyframes.setdefault(name, {}).setdefault(entry.source.rel, []).append(entry)
         self._tokens = {}  # type: Dict[int, List[str]]
         self._all_tokens = None  # type: Optional[List[str]]
         self._pages = None  # type: Optional[List[List[SourceFile]]]
@@ -153,6 +185,11 @@ class Context(object):
     @functools.cached_property
     def by_rel(self) -> Dict[str, SourceFile]:
         return {s.rel: s for s in self.sources}
+
+    def keyframes_for(self, source: SourceFile, name: str) -> List[List[StyleEntry]]:
+        """What ``name`` may stand for in this file: its own keyframes, or else those of each file that has some."""
+        by_file = self.keyframes.get(name, {})
+        return [by_file[source.rel]] if source.rel in by_file else list(by_file.values())
 
     def linked(self, document: SourceFile) -> Tuple[List[SourceFile], bool]:
         """The document and the local files it loads; True when one of its stylesheets cannot be read."""
@@ -189,6 +226,7 @@ class Context(object):
             found = [item for source in page for item in by_file.get(source.rel, ())]
             if found:
                 yield found
+
     @property
     def sources(self) -> List[SourceFile]:
         return self.project.sources

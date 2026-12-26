@@ -10,8 +10,15 @@ from .context import Context
 from .project import MAX_BLOCKS, MAX_BYTES, MAX_ELEMENTS, MAX_FILES
 
 _TO_TOP = re.compile(r"\b(?:back|return|scroll|go|jump|to)\b.*\btop\b|^\W*top\W*$|\u2191", re.IGNORECASE)  # "#" is the address of the page's top
-_LINK_KEY = re.compile(r"\b(?:href|to|url|link)[\"']?\s*:\s*$")  # in a list of links that markup is built from
+_LINK_KEY = re.compile(r"(?:[{,\n]|\*/)[ \t]*[\"']?(?:href|to|url|link)[\"']?\s*:\s*$")  # in a list of links that markup is built from
+_PART_OF_MORE = re.compile(r"\s*[+|]")  # "#" + id, or a type: "#" | string
+_TOGGLE = re.compile(r"^data-(?:bs-)?(?:toggle|dismiss|slide)$")  # Bootstrap makes a button of such a link
 _LOREM = re.compile(r"lorem\s+ipsum", re.IGNORECASE)
+
+
+def _leads_nowhere(text: str, at: int) -> bool:
+    """Is the "#" at this offset all that a link in a list has for an address?"""
+    return bool(_LINK_KEY.search(text[max(0, at - 80):at])) and not _PART_OF_MORE.match(text[at + 3:at + 80])
 
 
 NAMED_SKIPS = 5
@@ -55,7 +62,7 @@ def check(ctx: Context) -> None:
         if hits:
             ctx.add("TECH-002", source.rel, min(hits))
         dead = [n.line for n in scan.nodes if (n.lname == "a" and is_dom(n, source.dialect) or n.name in LINK_COMPONENTS)
-                and n.static("href", "to") == "#" and not _TO_TOP.search(n.text() + " " + (n.static("aria-label") or ""))]
-        dead += [line for offset, line, value in scan.strings if value == "#" and _LINK_KEY.search(source.text[max(0, offset - 24):offset])]
+                and n.static("href", "to") == "#" and not _TO_TOP.search(n.text() + " " + (n.static("aria-label") or "")) and not any(_TOGGLE.match(a.name) for a in n.attrs)]
+        dead += [line for offset, line, value in scan.strings if value == "#" and _leads_nowhere(source.text, offset)]
         if dead:
             ctx.add("TECH-003", source.rel, min(dead), "%d link%s to \"#\"" % (len(dead), "" if len(dead) == 1 else "s"))

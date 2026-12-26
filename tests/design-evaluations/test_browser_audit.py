@@ -206,6 +206,14 @@ class BrowserAuditTests(unittest.TestCase):
         page = (HERE / "fixtures" / "audit-focus" / "index.html").read_text(encoding="utf-8")
         self.assertEqual(self.ids(report["focus"]["noVisibleStyle"]), sorted(re.findall(r' id="(no-[\w-]+)"', page)))
         self.assertEqual(report["focus"]["reasons"], {"a part that the browser draws may show it": 2})
+        self.assertEqual(report["nextTab"], "yes-ring")
+
+    def test_what_moves_inside_a_component_is_found(self):
+        self.assertEqual([m["selector"] for m in self.report("audit-focus")["motion"]["moving"]], ["x-card >>> p"])
+
+    def test_forced_colours_replace_those_of_the_page(self):
+        for page in ("good-site", "well-designed", "audit-dark"):
+            self.assertEqual(self.report(page, "forced-colors")["contrast"]["failures"], [], page)
 
     def test_text_that_has_not_faded_in_is_unverified_and_a_closed_drawer_is_no_layer(self):
         report = self.report("audit-focus")
@@ -229,13 +237,15 @@ class BrowserAuditTests(unittest.TestCase):
         self.assertNotIn("blended", self.ids(contrast["failures"]))
         self.assertNotIn("fine", self.ids(contrast["failures"]))
         self.assertEqual(contrast["reasons"].get("blend mode"), 1)
+        self.assertEqual(contrast["reasons"].get("inset shadow"), 1)
         self.assertEqual(contrast["reasons"].get("list box highlight"), 1)  # the browser draws it in its own colours
         self.assertNotIn("hunter2", json.dumps(self.report("audit-findings")))
 
     def test_an_enlarged_hit_area_counts(self):
         found = self.ids(self.report("audit-findings")["tapTargets"]["undersized"])
         self.assertIn("decorated", found)  # an underline below the button adds no hit area
-        for name in ("by-child", "by-pseudo", "by-offset", "a.logo"):
+        self.assertIn("made-small", found)
+        for name in ("by-child", "by-pseudo", "by-offset", "a.logo", "as-given"):  # the last has the size that the browser gives it
             self.assertNotIn(name, found)
 
     def test_overflow_to_the_left_of_a_right_to_left_page(self):

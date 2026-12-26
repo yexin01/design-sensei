@@ -28,8 +28,9 @@
   };
   const [childNodes, parentElement, parentNode, textContent, contains, rootOf, position, append] =
     ["childNodes", "parentElement", "parentNode", "textContent", "contains", "getRootNode", "compareDocumentPosition", "appendChild"].map((name) => native(Node, name));
-  const [localName, children, classList, shadowRoot, assignedSlot, nextSibling, matches, attr, hasAttribute, rectOf, scrollWidth, clientWidth] =
-    ["localName", "children", "classList", "shadowRoot", "assignedSlot", "nextElementSibling", "matches", "getAttribute", "hasAttribute", "getBoundingClientRect", "scrollWidth", "clientWidth"].map((name) => native(Element, name));
+  const [localName, children, classList, shadowRoot, assignedSlot, previous, next, matches, attr, hasAttribute, rectOf, prepend] =
+    ["localName", "children", "classList", "shadowRoot", "assignedSlot", "previousElementSibling", "nextElementSibling", "matches", "getAttribute", "hasAttribute", "getBoundingClientRect", "prepend"].map((name) => native(Element, name));
+  const [scrollWidth, clientWidth, scrollLeft, scrollTop, scrollTo] = ["scrollWidth", "clientWidth", "scrollLeft", "scrollTop", "scrollTo"].map((name) => native(Element, name));
   const zoomOf = "currentCSSZoom" in Element.prototype ? native(Element, "currentCSSZoom") : () => 1;
   const ofDocument = (name, ...args) => native(Document, name)(document, ...args);
   const act = (el, name, options) => native(el instanceof SVGElement ? SVGElement : HTMLElement, name)(el, options);
@@ -66,6 +67,9 @@
     }
   };
   collect(root, true);
+  const scopes = [document, ...elements.map(shadowRoot).filter(Boolean)];
+  // those of the document leave out what is inside a shadow root
+  const animations = () => scopes.flatMap((scope) => (scope === document ? ofDocument("getAnimations") : scope.getAnimations()));
   const up = (el) => assignedSlot(el) || parentElement(el) || hostOf(parentNode(el));
   const chain = (el) => {
     const out = [];
@@ -81,8 +85,9 @@
     }
     return out;
   };
-  const following = (el, limit, out = []) => { // the first siblings after it, each with what it starts with
-    for (let node = nextSibling(el); node && limit--; node = nextSibling(node)) out.push(node, ...descendants(node, 5));
+  const siblings = (el, step, limit) => { // the nearest ones before or after it, each with what it starts with
+    const out = [];
+    for (let node = step(el); node && limit--; node = step(node)) out.push(node, ...descendants(node, 5));
     return out;
   };
 
@@ -220,14 +225,14 @@
   };
   const hex = (c) => "#" + [0, 1, 2].map((i) => Math.round(c[i]).toString(16).padStart(2, "0")).join("");
 
-  // The canvas under everything: white, or dark in a dark colour scheme.
-  const canvasColour = () => {
+  // What a colour comes to on this page.
+  const drawnAs = (property, colour) => {
     const probe = make("span");
-    probe.style.cssText = "display: none !important; color-scheme: inherit !important; background-color: Canvas !important";
+    probe.style.cssText = `display: none !important; color-scheme: inherit !important; ${property}: ${colour} !important`;
     append(doc, probe);
-    const colour = rgba(css(probe).backgroundColor);
+    const drawn = css(probe).getPropertyValue(property);
     probe.remove();
-    return colour;
+    return drawn;
   };
 
   // Read once per element during the contrast pass, which changes nothing on the page.
@@ -239,15 +244,23 @@
     return !/^(none|normal)$/.test(s.content) && /absolute|fixed/.test(s.position) && parseFloat(s.width) >= r.width / 2 && parseFloat(s.height) >= r.height / 2 &&
       (rgba(s.backgroundColor)[3] > 0 || s.backgroundImage !== "none");
   });
+  const COLOUR = /[a-z-]+\([^()]*\)/i; // computed colours are functions
+  const shadowsOf = (value) => (value === "none" ? [] : value.split(/,\s*(?![^()]*\))/).map((shadow) => {
+    const [x, y, blur, spread = 0] = (shadow.replace(COLOUR, "").match(/-?[\d.]+(?=px)/g) || []).map(Number);
+    return { x, y, blur, spread, inset: shadow.includes("inset"), colour: (shadow.match(COLOUR) || ["black"])[0] };
+  }));
+  // an inset shadow can paint the whole box, as a border drawn that way does not
+  const fills = (s, r) => shadowsOf(s.boxShadow).some(({ x, y, spread, inset }) => inset && (Math.abs(x) + spread >= r.width / 2 || Math.abs(y) + spread >= r.height / 2));
   // Why what is drawn differs from the computed colours, if it does.
-  const altered = (s, alpha) => (s.mixBlendMode !== "normal" ? "blend mode" : s.filter !== "none" || (s.backdropFilter !== "none" && alpha < 0.999) ? "filter" : null);
+  const altered = (s, r, alpha) => (s.mixBlendMode !== "normal" ? "blend mode" : s.filter !== "none" || (s.backdropFilter !== "none" && alpha < 0.999) ? "filter"
+    : fills(s, r) ? "inset shadow" : null);
   // Elements whose colours are in motion: a reveal on scroll, a theme transition, a pulse.
-  const recolouring = () => new Set(ofDocument("getAnimations").filter((a) => a.playState === "running" && a.effect && !a.effect.pseudoElement &&
+  const recolouring = () => new Set(animations().filter((a) => a.playState === "running" && a.effect && !a.effect.pseudoElement &&
     a.effect.getKeyframes().some((frame) => Object.keys(frame).some((key) => /^(opacity|color|background|filter|fill|visibility)/.test(key)))).map((a) => a.effect.target));
   const box = remember((node) => {
     const s = css(node), r = rectOf(node), colour = rgba(s.backgroundColor), image = s.backgroundImage !== "none";
     return { r, contents: s.display === "contents", image, colour, paints: image || colour[3] > 0, opacity: parseFloat(s.opacity),
-      altered: altered(s, colour[3]), covered: s.display !== "contents" && pseudoLayer(node, r) };
+      altered: altered(s, r, colour[3]), covered: s.display !== "contents" && pseudoLayer(node, r) };
   });
   const stacking = remember((node) => { // null for a box in the flow
     if (matches(node, ":modal, :popover-open")) return Infinity; // the top layer
@@ -325,10 +338,11 @@
     return false;
   };
 
-  const inkOf = (el, s, pseudo) => {
+  const inkOf = (el, s, pseudo, forced) => {
     const svg = el instanceof SVGElement;
     if (svg ? s.fill === "none" || s.fill.startsWith("url(") : s.webkitBackgroundClip === "text") return null;
-    const [r, g, b, a] = rgba(svg ? s.fill : s.webkitTextFillColor); // the text's colour unless a page overrides it
+    // the fill is the text's colour unless a page overrides it, but it does not tell what forced colours make of either
+    const [r, g, b, a] = rgba(svg ? s.fill : forced ? s.color : s.webkitTextFillColor);
     const alpha = a * (svg ? parseFloat(s.fillOpacity) : pseudo ? parseFloat(s.opacity) : 1);
     return alpha ? [r, g, b, alpha] : null;
   };
@@ -364,7 +378,8 @@
       const [text, pseudo] = typed(el) || [""];
       if (LETTERS.test(text)) texts.push([el, text, () => [contentBox(el)], pseudo]);
     }
-    const under = canvasColour(), moving = recolouring();
+    const under = rgba(drawnAs("background-color", "Canvas")), moving = recolouring(); // the canvas is white, or dark in a dark colour scheme
+    const forced = drawnAs("color", "rgb(1, 2, 3)") !== "rgb(1, 2, 3)"; // Windows contrast themes and the like
     const failures = [], missed = tally();
     missed.add("inside a frame", frames());
     missed.add("past the element limit", unseen.size);
@@ -378,7 +393,7 @@
       if (!shown(el)) { missed.add("transparent for now", Number(shown(el, true, true))); continue; } // it may still fade in
       if (checked >= MAX_TEXTS) { missed.add("past the text limit"); continue; }
       const style = pseudo ? getComputedStyle(el, pseudo) : s;
-      const ink = inkOf(el, style, pseudo);
+      const ink = inkOf(el, style, pseudo, forced);
       let colours = ink ? paint(el, ink, under, moving) : "text colour cannot be read";
       if (localName(el) === "select" && (el.multiple || el.size > 1)) colours = "list box highlight";
       if (typeof colours !== "string" && overlapped(el, rects, painters)) colours = "something else is drawn there";
@@ -438,13 +453,17 @@
   const inSentence = (el) => css(el).display === "inline" && parentElement(el) &&
     [...childNodes(parentElement(el))].some((n) => n instanceof Text && textContent(n).trim().length > 1);
 
+  // a checkbox, radio button or slider as large as the browser makes it is exempt
+  const sizedByBrowser = (el) => /^(checkbox|radio|range)$/.test(el.type) && css(el).appearance !== "none" && el.computedStyleMap &&
+    ["width", "height"].every((name) => String(el.computedStyleMap().get(name)) === "auto");
+
   const tapTargets = () => {
     const targets = query(TARGETS).filter(visible).map((el) => ({ el, r: hitBox(el) }));
     const small = (r) => r.width < 23.5 || r.height < 23.5;
     const undersized = [];
     let spacingExempt = 0;
     for (const t of targets.slice(0, MAX_TARGETS).filter((t) => small(t.r))) {
-      if (inSentence(t.el)) continue;
+      if (inSentence(t.el) || sizedByBrowser(t.el)) continue;
       const full = reach(t.el, t.r);
       if (!small(full)) continue;
       const cx = t.r.left + t.r.width / 2, cy = t.r.top + t.r.height / 2;
@@ -516,12 +535,8 @@
 
   // ---- focus visibility (best effort) ---------------------------------------
   const seen = (colour) => (rgba(colour)[3] < 0.01 ? "" : colour);
-  const COLOUR = /[a-z-]+\([^()]*\)/i; // computed colours are functions
   // the shadows that show: one without a colour, or without offset, blur and spread, draws nothing
-  const cast = (value) => value.split(/,\s*(?![^()]*\))/).filter((shadow) => {
-    const [x, y, blur, spread = 0] = (shadow.replace(COLOUR, "").match(/-?[\d.]+(?=px)/g) || []).map(Number);
-    return (x || y || blur || spread > 0) && seen((shadow.match(COLOUR) || ["black"])[0]);
-  });
+  const cast = (value) => shadowsOf(value).filter(({ x, y, blur, spread, colour }) => (x || y || blur || spread > 0) && seen(colour));
   const effects = (value) => value.replace(/drop-shadow\(([a-z-]+\([^()]*\))[^()]*\)/gi, (all, colour) => seen(colour) && all)
     .replace(/none|(brightness|contrast|saturate|opacity)\(1\)|(blur|grayscale|sepia|invert|hue-rotate)\(0(px|deg)?\)/g, "").trim();
   const STILL = /^(none|matrix\(1, 0, 0, 1, 0, 0\)|1|0px|0deg)$/;
@@ -541,18 +556,75 @@
       s.display, s.visibility, s.opacity, s.clipPath, effects(s.filter), [s.transform, s.translate, s.scale, s.rotate].filter((value) => !STILL.test(value)),
       node instanceof SVGElement && [s.fill, s.stroke, s.strokeWidth], which && [s.content, s.width, s.height, s.top, s.right, s.bottom, s.left]];
   };
-  const drawing = (node) => visible(node) && JSON.stringify([rectOf(node), look(node), look(node, "::before"), look(node, "::after")]);
+  const drawing = (nodes) => nodes.map((node) => visible(node) && JSON.stringify([rectOf(node), look(node), look(node, "::before"), look(node, "::after")])).join();
   // Scripts cannot read how the parts of these look, such as the thumb of a slider or the day in a date.
   const DRAWN_BY_BROWSER = "input:is([type=range], [type=color], [type=file], [type=date], [type=time], [type=month], [type=week], [type=datetime-local])";
+  const MAX_DEPTH = 30; // boxes around a control: a change further out does not show where the focus is
   const sheetsOf = (scope) => (scope === document ? ofDocument("adoptedStyleSheets") : scope.adoptedStyleSheets);
   const activeIn = (scope) => (scope === document ? ofDocument("activeElement") : scope.activeElement);
+  // Lets the page react: scripts often style the focus in a promise, or in the next frame. A tab in the background draws
+  // none and slows its timers down, but still delivers messages.
+  const turn = (frame) => new Promise((resolve) => {
+    if (frame && !ofDocument("hidden")) {
+      requestAnimationFrame(() => setTimeout(resolve));
+      setTimeout(resolve, 100);
+    } else {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => (port1.close(), resolve());
+      port2.postMessage(null);
+    }
+  });
+  // A ring may grow and an underline slide in: judge where they end, or half-way when they never do.
+  const finish = (known) => animations().filter((animation) => !known.has(animation) && animation.effect).forEach((animation) => {
+    const { iterations, delay, duration } = animation.effect.getComputedTiming();
+    try {
+      if (iterations === Infinity) animation.currentTime = delay + duration / 2;
+      else animation.finish();
+    } catch (error) { /* one that follows the scroll position has no end */ }
+  });
 
-  const focusStyles = () => {
+  // Focuses a control and looks for what changes: true, false, or why that cannot be told.
+  const showsFocus = async (el) => {
+    // a hidden checkbox or radio is drawn by its label or by an element beside it
+    const standIns = matches(el, "input") ? [el, ...labelsOf(el), ...siblings(el, next, 1)] : [el];
+    const around = chain(el).slice(0, MAX_DEPTH);
+    const near = [...new Set([...standIns, ...siblings(el, previous, 1), ...siblings(el, next, 1), ...around.slice(1, 4), ...descendants(el, 10)])];
+    const known = new Set(animations()), resting = drawing(near);
+    // a date field, or the page, scrolls to what has the focus all the same: that moves everything, but shows nothing
+    const scrolled = chain(el).map((node) => [node, scrollLeft(node), scrollTop(node)]);
+    const settle = () => {
+      finish(known);
+      for (const [node, left, top] of scrolled) if (scrollLeft(node) !== left || scrollTop(node) !== top) scrollTo(node, { left, top, behavior: "instant" });
+    };
+    const focused = () => activeIn(rootOf(el)) === el && matches(el, ":focus-visible");
+    act(el, "focus", { preventScroll: true, focusVisible: true });
+    if (!focused()) return "could not be focused";
+    if (!standIns.some(visible)) return "not visible when focused";
+    settle();
+    if (drawing(near) !== resting || (visible(el) && css(el).outlineStyle === "auto" && px(css(el).outlineWidth) > 0)) return true;
+    if (matches(el, DRAWN_BY_BROWSER)) return "a part that the browser draws may show it";
+    // or does it show later, or further away: on any box around it, or beside one of the nearest?
+    await turn(true);
+    if (!focused()) return "could not be focused";
+    settle();
+    const late = drawing(near) !== resting;
+    const far = [...new Set([...around, ...around.slice(0, 4).flatMap((node) => [...siblings(node, previous, 8), ...siblings(node, next, 8)]), ...descendants(el, 60)])];
+    const during = drawing(far);
+    act(el, "blur");
+    await turn(true);
+    settle();
+    const after = drawing(far);
+    if (after === during && !late) return false;
+    await turn(true);
+    settle();
+    return drawing(far) === after || "something around it keeps changing";
+  };
+
+  const focusStyles = async () => {
     // Constructed, so that a CSP without unsafe-inline does not block it, and layered, so that its !important beats
     // the page's. It ends transitions and holds CSS animations still: then only focus changes what is drawn.
     const sheet = new CSSStyleSheet();
     sheet.replaceSync("@layer design-sensei-audit { *, *::before, *::after { transition: none !important; animation-play-state: paused !important; } }");
-    const scopes = [document, ...elements.map(shadowRoot).filter(Boolean)];
     let before = activeIn(document);
     while (before && shadowRoot(before) && activeIn(shadowRoot(before))) before = activeIn(shadowRoot(before));
     const held = before && before !== body && before !== doc && { focusVisible: matches(before, ":focus-visible"), preventScroll: true };
@@ -570,28 +642,16 @@
       for (const scope of scopes) sheetsOf(scope).push(sheet);
       if (held) act(before, "blur");
       for (const el of controls.slice(0, MAX_FOCUS)) {
-        // a hidden checkbox or radio is drawn by its label or by an element after it
-        const standIns = matches(el, "input") ? [el, ...labelsOf(el), ...following(el, 1)] : [el];
-        const near = [...new Set([...standIns, ...following(el, 1), ...chain(el).slice(1, 4), ...descendants(el, 10)])];
-        const resting = near.map(drawing).join();
-        act(el, "focus", { preventScroll: true, focusVisible: true });
-        if (activeIn(rootOf(el)) !== el || !matches(el, ":focus-visible")) missed.add("could not be focused");
-        else if (!standIns.some(visible)) missed.add("not visible when focused");
-        else if (near.map(drawing).join() !== resting || (visible(el) && css(el).outlineStyle === "auto" && px(css(el).outlineWidth) > 0)) checked++;
-        else if (css(el).transitionDuration.split(",").some(parseFloat)) missed.add("transition could not be switched off");
-        else if (matches(el, DRAWN_BY_BROWSER)) missed.add("a part that the browser draws may show it");
-        else {
-          // or is it shown further away: on any box around it, or on something after one of the nearest?
-          const far = [...new Set([...chain(el), ...chain(el).slice(0, 4).flatMap((node) => following(node, 8)), ...descendants(el, 60)])];
-          const focused = far.map(drawing).join();
-          act(el, "blur");
-          checked++;
-          if (far.map(drawing).join() === focused) noVisibleStyle.push({ selector: selector(el) });
-        }
+        await turn(); // what the last blur started
+        const result = await showsFocus(el);
         act(el, "blur");
+        if (typeof result === "string") missed.add(result);
+        else checked++;
+        if (result === false) noVisibleStyle.push({ selector: selector(el) });
       }
     } finally {
       if (held) act(before, "focus", held);
+      else rewind();
       // a text field brings its own selection back with the focus
       if (!(held && matches(before, "input, textarea"))) {
         if (!picked) selection.removeAllRanges();
@@ -600,10 +660,25 @@
       laidOut.forEach((animation) => animation.cancel());
       window.scrollTo({ left: x, top: y, behavior: "instant" });
       void doc.offsetHeight; // apply the last blur and the returned focus while transitions are still off
-      for (const scope of scopes) sheetsOf(scope).splice(sheetsOf(scope).indexOf(sheet), 1);
+      for (const scope of scopes) {
+        const at = sheetsOf(scope).indexOf(sheet); // gone if the page has replaced its own meanwhile
+        if (at >= 0) sheetsOf(scope).splice(at, 1);
+      }
     }
     const skipped = Math.max(controls.length - MAX_FOCUS, 0);
     return { checked, ...missed.report(), skipped, total: noVisibleStyle.length, noVisibleStyle: noVisibleStyle.slice(0, LIMIT) };
+  };
+
+  // The next Tab goes on from where the focus was last: make that the top of the page.
+  const rewind = () => {
+    const top = make("span");
+    top.tabIndex = -1;
+    top.style.cssText = "all: initial !important; position: fixed !important";
+    prepend(doc, top);
+    act(top, "focus", { preventScroll: true });
+    top.remove();
+    const trapped = activeIn(document); // by a dialog that keeps the focus to itself
+    if (trapped && trapped !== body && trapped !== doc) act(trapped, "blur");
   };
 
   // ---- headings and accessible names ----------------------------------------
@@ -654,7 +729,7 @@
 
   // ---- motion ----------------------------------------------------------------
   const motion = () => {
-    const running = ofDocument("getAnimations").filter((a) => a.playState === "running");
+    const running = animations().filter((a) => a.playState === "running");
     const moving = [];
     let infinite = 0;
     for (const animation of running) {

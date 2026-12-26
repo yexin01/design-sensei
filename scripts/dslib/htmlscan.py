@@ -40,7 +40,8 @@ _REGEX_LITERAL = re.compile(r"/(?![*/\s])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[
 _JSX_CHILD = re.compile(r"[<{]")
 _JSX_CLOSE = re.compile(r"</\s*([\w$.:-]*)\s*>")
 _TEMPLATE_PART = re.compile(r"`|\$\{|\\.", re.DOTALL)
-_IDENTIFIER = re.compile(r"\s*([A-Za-z_$][\w$]*)\s*\Z")
+# what a hole of a template is called: ${name}, ${theme.name}, ${(props) => props.theme.name}, ${name("md")} or ${name`...`}
+_HOLE_NAME = re.compile(r"\s*(?:(?:\([^()]*\)|[\w$]+)\s*=>\s*)?([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*(?:[(`].*)?\Z", re.DOTALL)
 _ASSIGNED = re.compile(r"\b([A-Za-z_$][\w$]*)\s*(?::[^=;`]{0,80})?=\s*\Z")
 _TEMPLATE_TAG = re.compile(r"((?:\bstyled(?:\.\w+|\([^()`]*\))(?:\.attrs\([^`]*?\))?(?:<[^`<>]*>)?)|\bcss|\bkeyframes|\bcreateGlobalStyle|\binjectGlobal)\s*$")
 _IMPORT_PREFIX = re.compile(r"(?:\bfrom|\bimport|\brequire\s*\(|\bimport\s*\()\s*$")
@@ -135,7 +136,7 @@ class Node(object):
 class Template(NamedTuple):
     line: int
     tag: str  # "styled.button", "css", "keyframes"...; "" for an ordinary string
-    content: str  # with ``var(--js-expr)`` for each ${...}, and in a tagged one ``var(--js-expr-name)`` for ${name}
+    content: str  # with ``var(--js-expr)`` for each ${...}, and in a tagged one ``var(--js-expr-theme-name)`` for ${theme.name}
     assigned: str  # the variable it is the value of
 
 
@@ -300,8 +301,8 @@ class _Js(object):
                 if end is None:
                     i = len(text)
                     break
-                name = _IDENTIFIER.match(text[m.end():end - 1]) if tag else None
-                chunks.append("var(--js-expr%s)" % ("-" + name.group(1) if name else "") + "\n" * text.count("\n", m.start(), end))
+                name = _HOLE_NAME.match(text[m.end():end - 1]) if tag else None
+                chunks.append("var(--js-expr%s)" % ("-" + name.group(1).replace(".", "-") if name else "") + "\n" * text.count("\n", m.start(), end))
                 i = end
             else:
                 chunks.append(m.group(0))
