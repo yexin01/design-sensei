@@ -16,6 +16,7 @@ _STRING = {'"': re.compile(r'"(?:\\.|[^"\\\n])*"?', re.DOTALL), "'": re.compile(
 _AT = re.compile(r"^@([-\w]+)\s*(.*)$", re.DOTALL)
 _IMPORTANT = re.compile(r"!\s*important$", re.IGNORECASE)  # on a stripped value
 MAX_SELECTORS = 48
+MAX_NESTING = 64  # blocks inside blocks: nobody writes deeper ones, and reading them would take their depth squared
 
 
 class Decl(NamedTuple):
@@ -251,9 +252,9 @@ def style_rules(root: Block) -> Iterator[StyleRule]:
     with their at-rule name as selector (``@font-face``).
     """
     counter = [0]
-    stack = [(root, (), ())]  # type: List[Tuple[Block, Tuple[str, ...], Tuple[Tuple[str, str], ...]]]
+    stack = [(root, (), (), 0)]  # type: List[Tuple[Block, Tuple[str, ...], Tuple[Tuple[str, str], ...], int]]
     while stack:
-        block, selectors, context = stack.pop()
+        block, selectors, context, depth = stack.pop()
         if block.kind == "rule":
             selectors = _combine(selectors, " ".join(block.prelude.split()))
         elif block.kind == "at":
@@ -267,5 +268,7 @@ def style_rules(root: Block) -> Iterator[StyleRule]:
         if own and (block.decls or applies or mixes):
             counter[0] += 1
             yield StyleRule(own, tuple(block.decls), block.line, context, counter[0], applies, mixes)
+        if block.children and depth >= MAX_NESTING:
+            raise ValueError("blocks nested deeper than %d levels" % MAX_NESTING)
         for child in reversed(block.children):
-            stack.append((child, selectors, context))
+            stack.append((child, selectors, context, depth + 1))

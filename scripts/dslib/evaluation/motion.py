@@ -15,7 +15,7 @@ from __future__ import annotations
 import itertools
 import posixpath
 import re
-from typing import Callable, Dict, List, Optional, Set, Tuple
+from typing import Callable, Container, Dict, List, Optional, Set, Tuple
 
 from .. import cssscan
 from .common import (MAX_CANDIDATES, SelectorIndex, class_tokens, closing, covers, inline_decls, last_value, parse_selector, seconds, specificity,
@@ -34,8 +34,9 @@ _UNIVERSAL = {"*", "*::before", "*::after", "*:before", "*:after", "html *", "bo
 _REMOVES = ("display", "visibility", "content")  # these stop motion without touching the property that declares it
 
 
-def _animation_parts(value: str) -> List[Tuple[str, Optional[float], bool]]:
-    """(name, duration in seconds, infinite) for each animation in an ``animation`` shorthand."""
+def _animation_parts(value: str, known: Container[str]) -> List[Tuple[str, Optional[float], bool]]:
+    """(name, duration in seconds, infinite) for each animation in an ``animation`` shorthand. ``known``: the names of
+    the project's keyframes, among them those that styled components insert (``var(--js-expr-name)``)."""
     out = []
     for item in cssscan.split_list(value):
         name, duration, infinite = "", None, False
@@ -45,7 +46,7 @@ def _animation_parts(value: str) -> List[Tuple[str, Optional[float], bool]]:
                 duration = seconds(low) if duration is None else duration
             elif low == "infinite":
                 infinite = True
-            elif low in _ANIM_KEYWORDS or "(" in low or re.match(r"^-?\d*\.?\d+$", low):
+            elif token not in known and (low in _ANIM_KEYWORDS or "(" in low or re.match(r"^-?\d*\.?\d+$", low)):
                 continue
             else:
                 name = token.strip("\"'")
@@ -111,7 +112,7 @@ class _Motion(object):
             times = [seconds(v) for v in cssscan.split_list(value)]
             return bool(times) and all(t is not None and t <= 0.02 for t in times)
         if kind == "animation":
-            parts = _animation_parts(value) if d.prop == "animation" else []
+            parts = _animation_parts(d.value, self.ctx.keyframes) if d.prop == "animation" else []
             return (d.prop in ("animation", "animation-name") and value == "none"
                     or d.prop == "animation-play-state" and value == "paused"
                     or bool(parts) and not any(self.keyframes_move(n) for n, _, _ in parts)
@@ -194,10 +195,10 @@ class _Motion(object):
             for d in entry.rule.decls:
                 value = d.value.lower()
                 if d.prop in ("animation", "animation-name") and not paused:
-                    parts = _animation_parts(d.value) if d.prop == "animation" else [(n, None, False) for n in cssscan.split_list(d.value) if n.lower() != "none"]
+                    parts = _animation_parts(d.value, ctx.keyframes) if d.prop == "animation" else [(n, None, False) for n in cssscan.split_list(d.value) if n.lower() != "none"]
                     for name, duration, infinite in parts:
                         infinite = infinite or infinite_count
-                        if duration == 0 or name.startswith("var("):
+                        if duration == 0 or name.startswith("var(") and name not in ctx.keyframes:
                             continue
                         if self.intensity <= 3 and infinite:
                             ctx.add("MOT-008", rel, d.line, "infinite animation '%s' on %s while motion_intensity is %d" % (name, entry.rule.selectors[0], self.intensity))
@@ -294,7 +295,7 @@ class _Motion(object):
                             self.ctx.add("MOT-005", source.rel, d.line, "transition on all properties (inline style)")
                         elif LAYOUT_PROP.match(prop) and duration != 0:
                             self.ctx.add("MOT-004", source.rel, d.line, "transition on a layout property (%s)" % prop)
-                elif d.prop == "animation" and any(self.keyframes_move(n) for n, t, _ in _animation_parts(d.value) if t != 0):
+                elif d.prop == "animation" and any(self.keyframes_move(n) for n, t, _ in _animation_parts(d.value, self.ctx.keyframes) if t != 0):
                     if not (self.universal["animation"] or self.ctx.project.partial_styles or _handles(source)):
                         self.ctx.add("MOT-001", source.rel, d.line, "inline animation without reduced-motion handling in this file", severity=self.level)
 
@@ -355,11 +356,10 @@ def _resolve_import(ctx: Context, source: SourceFile, spec: str) -> Optional[Sou
         bases = [spec[2:], "src/" + spec[2:]]
     else:
         return None
-    by_rel = {s.rel: s for s in ctx.sources}
     for base in bases:
         for suffix in ("", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte", "/index.ts", "/index.tsx", "/index.js"):
-            if base + suffix in by_rel:
-                return by_rel[base + suffix]
+            if base + suffix in ctx.by_rel:
+                return ctx.by_rel[base + suffix]
     return None
 
 

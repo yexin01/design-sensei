@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import posixpath
 import re
 from typing import Any, Dict, Iterable, Iterator, List, NamedTuple, Optional, Set, Tuple
@@ -11,6 +12,73 @@ from ..htmlscan import Node
 from .common import class_tokens
 from .project import Project, Sheet, SourceFile
 from .rules import RULES, Finding, make
+
+
+Conditions = Tuple[Tuple[str, str], ...]  # at-rules around a rule as (name, params), outermost first
+MAX_QUERY = 1000  # characters of a media query while names in it are replaced by what they stand for
+
+
+def _around_content(mixin: cssscan.Block) -> Optional[Conditions]:
+    """The at-rules an SCSS mixin puts around its ``@content``; None when a selector, or more than one way, is around it."""
+    found = set()  # type: Set[Optional[Conditions]]
+    stack = [(mixin, ())]  # type: List[Tuple[cssscan.Block, Optional[Conditions]]]
+    while stack:
+        block, around = stack.pop()
+        if any(name == "content" for name, _, _ in block.statements):
+            found.add(around)
+        for child in block.children:
+            inner = None if child.kind == "rule" or around is None else around
+            if inner is not None and child.name in ("media", "container", "supports", "layer"):
+                inner += ((child.name, " ".join(child.prelude.split())),)
+            stack.append((child, inner))
+    return found.pop() if len(found) == 1 else None
+
+
+def _motion_query(name: str) -> str:
+    """What a query or mixin that is defined out of sight says about motion, by its name; "" when it is about something else."""
+    if "motion" not in name.lower():
+        return ""
+    return "(prefers-reduced-motion: %s)" % ("reduce" if re.search(r"reduc|not|less|(?<![a-z])(?:no|off)(?![a-z])", name, re.IGNORECASE) else "no-preference")
+
+
+class _Names(object):
+    """The conditions a project gives a name: ``@custom-media --wide (...)`` and SCSS mixins that wrap ``@content``."""
+
+    def __init__(self, sheets: Iterable[Sheet]):
+        self.queries = {}  # type: Dict[str, str]
+        self.mixins = {}  # type: Dict[str, Optional[Conditions]]
+        for sheet in sheets:
+            stack = [sheet.root]
+            while stack:
+                block = stack.pop()
+                if block.kind == "at" and block.name == "mixin":
+                    self.mixins[re.split(r"[\s(]", block.prelude, maxsplit=1)[0]] = _around_content(block)
+                    continue
+                stack.extend(block.children)
+                for name, params, _ in block.statements:
+                    if name == "custom-media" and params.startswith("--") and len(params) <= MAX_QUERY:
+                        custom, _, query = params.partition(" ")
+                        self.queries[custom] = query.strip()
+
+    def spelled_out(self, context: Conditions) -> Conditions:
+        """The same conditions with each name replaced by what it stands for."""
+        out = []  # type: List[Tuple[str, str]]
+        for name, params in context:
+            if name == "include":
+                mixin = re.split(r"[\s(]", params, maxsplit=1)[0].split(".")[-1]
+                around, guess = self.mixins.get(mixin), _motion_query(mixin)
+                if around is not None:
+                    out.extend(around)
+                    continue
+                if mixin not in self.mixins and guess:
+                    name, params = "media", guess
+            elif name == "media" and "--" in params:
+                for _ in range(3):  # one may be defined by another
+                    if len(params) > MAX_QUERY:
+                        break
+                    params = re.sub(r"\(\s*(--[\w-]+)\s*\)", lambda m: self.queries.get(m.group(1)) or _motion_query(m.group(1)) or m.group(0), params)
+            out.append((name, params))
+        return tuple(out)
 
 
 class StyleEntry(NamedTuple):
@@ -55,7 +123,9 @@ class Context(object):
         self.catalog = catalog_sources
         self.findings: List[Finding] = []
         self._seen: Set[Tuple[str, str, int, str]] = set()
-        self.entries = [StyleEntry(s, sheet, rule) for s in project.sources for sheet in s.sheets for rule in sheet.rules]
+        names = _Names(sheet for s in project.sources for sheet in s.sheets)
+        self.entries = [StyleEntry(s, sheet, rule._replace(context=names.spelled_out(rule.context)) if rule.context else rule)
+                        for s in project.sources for sheet in s.sheets for rule in sheet.rules]
         self.keyframes = {}  # type: Dict[str, List[StyleEntry]]
         for entry in self.entries:
             name = entry.keyframes()
@@ -71,6 +141,8 @@ class Context(object):
         """``once``: one finding per place, however the message counts it (a sheet shared by several pages)."""
         if rule_id not in RULES:
             raise KeyError(rule_id)
+        if message:  # the names this scanner gave to what has none in the source
+            message = re.sub(r"[\w-]*\.__styled_\d+", "a styled component", re.sub(r"var\(--js-expr-([\w$-]+)\)", r"\1", message))
         finding = make(rule_id, path, line, message, hint, severity)
         key = (finding.code, finding.path, finding.line, "" if once else finding.message)
         if key not in self._seen:
@@ -78,9 +150,12 @@ class Context(object):
             self.findings.append(finding)
 
     # -- views of the project ------------------------------------------------------
+    @functools.cached_property
+    def by_rel(self) -> Dict[str, SourceFile]:
+        return {s.rel: s for s in self.sources}
+
     def linked(self, document: SourceFile) -> Tuple[List[SourceFile], bool]:
         """The document and the local files it loads; True when one of its stylesheets cannot be read."""
-        by_rel = {s.rel: s for s in self.sources}
         used, external = [document], False
         for node in document.scan.find("link", "script"):
             sheet = node.lname == "link"
@@ -93,7 +168,7 @@ class Context(object):
                 external = external or sheet and "fonts.googleapis" not in href
                 continue
             rel = href.lstrip("/") if href.startswith("/") else posixpath.normpath(posixpath.join(posixpath.dirname(document.rel), href))
-            target = by_rel.get(rel) or by_rel.get("public/" + rel)
+            target = self.by_rel.get(rel) or self.by_rel.get("public/" + rel)
             if target is None:
                 external = external or sheet  # styles we cannot see
             elif target not in used:

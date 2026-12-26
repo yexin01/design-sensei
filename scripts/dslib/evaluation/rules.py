@@ -98,10 +98,10 @@ _RULES = (
     + _table("technical", [
         ("TECH-001", WARNING, "debugger statement left in code", "remove it"),
         ("TECH-002", WARNING, "placeholder text (lorem ipsum) still present", "replace with real copy"),
-        ("TECH-003", INFO, "several href=\"#\" placeholder links", "link somewhere real or use a button"),
+        ("TECH-003", INFO, "placeholder link (href=\"#\")", "link somewhere real or use a button"),
         ("TECH-004", WARNING, "package.json could not be used (invalid JSON or unexpected shape)", "fix package.json; dependency checks were skipped"),
-        ("TECH-005", INFO, "no color-scheme or dark-mode handling", "declare color-scheme (and support prefers-color-scheme if wanted)"),
-        ("TECH-006", WARNING, "scan incomplete: files were skipped", "evaluate subdirectories separately"),
+        ("TECH-005", INFO, "dark page or theme without color-scheme", "set color-scheme on :root (dark, or light dark): without it scrollbars and form fields stay light"),
+        ("TECH-006", WARNING, "scan incomplete: files were skipped", "evaluate subdirectories separately, or leave a file out on purpose with --exclude"),
     ])
     + _table("ai-slop", [
         ("SLOP-001", ADVISORY, "default indigo/violet/purple gradient (heuristic)", "pick the accent for this brand; a flat colour is often stronger"),

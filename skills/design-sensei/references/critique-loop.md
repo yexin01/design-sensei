@@ -22,7 +22,8 @@ would fit any project is not a reason. Floor items cannot be waived; if the user
 
 ## Capture
 
-Use a browser tool if the session has one. Settle fonts and animations first, then capture:
+Use a browser tool if the session has one. Scroll to the end and back, so that what fades in on scroll is there, and let fonts and
+animations settle. Then capture:
 
 1. 375 and 1280 px full page (768 and 1920 before finishing).
 2. The states you built: hover, focus, open menu or dialog, empty, loading, error.
@@ -38,7 +39,8 @@ Without a browser, read the code for the same items and say the visual half is *
 [scripts/browser-audit.js](../scripts/browser-audit.js) runs inside the page and returns JSON. Its `summary` counts are measured evidence
 for the Floor: horizontal overflow, low contrast, small tap targets, missing alt, missing focus style, heading order, unnamed
 controls and animations that move. A `null` count means that check failed, so it is **not verified**; so is everything under
-`unverified`. It is 40 kB of code: do not open or paste it, let the tool load it by its full path.
+`unverified` (`transparent for now` is text that had not faded in: scroll through and run it again). It is 45 kB of code: do not
+open or paste it, let the tool load it by its full path.
 
 - Playwright script: `await page.evaluate(fs.readFileSync(path, "utf8"))`.
 - Playwright MCP, the tool that runs code:
@@ -102,7 +104,8 @@ run the critique yourself and label it self-review.
 ## Stress test with worst-case data
 
 Demo data is chosen to look good. Replace it at the data boundary (fixture, props, mock), not by editing markup, with values a real
-user could produce or the schema allows:
+user could produce or the schema allows. Put the demo data back afterwards. A review changes no file: feed the values in from the
+browser (answer the request yourself, or edit the text in the open page), or read the code for what would break.
 
 | Value | Try |
 | --- | --- |

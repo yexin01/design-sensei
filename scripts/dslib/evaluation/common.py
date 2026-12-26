@@ -26,9 +26,10 @@ def is_dom(node: Node, dialect: Optional[str]) -> bool:
     return name[0].islower() and "-" not in name and "." not in name and ":" not in name and name not in ("slot", "template")
 
 
+LINK_COMPONENTS = frozenset("Link NavLink RouterLink NuxtLink router-link nuxt-link".split())  # the frameworks' own: an <a> with their children
 # Components that add no box or fill of their own; motion.div and friends are the element itself.
-_PASS_THROUGH = frozenset("Fragment React.Fragment Suspense React.Suspense StrictMode React.StrictMode AnimatePresence Link NavLink "
-                          "RouterLink NuxtLink router-link nuxt-link template slot svelte:fragment".split())
+_PASS_THROUGH = LINK_COMPONENTS | frozenset("Fragment React.Fragment Suspense React.Suspense StrictMode React.StrictMode AnimatePresence template slot "
+                                            "svelte:fragment".split())
 _MOTION = re.compile(r"^(?:motion|m|animated)\.([a-z]\w*)$")
 
 
@@ -200,7 +201,7 @@ def is_icon(node: Node, icons: set) -> bool:
 
 
 _NAMING_ATTRS = ("aria-label", "aria-labelledby", "title")
-_DYNAMIC_CONTENT = ("dangerouslysetinnerhtml", "v-text", "v-html", "set:html", "set:text", "innerhtml", "textcontent", "x-text", "ng-bind")
+_DYNAMIC_CONTENT = ("dangerouslysetinnerhtml", "v-text", "v-html", "set:html", "set:text", "innerhtml", "textcontent", "x-text", "x-html", "ng-bind", "ng-bind-html")
 
 
 def has_naming_attribute(node: Node) -> bool:
@@ -414,6 +415,12 @@ class SelectorIndex(object):
                 key = compound.tag
             self.buckets.setdefault(key, []).append(item)
         self.universal = []  # type: List[object]  # for callers that keep "*" rules apart
+
+    def matching(self, node: Node, classes: Sequence[str]) -> Iterator[object]:
+        """What could match an element, by its class names, id or tag."""
+        ident = node.static("id")
+        for key in ["." + name for name in dict.fromkeys(classes)] + (["#" + ident] if ident else []) + [node.lname, ""]:
+            yield from self.buckets.get(key, ())
 
     def candidates(self, target: str) -> Iterator[object]:
         compound = parse_selector(target).compounds[-1]

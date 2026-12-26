@@ -5,10 +5,12 @@ from __future__ import annotations
 import re
 
 from .. import cssscan
-from .common import is_dom, visible_text_nodes
+from .common import LINK_COMPONENTS, is_dom, visible_text_nodes
 from .context import Context
 from .project import MAX_BLOCKS, MAX_BYTES, MAX_ELEMENTS, MAX_FILES
 
+_TO_TOP = re.compile(r"\b(?:back|return|scroll|go|jump|to)\b.*\btop\b|^\W*top\W*$|\u2191", re.IGNORECASE)  # "#" is the address of the page's top
+_LINK_KEY = re.compile(r"\b(?:href|to|url|link)[\"']?\s*:\s*$")  # in a list of links that markup is built from
 _LOREM = re.compile(r"lorem\s+ipsum", re.IGNORECASE)
 
 
@@ -52,6 +54,8 @@ def check(ctx: Context) -> None:
         hits += [line for _, line, value in scan.strings if _LOREM.search(value)]
         if hits:
             ctx.add("TECH-002", source.rel, min(hits))
-        placeholders = [n for n in scan.nodes if n.lname == "a" and is_dom(n, source.dialect) and n.static("href") == "#"]
-        if len(placeholders) > 3:
-            ctx.add("TECH-003", source.rel, placeholders[3].line, "%d links with href=\"#\"" % len(placeholders))
+        dead = [n.line for n in scan.nodes if (n.lname == "a" and is_dom(n, source.dialect) or n.name in LINK_COMPONENTS)
+                and n.static("href", "to") == "#" and not _TO_TOP.search(n.text() + " " + (n.static("aria-label") or ""))]
+        dead += [line for offset, line, value in scan.strings if value == "#" and _LINK_KEY.search(source.text[max(0, offset - 24):offset])]
+        if dead:
+            ctx.add("TECH-003", source.rel, min(dead), "%d link%s to \"#\"" % (len(dead), "" if len(dead) == 1 else "s"))

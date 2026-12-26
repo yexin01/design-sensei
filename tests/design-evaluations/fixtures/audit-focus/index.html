@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fixture: browser audit, focus styles</title>
+  <style>
+    /* ids say what the audit has to find: "yes-" a style that shows, "no-" one that draws nothing, "part-" one it cannot read */
+    body { margin: 0; padding: 0 8px; font: 16px/1.5 sans-serif; background: #ffffff; color: #111111; }
+    a, input { display: inline-block; min-height: 30px; margin: 0 8px; outline: none; }
+    #yes-ring:focus-visible { box-shadow: 0 0 0 3px #0033cc; }
+    #yes-one-of-three:focus-visible { box-shadow: 0 0 #0000, 0 0 0 3px oklch(0.5 0.2 260 / 0.6), 0 0 #0000; }
+    #yes-inset:focus-visible { box-shadow: inset 0 -3px 0 #0033cc; }
+    #yes-blur:focus-visible { box-shadow: 0 0 6px #0033cc; }
+    #yes-one-side { border: 2px solid transparent; }
+    #yes-one-side:focus-visible { border-color: transparent transparent #0033cc; }
+    #yes-background:focus-visible { background: #dde6ff; }
+    #yes-underline { text-decoration: underline; }
+    #yes-underline:focus-visible { text-underline-offset: 6px; }
+    #yes-pseudo { position: relative; }
+    #yes-pseudo::after { content: ""; position: absolute; left: 0; bottom: 0; width: 0; height: 2px; background: #0033cc; }
+    #yes-pseudo:focus-visible::after { width: 100%; }
+    #yes-default { outline: revert; }
+    .check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .check .box { display: inline-block; width: 24px; height: 24px; border: 1px solid #333333; }
+    .check input:focus-visible ~ .words { outline: 2px solid #0033cc; }
+    .card { border: 2px solid transparent; }
+    .card:focus-within { border-color: #0033cc; }
+    .line:focus-within + .marker { background: #0033cc; }
+    .marker { width: 40px; height: 4px; background: #cccccc; }
+
+    #no-width:focus-visible { box-shadow: 0 0 0 0 #0033cc; }
+    #no-colour:focus-visible { box-shadow: 0 0 0 3px rgb(0 51 204 / 0); }
+    #no-shadow { box-shadow: none; }
+    #no-shadow:focus-visible { box-shadow: 0 0 #0000, 0 0 #0000; }
+    #no-outline-colour:focus-visible { outline: 2px solid transparent; outline-offset: 2px; }
+    #no-outline-width:focus-visible { outline: 0 auto; }
+    #no-border-width:focus-visible { border-color: #0033cc; }
+    #no-border-colour:focus-visible { border: 0 solid transparent; }
+    #no-background:focus-visible { background: rgb(0 51 204 / 0); }
+    #no-transform:focus-visible { transform: scale(1); scale: 1; translate: 0; rotate: 0deg; }
+    #no-filter:focus-visible { filter: brightness(1) drop-shadow(0 0 #0000); }
+    #no-line { text-decoration: none; }
+    #no-line:focus-visible { text-decoration-thickness: 3px; text-decoration-color: #0033cc; }
+    #no-generated-box:focus-visible::after { background: #0033cc; }
+
+    .drawer { position: fixed; top: 0; right: 0; width: 280px; height: 100%; background: #ffffff; transform: translateX(100%); }
+    .peek { position: fixed; left: 75%; bottom: 0; width: 100%; height: 20px; background: #cccccc; }
+    .reveal { opacity: 0; }
+  </style>
+</head>
+<body>
+  <h1>Focus styles</h1>
+  <p>
+    <a href="#a" id="yes-ring">Ring</a> <a href="#b" id="yes-one-of-three">Ring among empty ones</a> <a href="#c" id="yes-inset">Inset</a>
+    <a href="#d" id="yes-blur">Blur</a> <a href="#e" id="yes-one-side">One side</a> <a href="#f" id="yes-background">Background</a>
+    <a href="#g" id="yes-underline">Underline</a> <a href="#h" id="yes-pseudo">Generated line</a> <a href="#i" id="yes-default">Default</a>
+  </p>
+  <label class="check"><input type="checkbox" id="yes-later-sibling"><span class="box"></span> <span class="words">The words get the ring</span></label>
+  <div class="card"><div><div><div><div><a href="#j" id="yes-far-ancestor">Deep in a card</a></div></div></div></div></div>
+  <div class="line"><p><a href="#k" id="yes-after-ancestor">Marked below</a></p></div><div class="marker"></div>
+  <div><p>A paragraph between the cards and the plain links.</p></div>
+
+  <div><div><div><div><p>
+    <a href="#l" id="no-width">Ring without width</a> <a href="#m" id="no-colour">Ring without colour</a> <a href="#n" id="no-shadow">Two empty shadows</a>
+    <a href="#o" id="no-outline-colour">Clear outline</a> <a href="#p" id="no-outline-width">Outline without width</a> <a href="#q" id="no-border-width">Border without width</a>
+    <a href="#r" id="no-border-colour">Clear border</a> <a href="#s" id="no-background">Clear background</a> <a href="#t" id="no-transform">Same size</a>
+    <a href="#u" id="no-filter">Same light</a> <a href="#v" id="no-line">Line that is not there</a> <a href="#w" id="no-generated-box">No generated box</a>
+  </p></div></div></div></div>
+
+  <p><input type="range" id="part-range" aria-label="Volume"> <input type="date" id="part-date" aria-label="Day"></p>
+  <nav class="drawer" aria-label="Menu"><a href="#x" id="yes-in-drawer" style="outline: 2px solid #0033cc">Bread</a></nav>
+  <div class="peek" id="peek"></div>
+  <p class="reveal">Fades in when it scrolls into view</p>
+  <p style="visibility: hidden">Not a text to wait for</p>
+</body>
+</html>

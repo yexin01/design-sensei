@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import functools
+import itertools
 import os
+import posixpath
 import re
 import stat
 from fnmatch import fnmatchcase
@@ -14,12 +16,16 @@ from .. import cssscan, htmlscan
 
 SKIP_DIRS = {".git", "node_modules", "dist", "build", ".next", ".turbo", "coverage", "__pycache__", ".venv", ".cache", "out", ".vercel", ".nuxt", ".svelte-kit",
              ".astro", ".output", "vendor"}
+# those of them that can also be an address of the site, as in app/vendor/page.tsx
+_ALSO_ROUTES = {"dist", "build", "coverage", "out", "vendor"}
+_ROUTE_PARENTS = {"app", "pages", "routes"}
+_COMPONENT = re.compile(r"\.(?:tsx|jsx|vue|svelte|astro)$|^page\.js$", re.IGNORECASE)  # what is written, not what a build writes
 DIALECTS = {".html": "html", ".htm": "html", ".vue": "vue", ".svelte": "svelte", ".astro": "astro", ".jsx": "jsx", ".tsx": "jsx", ".js": "jsx",
             ".mjs": "jsx", ".cjs": "jsx", ".ts": "js"}
 STYLE_EXTS = {".css", ".scss", ".less"}
 READ_FIRST = STYLE_EXTS | {".html", ".htm"}  # what other files are judged against is never the part cut off
 EXTS = set(DIALECTS) | STYLE_EXTS
-MAX_FILES = 600
+MAX_FILES = 5000
 MAX_BYTES = 600_000
 # The per-file complexity budget: far above what people write, low enough that every check finishes in seconds
 MAX_ELEMENTS = 20_000  # opening tags in a markup or script file
@@ -100,9 +106,9 @@ class SourceFile(object):
         yield from self.scan.comments
         for line, content, attrs in self.scan.styles:
             yield from _css_comments(content, line, attrs.get("lang", "css") in ("scss", "less"))
-        for line, tag, content in self.scan.templates:
-            if tag:
-                yield from _css_comments(content, line, False)
+        for template in self.scan.templates:
+            if template.tag:
+                yield from _css_comments(template.content, template.line, False)
 
     @property
     def sheets(self) -> List[Sheet]:
@@ -127,11 +133,11 @@ class SourceFile(object):
             else:
                 scoped = self.dialect in ("svelte", "astro") and "is:global" not in attrs
             yield self._sheet(content, line, lang in ("scss", "less"), scoped, "style")
-        for line, tag, content in self.scan.templates:
+        for line, tag, content, assigned in self.scan.templates:
             if not tag:
                 continue
-            if tag.startswith("keyframes"):
-                text = "@keyframes __keyframes {%s}" % content
+            if tag.startswith("keyframes"):  # named as the ${name} that uses them reads
+                text = "@keyframes var(--js-expr-%s) {%s}" % (assigned, content)
             elif tag.startswith(("createGlobalStyle", "injectGlobal")):
                 text = content
             else:
@@ -171,6 +177,7 @@ class Project(object):
         self.skipped_files = skipped_files  # {"path", "reason"} for each file read but not (or never) evaluated
         self.total = total  # supported files found, scanned or not
         self.left_out = []  # type: List[str]  # supported files that no check has seen
+        self.skipped_folders = []  # type: List[str]  # taken for build output or third-party code by their name
         self.suppressed = 0
         self.unverified_contrast = 0  # text elements whose colours could not be resolved
 
@@ -241,6 +248,13 @@ def _matches(names: List[str], pattern: List[str]) -> bool:
     return False
 
 
+def _is_route(parents: Sequence[str], folder: Path) -> bool:
+    """A part of the site, told from build output or third-party code of the same name by the components in it."""
+    if not _ROUTE_PARENTS.intersection(parents):
+        return False
+    return any(_COMPONENT.search(name) for _, _, names in itertools.islice(os.walk(str(folder)), 200) for name in names)
+
+
 def load_project(target: Path, exclude: Sequence[str] = (), root: Optional[Path] = None) -> Project:
     """Read up to MAX_FILES supported files below ``target`` (or ``target`` itself). Unsupported files are ignored.
 
@@ -250,12 +264,17 @@ def load_project(target: Path, exclude: Sequence[str] = (), root: Optional[Path]
     globs = [(["**"] if "/" not in p.strip("/") else []) + [part for part in p.split("/") if part not in ("", ".")] for p in exclude]
     above = target.resolve().relative_to(root.resolve()).as_posix() + "/" if root and target.is_dir() else ""
     paths = []  # type: List[Path]
+    skipped_folders = []  # type: List[str]
     excluded = 0
     if target.is_file():
         paths = [target] if is_supported(target) else []
     else:
         for dirpath, dirnames, filenames in os.walk(str(target), followlinks=False):
-            dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
+            here = Path(dirpath).relative_to(target).as_posix()
+            within = [part for part in (above + here).split("/") if part not in ("", ".")]
+            routes = {d for d in _ALSO_ROUTES.intersection(dirnames) if _is_route(within, Path(dirpath) / d)}
+            skipped_folders.extend(posixpath.normpath(posixpath.join(here, d)) for d in sorted(_ALSO_ROUTES.intersection(dirnames) - routes))
+            dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS or d in routes)
             for name in sorted(filenames):
                 p = Path(dirpath) / name
                 if is_supported(p) and not p.is_symlink():
@@ -292,5 +311,6 @@ def load_project(target: Path, exclude: Sequence[str] = (), root: Optional[Path]
             continue
         sources.append(SourceFile(p, rel, (text or "").lstrip("\ufeff")))
     project = Project(target, sorted(sources, key=lambda s: s.rel.split("/")), skipped, len(paths), skipped_files)
+    project.skipped_folders = skipped_folders
     project.left_out = [item["path"] for item in skipped_files] + [p.relative_to(base).as_posix() for p in paths[MAX_FILES:]]
     return project

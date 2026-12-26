@@ -6,7 +6,8 @@
  * DevTools:    paste the file into the console (await the result)
  * Browser MCP tools: see "Run the browser audit" in references/critique-loop.md.
  *
- * Run it on the rendered page, at a phone width first. It moves focus to each control and back, so the page's own focus
+ * Run it on the rendered page, at a phone width first. Scroll to the end and back before: content that fades in is not
+ * there to measure until then. The audit moves focus to each control and back, so the page's own focus
  * and blur handlers run; it restores focus, selection and window scroll and takes its stylesheet away again. It reads
  * open shadow roots, not frames or closed ones. "unverified" entries (their "reasons" say why) still need your eyes, as
  * does what "skipped" and "notInspected" count. A section that failed holds an "error", and its "summary" counts are null.
@@ -73,7 +74,17 @@
   };
   const within = (outer, inner) => contains(outer, inner) || chain(inner).includes(outer);
   const query = (wanted) => elements.filter((el) => matches(el, wanted));
-  const descendants = (el) => childNodesOf(el).filter((n) => n instanceof Element).flatMap((n) => [n, ...descendants(n)]);
+  const descendants = (el, limit, out = []) => { // the first of them
+    for (const node of childNodesOf(el)) {
+      if (out.length >= limit) break;
+      if (node instanceof Element) descendants(node, limit, (out.push(node), out));
+    }
+    return out;
+  };
+  const following = (el, limit, out = []) => { // the first siblings after it, each with what it starts with
+    for (let node = nextSibling(el); node && limit--; node = nextSibling(node)) out.push(node, ...descendants(node, 5));
+    return out;
+  };
 
   const selector = (el) => {
     const parts = [];
@@ -99,15 +110,15 @@
   const viewportOverflow = (node) => node === doc || (node === body && css(doc).overflowX === "visible" && css(doc).overflowY === "visible");
 
   // Rendered (not display:none, hidden, skipped or in a closed <details>) and, unless perceived is false (assistive
-  // technology still reads it), not transparent, collapsed or clipped away either.
-  const shown = (el, perceived = true) => {
+  // technology still reads it), not transparent (unless that is asked for), collapsed or clipped away either.
+  const shown = (el, perceived = true, transparent = false) => {
     let child = null;
     let position = css(el).position; // of the box that the next containing block has to hold
     for (const node of chain(el)) {
       const s = css(node);
       if (s.display === "none") return false;
       if (child && (s.contentVisibility === "hidden" || (localName(node) === "details" && !hasAttribute(node, "open") && localName(child) !== "summary"))) return false;
-      if (perceived && parseFloat(s.opacity) < 0.05) return false;
+      if (perceived && !transparent && parseFloat(s.opacity) < 0.05) return false;
       if (perceived && child && s.display !== "contents" && !escapes(position, s)) {
         if (/hidden|clip/.test(s.overflowY) && !viewportOverflow(node) && rectOf(node).height <= 1) return false; // collapsed
         position = s.position;
@@ -363,7 +374,8 @@
       const own = rectOf(el);
       if (s.display !== "contents" && (own.width <= 1 || own.height <= 1)) continue;
       const rects = boxes().filter((r) => r.width > 1 && r.height > 1);
-      if (!rects.some(onPage) || !shown(el) || chain(el).some((n) => matches(n, ":disabled, [aria-disabled='true'], [inert]"))) continue;
+      if (!rects.some(onPage) || chain(el).some((n) => matches(n, ":disabled, [aria-disabled='true'], [inert]"))) continue;
+      if (!shown(el)) { missed.add("transparent for now", Number(shown(el, true, true))); continue; } // it may still fade in
       if (checked >= MAX_TEXTS) { missed.add("past the text limit"); continue; }
       const style = pseudo ? getComputedStyle(el, pseudo) : s;
       const ink = inkOf(el, style, pseudo);
@@ -503,15 +515,35 @@
   });
 
   // ---- focus visibility (best effort) ---------------------------------------
-  // what a focus style can visibly change, besides the position and size of the box
-  const DRAWN = ("display width height content outlineStyle outlineWidth outlineColor outlineOffset boxShadow borderStyle borderWidth borderColor " +
-    "backgroundColor backgroundImage backgroundPosition backgroundSize color opacity visibility transform translate scale rotate filter clipPath " +
-    "fontWeight textDecorationLine textDecorationColor textDecorationThickness textShadow fill stroke strokeWidth").split(" ");
-  const drawing = (node) => visible(node) && JSON.stringify([rectOf(node), ...[null, "::before", "::after"].map((pseudo) => {
-    const s = getComputedStyle(node, pseudo);
-    const ring = s.outlineStyle !== "none" && rgba(s.outlineColor)[3] > 0;
-    return pseudo && /^(none|normal)$/.test(s.content) ? "" : DRAWN.map((p) => (!ring && p.startsWith("outline") ? "" : s[p]));
-  })]); // what cannot be seen cannot show where the focus is
+  const seen = (colour) => (rgba(colour)[3] < 0.01 ? "" : colour);
+  const COLOUR = /[a-z-]+\([^()]*\)/i; // computed colours are functions
+  // the shadows that show: one without a colour, or without offset, blur and spread, draws nothing
+  const cast = (value) => value.split(/,\s*(?![^()]*\))/).filter((shadow) => {
+    const [x, y, blur, spread = 0] = (shadow.replace(COLOUR, "").match(/-?[\d.]+(?=px)/g) || []).map(Number);
+    return (x || y || blur || spread > 0) && seen((shadow.match(COLOUR) || ["black"])[0]);
+  });
+  const effects = (value) => value.replace(/drop-shadow\(([a-z-]+\([^()]*\))[^()]*\)/gi, (all, colour) => seen(colour) && all)
+    .replace(/none|(brightness|contrast|saturate|opacity)\(1\)|(blur|grayscale|sepia|invert|hue-rotate)\(0(px|deg)?\)/g, "").trim();
+  const STILL = /^(none|matrix\(1, 0, 0, 1, 0, 0\)|1|0px|0deg)$/;
+  // What an element or its generated box looks like, without what is there but cannot be seen: a transparent ring
+  // cannot show where the focus is.
+  const look = (node, which) => {
+    const s = getComputedStyle(node, which);
+    if (which && /^(none|normal)$/.test(s.content)) return null;
+    const line = (name) => {
+      const [width, style, colour] = ["Width", "Style", "Color"].map((part) => s[name + part]);
+      return px(width) > 0 && style !== "none" && seen(colour) ? [width, style, colour] : null;
+    };
+    return [line("outline") && [line("outline"), s.outlineOffset], ["borderTop", "borderRight", "borderBottom", "borderLeft"].map(line),
+      cast(s.boxShadow), seen(s.backgroundColor), s.backgroundImage !== "none" && [s.backgroundImage, s.backgroundPosition, s.backgroundSize],
+      seen(s.color), s.fontWeight, cast(s.textShadow),
+      s.textDecorationLine !== "none" && [s.textDecorationLine, s.textDecorationStyle, s.textDecorationColor, s.textDecorationThickness, s.textUnderlineOffset],
+      s.display, s.visibility, s.opacity, s.clipPath, effects(s.filter), [s.transform, s.translate, s.scale, s.rotate].filter((value) => !STILL.test(value)),
+      node instanceof SVGElement && [s.fill, s.stroke, s.strokeWidth], which && [s.content, s.width, s.height, s.top, s.right, s.bottom, s.left]];
+  };
+  const drawing = (node) => visible(node) && JSON.stringify([rectOf(node), look(node), look(node, "::before"), look(node, "::after")]);
+  // Scripts cannot read how the parts of these look, such as the thumb of a slider or the day in a date.
+  const DRAWN_BY_BROWSER = "input:is([type=range], [type=color], [type=file], [type=date], [type=time], [type=month], [type=week], [type=datetime-local])";
   const sheetsOf = (scope) => (scope === document ? ofDocument("adoptedStyleSheets") : scope.adoptedStyleSheets);
   const activeIn = (scope) => (scope === document ? ofDocument("activeElement") : scope.activeElement);
 
@@ -538,19 +570,23 @@
       for (const scope of scopes) sheetsOf(scope).push(sheet);
       if (held) act(before, "blur");
       for (const el of controls.slice(0, MAX_FOCUS)) {
-        const next = nextSibling(el);
-        // a hidden checkbox or radio is drawn by its label or by the element after it
-        const standIns = matches(el, "input") ? [el, ...labelsOf(el), next].filter(Boolean) : [el];
-        const near = [...new Set([...standIns, ...(next ? [next, ...descendants(next).slice(0, 5)] : []), ...chain(el).slice(1, 4), ...descendants(el).slice(0, 10)])];
+        // a hidden checkbox or radio is drawn by its label or by an element after it
+        const standIns = matches(el, "input") ? [el, ...labelsOf(el), ...following(el, 1)] : [el];
+        const near = [...new Set([...standIns, ...following(el, 1), ...chain(el).slice(1, 4), ...descendants(el, 10)])];
         const resting = near.map(drawing).join();
         act(el, "focus", { preventScroll: true, focusVisible: true });
         if (activeIn(rootOf(el)) !== el || !matches(el, ":focus-visible")) missed.add("could not be focused");
         else if (!standIns.some(visible)) missed.add("not visible when focused");
-        else if (near.map(drawing).join() !== resting || (visible(el) && css(el).outlineStyle === "auto")) checked++;
+        else if (near.map(drawing).join() !== resting || (visible(el) && css(el).outlineStyle === "auto" && px(css(el).outlineWidth) > 0)) checked++;
         else if (css(el).transitionDuration.split(",").some(parseFloat)) missed.add("transition could not be switched off");
+        else if (matches(el, DRAWN_BY_BROWSER)) missed.add("a part that the browser draws may show it");
         else {
+          // or is it shown further away: on any box around it, or on something after one of the nearest?
+          const far = [...new Set([...chain(el), ...chain(el).slice(0, 4).flatMap((node) => following(node, 8)), ...descendants(el, 60)])];
+          const focused = far.map(drawing).join();
+          act(el, "blur");
           checked++;
-          noVisibleStyle.push({ selector: selector(el) });
+          if (far.map(drawing).join() === focused) noVisibleStyle.push({ selector: selector(el) });
         }
         act(el, "blur");
       }
@@ -644,12 +680,15 @@
   const fixed = () => {
     // decorative backdrops (click-through, hidden from assistive tech or behind the content) do not cover anything
     const decorative = (el) => css(el).pointerEvents === "none" || parseInt(css(el).zIndex, 10) < 0 || chain(el).some((n) => attr(n, "aria-hidden") === "true");
-    const layers = elements.filter((el) => /fixed|sticky/.test(css(el).position) && visible(el) && !decorative(el)).map((el) => ({ el, r: rectOf(el) }));
+    // a fixed layer beside the screen is a closed drawer; a sticky one may still scroll into it
+    const beside = (el, r) => css(el).position === "fixed" && !meets(r, area(0, 0, vw, vh));
+    const layers = elements.filter((el) => /fixed|sticky/.test(css(el).position) && visible(el) && !decorative(el))
+      .map((el) => ({ el, r: rectOf(el) })).filter(({ el, r }) => !beside(el, r));
     const found = layers.map(({ el, r }) => ({
       selector: selector(el),
       position: css(el).position,
       viewportHeightShare: Math.round((Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0)) / vh) * 100) / 100,
-      viewportWidthShare: Math.round((Math.min(r.width, vw) / vw) * 100) / 100,
+      viewportWidthShare: Math.round((Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0)) / vw) * 100) / 100,
     }));
     const overlaps = [];
     for (let i = 0; i < layers.length; i++) {
