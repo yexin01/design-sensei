@@ -6,7 +6,7 @@ import json
 import pickle
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from . import gitops, yamlite
 from .paths import SOURCES_DIRNAME, Layout
@@ -135,29 +135,33 @@ def unsafe_relative_path(rel: str) -> Optional[str]:
     return None
 
 
-def derive_license_status(source_ids: List[str], sources: Mapping[str, Mapping[str, Any]]) -> str:
-    """Most restrictive ``license_status`` among the given sources ('verified' when there are none)."""
+def _most_restrictive(source_ids: List[str], sources: Mapping[str, Mapping[str, Any]], field: str, order: List[str]) -> str:
+    """The most restrictive ``field`` value among the sources; the mildest one only when there are no sources.
+    An unknown source or an unknown value counts as the most restrictive: a typo must never read as copyable."""
     worst = 0
     for sid in source_ids:
-        src = sources.get(sid)
-        if src is None:
-            continue
-        status = str(src.get("license_status"))
-        if status in LICENSE_STATUS_ORDER:
-            worst = max(worst, LICENSE_STATUS_ORDER.index(status))
-    return LICENSE_STATUS_ORDER[worst]
+        status = str((sources.get(sid) or {}).get(field))
+        worst = max(worst, order.index(status) if status in order else len(order) - 1)
+    return order[worst]
+
+
+def derive_license_status(source_ids: List[str], sources: Mapping[str, Mapping[str, Any]]) -> str:
+    """Most restrictive ``license_status`` among the given sources ('verified' when there are none)."""
+    return _most_restrictive(source_ids, sources, "license_status", LICENSE_STATUS_ORDER)
 
 
 def derive_redistribution(source_ids: List[str], sources: Mapping[str, Mapping[str, Any]]) -> str:
-    worst = 0
-    for sid in source_ids:
-        src = sources.get(sid)
-        if src is None:
-            continue
-        status = str(src.get("redistribution_status"))
-        if status in REDISTRIBUTION_ORDER:
-            worst = max(worst, REDISTRIBUTION_ORDER.index(status))
-    return REDISTRIBUTION_ORDER[worst]
+    return _most_restrictive(source_ids, sources, "redistribution_status", REDISTRIBUTION_ORDER)
+
+
+def license_exceptions(source_ids: Iterable[str], sources: Mapping[str, Mapping[str, Any]]) -> List[str]:
+    """The parts of these sources that are not under the source's own licence, one short Markdown-safe line each."""
+    out = []  # type: List[str]
+    for sid in dict.fromkeys(source_ids):
+        for item in (sources.get(sid) or {}).get("license_exceptions") or []:
+            if isinstance(item, dict):
+                out.append("`%s:%s` (%s): %s" % (sid, item.get("path"), item.get("license"), item.get("note")))
+    return out
 
 
 def stale_checkout(root: Path, src: Mapping[str, Any]) -> Optional[Tuple[str, str]]:
@@ -165,7 +169,7 @@ def stale_checkout(root: Path, src: Mapping[str, Any]) -> Optional[Tuple[str, st
     pin = src.get("pinned_commit")
     if not pin or src.get("acquisition_method") == "reference_only" or not gitops.is_repo(str(root)):
         return None
-    head = gitops.checked_out_commit(str(root))
+    head = gitops.head_commit(str(root))
     return (head, str(pin)) if head and head != str(pin) else None
 
 

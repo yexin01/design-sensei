@@ -1,8 +1,9 @@
 # License policy and review ledger. Heuristic detection only - NOT legal advice.
 # `policy` is hand-written. `reviews` is maintained with:
 #   design-sensei licenses scan --write
-# which records what was found in each local clone at its pinned commit; human
-# fields (restrictions, notes, review_status, attribution_required) are preserved.
+# which records what was found in each local clone at its pinned commit. Human fields
+# (restrictions, notes, review_status) are kept while the license material is unchanged;
+# when it changes, the entry needs a person again and the old notes move to previous_notes.
 schema_version: 1
 policy:
   spdx:
@@ -127,40 +128,35 @@ reviews:
         sha256: 4575a543ab88dad12ccea7d97e563d0bce5b448b06072e65d3264497dad326df
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2026 Leonxlnx
     package_manifest_licenses: []
     reviewed_commit: bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: design-md
     license_files:
       - path: LICENSE
         sha256: 1bdd03995456d191707e379eb06ceac20cf30d520bec90c97c2b6d220906c66e
     license_url: null
-    spdx_detected: Apache-2.0
-    detection: heuristic
+    spdx_detected: LicenseRef-Custom
     copyright: []
     package_manifest_licenses: []
     reviewed_commit: 326ec860e51fce0241ce4d750df0fe880a374759
-    review_status: auto_checked
-    attribution_required: true
-    restrictions: []
+    review_status: needs_human_review
+    restrictions:
+      - reads like Apache-2.0 but is not its standard text
   - source_id: awesome-opus-videos
     license_files:
       - path: LICENSE
         sha256: 0adca04960d4c36b2524d26a400b790c28e583ce019635ab2d3a9ba3dc9dda7f
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2026 yihui-dev
     package_manifest_licenses: []
     reviewed_commit: 756290289742535eb0ac3817548f152e9759cc70
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: taste-skill-classics
     license_files:
@@ -168,13 +164,11 @@ reviews:
         sha256: 4575a543ab88dad12ccea7d97e563d0bce5b448b06072e65d3264497dad326df
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2026 Leonxlnx
     package_manifest_licenses: []
     reviewed_commit: 5e08c9383dc4ad7fc0df70e1ac8cfa09ec356305
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: imagegen-skills
     license_files:
@@ -182,13 +176,11 @@ reviews:
         sha256: 4575a543ab88dad12ccea7d97e563d0bce5b448b06072e65d3264497dad326df
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2026 Leonxlnx
     package_manifest_licenses: []
     reviewed_commit: beb16b0d0f4dae9a6f5cb04ea41e97b93a54ab8e
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: impeccable
     license_files:
@@ -197,30 +189,27 @@ reviews:
       - path: NOTICE.md
         sha256: 8c71f64b2cfcfedcb927ae7e3ef2220279f5c516611d3f5487b291add8cc1308
     license_url: null
-    spdx_detected: Apache-2.0
-    detection: heuristic
+    spdx_detected: LicenseRef-Custom
     copyright:
       - Copyright 2025 Paul Bakaus
     package_manifest_licenses:
       - Apache-2.0
     reviewed_commit: dfc1d237aa85aace4f0a0b5d3dfd14a41626803a
-    review_status: auto_checked
-    attribution_required: true
-    restrictions: []
+    review_status: needs_human_review
+    restrictions:
+      - reads like Apache-2.0 but is not its standard text
   - source_id: hallmark
     license_files:
       - path: LICENSE
         sha256: 06088a8b94598626f27612dea42300154bf7be967c85d9d3eee4490cb056af7d
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2026 Hallmark contributors
     package_manifest_licenses:
       - MIT
     reviewed_commit: 04977e15f3dfd6ee4b74c887dac3eb52665d6c92
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: anthropic-frontend-design
     license_files:
@@ -228,12 +217,10 @@ reviews:
         sha256: 0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594
     license_url: null
     spdx_detected: Apache-2.0
-    detection: heuristic
     copyright: []
     package_manifest_licenses: []
     reviewed_commit: 719bc4d770751e89b8937629f83a2f87bcdef070
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
     notes: Per-skill licence at skills/frontend-design/LICENSE.txt is Apache-2.0 (read at the pinned commit). No root licence file exists and other skills in the repository carry different terms, so license_file points the tooling at the folder licence; status stays unknown and nothing is quoted until a person confirms.
   - source_id: emil-skills
@@ -242,13 +229,11 @@ reviews:
         sha256: 4ff5bdb7887ec1435c9cab0e8d1a7caee704d894d65c2a008ccc68b1cc2f260b
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2026 Emil Kowalski
     package_manifest_licenses: []
     reviewed_commit: 82d613b20ae1ef6e8c1951232d8f8edabf784f95
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: web-interface-guidelines
     license_files:
@@ -256,13 +241,11 @@ reviews:
         sha256: 6cd1609c9c12233507cdd2ce0d32e9a721e3c27494951be06b90090deeeb7af2
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2025 Vercel Labs
     package_manifest_licenses: []
     reviewed_commit: 434b7f91364665f2f733b310ec54809bf8f37937
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: ibelick-skills
     license_files:
@@ -270,13 +253,11 @@ reviews:
         sha256: c615621c4cc1676ccde194e7a01b6469ba477780251bd71e007fc473a49c2c2b
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2026 Julien Thibeaut
     package_manifest_licenses: []
     reviewed_commit: 301548b627b2415413756e85203f1cd1d47b77b4
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: stitch-skills
     license_files:
@@ -284,12 +265,10 @@ reviews:
         sha256: b4133a55232c0996713349891dc55469d46a16ec027c033c9e4108b2149abb42
     license_url: null
     spdx_detected: Apache-2.0
-    detection: heuristic
     copyright: []
     package_manifest_licenses: []
     reviewed_commit: 5f0a59a4b58fd4e1eac60b95447bfb8005412902
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: refero-skill
     license_files:
@@ -297,42 +276,37 @@ reviews:
         sha256: 7b5d57a0e210289fa900a0e2ab0513442e439e9d20b96f0cf5cba0e1b31b665e
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2026 Refero
     package_manifest_licenses: []
     reviewed_commit: 89174b88275f271584e65c6ee121252de818e5a8
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: open-design
     license_files:
       - path: LICENSE
         sha256: 9d95806a26532623360eb84bb17d298f394b55ef73fb4c0796d99b4319b2b0da
     license_url: null
-    spdx_detected: Apache-2.0
-    detection: heuristic
+    spdx_detected: LicenseRef-Custom
     copyright:
       - Copyright 2026 Open Design contributors
     package_manifest_licenses:
       - Apache-2.0
     reviewed_commit: d135716440d37817a35256debba056e291543eff
-    review_status: auto_checked
-    attribution_required: true
-    restrictions: []
+    review_status: needs_human_review
+    restrictions:
+      - reads like Apache-2.0 but is not its standard text
   - source_id: design-tokens
     license_files:
       - path: LICENSE.md
         sha256: bf4cbbb7857eed7a71daf931386435bddf72a261610faa6a50c2e8016a8a028d
     license_url: null
     spdx_detected: LicenseRef-Custom
-    detection: heuristic
     copyright: []
     package_manifest_licenses:
       - SEE LICENSE.md
     reviewed_commit: 882ebd6716abef9a46d8ef5fb12e82009d6cee2e
     review_status: needs_human_review
-    attribution_required: true
     restrictions: []
     notes: LICENSE.md assigns the Reports to the W3C Software and Document License and test suites and software to the W3C 3-clause BSD License, by link only; neither text was read. Link to designtokens.org instead of copying.
   - source_id: liquid-logo
@@ -341,7 +315,6 @@ reviews:
         sha256: 9e46849beec6b223640e5d289f6ea80c4012c2e01acf4b9dabfb63ba8e6d9a6a
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2025 Alan Ang
       - Copyright (c) 2023 Vanilagy
@@ -349,18 +322,15 @@ reviews:
       - MIT
     reviewed_commit: c733c38a043009b873cb9a6062c0defa9c70ee7d
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: skiper-ui
     license_files: []
     license_url: null
     spdx_detected: NONE
-    detection: not_applicable
     copyright: []
     package_manifest_licenses: []
     reviewed_commit: f9dfd89bf03ff1276ae6d25457b4bf296112e1a5
     review_status: needs_human_review
-    attribution_required: false
     restrictions: []
     notes: No license anywhere. The README describes the repository as a learning exercise that copies the look of Skiper UI (https://skiper-ui.com/), so the design rights are likely held by someone else. Reference only; do not copy code or assets.
   - source_id: vengeance-ui
@@ -369,14 +339,12 @@ reviews:
         sha256: b90027fc729c84a7e3b976b046996a685f5b1a2f448f5bc3514ce32314b77c46
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2025-2026 Ashutoshx7
     package_manifest_licenses:
       - MIT
     reviewed_commit: bef59e3bc95ee6f4bc17376152e7ff9a567e567b
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: fancy
     license_files:
@@ -384,13 +352,11 @@ reviews:
         sha256: 39b0d9c112b4e80383da88660cbaa64972f741e80205c14fa1b779ff1989cc09
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2024 Daniel Petho
     package_manifest_licenses: []
     reviewed_commit: adde0decb77b0e7e12886f9bbdab9eee1660fae5
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: react-bits
     license_files:
@@ -398,13 +364,11 @@ reviews:
         sha256: 4bdd1fa59a6b7d5954bc3b213dbc34e455c635a94bbcecf9293553797d0fad02
     license_url: https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md
     spdx_detected: LicenseRef-MIT-Commons-Clause
-    detection: heuristic
     copyright:
       - Copyright (c) 2026 David Haz
     package_manifest_licenses: []
     reviewed_commit: fe3cfe81771372a90ca7803d36b487f7c51a0abf
     review_status: needs_human_review
-    attribution_required: true
     restrictions:
       - "Commons Clause: components may not be sold, sublicensed or redistributed (alone, bundled or ported)"
       - The React Bits tools and sounds may not be sold, sublicensed or redistributed, nor offered as a hosted service
@@ -417,14 +381,12 @@ reviews:
         sha256: a6855be541fc8f446acd1bc4f2f8efce1ace6dce71dba32fcd8da553ee54b473
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2026 Meta Platforms, Inc.
     package_manifest_licenses:
       - MIT
     reviewed_commit: 5493a463ea85ff5e61f13f40692dd94b8fcad8b3
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: shadcn-ui
     license_files:
@@ -432,14 +394,12 @@ reviews:
         sha256: 1564074e13439397221ffd522e2e504d56561994a23d371aa5e3ad43e4f5423f
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2023 shadcn
     package_manifest_licenses:
       - MIT
     reviewed_commit: 3f0c4acdb926c227e3d39f500802815f8de261c3
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: base-ui
     license_files:
@@ -447,14 +407,12 @@ reviews:
         sha256: 07fc1b39d69d14bc7d40482a628f47226258eb01265db68ae684944b916beb2a
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2019 Material-UI SAS
     package_manifest_licenses:
       - MIT
     reviewed_commit: 7b123792a9afbaedaacf736bea19a190e7f5a018
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: magicui
     license_files:
@@ -462,42 +420,37 @@ reviews:
         sha256: 0147b84235ed916b8b4e89c1f80655351c5afe7d211b629be61f553a227b34ba
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) Magic UI
     package_manifest_licenses: []
     reviewed_commit: 278d890b2f76defd6a3313b5c24e82c307f802e5
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: motion-primitives
     license_files:
       - path: LICENCE.md
         sha256: f668f5ef3635eb906f10b1eea9a32e449eb6e1a183ab6879ef6d56c0980dd2f3
     license_url: null
-    spdx_detected: MIT
-    detection: heuristic
+    spdx_detected: LicenseRef-Custom
     copyright:
       - Copyright (c) 2024 ibelick
     package_manifest_licenses: []
     reviewed_commit: 120f64f6ca60348e251f929e9c81f11ccbe45eda
-    review_status: auto_checked
-    attribution_required: true
-    restrictions: []
+    review_status: needs_human_review
+    restrictions:
+      - has text beyond the standard MIT license (first at line 22)
   - source_id: sonner
     license_files:
       - path: LICENSE.md
         sha256: da9201378c36ffd81f51ad0b305f3f0981e90bc558789210ad65d1161eec3b7d
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2023 Emil Kowalski
     package_manifest_licenses:
       - MIT
     reviewed_commit: 0d32cb4cdab9bba16d373bd2b73450c1ae4a321b
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: cmdk
     license_files:
@@ -505,14 +458,12 @@ reviews:
         sha256: b5acfd21b3b61508365224c40ec1b03ec71091248baaf989d4be916551e7d532
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2022 Paco Coursey
     package_manifest_licenses:
       - MIT
     reviewed_commit: dd2250ed608443e8f32bafc5fa2d1d07a3746aa3
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: tailwindcss
     license_files:
@@ -520,14 +471,12 @@ reviews:
         sha256: 60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) Tailwind Labs, Inc.
     package_manifest_licenses:
       - MIT
     reviewed_commit: 4a74dde2ee972de7f58548ac6f8b626ffc19f002
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: react-three-fiber
     license_files:
@@ -535,14 +484,12 @@ reviews:
         sha256: 9c35b5de7b7493a707fffe4eb23bd2f7f449153c1911f7c6eefb4e591fd5349a
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2019-2025 Poimandres
     package_manifest_licenses:
       - MIT
     reviewed_commit: d23a8b4b6415ba8df3516a37d379c076c5343e28
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: liquid-glass-js
     license_files:
@@ -550,25 +497,21 @@ reviews:
         sha256: dad3b23e40449578219bc1acced12c89bdacd78c2da018f3d1803b469038fecf
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2025 Armagan Amcalar
     package_manifest_licenses: []
     reviewed_commit: 78cb6ccb0b9987bb60a88b14ccbd13a9e6e8ab2a
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: shadergradient
     license_files: []
     license_url: null
     spdx_detected: NONE
-    detection: not_applicable
     copyright: []
     package_manifest_licenses:
       - MIT
     reviewed_commit: 68bdd740037a11c639f8b91fd775949c71d718d0
     review_status: needs_human_review
-    attribution_required: true
     restrictions:
       - No LICENSE file at the repository root; MIT is declared only in the README and package.json files
     notes: README ends with "MIT (c) ruucm, stone-skipper"; packages/shadergradient, shadergradient-vue, ui and config packages declare "MIT" in package.json. Keep the attribution when reusing anything and ask the maintainers to add a LICENSE file.
@@ -578,14 +521,12 @@ reviews:
         sha256: 4595055948a67e91177115c57e154804046878e77ff223de22accc880012827a
     license_url: null
     spdx_detected: Apache-2.0
-    detection: heuristic
     copyright:
       - Copyright 2026 hoainho
     package_manifest_licenses:
       - Apache-2.0
     reviewed_commit: d4a67955a83f4b8c9a2a4da02fe9443f13c560e4
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: threejs
     license_files:
@@ -593,14 +534,12 @@ reviews:
         sha256: 8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright © 2010-2026 three.js authors
     package_manifest_licenses:
       - MIT
     reviewed_commit: 0fe7e6bb91025073059da5e532e569a2e0f377a0
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: drei
     license_files:
@@ -608,14 +547,12 @@ reviews:
         sha256: 2e36b208b403882158daf95cae207087bbb830db4d434a79ebafffca177244c8
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2020 react-spring
     package_manifest_licenses:
       - MIT
     reviewed_commit: cde4f6aedb2a8a2cc22ea6b6b5209ce4dca3d823
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: paper-shaders
     license_files:
@@ -625,14 +562,12 @@ reviews:
         sha256: c3155d6a359d9841d63f7feb4938d2c99bb4ef681fa20be1eb4bfa71307f746b
     license_url: null
     spdx_detected: Apache-2.0
-    detection: heuristic
     copyright:
       - Copyright 2026 Paper
     package_manifest_licenses:
       - Apache-2.0
     reviewed_commit: 6a745ab08e96aadab785e52923bab84d41a5f9fe
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
     notes: "NOTICE must travel with distributed copies: \"Powered by Paper Shaders: https://shaders.paper.design\". The NOTICE files (root, packages/shaders, packages/shaders-react) carry the copyright line \"Copyright 2026 Paper\"."
   - source_id: shaders-com
@@ -641,14 +576,12 @@ reviews:
         sha256: eeaaa26f5c65cb6dfebf1c098ac2375fdcdb497cebf105b0542f229482b106f4
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2026 Shader Effects Inc.
     package_manifest_licenses:
       - MIT
     reviewed_commit: bd4e43959cc40b7835567f8fc54b77cb710bfb94
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: postprocessing
     license_files:
@@ -656,14 +589,12 @@ reviews:
         sha256: b7650918449bd5fb011ce30ce0e5bcda27aa9639db1fb3aef8c67c32945237f2
     license_url: null
     spdx_detected: Zlib
-    detection: heuristic
     copyright:
       - Copyright © 2015 Raoul van Rüschen
     package_manifest_licenses:
       - Zlib
     reviewed_commit: a1f103559d15cf56cbcbb15d4373711b09418f3f
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
     notes: "Zlib: altered source versions must be plainly marked and the notice kept in source distributions."
   - source_id: react-postprocessing
@@ -672,14 +603,12 @@ reviews:
         sha256: 2e36b208b403882158daf95cae207087bbb830db4d434a79ebafffca177244c8
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2020 react-spring
     package_manifest_licenses:
       - MIT
     reviewed_commit: e07ef9a890c8a202a3b20eac0249032cff4e7805
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: spark
     license_files:
@@ -687,14 +616,12 @@ reviews:
         sha256: 51829693e5dccd9ca1daa093991faac3aaa93238eb8fd5f5cb4130af85791d64
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright © 2025 WORLD LABS TECHNOLOGIES, INC.
     package_manifest_licenses:
       - MIT
     reviewed_commit: 71fa92749a8036ba8ff9d067a2e629b222645add
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: model-viewer
     license_files:
@@ -702,25 +629,21 @@ reviews:
         sha256: cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
     license_url: null
     spdx_detected: Apache-2.0
-    detection: heuristic
     copyright: []
     package_manifest_licenses:
       - Apache-2.0
     reviewed_commit: 84aa2eb0c6b7798ae761dc5abb3647af13b6a72f
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: ogl
     license_files: []
     license_url: null
     spdx_detected: NONE
-    detection: not_applicable
     copyright: []
     package_manifest_licenses:
       - Unlicense
     reviewed_commit: 385ce65c352c70734a36dc98c787fdd1d30ddb3b
     review_status: needs_human_review
-    attribution_required: true
     restrictions: []
     notes: Unlicense text appears only in README.md and package.json; no LICENSE file at the pin. Do not copy source until confirmed.
   - source_id: samasante-liquid-glass
@@ -729,14 +652,12 @@ reviews:
         sha256: 11bc33eaf33639755f5531e5fd059ff4ae85db6a2730588b72ff2eea6fd47614
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2026 Sam Asante
     package_manifest_licenses:
       - MIT
     reviewed_commit: 4e7b769e1df7e5a7d3669fef22417fe3d2f79ade
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: uikit
     license_files:
@@ -744,7 +665,6 @@ reviews:
         sha256: fa82aa0a64aa9ae858bf8a535534510e47cea250a757c12f5b0ad0d9859b346c
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright 2024 Bela Bohlender
       - Copyright 2023 Coconut Capital
@@ -752,7 +672,6 @@ reviews:
       - SEE LICENSE IN LICENSE
     reviewed_commit: 3663585411ab409161c010046f58e8385e0ef27f
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
     notes: LICENSE names two copyright holders (Bela Bohlender 2024, Coconut Capital 2023); keep both.
   - source_id: shader-skills
@@ -761,13 +680,11 @@ reviews:
         sha256: ac8a01b40cdfade035cdcdee1925594014e450796c2641aaf4a215a1dca3555a
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2026 gokayfem
     package_manifest_licenses: []
     reviewed_commit: 6b5b79a60355a65126fede68501b22306bfc43be
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
     notes: GLSL headers say functions are original and follow cited articles; the articles were not audited.
   - source_id: threlte
@@ -776,14 +693,12 @@ reviews:
         sha256: db98373fafb5fb95f84ebab8e34940a41e33145ebedc5609dafd6175d8a940a7
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2022 Grischa Erbe
     package_manifest_licenses:
       - MIT
     reviewed_commit: a1e0018730b88a93a64951bb84581f1f238a0c78
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: tresjs
     license_files:
@@ -791,14 +706,12 @@ reviews:
         sha256: 3ccb2d933e03d295fec19b1bd8b4956f537a3d845bbb2c886ca7928d47d31066
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2022-present, (alvarosabu) Alvaro Saburido and Tres contributors
     package_manifest_licenses:
       - MIT
     reviewed_commit: 66804fb615f12e4b79ee6e8820d91d49e3a9b875
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: web-features
     license_files:
@@ -806,12 +719,10 @@ reviews:
         sha256: c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
     license_url: null
     spdx_detected: Apache-2.0
-    detection: heuristic
     copyright: []
     package_manifest_licenses: []
     reviewed_commit: 45d176fb90efbd1abe8d704db3441f5f734b02f5
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: lenis
     license_files:
@@ -819,26 +730,22 @@ reviews:
         sha256: 7d1896b31f2eed9f286b05faca067c4e35b2f109ae7c4ed5105220e2d2820228
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2024 darkroom.engineering
     package_manifest_licenses:
       - MIT
     reviewed_commit: 49f9539f2974271aff4fff0acc03012150b52a1c
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: gsap
     license_files: []
     license_url: https://gsap.com/standard-license
     spdx_detected: NONE
-    detection: not_applicable
     copyright: []
     package_manifest_licenses:
       - "Standard 'no charge' license: https://gsap.com/standard-license."
     reviewed_commit: 5e6c35ff8eedea12d4f229129def635277d8b0f2
     review_status: needs_human_review
-    attribution_required: true
     restrictions:
       - Custom license owned by Webflow; not an OSI open source license
       - "Prohibited use: tools that let users build visual animations without code and compete with Webflow's visual animation builder"
@@ -852,7 +759,6 @@ reviews:
         sha256: 1bf0dc3f7727723e5a032ed12164a47cf92c05204cb1a3485f123c24e2833ed1
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2024 [Motion](https://motion.dev) B.V.
       - Copyright (c) 2018 Framer B.V.
@@ -860,7 +766,6 @@ reviews:
       - MIT
     reviewed_commit: 95c12c662dafdc03a923567d930a132b33e585f4
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
     notes: packages/framer-motion/LICENSE.md is MIT with its own line, "Copyright (c) 2018 Framer B.V."; keep it with code from that package, which motion/react is built from.
   - source_id: animejs
@@ -869,14 +774,12 @@ reviews:
         sha256: 3f3e835a9952cfc2a6ca836fb95b3257c981f24fa3ef51249055acb09931897b
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2025 Julian Garnier
     package_manifest_licenses:
       - MIT
     reviewed_commit: 271ec6787976305647d63cb4d406a8b3ca4fe447
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: number-flow
     license_files:
@@ -884,14 +787,12 @@ reviews:
         sha256: f8a3eac9fd2ae94f18a2bf0459e57d90da539f015a7ec4ad6186a5ca33a6aa9a
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2024 Maxwell Barvian
     package_manifest_licenses:
       - MIT
     reviewed_commit: c5906cf35c86583e756a6b91e043291c10b416e0
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: gsap-skills
     license_files:
@@ -899,13 +800,11 @@ reviews:
         sha256: 51b04b06556662dd817e8f4aa6d06bc7139dc73739e1319a7233cfde3e147b90
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2026 GreenSock
     package_manifest_licenses: []
     reviewed_commit: aed9cfd3277740755f6bfc1155c7aa645403b760
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: dotlottie-web
     license_files:
@@ -913,14 +812,12 @@ reviews:
         sha256: 779cec663b3c6590082566f2a000170d7a4d1a4bfc6f954e61efa4adddc652a8
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright (c) 2023 LottieFiles.com
     package_manifest_licenses:
       - MIT
     reviewed_commit: 032d33d6f282914e589eb6bf18e69d290124aa2d
     review_status: auto_checked
-    attribution_required: true
     restrictions: []
   - source_id: auto-animate
     license_files:
@@ -928,12 +825,10 @@ reviews:
         sha256: 02d5eb6ab7b888ccff93e1c59b9a4dd4f97b5ac219f4f25cbf12fd5dd538bf3d
     license_url: null
     spdx_detected: MIT
-    detection: heuristic
     copyright:
       - Copyright 2022 FormKit Inc.
     package_manifest_licenses:
       - MIT
     reviewed_commit: cdaef5660220f562770f84fec6733a13b97438e8
     review_status: auto_checked
-    attribution_required: true
     restrictions: []

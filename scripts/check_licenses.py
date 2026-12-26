@@ -16,8 +16,10 @@ person to read the actual license text before code or assets are reused.
 from __future__ import annotations
 
 import argparse
+import codecs
 import json
 import os
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -31,73 +33,28 @@ from dslib import catalog, gitops, yamlite
 from dslib.cli import add_global_options, eprint, fail, format_table, print_json, printable, run_with_layout, short
 from dslib.jsonschema_lite import validate
 from dslib.paths import Layout
+from dslib.spdx import CUSTOM
+from dslib.spdx import detect as detect_spdx
 from dslib.textutil import sha256_file
 
 LICENSE_FILE_RE = re.compile(r"^(licen[cs]e|copying|unlicense|copyright)([-_.][\w.-]*)?$", re.IGNORECASE)
+# Other files that carry licence terms: LUCIDE_LICENSE, figtree.LICENSE.txt, THIRD_PARTY_NOTICES.md, OFL.txt ...
+OTHER_LICENSE_RE = re.compile(r"licen[cs]e|^third[-_ ]?party|^disclaimer|(^|[-_.])ofl$", re.IGNORECASE)
+TEXT_SUFFIXES = ("", ".txt", ".md", ".markdown", ".rst")
+MAX_LICENSE_BYTES = 1 << 20
 # copyright-header.mjs and license.test.ts are source code about licences, not licence texts
 CODE_SUFFIXES = (".js", ".cjs", ".mjs", ".ts", ".tsx", ".jsx", ".py", ".sh", ".go", ".rs", ".java", ".c", ".cpp", ".h", ".css", ".scss", ".vue", ".svelte")
 # npm's "SEE LICENSE IN <file>" (and the shorter "SEE <file>")
 MANIFEST_POINTER_RE = re.compile(r"^see\s+(?:licen[cs]e\s+in\s+)?(\S+)$", re.IGNORECASE)
 NOTICE_FILE_RE = re.compile(r"^notice([-_.][\w.-]*)?$", re.IGNORECASE)
 # A year, or (without one) "Copyright (c) Name": not a template's "<year>", "[yyyy]" or "{{author}}".
-COPYRIGHT_RE = re.compile(r"^\s*(?:(?:copyright\b\s*(?:\(c\)|©)?|\(c\)|©)\s*\d{4}|copyright\s*(?:\(c\)|©)\s*(?![\[<{\s])\S)", re.IGNORECASE)
+COPYRIGHT_RE = re.compile(r"^\s*(?:(?:copyright\b(?:\s*(?:\(c\)|©))?|\(c\)|©)\s*\d{4}|copyright\s*(?:\(c\)|©)\s*(?![\[<{\s])\S)", re.IGNORECASE)
 SKIP_DIRS = {".git", "node_modules", "dist", "build", ".next", ".turbo", "vendor", "__pycache__", ".venv"}
 MAX_NESTED_DEPTH = 4
-MAX_FILES_SCANNED = 20000
+MAX_FILES_SCANNED = 100000
 MAX_COPYRIGHT_LINES = 12  # per source; the root files' lines come first
 # what a package.json in one of these folders describes is a sample, not part of what the source offers
 SAMPLE_DIRS = frozenset(["example", "examples", "demo", "demos", "template", "templates", "test", "tests", "fixtures"])
-
-# (spdx, required phrases, forbidden phrases). First match wins, so order matters.
-SIGNATURES = [
-    ("LicenseRef-MIT-Commons-Clause", ["permission is hereby granted, free of charge", "commons clause"], []),
-    ("MIT", ["permission is hereby granted, free of charge, to any person obtaining a copy", "the software is provided \"as is\""], ["commons clause"]),
-    ("Apache-2.0", ["apache license", "version 2.0, january 2004"], []),
-    ("AGPL-3.0", ["gnu affero general public license", "version 3"], []),
-    ("LGPL-3.0", ["gnu lesser general public license", "version 3"], []),
-    ("GPL-3.0", ["gnu general public license", "version 3, 29 june 2007"], []),
-    ("GPL-2.0", ["gnu general public license", "version 2, june 1991"], []),
-    ("MPL-2.0", ["mozilla public license version 2.0"], []),
-    ("BSD-3-Clause", ["redistribution and use in source and binary forms", "neither the name of"], []),
-    ("BSD-2-Clause", ["redistribution and use in source and binary forms", "this list of conditions"], ["neither the name of"]),
-    ("ISC", ["permission to use, copy, modify, and/or distribute this software for any purpose with or without fee"], []),
-    ("Zlib", ["this software is provided 'as-is'", "permission is granted to anyone to use this software for any purpose", "this notice may not be removed or altered from any source distribution"], []),
-    ("Unlicense", ["this is free and unencumbered software released into the public domain"], []),
-    # Creative Commons licence texts end by dedicating the text itself under "CC0", so the BY family is told apart by
-    # its titles first, and CC0 by its own title or by naming CC0 where no attribution licence is mentioned.
-    ("CC-BY-NC-SA-4.0", ["creative commons", "attribution-noncommercial-sharealike 4.0"], []),
-    ("CC-BY-NC-ND-4.0", ["creative commons", "attribution-noncommercial-noderivatives 4.0"], []),
-    ("CC-BY-NC-4.0", ["creative commons", "attribution-noncommercial 4.0"], []),
-    ("CC-BY-SA-4.0", ["creative commons", "attribution-sharealike 4.0"], []),
-    ("CC-BY-ND-4.0", ["creative commons", "attribution-noderivatives 4.0"], []),
-    ("CC-BY-4.0", ["creative commons", "attribution 4.0"], []),
-    ("CC0-1.0", ["cc0 1.0 universal"], []),
-    ("CC0-1.0", ["creative commons", "cc0"], ["attribution"]),
-]
-RESTRICTION_HINTS = [
-    ("commons clause", "Commons Clause: the software may not be sold, sublicensed or redistributed as such"),
-    ("noncommercial", "non-commercial restriction"),
-    ("non-commercial", "non-commercial restriction"),
-    ("no derivative", "no-derivatives restriction"),
-    ("noderivatives", "no-derivatives restriction"),
-    ("all rights reserved", "'All rights reserved' notice present"),
-]
-MANIFEST_LICENSE_PROBLEMS = ("see license", "unlicensed", "proprietary")
-
-
-def _norm(text: str) -> str:
-    text = text.replace("\u201c", '"').replace("\u201d", '"').replace("\u2018", "'").replace("\u2019", "'")
-    return re.sub(r"\s+", " ", text.lower())
-
-
-def detect_spdx(text: str) -> Tuple[str, List[str]]:
-    """Return (spdx-or-LicenseRef-Custom, restriction hints) for a license text."""
-    t = _norm(text)
-    hints = [msg for needle, msg in RESTRICTION_HINTS if needle in t and msg not in ("'All rights reserved' notice present",)]
-    for spdx, required, forbidden in SIGNATURES:
-        if all(r in t for r in required) and not any(f in t for f in forbidden):
-            return spdx, hints
-    return "LicenseRef-Custom", hints
 
 
 def copyright_lines(text: str, limit: int = 4) -> List[str]:
@@ -114,6 +71,39 @@ def copyright_lines(text: str, limit: int = 4) -> List[str]:
 
 def is_license_file(name: str) -> bool:
     return bool(LICENSE_FILE_RE.match(name)) and not name.lower().endswith(CODE_SUFFIXES)
+
+
+def read_license_text(path: Path) -> Optional[str]:
+    """The text of a licence file (UTF-8, or UTF-16 with its byte order mark). None when it is too large to be one."""
+    with open(str(path), "rb") as handle:
+        data = handle.read(MAX_LICENSE_BYTES + 1)
+    if len(data) > MAX_LICENSE_BYTES:
+        return None
+    wide = data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
+    return data.decode("utf-16" if wide else "utf-8-sig", "replace")
+
+
+def is_license_material(name: str) -> bool:
+    stem, suffix = os.path.splitext(name)
+    return is_license_file(name) or (suffix.lower() in TEXT_SUFFIXES and bool(OTHER_LICENSE_RE.search(stem)))
+
+
+def license_material(root: Path, primary: Sequence[Path]) -> Tuple[List[Path], bool]:
+    """Every other file that looks like licence terms, at any depth and in build or vendor folders too: what is
+    vendored is what brings other terms. The second value is True when the walk stopped at the file limit."""
+    found = []  # type: List[Path]
+    skip = set(primary)
+    scanned = 0
+    for dirpath, dirnames, filenames in os.walk(str(root), followlinks=False):
+        dirnames[:] = sorted(d for d in dirnames if d not in ("node_modules", "__pycache__") and not d.startswith("."))
+        for name in sorted(filenames):
+            scanned += 1
+            if scanned > MAX_FILES_SCANNED:
+                return found, True
+            full = Path(dirpath) / name
+            if is_license_material(name) and full not in skip and full.is_file() and not full.is_symlink():
+                found.append(full)
+    return found, False
 
 
 def find_license_files(root: Path, nested: bool = False, notices: bool = False) -> List[Path]:
@@ -149,7 +139,7 @@ def package_copyrights(root: Path) -> List[str]:
            if (NOTICE_FILE_RE.match(p.name) or (p.parent / "package.json").is_file()) and not SAMPLE_DIRS & set(p.relative_to(root).parts[:-1])]
     for path in own[:40]:
         try:
-            lines.extend(copyright_lines(path.read_text(encoding="utf-8", errors="replace")))
+            lines.extend(copyright_lines(read_license_text(path) or ""))
         except OSError:
             continue
     return lines
@@ -210,26 +200,27 @@ def scan_source(layout: Layout, src: Dict[str, Any]) -> Optional[Dict[str, Any]]
         rel = path.relative_to(root).as_posix()
         license_files.append({"path": rel, "sha256": sha256_file(str(path))})
         try:
-            text = path.read_text(encoding="utf-8", errors="replace")
+            text = read_license_text(path)
         except OSError:
             continue
-        copyrights.extend(copyright_lines(text))
+        copyrights.extend(copyright_lines(text or ""))
         if NOTICE_FILE_RE.match(path.name):
             continue  # a notice says who, not under which licence
-        spdx, hints = detect_spdx(text)
+        spdx, hints = (CUSTOM, ["a license file is over 1 MB and was not read"]) if text is None else detect_spdx(text)
         detected.append(spdx)
         for hint in hints:
             if hint not in restrictions:
                 restrictions.append(hint)
     nested = []  # type: List[Dict[str, str]]
-    for path in find_license_files(root, nested=True)[:40]:
-        if path == named:
-            continue
+    others, truncated = license_material(root, files)
+    for path in others:
         try:
-            spdx, _ = detect_spdx(path.read_text(encoding="utf-8", errors="replace"))
+            text = read_license_text(path)
+            digest = sha256_file(str(path))
         except OSError:
             continue
-        nested.append({"path": path.relative_to(root).as_posix(), "spdx": spdx})
+        spdx = CUSTOM if text is None else detect_spdx(text)[0]
+        nested.append({"path": path.relative_to(root).as_posix(), "spdx": spdx, "sha256": digest})
     return {
         "source_id": src["id"],
         "license_files": license_files,
@@ -239,6 +230,7 @@ def scan_source(layout: Layout, src: Dict[str, Any]) -> Optional[Dict[str, Any]]
         "restrictions": restrictions,
         "package_manifest_licenses": manifest_licenses(root),
         "nested_license_files": nested,
+        "nested_search_truncated": truncated,
         "commit": gitops.head_commit(str(root)) if gitops.is_repo(str(root)) else None,
     }
 
@@ -256,19 +248,25 @@ class Finding(object):
 
 
 def _declared_matches(declared: str, detected: str) -> bool:
-    return declared == detected or (declared.startswith("LicenseRef-") and detected == "LicenseRef-Custom")
+    return declared == detected or (declared.startswith("LicenseRef-") and detected == CUSTOM)
+
+
+def _changes(review: Dict[str, Any], scan: Dict[str, Any]) -> List[str]:
+    """What of the license material differs from what the ledger recorded."""
+    out = []
+    if {f["path"]: f["sha256"] for f in review.get("license_files", [])} != {f["path"]: f["sha256"] for f in scan["license_files"]}:
+        out.append("license files")
+    if sorted(review.get("package_manifest_licenses") or []) != scan["package_manifest_licenses"]:
+        out.append("package manifest licenses")
+    if review.get("spdx_detected") != scan["spdx_detected"]:
+        out.append("detected license")
+    return out
 
 
 def _reviewed(review: Optional[Dict[str, Any]], scan: Dict[str, Any]) -> bool:
     """A person recorded a conclusion (``notes``) about exactly what is there now: same commit, license files (byte for
     byte), manifest fields and detected licence."""
-    if not review or not str(review.get("notes") or "").strip():
-        return False
-    if {f["path"]: f["sha256"] for f in review.get("license_files", [])} != {f["path"]: f["sha256"] for f in scan["license_files"]}:
-        return False
-    if sorted(review.get("package_manifest_licenses") or []) != scan["package_manifest_licenses"]:
-        return False
-    if review.get("spdx_detected") != scan["spdx_detected"]:
+    if not review or not str(review.get("notes") or "").strip() or _changes(review, scan):
         return False
     return not scan["commit"] or review.get("reviewed_commit") == scan["commit"]
 
@@ -282,9 +280,15 @@ def _points_at(value: str, paths: Sequence[str]) -> bool:
     return any(p == named or p.endswith("/" + named) for p in paths)
 
 
+def _under(path: str, parents: Sequence[str]) -> bool:
+    return any(path == p or path.startswith(p + "/") for p in parents)
+
+
 def check_source(layout: Layout, src: Dict[str, Any], review: Optional[Dict[str, Any]], scan: Optional[Dict[str, Any]]) -> List[Finding]:
     sid = src["id"]
     out = []  # type: List[Finding]
+    for part in catalog.license_exceptions([sid], {sid: src}):
+        out.append(Finding(sid, "info", "license_exception", "other terms: %s" % part))
     if src["acquisition_method"] == "reference_only":
         out.append(Finding(sid, "info", "reference_only", "reference-only source: no local license files; terms must be read at %s" % src["url"]))
         if src["license_status"] == "verified":
@@ -300,6 +304,9 @@ def check_source(layout: Layout, src: Dict[str, Any], review: Optional[Dict[str,
     # A known situation a person already wrote up is information; anything that changed since is a warning again.
     reviewed = status != "verified" and _reviewed(review, scan)
     note = " (as recorded in the review)" if reviewed else ""
+    # A person may accept a text this tool does not recognise as the declared licence, but not another licence.
+    accepted = bool(review) and detected == CUSTOM and not _declared_matches(declared, detected) \
+        and (review or {}).get("review_status") == "human_reviewed" and not _changes(review or {}, scan)
 
     def known(code: str, message: str) -> None:
         out.append(Finding(sid, "info" if reviewed else "warning", code, message + note, reviewed))
@@ -311,44 +318,55 @@ def check_source(layout: Layout, src: Dict[str, Any], review: Optional[Dict[str,
     if not scan["license_files"]:
         declares = "; package manifests declare: %s" % ", ".join(scan["package_manifest_licenses"]) if scan["package_manifest_licenses"] else ""
         if status == "verified":
-            out.append(Finding(sid, "error", "no_license_file", "no license file at the repository root" + declares))
-            out.append(Finding(sid, "error", "claims_verified", "license_status is 'verified' but no license file exists"))
+            out.append(Finding(sid, "error", "claims_verified", "license_status is 'verified' but there is no license file at the repository root" + declares))
         else:
             known("no_license_file", "no license file at the repository root" + declares)
         if declared != "NOASSERTION" and not declared.startswith("LicenseRef-"):
             if manifests:  # nothing but manifests speaks, and they disagree with the catalog
                 out.append(Finding(sid, "warning", "manifest_differs", "catalog declares %s but package manifests declare %s" % (declared, ", ".join(manifests))))
-            else:
+            elif status != "verified":
                 known("declared_without_file", "catalog declares %s but no license file backs it" % declared)
+    elif accepted:
+        out.append(Finding(sid, "info", "accepted_text", "a person accepted this text as %s" % declared, True))
+    elif detected == CUSTOM and status != "verified" and not _declared_matches(declared, detected):
+        known("nonstandard_text", "the license text is not the standard %s text" % declared)
     elif not _declared_matches(declared, detected):
         out.append(Finding(sid, "error", "mismatch", "catalog says %s but the license text looks like %s" % (declared, detected)))
     elif status == "pending_verification":
         out.append(Finding(sid, "warning", "ready_to_verify", "license text matches %s; update license_status once reviewed" % detected))
     elif status == "unknown":
         out.append(Finding(sid, "info", "candidate", "%s matches %s; a person can record it as verified" % (paths[0], detected)))
-    if detected == "LicenseRef-Custom" or scan["restrictions"]:
-        message = "custom or restrictive terms (%s); read the license text" % (", ".join(scan["restrictions"]) or "unrecognized text")
-        if _declared_matches(declared, detected):
-            known("needs_human_review", message)
-        else:
-            out.append(Finding(sid, "warning", "needs_human_review", message))
-    nested_other = [n for n in scan["nested_license_files"] if n["spdx"] != detected]
-    if nested_other and scan["license_files"]:
-        listed = ", ".join("%s (%s)" % (n["path"], n["spdx"]) for n in nested_other[:3])
-        out.append(Finding(sid, "warning", "nested_licenses", "nested license files with other licenses: %s%s" % (
-            listed, " +%d more (see 'scan --json')" % (len(nested_other) - 3) if len(nested_other) > 3 else "")))
+    if (detected == CUSTOM or scan["restrictions"]) and not accepted:
+        known("needs_human_review", "custom or restrictive terms (%s); read the license text" % (", ".join(scan["restrictions"]) or "unrecognized text"))
+    root_hashes = {f["sha256"] for f in scan["license_files"]}
+    declared_parts = [posixpath.normpath(str(e.get("path", ""))) for e in src.get("license_exceptions") or []]
+    other = [n for n in scan["nested_license_files"]
+             if n.get("sha256") not in root_hashes and (n["spdx"] != detected or n["spdx"] == CUSTOM)]
+    unrecorded = [n for n in other if not _under(n["path"], declared_parts)]
+    if len(other) > len(unrecorded):
+        out.append(Finding(sid, "info", "recorded_licenses", "%d nested license file(s) covered by license_exceptions" % (len(other) - len(unrecorded))))
+    if unrecorded and scan["license_files"]:
+        listed = ", ".join("%s (%s)" % (n["path"], n["spdx"]) for n in unrecorded[:3])
+        out.append(Finding(sid, "warning", "nested_licenses", "nested license files with other licenses, not in license_exceptions: %s%s" % (
+            listed, " +%d more (see 'scan --json')" % (len(unrecorded) - 3) if len(unrecorded) > 3 else "")))
+    if scan.get("nested_search_truncated"):
+        out.append(Finding(sid, "warning", "search_truncated", "only the first %d files were searched for nested licenses" % MAX_FILES_SCANNED))
     if len(set(scan["all_detected"])) > 1:
         out.append(Finding(sid, "warning", "multiple_root_licenses", "several license files with different licenses: %s" % ", ".join(sorted(set(scan["all_detected"])))))
     if manifests and scan["license_files"]:
         out.append(Finding(sid, "warning", "manifest_differs", "package manifests declare %s" % ", ".join(manifests)))
     if review is not None:
-        stored = {f["path"]: f["sha256"] for f in review.get("license_files", [])}
-        current = {f["path"]: f["sha256"] for f in scan["license_files"]}
-        if stored != current:
-            out.append(Finding(sid, "warning", "license_changed", "license files differ from the recorded review (re-run: design-sensei licenses scan %s --write)" % sid))
-        if scan["commit"] and review.get("reviewed_commit") and scan["commit"] != review["reviewed_commit"]:
-            behind = "; run: design-sensei sources sync %s" % sid if scan["commit"] != src.get("pinned_commit") else ""
+        stale = bool(scan["commit"] and review.get("reviewed_commit") and scan["commit"] != review["reviewed_commit"])
+        older = bool(scan["commit"] and scan["commit"] != src.get("pinned_commit"))  # an old download says nothing about the pin
+        differs = _changes(review, scan)
+        if differs:
+            out.append(Finding(sid, "warning" if older else "error", "license_changed",
+                               "changed since the recorded review: %s (re-run: design-sensei licenses scan %s --write, then read them)" % (", ".join(differs), sid)))
+        if stale:
+            behind = "; run: design-sensei sources sync %s" % sid if older else ""
             out.append(Finding(sid, "warning", "stale_review", "review was done at %s but the checkout is at %s%s" % (short(review["reviewed_commit"]), short(scan["commit"]), behind)))
+        if status == "verified" and review.get("review_status") == "needs_human_review" and not differs:
+            out.append(Finding(sid, "warning", "review_pending", "license_status is 'verified' but the review is marked needs_human_review"))
     elif scan["license_files"]:
         out.append(Finding(sid, "warning", "no_review_entry", "no entry in catalog/licenses.yaml (run: design-sensei licenses scan %s --write)" % sid))
     return out
@@ -375,43 +393,47 @@ LEDGER_HEADER = (
     "# License policy and review ledger. Heuristic detection only - NOT legal advice.\n"
     "# `policy` is hand-written. `reviews` is maintained with:\n"
     "#   design-sensei licenses scan --write\n"
-    "# which records what was found in each local clone at its pinned commit; human\n"
-    "# fields (restrictions, notes, review_status, attribution_required) are preserved.\n"
+    "# which records what was found in each local clone at its pinned commit. Human fields\n"
+    "# (restrictions, notes, review_status) are kept while the license material is unchanged;\n"
+    "# when it changes, the entry needs a person again and the old notes move to previous_notes.\n"
 )
+LEDGER_FIELDS = ("source_id", "license_files", "license_url", "spdx_detected", "copyright", "package_manifest_licenses",
+                 "reviewed_commit", "review_status", "restrictions", "notes", "previous_notes")
 
 
 def merge_review(existing: Optional[Dict[str, Any]], scan: Dict[str, Any], src: Dict[str, Any]) -> Dict[str, Any]:
     review = dict(existing or {})
+    # A changed licence file, manifest field or detection: what a person concluded was about something else.
+    changed = existing is not None and bool(_changes(existing, scan))
     review["source_id"] = scan["source_id"]
     review["license_files"] = scan["license_files"]
     review["spdx_detected"] = scan["spdx_detected"]
-    review["detection"] = "heuristic" if scan["license_files"] else "not_applicable"
-    changed = existing is None or {f["path"]: f["sha256"] for f in existing.get("license_files", [])} != {f["path"]: f["sha256"] for f in scan["license_files"]}
     # a line a person added (from a file header, say) holds for as long as what was looked at is still there
     same_checkout = not changed and existing is not None and existing.get("reviewed_commit") == scan["commit"]
     added = [line for line in (existing or {}).get("copyright") or [] if line not in scan["copyright"]] if same_checkout else []
     review["copyright"] = scan["copyright"] + added
     review["package_manifest_licenses"] = scan["package_manifest_licenses"]
     review["reviewed_commit"] = scan["commit"]
-    restrictions = list(review.get("restrictions") or [])
-    for hint in scan["restrictions"]:
-        if hint not in restrictions:
-            restrictions.append(hint)
-    review["restrictions"] = restrictions
-    needs_human = scan["spdx_detected"] in ("LicenseRef-Custom", "NONE") or scan["spdx_detected"].startswith("LicenseRef-") or bool(scan["restrictions"])
+    restrictions = [] if changed else list(review.get("restrictions") or [])
+    review["restrictions"] = restrictions + [hint for hint in scan["restrictions"] if hint not in restrictions]
+    if changed:
+        # what a person wrote about the old material is kept for the next review, apart from what is current
+        earlier = [str(review.pop("notes", "") or "").strip()]
+        lapsed = [r for r in (existing or {}).get("restrictions") or [] if r not in review["restrictions"]]
+        if lapsed:
+            earlier.append("Restrictions recorded then: %s." % "; ".join(r.rstrip(".") for r in lapsed))
+        if any(earlier):
+            review["previous_notes"] = " ".join(part for part in earlier if part)
+    needs_human = scan["spdx_detected"] == "NONE" or scan["spdx_detected"].startswith("LicenseRef-") or bool(scan["restrictions"])
     previous = (existing or {}).get("review_status")
-    if previous == "human_reviewed" and not changed:
-        review["review_status"] = "human_reviewed"
+    if changed:
+        review["review_status"] = "needs_human_review"
+    elif previous in ("human_reviewed", "needs_human_review"):
+        review["review_status"] = previous  # only a person ends either
     else:
         review["review_status"] = "needs_human_review" if needs_human else "auto_checked"
-    review.setdefault("attribution_required", True)
     review.setdefault("license_url", None)
-    ordered = {}  # type: Dict[str, Any]
-    for key in ("source_id", "license_files", "license_url", "spdx_detected", "detection", "copyright", "package_manifest_licenses",
-                "reviewed_commit", "review_status", "attribution_required", "restrictions", "notes"):
-        if key in review:
-            ordered[key] = review[key]
-    return ordered
+    return {key: review[key] for key in LEDGER_FIELDS if key in review}
 
 
 def write_ledger(layout: Layout, scans: Dict[str, Optional[Dict[str, Any]]], sources: List[Dict[str, Any]]) -> List[str]:
@@ -422,11 +444,12 @@ def write_ledger(layout: Layout, scans: Dict[str, Optional[Dict[str, Any]]], sou
     for sid, scan in scans.items():
         if scan is None:
             continue
-        before = (reviews.get(sid) or {}).get("copyright") or []
+        before = reviews.get(sid) or {}
         reviews[sid] = merge_review(reviews.get(sid), scan, index[sid])  # type: ignore[arg-type]
-        dropped = [line for line in before if line not in reviews[sid]["copyright"]]
-        if dropped:
-            eprint("%s: copyright line(s) no longer recorded: %s (add them again if they still apply)" % (sid, "; ".join(dropped)))
+        for field, label in (("copyright", "copyright line(s)"), ("restrictions", "restriction(s)")):
+            dropped = [line for line in before.get(field) or [] if line not in reviews[sid][field]]
+            if dropped:
+                eprint("%s: %s no longer recorded: %s (add them again if they still apply)" % (sid, label, "; ".join(dropped)))
         touched.append(sid)
     order = [s["id"] for s in sources]
     data["reviews"] = [reviews[i] for i in order if i in reviews]
@@ -461,6 +484,7 @@ def render_attribution(layout: Layout) -> str:
         "the pinned commit. They are a convenience for contributors, **not legal advice**.",
         "Items marked *needs human review* have custom or restrictive terms: read the",
         "upstream license text before copying any code or assets.",
+        "*Parts under other terms* lists files that the source's own license does not cover.",
         "",
         "| Source | Type | License | Status | Redistribution | Pinned commit |",
         "| --- | --- | --- | --- | --- | --- |",
@@ -482,6 +506,8 @@ def render_attribution(layout: Layout) -> str:
         if review:
             files = ", ".join("`%s`" % f["path"] for f in review.get("license_files", [])) or "none found"
             lines.append("- License files at the pinned commit: %s" % files)
+            if review.get("license_url"):
+                lines.append("- License terms: %s" % review["license_url"])
             for c in review.get("copyright", []):
                 lines.append("- Copyright notice: %s" % c)
             for r in review.get("restrictions", []):
@@ -489,6 +515,10 @@ def render_attribution(layout: Layout) -> str:
             lines.append("- Review status: %s" % review.get("review_status", "unknown").replace("_", " "))
             if review.get("notes"):
                 lines.append("- Review notes: %s" % " ".join(str(review["notes"]).split()))
+        exceptions = catalog.license_exceptions([s["id"]], {s["id"]: s})
+        if exceptions:
+            lines.append("- Parts under other terms:")
+            lines.extend("  - %s" % item for item in exceptions)
         lines.append("- Notes: %s" % " ".join(str(s["notes"]).split()))
         lines.append("")
     return "\n".join(lines).rstrip("\n") + "\n"
@@ -514,6 +544,9 @@ def cmd_check(layout: Layout, args: argparse.Namespace) -> int:
             print(format_table([[f.source_id, f.level.upper(), f.code, f.message] for f in shown], ["SOURCE", "LEVEL", "CODE", "MESSAGE"]))
         scanned = sum(1 for v in scans.values() if v)
         print("\n%d source(s) inspected locally, %d error(s), %d warning(s)." % (scanned, len(errors), len(warnings)))
+        excepted = len({f.source_id for f in findings if f.code == "license_exception"})
+        if excepted and not args.verbose:
+            print("%d source(s) have parts under other terms than their own license (--verbose lists them)." % excepted)
         hidden = sum(1 for f in findings if f.reviewed) if not args.verbose else 0
         if hidden:
             print("%d finding(s) already covered by a review are hidden (--verbose shows them)." % hidden)
@@ -548,6 +581,11 @@ def cmd_scan(layout: Layout, args: argparse.Namespace) -> int:
             continue
         rows.append([sid, scan["spdx_detected"], ", ".join(f["path"] for f in scan["license_files"]) or "no license file", "; ".join(scan["copyright"][:1])])
     print(format_table(rows, ["SOURCE", "DETECTED", "LICENSE FILES", "COPYRIGHT"]))
+    exceptions = catalog.license_exceptions([sid for sid, scan in scans.items() if scan], catalog.by_id(selected))  # type: ignore[arg-type]
+    if exceptions:
+        print("\nParts under other terms (license_exceptions in sources.yaml):")
+        for line in exceptions:
+            print("  %s" % printable(line))
     print("\nUse --write to record these results in catalog/licenses.yaml.")
     return EXIT_OK
 

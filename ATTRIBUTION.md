@@ -13,6 +13,7 @@ License fields come from heuristic inspection of each project's license files at
 the pinned commit. They are a convenience for contributors, **not legal advice**.
 Items marked *needs human review* have custom or restrictive terms: read the
 upstream license text before copying any code or assets.
+*Parts under other terms* lists files that the source's own license does not cover.
 
 | Source | Type | License | Status | Redistribution | Pinned commit |
 | --- | --- | --- | --- | --- | --- |
@@ -108,7 +109,8 @@ upstream license text before copying any code or assets.
 - Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
 - Acquisition: git_shallow
 - License files at the pinned commit: `LICENSE`
-- Review status: auto checked
+- Restriction noted: reads like Apache-2.0 but is not its standard text
+- Review status: needs human review
 - Notes: A format specification (and tooling in packages/) for describing a visual identity to coding agents in a persistent DESIGN.md file.
 
 ### Awesome Opus 5.5 videos (`awesome-opus-videos`)
@@ -174,7 +176,8 @@ upstream license text before copying any code or assets.
 - Acquisition: git_sparse (sparse: crates/foundation/src, skill)
 - License files at the pinned commit: `LICENSE`, `NOTICE.md`
 - Copyright notice: Copyright 2025 Paul Bakaus
-- Review status: auto checked
+- Restriction noted: reads like Apache-2.0 but is not its standard text
+- Review status: needs human review
 - Notes: A design skill with commands, isolated critique sub-agents and a rule-based slop detector (skill/ and crates/foundation). NOTICE.md says the iOS and Android reference files are distilled from ehmo platform-design-skills (MIT). Fonts in the browser extension are OFL and one extension file is MPL-2.0; neither is downloaded.
 
 ### Hallmark (`hallmark`)
@@ -278,7 +281,8 @@ upstream license text before copying any code or assets.
 - Acquisition: git_sparse (sparse: craft)
 - License files at the pinned commit: `LICENSE`
 - Copyright notice: Copyright 2026 Open Design contributors
-- Review status: auto checked
+- Restriction noted: reads like Apache-2.0 but is not its standard text
+- Review status: needs human review
 - Notes: Only craft/ is downloaded (brand-agnostic rulebooks). craft/README.md says the content is adapted from the MIT-licensed refero_skill.
 
 ### Design Tokens Format (DTCG) (`design-tokens`)
@@ -377,6 +381,7 @@ upstream license text before copying any code or assets.
 - Redistribution: license_specific - License has special terms: read the license text and the review notes before copying anything.
 - Acquisition: git_sparse (sparse: src, scripts, skills)
 - License files at the pinned commit: `LICENSE.md`
+- License terms: https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md
 - Copyright notice: Copyright (c) 2026 David Haz
 - Restriction noted: Commons Clause: components may not be sold, sublicensed or redistributed (alone, bundled or ported)
 - Restriction noted: The React Bits tools and sounds may not be sold, sublicensed or redistributed, nor offered as a hosted service
@@ -452,7 +457,8 @@ upstream license text before copying any code or assets.
 - Acquisition: git_sparse (sparse: app, components, hooks, lib)
 - License files at the pinned commit: `LICENCE.md`
 - Copyright notice: Copyright (c) 2024 ibelick
-- Review status: auto checked
+- Restriction noted: has text beyond the standard MIT license (first at line 22)
+- Review status: needs human review
 - Notes: Copy-in animated React components built on Motion (components/core). Sparse checkout skips public/ media. The licence file is spelled LICENCE.md.
 
 ### Sonner (`sonner`)
@@ -806,6 +812,7 @@ upstream license text before copying any code or assets.
 - Redistribution: license_specific - License has special terms: read the license text and the review notes before copying anything.
 - Acquisition: git_shallow
 - License files at the pinned commit: none found
+- License terms: https://gsap.com/standard-license
 - Restriction noted: Custom license owned by Webflow; not an OSI open source license
 - Restriction noted: Prohibited use: tools that let users build visual animations without code and compete with Webflow's visual animation builder
 - Restriction noted: NOT RE-VERIFIED (recorded 2026-10-09 from the licence page; not re-readable since, host blocked): its summary then said commercial use is free as long as end users are not charged a fee, and Business membership applies otherwise. The README at the pinned commit says the entire toolset is free, including commercial use. Read https://gsap.com/standard-license before relying on either.

@@ -34,7 +34,7 @@ jobs:
       - name: Every cited file exists at the pinned commit
         run: ./bin/design-sensei catalog validate --strict --require-sources
       - name: Licenses still match the catalog and the recorded review
-        run: ./bin/design-sensei licenses check
+        run: ./bin/design-sensei licenses check --strict
       - name: Report upstreams that moved past their pin
         id: report
         # Also after a failed download: a deleted or rewritten upstream is what this report names.

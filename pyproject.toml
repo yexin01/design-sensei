@@ -34,6 +34,7 @@ files = [
     "scripts/dslib/gitops.py",
     "scripts/dslib/jsonschema_lite.py",
     "scripts/dslib/paths.py",
+    "scripts/dslib/spdx.py",
     "scripts/dslib/yamlite.py",
     "scripts/build_portable_skill.py",
     "scripts/check_licenses.py",
