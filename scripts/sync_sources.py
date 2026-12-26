@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime
+import itertools
 import json
 import os
 import re
@@ -255,10 +256,15 @@ def temporary_folder(name: str) -> Optional[Tuple[str, bool]]:
     return (match.group("name"), match.group("replaced") is not None) if match else None
 
 
+def _left_over(dest: Path) -> List[str]:
+    """The folders beside ``dest`` that a sync of it works in, or that one which was stopped has left."""
+    names = os.listdir(str(dest.parent)) if dest.parent.is_dir() else []
+    return sorted(name for name in names if name.startswith(_temporary(dest)))  # "x-7" comes before "x-7-old"
+
+
 def _tidy_up(dest: Path) -> None:
     """Undo or finish what syncs that were killed have left. The caller holds this source's lock: nobody is using it."""
-    names = os.listdir(str(dest.parent)) if dest.parent.is_dir() else []
-    for name in sorted(name for name in names if name.startswith(_temporary(dest))):  # "x-7" comes before "x-7-old"
+    for name in _left_over(dest):
         left = dest.parent / name
         if not name.endswith(_REPLACED):
             _remove(str(left))
@@ -301,7 +307,7 @@ def sync_one(layout: Layout, src: Dict[str, Any], opts: SyncOptions) -> SyncResu
     try:
         if gitops.git_executable() is None and not (opts.offline and not dest.exists()):
             return SyncResult(sid, FAILED, "git is not installed or not on PATH", kind="missing_git")
-        changes = not (opts.dry_run or opts.offline)
+        changes = not opts.dry_run and bool(not opts.offline or _left_over(dest))  # those are put right without the network too
         lock = layout.state_dir / "locks" / ("%s.lock" % re.sub(r"[^\w.-]", "_", sid))
         with filelock.locked(lock, _waiting(sid)) if changes else contextlib.nullcontext(False) as alone:  # one run per source at a time
             if alone:
@@ -364,7 +370,10 @@ def _retire(old: Path, dest: Path) -> str:
         why = "cannot be read (%s)" % exc
     try:
         if why:
-            kept = dest.with_name("%s.old-%s" % (dest.name, time.strftime("%Y%m%d-%H%M%S")))
+            name, number = "%s.old-%s" % (dest.name, time.strftime("%Y%m%d-%H%M%S")), itertools.count(2)
+            kept = dest.with_name(name)
+            while os.path.lexists(str(kept)):  # another of the same second
+                kept = dest.with_name("%s-%d" % (name, next(number)))
             filelock.patiently(lambda: os.rename(str(old), str(kept)))
             return "the old folder %s and is now %s: delete it if you do not need it" % (why, kept)
         garbage = str(old)[:-len(_REPLACED)]
