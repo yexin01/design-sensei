@@ -324,7 +324,6 @@ def collect(root: Path) -> Tuple[Dict[str, Entry], List[str]]:
     def add(arcname: str, data: bytes, mode: int) -> None:
         entries[arcname] = Entry(arcname, data, mode)
 
-    relocated = 0
     for rel, full in _walk(root, "skills/" + SKILL_NAME, policy):
         arc = rel[len("skills/" + SKILL_NAME + "/"):]
         data = full.read_bytes()
@@ -333,9 +332,7 @@ def collect(root: Path) -> Tuple[Dict[str, Entry], List[str]]:
                 text = data.decode("utf-8")
             except UnicodeDecodeError as exc:
                 raise BuildError("%s is not valid UTF-8" % rel) from exc
-            text, n = relocate_links(text, arc.count("/"))
-            relocated += n
-            data = text.encode("utf-8")
+            data = relocate_links(text, arc.count("/"))[0].encode("utf-8")
         add(arc, data, _mode_of(full))
 
     for top in TOOLKIT_DIRS:

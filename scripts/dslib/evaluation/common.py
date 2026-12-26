@@ -103,11 +103,6 @@ def split_variants(token: str) -> Tuple[Tuple[str, ...], str]:
     return tuple(parts), token[last:].strip("!")
 
 
-def base_utilities(tokens: Sequence[str]) -> List[str]:
-    """Utilities that apply without any variant."""
-    return [u for v, u in (split_variants(t) for t in tokens) if not v]
-
-
 _UNITLESS = {"opacity", "z-index", "line-height", "font-weight", "flex", "flex-grow", "flex-shrink", "order", "zoom", "scale", "animation-iteration-count"}
 _BRACES = re.compile(r"\{\{[^{}]*\}\}|\{[^{}]*\}")
 _COMPUTED = "var(--js-expr)"

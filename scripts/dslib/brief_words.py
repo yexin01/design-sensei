@@ -181,10 +181,11 @@ TRADE_WORDS = {
 
 # A word that says nothing about the look when one of these follows it: a shop for neon signs is not a neon shop.
 HOMONYMS = {
-    "neon": "sign light tube lamp", "3d": "print printer printing printed scan scanner scanning", "gradient": "descent boosting dyed yarn",
+    "neon": "artist maker bender", "3d": "print printer printing printed scan scanner scanning", "gradient": "descent boosting dyed yarn",
     "raw": "juice food honey denim milk material data vegan fish meat chocolate cacao bar", "cyber": "monday week", "liquid": "death soap asset nitrogen fertiliser fertilizer diet",
     "dark": "chocolate roast matter web rum comedy humour humor sky pattern", "motion": "picture sensor detector capture", "shadow": "puppet boxing banking",
     "particle": "physics accelerator board", "carousel": "ride horse", "bold": "flavour flavor coffee roast taste", "terminal": "illness cancer care building",
+    "popup": "restaurant shop store bar gallery market exhibition museum event dinner cinema kitchen cafe supper bakery",
 }
 # Words that colour a mood without naming it: refusing one ("not corporate") is a wish for less of it, not for the opposite.
 OVERTONES = frozenset("corporate formal serious conservative authoritative established sober traditional academic scholarly classic delicate feminine clean simple sleek "
@@ -193,6 +194,7 @@ OVERTONES = frozenset("corporate formal serious conservative authoritative estab
 # Things a brief names besides the terms above, as stemmed words.
 WEBGL_WORDS = frozenset("3d webgl webgpu threejs r3f shader glb gltf".split())
 MOTION_WORDS = frozenset("motion animation animate animated animating move movement moving".split())
+MOVES = frozenset("sliding fading spinning bouncing flashing blinking flickering wobbling wiggling jumping zooming whizzing shaking flying twirling rotating pulsing swirling".split())  # refused, these mean motion
 ANY_MOTION = frozenset("css js javascript web website site ui part kind type sort form element object item".split())  # "no css animations" is still all of them
 # "no autoplay animations" or "no animated gifs" refuses one kind; any other word next to the motion is an opinion ("no silly animations")
 MOTION_TRIGGERS = frozenset("scroll scrolling hover load loading loader autoplay entrance intro exit splash loop looping infinite click tap typing "
@@ -211,6 +213,24 @@ LIBRARY_WORDS = frozenset("library dependency package npm plugin".split())
 LIBRARY_KINDS = frozenset("third 3rd party external extra additional new other further outside heavy big js javascript css ui component animation motion chart icon npm "
                           "node frontend runtime jquery".split()) | LIBRARY_WORDS
 MORE_THAN_THERE_ARE = frozenset("new extra additional further other".split())  # "no extra packages": the installed ones may be used
+
+# Words of grammar and opinion that several steps of reading a brief share.
+REFUSING_VERBS = frozenset("avoid skip hate dislike loathe despise detest ban disable forbid disallow prohibit outlaw resist".split())
+CUES = REFUSING_VERBS | frozenset("no not never nobody without nothing none nor neither zero".split())
+OPINIONS = frozenset("boring annoying distracting tacky cheesy ugly awful terrible horrible cliche overrated passe unprofessional hated overdone overused outdated dated overkill unwanted "
+                      "unnecessary inappropriate unreadable unusable unacceptable dealbreaker stupid lame hideous messy mess gross pointless useless cheap wrong bad mistake dizzy sick nauseou gimmick "
+                      "disaster nightmare".split())
+STATES = frozenset("is are was were can could will would should may might must has have had does did do make seem get never always just really still also only become became".split())
+POINTING = frozenset("the that this these those".split())
+IT = frozenset("it that them they those this these both".split())
+LOOKS = frozenset("style look design aesthetic theme vibe feel effect trend direction approach".split())
+TAIL = frozenset("effect scene graphic content stuff thing element whatsoever anywhere anymore yet vibe at all either".split())
+NEW_ITEM = frozenset("a an our my their some lot".split())  # "and a gallery" is not part of the list
+WHILE = frozenset("when if after once while until unless during".split())  # "stop the animation when the tab is hidden" says how it works
+RESUMES = frozenset("on for in at by from with into over under about per via during before after while when where because since so as if then just only "
+                     "also use add want need include build make keep prefer give show design ship create love has have get put is are we it they our my "
+                     "this these that i you your please welcome instead help should must will would can".split())
+STATUS_QUO = frozenset("current currently existing old previous previously former formerly last earlier original competitor competition everyone everybody other rival today friend agency trend everything".split())
 
 KINDS = ("domains", "moods", "audiences", "surfaces", "constraints")
 # kind -> [(canonical term, the stemmed words of one phrase that means it)], in vocabulary order

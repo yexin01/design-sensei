@@ -12,9 +12,9 @@ from ..textutil import STOPWORDS, tokenize, truncate, unique
 from .settings import DIALS
 from .words import GENERIC_TOKENS, STYLE_CATEGORY, headline_words, ruled_out_by
 
-# A style's ``fit.context_names`` are everyday words: they name the style only next to one of the context words, or
-# shortly before a piece of interface they would dress ("glass card", "glass video player controls"). Otherwise they are
-# no evidence at all ("a flat in London", "glass vases").
+# A style's ``fit.context_names`` are everyday words: they name the style only next to one of the context words, after one
+# as a label ("style: swiss"), or shortly before a piece of interface they would dress ("glass card", "glass video player
+# controls"). Otherwise they are no evidence at all ("a flat in London", "glass vases").
 STYLE_CONTEXT_WORDS = frozenset("style styled design look aesthetic theme ui vibe feel inspired".split())
 STYLED_PIECES = frozenset("button card control modal navbar overlay panel player ui widget".split())
 # Style scoring. Points for one brief term found in a style's `fit` list; later list positions count a little less.
@@ -143,6 +143,8 @@ def named_styles(styles: Sequence[Mapping[str, Any]], words: Sequence[str]) -> D
             if tuple(words[i:end]) != phrase or any(used.get(k, phrase) != phrase for k in range(i, end)):
                 continue
             beside = {words[i - 1] if i else "", words[end] if end < len(words) else ""}
+            if i > 1 and words[i - 1] == "," and (i == 2 or words[i - 3] in (",", ".")):
+                beside.add(words[i - 2])  # "style: swiss"
             pieces = next((words[end:end + k] for k in range(3) if words[end + k:end + k + 1] in ([","], ["."])), words[end:end + 3])
             if weak and not (STYLE_CONTEXT_WORDS & beside or STYLED_PIECES & set(pieces)):
                 continue

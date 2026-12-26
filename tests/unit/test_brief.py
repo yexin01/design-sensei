@@ -42,12 +42,21 @@ class PhrasingTests(unittest.TestCase):
                 yield brief, asked, still if word is None else word in intent.negated
 
     def test_a_refusal_is_not_taken_for_a_wish(self):
-        self.assertGreater(len(PHRASINGS["refuse"]), 150)
+        self.assertGreater(len(PHRASINGS["refuse"]), 400)
         self.assertEqual([brief for brief, asked, _ in self.readings(PHRASINGS["refuse"]) if asked], [])
 
     def test_a_welcome_is_not_taken_for_a_refusal(self):
-        self.assertGreater(len(PHRASINGS["welcome"]), 60)
+        self.assertGreater(len(PHRASINGS["welcome"]), 160)
         self.assertEqual([brief for brief, asked, refused in self.readings(PHRASINGS["welcome"]) if refused or not asked], [])
+
+    def test_a_mention_is_neither_and_is_said_back(self):
+        self.assertGreater(len(PHRASINGS["mention"]), 50)
+        looks = [(brief, asked, refused) for brief, asked, refused in self.readings(PHRASINGS["mention"]) if "animations" not in brief and "motion" not in brief]
+        self.assertEqual([brief for brief, asked, refused in looks if asked or refused or not read(brief).unclear], [])
+        for phrasing in PHRASINGS["mention"]:  # of motion there is little then, not none
+            with self.subTest(phrasing=phrasing):
+                intent = read(phrasing.replace("X", "animations"))
+                self.assertEqual((intent.motion, intent.wants, ("animation",) in intent.unclear), ("low", [], True))
 
 
 class OutcomeTests(unittest.TestCase):
@@ -70,7 +79,7 @@ class OutcomeTests(unittest.TestCase):
 
     def test_briefs_are_read_as_they_were_meant(self):
         lines = [line for line in (helpers.ROOT / "tests" / "fixtures" / "brief_outcomes.txt").read_text(encoding="utf-8").splitlines() if line and line[0] != "#"]
-        self.assertGreater(len(lines), 400)
+        self.assertGreater(len(lines), 600)
         misses = {}
         for line in lines:
             expected, _, brief = line.partition(" | ")
@@ -215,6 +224,83 @@ class NegationTests(unittest.TestCase):
                 self.assertNotIn(refused, intent.tokens)
         self.assertNotIn("card", read("a card that does not take too much space").negated)
 
+    def test_an_answer_settles_its_own_thing_only(self):
+        intent = read("a portfolio. hover animations yes, page transitions no")
+        self.assertEqual((intent.negated_terms, intent.motion, "motion" in intent.surfaces), (["transition"], None, True))
+        intent = read("a portfolio, animations on hover only, nothing on scroll")
+        self.assertEqual((intent.ruled_out, intent.motion, "motion" in intent.surfaces), (["scroll animation"], None, True))
+
+    def test_what_is_refused_once_stays_out_unless_it_is_insisted_on(self):
+        self.assertEqual(read("no carousels anywhere. The shop page gets a carousel of shoes").wants, [])
+        for brief in ("no carousels, but we want a carousel on the home page", "no carousels, but a carousel only on the home page"):
+            with self.subTest(brief=brief):
+                self.assertEqual(read(brief).wants, ["carousel"])
+
+    def test_how_a_part_has_to_behave_is_no_refusal_of_it(self):
+        for brief in ("a gallery with a popup that must not appear twice", "the popup should not be on top of the text", "use a carousel, it should not go too fast", "the video must not go on forever",
+                      "cut video to ten seconds", "we want a carousel for showing off our cottages", "keep the video and leave the prices out", "a page with cut glass"):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((intent.ruled_out, len(intent.wants)), ([], 1))
+
+    def test_the_answer_to_a_question_is_about_the_thing_and_not_the_place(self):
+        intent = read("parallax on the homepage? Not happening")
+        self.assertEqual((intent.negated, "hero" in intent.surfaces), (["parallax"], True))
+        self.assertEqual(read("animations? As few as possible").motion, "low")
+
+    def test_a_list_goes_on_after_like_and_an_adjective_leaves_it_open(self):
+        self.assertEqual(read("we do not want any moving things like animation or a carousel").negated, ["moving", "animation", "carousel"])
+        intent = read("avoid popups and heavy shadows")
+        self.assertEqual((intent.negated, intent.unclear), (["popup"], [("shadow",)]))
+        self.assertEqual(read("no popups and embrace gradients").wants, ["gradient"])
+
+    def test_a_second_no_does_not_reach_for_another_thing(self):
+        intent = read("big shadows on the type. Our last designer kept pushing glassmorphism, we kept saying no, and we still say no")
+        self.assertEqual((intent.wants, intent.negated), (["shadow"], ["glassmorphism"]))
+
+    def test_where_a_sentence_ends_before_a_closing_quote(self):
+        intent = read("The boss: \"One more popup and I cancel the contract.\" A hero animation would be nice")
+        self.assertEqual((intent.motion, "motion" in intent.surfaces), (None, True))
+
+    def test_a_heading_may_carry_an_aside_or_a_dash(self):
+        for brief in ("Exclusions (non-negotiable): parallax", "A bakery site. To avoid - parallax, popups", "Not wanted \u2014 parallax"):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((intent.wants, "parallax" in intent.negated), ([], True))
+
+    def test_a_ban_with_a_condition_is_still_a_ban(self):
+        for brief in ("never use gradients, without exception", "no gradients without my approval", "no gradients without written consent"):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((intent.wants, "gradient" in intent.tokens), ([], False))
+
+    def test_what_is_missing_is_wanted_only_when_it_is_asked_for(self):
+        for brief, wanted in (("we have no carousel yet, add one", True), ("there is no carousel. Users keep asking for one", True), ("we don't have a carousel, please add it", True),
+                              ("we have no carousel yet", False), ("no carousel yet", False), ("the site has no carousel, build it with css", False),
+                              ("we have no carousel. There is a ticket for a page, can you build it?", False), ("we have no carousel, we can add one later", False)):
+            with self.subTest(brief=brief):
+                self.assertEqual("carousel" in read(brief).wants, wanted)
+
+    def test_a_fault_is_told_from_a_verdict(self):
+        for brief, wanted, unclear in (("the carousel does not open on Safari", True, False), ("why won't the carousel slide on touch?", True, False), ("the popup isn't closing", True, False),
+                                       ("carousels do not work for us", False, False), ("our brand does not play with carousels", False, True), ("we aren't running popups", False, False),
+                                       ("parallax does not work on mobile", False, True)):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((bool(intent.wants), bool(intent.unclear)), (wanted, unclear))
+
+    def test_moving_on_is_no_motion(self):
+        for brief in ("we are moving to dark mode", "we're moving house and need a page for our bakery", "last year's theme was retro, we're moving on", "move away from it all, a cabin rental"):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((intent.motion, "motion" in intent.surfaces), (None, False))
+        self.assertEqual(read("the cards move to the left when a new one comes in").surfaces, ["cards"])
+
+    def test_a_wish_that_a_ruling_overrides_is_not_said_back_as_one(self):
+        intent = read("a portfolio with parallax and confetti, no motion")
+        self.assertEqual((intent.wants, intent.motion, intent.conflict), ([], "none", True))
+        self.assertEqual(read("a portfolio with subtle animations").wants, [])  # "motion low" says it
+
     def test_refused_libraries_are_packages_and_not_a_place_with_books(self):
         for brief, dependencies in (("no third-party libraries", "none"), ("without external dependencies", "none"), ("no libraries", "none"), ("no jquery plugins", "none"),
                                     ("no new libraries", "existing"), ("no extra packages", "existing"), ("without any additional dependencies", "existing")):
@@ -252,6 +338,41 @@ class StyleNameTests(unittest.TestCase):
                 intent = read(brief)
                 self.assertIn(domain, intent.domains)
                 self.assertEqual((intent.moods, intent.negated, intent.motion, styles_in(intent)), ([], [], None, []))
+
+    def test_a_name_is_known_by_what_introduces_it(self):
+        for brief in ("our app is called Glassy, build the settings page", "company name: Vintage Motors. We need a contact page", "a page for our product \"Never Dark Neon\"",
+                      "Brand: Neon Parallax Studio. A booking form"):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((intent.moods, intent.wants, intent.ruled_out, intent.unclear, styles_in(intent)), ([], [], [], [], []))
+
+    def test_a_look_for_somebody_is_a_noun(self):
+        self.assertEqual(styles_in(read("we are after a bauhaus look for the architecture practice")), ["bauhaus"])
+        self.assertEqual(read("bauhaus looks like a school project to me").unclear, [("bauhaus",)])
+        self.assertEqual(read("a short video from last year's event").wants, ["video"])
+
+    def test_a_trade_is_no_effect(self):
+        for brief in ("site for a sound engineer", "website for a video production company", "glass vases shop", "a pop-up restaurant", "a page for a glass blower", "shadow puppet theatre"):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((intent.wants, intent.unclear, styles_in(intent)), ([], [], []))
+        self.assertEqual(read("a video hero for a design studio").wants, ["video"])
+        for brief, wanted in (("a neon sign shop", []), ("we sell neon signs", []), ("a flickering neon sign at the top", ["neon"])):
+            with self.subTest(brief=brief):
+                self.assertEqual(read(brief).wants, wanted)
+
+    def test_the_names_in_a_chat_do_not_count(self):
+        self.assertEqual(read("Zen: can you build a bakery site?\nMax: sure, any wishes?\nZen: warm colours\nMax: ok").moods, ["warm"])
+
+    def test_the_second_in_a_comparison_is_not_asked_for(self):
+        for brief in ("more brutalist than glassmorphic", "closer to brutalism than to glassmorphism"):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((styles_in(intent), intent.unclear), (["brutalism"], [("glassmorphism",)]))
+
+    def test_a_style_can_stand_after_its_label(self):
+        self.assertEqual(styles_in(read("motion: none. style: swiss")), ["swiss-international-typographic"])
+        self.assertEqual(styles_in(read("a bank, swiss clients")), [])
 
     def test_capitals_that_are_no_name_still_count(self):
         for brief, moods in (("Make it Bold and Loud for our gym", ["bold"]), ("Elegant Italian restaurant site", ["elegant"]), ("Bold, Playful landing page for kids", ["bold", "playful"]),
@@ -342,6 +463,10 @@ class ReadingTests(unittest.TestCase):
         self.assertIn("low-power", read("must run on old computers, keep a small bundle").constraints)
         self.assertNotIn(read("landing page, keep reduced motion users happy").motion, ("none", "low"))
 
+    def test_the_job_of_the_writer_is_not_the_subject(self):
+        self.assertEqual(read("I'm a developer and my client is a bakery").domains, ["food"])
+        self.assertIn("photography", read("I'm a freelance photographer and need a site").domains)
+
     def test_an_incidental_word_is_not_an_audience_or_a_domain(self):
         self.assertNotIn("developers", read("a site for non-technical users of a florist").audiences)
         self.assertEqual(read("website for a law clinic").domains, ["law"])
@@ -367,7 +492,8 @@ class ReadingTests(unittest.TestCase):
         self.assertEqual(read("ice cream shop, vanilla only").frameworks, [])
 
     def test_a_long_brief_without_punctuation_is_read_quickly(self):
-        for unit in ("no x or ", "hate it ", "is ", "not have ", "the last thing we want ", "For Bold Accounting ", "an email ", "gradients and glass and "):
+        for unit in ("no x or ", "hate it ", "is ", "not have ", "the last thing we want ", "For Bold Accounting ", "an email ", "gradients and glass and ",
+                     "glass and gradients not, ", "we have no gradients yet ", "why is there no ", "\n, ", "gradients free "):
             with self.subTest(unit=unit):
                 start = time.perf_counter()
                 read((unit * MAX_BRIEF_CHARS)[:MAX_BRIEF_CHARS])

@@ -61,7 +61,7 @@ class Attr(NamedTuple):
 
 
 class Node(object):
-    __slots__ = ("name", "lname", "attrs", "line", "parent", "children", "texts", "exprs", "self_closing", "in_svg", "_index")
+    __slots__ = ("name", "lname", "attrs", "line", "parent", "children", "texts", "exprs", "in_svg", "_index")
 
     def __init__(self, name: str, line: int, parent: Optional["Node"]):
         self.name = name
@@ -72,7 +72,6 @@ class Node(object):
         self.children = []  # type: List[Node]
         self.texts: List[Tuple[str, int]] = []
         self.exprs: List[Tuple[str, int]] = []
-        self.self_closing = False
         self.in_svg = self.lname == "svg" or (parent is not None and parent.in_svg)  # type: bool
         self._index = None
 
@@ -378,7 +377,6 @@ class _Js(object):
                     return None
                 return self._children(i + 1, node, depth)
             if text.startswith("/>", i):
-                node.self_closing = True
                 return i + 2
             if text.startswith("/*", i) or text.startswith("//", i):
                 i = self.comment(i)
@@ -586,7 +584,7 @@ class _Markup(object):
                 i += 1
                 break
             if text.startswith("/>", i):
-                node.self_closing, closed = True, True
+                closed = True
                 i += 2
                 break
             if text[i] == "<" and not text.startswith(("<%", "<?"), i):  # unterminated tag
