@@ -48,7 +48,7 @@ def markdown_files(layout: Layout) -> Iterator[Tuple[Path, str]]:
             dirs[:] = sorted(d for d in dirs if d not in _SKIP_DIRS and not d.startswith("."))
             found.extend((Path(current) / name, base) for name in sorted(files) if name.endswith(".md"))
     for path, base in found:
-        if path.is_file() and not layout.leaves_toolkit(path):
+        if path.is_file():
             yield path, path.relative_to(base).as_posix()
 
 
@@ -148,8 +148,6 @@ def broken_links(layout: Layout, path: Path, text: str, cache: Dict[str, Set[str
         if not fragment or not dest.endswith(".md") or _LINE_ANCHOR_RE.match(fragment) or not os.path.isfile(dest):
             continue
         if dest not in cache:
-            if layout.leaves_toolkit(Path(dest)):
-                continue
             with open(dest, encoding="utf-8", errors="replace") as handle:
                 cache[dest] = anchors(handle.read())
         if unquote(fragment) not in cache[dest]:

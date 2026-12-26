@@ -489,10 +489,7 @@ def expand_skill_dir(text: str, skill_dir: Path) -> str:
 
 def _roots(layout: Layout) -> List[Path]:
     """What `read` may print from: the toolkit, its skill folder and the downloaded catalog sources."""
-    roots = [layout.root.resolve()]
-    skill = layout.own_skill_dir()
-    if skill is not None:
-        roots.append(skill)
+    roots = [layout.root.resolve(), layout.skill_dir.resolve()]  # in a portable bundle the toolkit is inside the skill
     for source in _sources(layout).values():
         checkout = catalog.checkout_dir(layout, source)
         if checkout is not None:
@@ -562,7 +559,7 @@ def _pick(kind: str, name: str, mapping: Mapping[str, Path], layout: Layout) -> 
 
 def _kinds(layout: Layout) -> Dict[str, Dict[str, Any]]:
     know = layout.knowledge_dir
-    skill = layout.own_skill_dir()
+    skill = layout.skill_dir
     notes = {}  # type: Dict[str, List[Path]]
     if know.is_dir():
         for p in sorted(know.rglob("*.md")):
@@ -570,8 +567,8 @@ def _kinds(layout: Layout) -> Dict[str, Dict[str, Any]]:
                 continue
             notes.setdefault(p.stem, []).append(p)
     return {
-        "ref": _md_by_stem(skill / "references") if skill else {},
-        "playbook": _md_by_stem(skill / "patterns") if skill else {},
+        "ref": _md_by_stem(skill / "references"),
+        "playbook": _md_by_stem(skill / "patterns"),
         "recipe": _md_by_stem(know / "implementation-recipes"),
         "style": _md_by_stem(know / "design-styles"),
         "note": {k: v[0] for k, v in notes.items() if len(v) == 1},
@@ -610,8 +607,8 @@ def resolve_path(layout: Layout, raw: str) -> Resolved:
     try:
         candidate = layout.home / raw[len(compact.LIB_PREFIX):] if raw.startswith(compact.LIB_PREFIX) else Path(raw).expanduser()
         if not candidate.is_absolute():
-            skill = layout.own_skill_dir()
-            bases = [layout.root, layout.home] + ([skill, skill / "references", skill / "patterns"] if skill else []) + [layout.knowledge_dir]
+            skill = layout.skill_dir
+            bases = [layout.root, layout.home, skill, skill / "references", skill / "patterns", layout.knowledge_dir]
             candidate = next((base / raw for base in bases if (base / raw).exists()), layout.root / raw)
         resolved = candidate.resolve()
     except (OSError, RuntimeError) as exc:  # over-long names, symlink loops, unknown ~user

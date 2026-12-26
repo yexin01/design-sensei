@@ -35,7 +35,7 @@ class SearchTests(helpers.TempDirTest):
         self.layout = helpers.make_toolkit(self.tmp, sources=sources, patterns=patterns(), docs={"knowledge/guides/glass.md": doc})
 
     def run_search(self, argv):
-        code, out, err = helpers.call_main(sp.main, list(argv) + ["--root", str(self.layout.root), "--home", str(self.layout.home), "--json"])
+        code, out, err = helpers.call_main(sp.main, list(argv) + ["--home", str(self.layout.home), "--json"], root=self.layout.root)
         self.assertEqual(code, 0, err)
         return json.loads(out)["results"]
 
@@ -98,7 +98,7 @@ class SearchTests(helpers.TempDirTest):
     def test_scope_docs_and_text_output(self):
         results = self.run_search(["frosted", "--scope", "docs"])
         self.assertEqual(results[0]["id"], "knowledge/guides/glass.md")
-        code, out, _ = helpers.call_main(sp.main, ["frosted", "--scope", "all", "--root", str(self.layout.root), "--home", str(self.layout.home)])
+        code, out, _ = helpers.call_main(sp.main, ["frosted", "--scope", "all", "--home", str(self.layout.home)], root=self.layout.root)
         self.assertEqual(code, 0)
         self.assertIn("liquid-glass-button", out)
         self.assertIn("[note] Glass notes", out)
@@ -109,7 +109,7 @@ class SearchTests(helpers.TempDirTest):
         root = self.layout.sources_dir / "alpha"
         (root / "src").mkdir(parents=True)
         (root / "src" / "GlassPanel.tsx").write_text("export default function GlassPanel() { return null }\n// backdrop-filter: blur\n")
-        code, out, _ = helpers.call_main(sp.main, ["glass", "--scope", "files", "--root", str(self.layout.root), "--home", str(self.layout.home)])
+        code, out, _ = helpers.call_main(sp.main, ["glass", "--scope", "files", "--home", str(self.layout.home)], root=self.layout.root)
         self.assertIn("no source index yet", out)
         ix.write_index(self.layout, ix.build_index(self.layout))
         results = self.run_search(["glass panel", "--scope", "files"])
@@ -142,7 +142,7 @@ class SearchTests(helpers.TempDirTest):
         self.assertEqual(self.ids(["--framework", "tailwindcss"]), ["utility-card"])
 
     def test_facets(self):
-        code, out, _ = helpers.call_main(sp.main, ["--facets", "--json", "--root", str(self.layout.root), "--home", str(self.layout.home)])
+        code, out, _ = helpers.call_main(sp.main, ["--facets", "--json", "--home", str(self.layout.home)], root=self.layout.root)
         data = json.loads(out)
         self.assertEqual(data["categories"]["scroll"], 1)
         self.assertIn("webgl", data["frameworks"])
@@ -150,7 +150,7 @@ class SearchTests(helpers.TempDirTest):
     # -- queries without searchable words (B1) ------------------------------------------------
 
     def text(self, argv):
-        code, out, err = helpers.call_main(sp.main, list(argv) + ["--root", str(self.layout.root), "--home", str(self.layout.home)])
+        code, out, err = helpers.call_main(sp.main, list(argv) + ["--home", str(self.layout.home)], root=self.layout.root)
         return code, out, err
 
     def test_query_without_searchable_words_matches_nothing(self):
@@ -248,12 +248,12 @@ class SearchTests(helpers.TempDirTest):
                 self.assertEqual(out, "")
 
     def test_no_query_no_filter_is_a_usage_error(self):
-        code, _, err = helpers.call_main(sp.main, ["--root", str(self.layout.root), "--home", str(self.layout.home)])
+        code, _, err = helpers.call_main(sp.main, ["--home", str(self.layout.home)], root=self.layout.root)
         self.assertEqual(code, 2)
         self.assertIn("give a query", err)
 
     def test_no_match_message(self):
-        code, out, _ = helpers.call_main(sp.main, ["zzzzqqq", "--root", str(self.layout.root), "--home", str(self.layout.home)])
+        code, out, _ = helpers.call_main(sp.main, ["zzzzqqq", "--home", str(self.layout.home)], root=self.layout.root)
         self.assertEqual(code, 0)
         self.assertIn("no matches", out)
 

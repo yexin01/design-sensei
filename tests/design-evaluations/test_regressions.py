@@ -28,7 +28,7 @@ class Base(helpers.TempDirTest):
         sources.append(make_source("skiper-ui", license="NONE", license_status="none_found", redistribution_status="unresolved"))
         self.layout = helpers.make_toolkit(self.tmp, sources=sources)
         self.sources = {s["id"]: s for s in __import__("dslib.catalog", fromlist=["x"]).load_sources(self.layout)}
-        self.base = ["--root", str(self.layout.root), "--home", str(self.layout.home)]
+        self.base = ["--home", str(self.layout.home)]
 
     def site(self, files, name="site"):
         root = self.tmp / name
@@ -46,7 +46,7 @@ class Base(helpers.TempDirTest):
         return {f.code for f in self.findings(path, **config)}
 
     def cli(self, *argv):
-        return helpers.call_main(de.main, list(argv) + self.base)
+        return helpers.call_main(de.main, list(argv) + self.base, root=self.layout.root)
 
 
 class B9FalseNegatives(Base):

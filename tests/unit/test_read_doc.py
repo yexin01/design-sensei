@@ -3,7 +3,6 @@
 import os
 import re
 import shlex
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -36,7 +35,7 @@ def fixture(tmp):
 
 
 def read(layout, *argv):
-    return call_main(rd.main, list(argv) + ["--root", str(layout.root), "--home", str(layout.home)])
+    return call_main(rd.main, list(argv) + ["--home", str(layout.home)], root=layout.root)
 
 
 class LineEndingTests(helpers.TempDirTest):
@@ -297,7 +296,7 @@ class FixtureTests(unittest.TestCase):
                  (one, str(outside / "note.txt")), (one, "alpha:src/a.js"), (one, "sources/alpha/note.txt")]
         for home, target in cases:
             with self.subTest(home=home.name, target=target):
-                code, out, err = call_main(rd.main, [target, "--full", "--root", str(self.layout.root), "--home", str(home)])
+                code, out, err = call_main(rd.main, [target, "--full", "--home", str(home)], root=self.layout.root)
                 self.assertEqual(code, 2, out + err)
                 self.assertNotIn("TOP SECRET", out + err)
 
@@ -309,29 +308,6 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual(code, 2, out + err)
         self.assertNotIn("TOP SECRET", out + err)
         self.assertEqual(read(self.layout, "sources/alpha/src/a.js")[0], 0)
-
-    def test_a_symlinked_skill_folder_cannot_widen_what_is_readable(self):
-        outside = Path(self._tmp.name) / "private.txt"
-        outside.write_text("TOP SECRET\n", encoding="utf-8")
-        skill = self.layout.root / "skills" / "design-sensei"
-        shutil.rmtree(str(skill))
-        self.link(skill, Path(self._tmp.name))
-        code, out, err = read(self.layout, str(outside), "--full")
-        self.assertEqual(code, 2, out + err)
-        self.assertNotIn("TOP SECRET", out + err)
-
-    def test_a_folder_posing_as_a_bundle_cannot_claim_its_parent(self):
-        """--root can name a folder that came with a project: a bundle.json there must not open the folder above it."""
-        (self.layout.root / "bundle.json").write_text("{}\n", encoding="utf-8")
-        parent = self.layout.root.parent
-        (parent / "private.txt").write_text("TOP SECRET\n", encoding="utf-8")
-        (parent / "references").mkdir()
-        (parent / "references" / "diary.md").write_text("# TOP SECRET\n", encoding="utf-8")
-        for target in (str(parent / "private.txt"), "ref:diary", "diary", str(parent / "references" / "diary.md")):
-            with self.subTest(target=target):
-                code, out, err = read(self.layout, target, "--full")
-                self.assertNotEqual(code, 0, out)
-                self.assertNotIn("TOP SECRET", out + err)
 
     def test_git_internals_and_secret_files_are_refused_inside_the_roots(self):
         planted = [self.layout.root / ".git" / "config", self.layout.root / ".env", self.layout.root / "knowledge" / "server.pem",
@@ -370,7 +346,7 @@ class FixtureTests(unittest.TestCase):
     def test_a_named_pipe_does_not_hang(self):
         os.mkfifo(str(self.layout.sources_dir / "alpha" / "pipe.js"))
         proc = subprocess.run([sys.executable, str(helpers.SCRIPTS / "design_sensei.py"), "read", "alpha:pipe.js",
-                               "--root", str(self.layout.root), "--home", str(self.layout.home)],
+                               "--home", str(self.layout.home)], env=helpers.cli_env(self.layout.root),
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=30)
         self.assertEqual(proc.returncode, 1, proc.stderr)
         self.assertIn("not a file", proc.stderr)

@@ -442,7 +442,7 @@ class BehaviourTests(RealCatalog):
             self.assertIn("why: ", rc.render_text(rec, detail, self.layout.root, self.layout.home, explain=True))
 
     def test_explain_flag(self):
-        code, out, err = helpers.call_main(rc.main, ["kids learning app", "--explain", "--root", str(ROOT), "--home", str(self.tmp / "h"), "--project", str(self.project)])
+        code, out, err = helpers.call_main(rc.main, ["kids learning app", "--explain", "--home", str(self.tmp / "h"), "--project", str(self.project)])
         self.assertEqual(code, 0, err)
         self.assertIn("why: ", out)
 
@@ -495,7 +495,7 @@ class DialTests(RealCatalog):
 class SearchFitTests(RealCatalog):
     def test_search_finds_styles_by_where_they_fit_not_by_where_they_do_not(self):
         import search_patterns as sp
-        code, out, err = helpers.call_main(sp.main, ["wedding", "--json", "--root", str(ROOT), "--home", str(self.tmp / "h")])
+        code, out, err = helpers.call_main(sp.main, ["wedding", "--json", "--home", str(self.tmp / "h")])
         self.assertEqual(code, 0, err)
         ids = [r["id"] for r in json.loads(out)["results"]]
         self.assertIn("style-art-deco", ids)

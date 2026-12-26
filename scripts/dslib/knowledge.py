@@ -62,7 +62,7 @@ def iter_docs(layout: Layout) -> List[Doc]:
         return docs
     for path in sorted(root.rglob("*.md")):
         rel_parts = path.relative_to(root).parts
-        if path.name in SKIP_NAMES or (rel_parts and rel_parts[0] in SKIP_DIRS) or layout.leaves_toolkit(path):
+        if path.name in SKIP_NAMES or (rel_parts and rel_parts[0] in SKIP_DIRS):
             continue
         try:
             meta, body, error = parse_frontmatter(path.read_text(encoding="utf-8"))

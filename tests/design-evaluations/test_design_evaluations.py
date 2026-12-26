@@ -46,26 +46,26 @@ class GoodAndBadSiteTests(EvalBase):
         self.assertTrue(f.hint)
 
     def test_cli_exit_codes_and_json(self):
-        base = ["--root", str(self.layout.root), "--home", str(self.layout.home)]
-        code, out, _ = helpers.call_main(de.main, [str(FIXTURES / "good-site"), "--json"] + base)
+        base = ["--home", str(self.layout.home)]
+        code, out, _ = helpers.call_main(de.main, [str(FIXTURES / "good-site"), "--json"] + base, root=self.layout.root)
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out)["scanned_files"], 2)
-        code, out, _ = helpers.call_main(de.main, [str(FIXTURES / "bad-site")] + base)
+        code, out, _ = helpers.call_main(de.main, [str(FIXTURES / "bad-site")] + base, root=self.layout.root)
         self.assertEqual(code, 1)
         self.assertIn("A11Y-001", out)
         self.assertIn("Static heuristics only", out)
-        self.assertEqual(helpers.call_main(de.main, [str(self.tmp / "missing")] + base)[0], 2)
+        self.assertEqual(helpers.call_main(de.main, [str(self.tmp / "missing")] + base, root=self.layout.root)[0], 2)
         empty = self.tmp / "empty"
         empty.mkdir()
-        self.assertEqual(helpers.call_main(de.main, [str(empty)] + base)[0], 2)
+        self.assertEqual(helpers.call_main(de.main, [str(empty)] + base, root=self.layout.root)[0], 2)
 
     def test_strict_mode_fails_on_warnings(self):
         site = self.tmp / "warn-only"
         site.mkdir()
         (site / "index.html").write_text('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width"></head><body><h1>x</h1><p>Lorem ipsum</p></body></html>')
-        base = ["--root", str(self.layout.root), "--home", str(self.layout.home)]
-        self.assertEqual(helpers.call_main(de.main, [str(site)] + base)[0], 0)
-        self.assertEqual(helpers.call_main(de.main, [str(site), "--strict"] + base)[0], 1)
+        base = ["--home", str(self.layout.home)]
+        self.assertEqual(helpers.call_main(de.main, [str(site)] + base, root=self.layout.root)[0], 0)
+        self.assertEqual(helpers.call_main(de.main, [str(site), "--strict"] + base, root=self.layout.root)[0], 1)
 
 
 class ConfigDrivenTests(EvalBase):

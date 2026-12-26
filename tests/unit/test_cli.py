@@ -134,9 +134,18 @@ class FlowTests(helpers.TempDirTest):
         self.assertIn("catalog", err)
         self.assertNotIn("Traceback", err)
 
+    def test_no_option_names_another_toolkit(self):
+        """Some commands are approved in advance with any option, and a catalog says which hosts to contact."""
+        layout = helpers.make_toolkit(self.tmp, patterns=[make_pattern()])
+        for argv in (["sources", "status", "--check-upstream"], ["sources", "show", "alpha"], ["read", "demo-pattern"], ["search", "demo"], ["recommend", "demo"], ["doctor"]):
+            with self.subTest(argv):
+                code, _, err = run_cli(argv + ["--root", str(layout.root)], self.env())
+                self.assertEqual(code, 2, err)
+                self.assertIn("unrecognized arguments: --root", err)
+
     def test_works_from_paths_with_spaces(self):
         layout = helpers.make_toolkit(self.tmp, patterns=[make_pattern()])
-        code, out, err = run_cli(["search", "demo", "--home", str(layout.home), "--root", str(layout.root)])
+        code, out, err = run_cli(["search", "demo", "--home", str(layout.home)], root=layout.root)
         self.assertEqual(code, 0, err)
         self.assertIn("demo-pattern", out)
 

@@ -41,8 +41,6 @@ def load_layers(layout: Layout, project_dir: Optional[Path] = None) -> Tuple[Dic
             left = "project"
         elif origin == SOURCE_USER and path.is_symlink() and not layout.home_is_the_users_own() and not _stays_in(path, layout.home):
             left = "library home named on the command line"
-        elif origin == SOURCE_DEFAULT and layout.leaves_toolkit(path):
-            left = "toolkit"
         if left:
             problems.append("%s is a link that leaves the %s; not read" % (path, left))
             continue

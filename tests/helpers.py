@@ -13,6 +13,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
@@ -131,21 +132,28 @@ def rmtree(path: Any) -> None:
         shutil.rmtree(str(path), onerror=retry)
 
 
-def run_cli(argv: Sequence[str], env: Optional[Dict[str, str]] = None) -> Tuple[int, str, str]:
+def cli_env(root: Optional[Path] = None, env: Optional[Dict[str, str]] = None) -> Dict[str, str]:
+    """The environment for a command that uses the toolkit in ``root`` (default: this checkout)."""
+    full = dict(os.environ)
+    if root is not None:
+        full["DESIGN_SENSEI_ROOT"] = str(root)
+    full.update(env or {})
+    return full
+
+
+def run_cli(argv: Sequence[str], env: Optional[Dict[str, str]] = None, root: Optional[Path] = None) -> Tuple[int, str, str]:
     """Run the real command line in a subprocess; returns (exit code, stdout, stderr)."""
-    full_env = dict(os.environ)
-    full_env.pop("DESIGN_SENSEI_HOME", None)
-    full_env.pop("DESIGN_SENSEI_ROOT", None)
-    full_env.update(env or {})
     proc = subprocess.run([sys.executable, str(SCRIPTS / "design_sensei.py")] + list(argv), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                          universal_newlines=True, env=full_env, cwd=str(ROOT))
+                          universal_newlines=True, env=cli_env(root, env), cwd=str(ROOT))
     return proc.returncode, proc.stdout, proc.stderr
 
 
-def call_main(main, argv: Sequence[str]) -> Tuple[int, str, str]:
+def call_main(main, argv: Sequence[str], root: Optional[Path] = None) -> Tuple[int, str, str]:
     """Call a ``main(argv)`` in-process capturing output (fast, for unit tests)."""
     out, err = io.StringIO(), io.StringIO()
-    with redirect_stdout(out), redirect_stderr(err):
+    with mock.patch.dict(os.environ), redirect_stdout(out), redirect_stderr(err):
+        if root is not None:
+            os.environ["DESIGN_SENSEI_ROOT"] = str(root)
         try:
             code = main(list(argv))
         except SystemExit as exc:  # argparse

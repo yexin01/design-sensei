@@ -27,7 +27,7 @@ class RealCatalogBase(helpers.TempDirTest):
         self.project.mkdir()
 
     def base(self):
-        return ["--root", str(helpers.ROOT), "--home", str(self.home)]
+        return ["--home", str(self.home)]
 
     def recommend(self, brief, *extra):
         code, out, err = helpers.call_main(rc.main, [brief, "--project", str(self.project)] + list(extra) + self.base())
@@ -126,10 +126,10 @@ class FixtureTests(helpers.TempDirTest):
     def setUp(self):
         super().setUp()
         self.layout = fixture_layout(self.tmp)
-        self.base = ["--root", str(self.layout.root), "--home", str(self.layout.home)]
+        self.base = ["--home", str(self.layout.home)]
 
     def search(self, *extra):
-        code, out, err = helpers.call_main(sp.main, ["files"] + list(extra) + self.base)
+        code, out, err = helpers.call_main(sp.main, ["files"] + list(extra) + self.base, root=self.layout.root)
         self.assertEqual(code, 0, err)
         return out
 
@@ -158,7 +158,7 @@ class FixtureTests(helpers.TempDirTest):
         self.assertIn("(not downloaded)", out)
 
     def test_summaries_are_clipped(self):
-        code, out, _ = helpers.call_main(sp.main, ["files", "--detail", "normal", "--limit", "1"] + self.base)
+        code, out, _ = helpers.call_main(sp.main, ["files", "--detail", "normal", "--limit", "1"] + self.base, root=self.layout.root)
         summary_line = [row for row in out.splitlines() if row.startswith("   First sentence")][0]
         self.assertLessEqual(len(summary_line.strip()), compact.RESULT_SUMMARY_LIMIT + 1)
         self.assertTrue(summary_line.endswith(("short.", "…")))
@@ -217,10 +217,10 @@ class ConfigPrecedenceTests(helpers.TempDirTest):
         self.layout = fixture_layout(self.tmp)
         self.project = self.tmp / "project dir"
         self.project.mkdir()
-        self.base = ["--root", str(self.layout.root), "--home", str(self.layout.home)]
+        self.base = ["--home", str(self.layout.home)]
 
     def rec(self, *extra):
-        code, out, err = helpers.call_main(rc.main, ["files", "--project", str(self.project)] + list(extra) + self.base)
+        code, out, err = helpers.call_main(rc.main, ["files", "--project", str(self.project)] + list(extra) + self.base, root=self.layout.root)
         self.assertEqual(code, 0, err)
         return out
 
@@ -236,9 +236,9 @@ class ConfigPrecedenceTests(helpers.TempDirTest):
     def test_search_reads_the_user_config_layer(self):
         self.layout.home.mkdir(parents=True)
         self.layout.user_config_path.write_text("output_detail: brief\n")
-        code, out, _ = helpers.call_main(sp.main, ["files"] + self.base)
+        code, out, _ = helpers.call_main(sp.main, ["files"] + self.base, root=self.layout.root)
         self.assertNotIn("root:", out)
-        code, out, _ = helpers.call_main(sp.main, ["files", "--detail", "normal"] + self.base)
+        code, out, _ = helpers.call_main(sp.main, ["files", "--detail", "normal"] + self.base, root=self.layout.root)
         self.assertIn("root:", out)
 
     def test_invalid_config_falls_back_to_normal(self):
@@ -246,12 +246,12 @@ class ConfigPrecedenceTests(helpers.TempDirTest):
         self.assertTrue(self.rec().startswith("root: "))
 
     def test_bad_flag_value_is_a_usage_error(self):
-        code, _, _ = helpers.call_main(rc.main, ["files", "--detail", "huge"] + self.base)
+        code, _, _ = helpers.call_main(rc.main, ["files", "--detail", "huge"] + self.base, root=self.layout.root)
         self.assertEqual(code, 2)
 
     def test_config_show_lists_output_detail(self):
         (self.project / ".design-sensei.yaml").write_text("output_detail: brief\n")
-        code, out, _ = helpers.run_cli(["config", "show", "--project", str(self.project), "--json", "--root", str(self.layout.root), "--home", str(self.layout.home)])
+        code, out, _ = helpers.run_cli(["config", "show", "--project", str(self.project), "--json", "--home", str(self.layout.home)], root=self.layout.root)
         data = json.loads(out)
         self.assertEqual((data["config"]["output_detail"], data["origins"]["output_detail"]), ("brief", "project"))
 

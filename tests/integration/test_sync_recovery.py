@@ -241,7 +241,7 @@ class KilledTests(FakeGitBase):
             os.killpg(proc.pid, signal.SIGKILL)
             proc.communicate()
             started.unlink()
-            done = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True, timeout=60)
+            done = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True, timeout=60, env=helpers.cli_env(self.layout.root))
             self.assertEqual(done.returncode, 0, done.stdout)
             self.assertEqual(gitops.head_commit(str(self.dest("s0"))), commit)
             self.assertEqual([p.name for p in self.layout.sources_dir.iterdir()], ["s0"])
@@ -258,7 +258,7 @@ class KilledTests(FakeGitBase):
         self.assertEqual(sorted(ss.read_lock(self.layout)["sources"]), ["s0", "s1", "s2"], out)
         self.assertIn(b"s0  acquired", out)  # each row is printed when its source is done
         self.assertFalse(started.exists())
-        code, _, _ = helpers.run_cli(["sources", "sync", "s0", "--allow-local-urls", "--min-free-mb", "1"] + argv[-4:])
+        code, _, _ = helpers.run_cli(["sources", "sync", "s0", "--allow-local-urls", "--min-free-mb", "1", "--home", str(self.layout.home)], root=self.layout.root)
         self.assertEqual((code, sorted(ix.load_index(self.layout)["sources"])), (0, ["s0", "s1", "s2"]))
 
     def test_a_termination_request_is_handled_like_ctrl_c(self):
@@ -485,7 +485,7 @@ class TwoRunsTests(Base):
 class LinkedLibraryTests(Base):
     def cli(self, *argv, home=None):
         env = {} if home else {"DESIGN_SENSEI_HOME": str(self.layout.home)}
-        return helpers.run_cli(list(argv) + ["--root", str(self.layout.root)] + (["--home", str(home)] if home else []), env=env)
+        return helpers.run_cli(list(argv) + (["--home", str(home)] if home else []), env=env, root=self.layout.root)
 
     def test_downloads_may_live_on_another_disk_but_not_behind_a_home_from_the_command_line(self):
         self.make()

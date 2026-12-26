@@ -18,7 +18,7 @@ class EstimateTests(unittest.TestCase):
 
 class ReportTests(helpers.TempDirTest):
     def run_tokens(self, *extra):
-        return helpers.call_main(tr.main, list(extra) + ["--root", str(helpers.ROOT), "--home", str(self.tmp / "home")])
+        return helpers.call_main(tr.main, list(extra) + ["--home", str(self.tmp / "home")])
 
     def test_json_report_covers_every_group_and_detail_level(self):
         code, out, err = self.run_tokens("--json")
@@ -76,10 +76,10 @@ class BudgetCheckTests(unittest.TestCase):
     def test_exit_code_one_when_a_budget_is_exceeded(self):
         layout = helpers.make_toolkit(self_tmp(), patterns=[helpers.make_pattern()])
         (layout.root / "catalog" / "token-budgets.yaml").write_text("recommend_brief: 1\nsearch_normal: 1\n")
-        code, out, _ = helpers.call_main(tr.main, ["--budget-check", "--root", str(layout.root), "--home", str(layout.home)])
+        code, out, _ = helpers.call_main(tr.main, ["--budget-check", "--home", str(layout.home)], root=layout.root)
         self.assertEqual(code, 1)
         self.assertIn("OVER BUDGET", out)
-        code, _, _ = helpers.call_main(tr.main, ["--root", str(layout.root), "--home", str(layout.home)])
+        code, _, _ = helpers.call_main(tr.main, ["--home", str(layout.home)], root=layout.root)
         self.assertEqual(code, 0)  # without --budget-check the report never fails
 
     def test_a_limit_that_cannot_be_read_fails_the_check(self):
@@ -87,13 +87,13 @@ class BudgetCheckTests(unittest.TestCase):
         for text in ("", "- 1\n", "recommend_brief: 3 000\n", "recommend_brief: true\n", "recommend_brief: 0\n"):
             with self.subTest(text=text):
                 (layout.root / "catalog" / "token-budgets.yaml").write_text(text)
-                code, _, err = helpers.call_main(tr.main, ["--budget-check", "--root", str(layout.root), "--home", str(layout.home)])
+                code, _, err = helpers.call_main(tr.main, ["--budget-check", "--home", str(layout.home)], root=layout.root)
                 self.assertEqual(code, 1)
                 self.assertIn("whole number of tokens", err)
 
     def test_missing_budget_file_fails_the_check_only(self):
         layout = helpers.make_toolkit(self_tmp(), patterns=[helpers.make_pattern()])
-        code, _, err = helpers.call_main(tr.main, ["--budget-check", "--root", str(layout.root), "--home", str(layout.home)])
+        code, _, err = helpers.call_main(tr.main, ["--budget-check", "--home", str(layout.home)], root=layout.root)
         self.assertEqual(code, 1)
         self.assertIn("no budgets file", err)
 

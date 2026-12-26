@@ -130,37 +130,10 @@ class Layout(object):
         """Directory of one source inside the local library."""
         return self.sources_dir / str(source.get("local_path") or source["id"])
 
-    # What --home and --root may reach. Both can be given to commands that run without a permission prompt, and
-    # can name a folder that came with an untrusted project.
-    def is_running_toolkit(self) -> bool:
-        return self.root.resolve() == default_root()
-
-    def own_skill_dir(self) -> Optional[Path]:
-        """``skill_dir`` when it is part of this toolkit, else None. Only the bundle that is running may claim its
-        parent folder: a ``bundle.json`` anywhere else must not open the folder above it."""
-        root = self.root.resolve()
-        try:
-            skill = self.skill_dir.resolve()
-        except (OSError, RuntimeError):
-            return None
-        if skill == root or root in skill.parents:
-            return skill
-        return skill if self.is_bundle() and skill == root.parent and root == default_root() else None
-
-    def leaves_toolkit(self, path: Path) -> bool:
-        """``path`` is reached through a link that leads out of a toolkit other than the running one."""
-        root = self.root.resolve()
-        if root == default_root():
-            return False
-        try:
-            real = Path(path).resolve()
-        except (OSError, RuntimeError):
-            return True
-        return real != root and root not in real.parents
-
     def home_is_the_users_own(self) -> bool:
-        """The user chose this library: it is not named on the command line and is not a foreign --root."""
-        return self.home_reason != HOME_FLAG and (self.home != self.root or self.is_running_toolkit())
+        """False when --home named the library: commands that run without a permission prompt take that option, so it can
+        be a folder that came with an untrusted project."""
+        return self.home_reason != HOME_FLAG
 
     def is_dev_checkout(self) -> bool:
         return (self.root / ".git").exists()
@@ -190,14 +163,14 @@ def _user_library() -> Path:
         raise LayoutError("no home directory is known for this user; set %s to a folder for the library" % ENV_HOME) from None
 
 
-def resolve_layout(
-    root: Optional[str] = None,
-    home: Optional[str] = None,
-    env: Optional[Mapping[str, str]] = None,
-) -> Layout:
-    """Resolve toolkit root and library home. ``env`` defaults to ``os.environ``."""
+def resolve_layout(home: Optional[str] = None, env: Optional[Mapping[str, str]] = None) -> Layout:
+    """Resolve toolkit root and library home. ``env`` defaults to ``os.environ``.
+
+    Another toolkit is named by the environment only. An option would let a command that needs no permission prompt
+    read the catalog of an untrusted project, and contact the hosts it lists.
+    """
     env = os.environ if env is None else env
-    root_path = expand(str(root or env.get(ENV_ROOT) or default_root())).resolve()
+    root_path = expand(env.get(ENV_ROOT) or str(default_root())).resolve()
     if not (root_path / "catalog" / "sources.yaml").is_file():
         raise LayoutError(
             "cannot find the Design Sensei catalog under %s (expected catalog/sources.yaml). "

@@ -13,37 +13,37 @@ from dslib.paths import LayoutError, find_project_config, resolve_layout
 class LayoutTests(helpers.TempDirTest):
     def test_flag_beats_env_beats_dev_checkout(self):
         layout = helpers.make_toolkit(self.tmp)
-        env = {"DESIGN_SENSEI_HOME": str(self.tmp / "from env")}
-        self.assertEqual(resolve_layout(root=str(layout.root), home=str(self.tmp / "from flag"), env=env).home.name, "from flag")
-        self.assertEqual(resolve_layout(root=str(layout.root), env=env).home.name, "from env")
+        env = {"DESIGN_SENSEI_ROOT": str(layout.root), "DESIGN_SENSEI_HOME": str(self.tmp / "from env")}
+        self.assertEqual(resolve_layout(home=str(self.tmp / "from flag"), env=env).home.name, "from flag")
+        self.assertEqual(resolve_layout(env=env).home.name, "from env")
 
     def test_dev_checkout_uses_repo_as_home(self):
         layout = helpers.make_toolkit(self.tmp)
         (layout.root / ".git").mkdir()
-        resolved = resolve_layout(root=str(layout.root), env={})
+        resolved = resolve_layout(env={"DESIGN_SENSEI_ROOT": str(layout.root)})
         self.assertEqual(resolved.home, layout.root.resolve())
         self.assertIn("development checkout", resolved.home_reason)
         self.assertEqual(resolved.sources_dir, layout.root.resolve() / "sources")
 
     def test_installed_plugin_uses_user_library(self):
         layout = helpers.make_toolkit(self.tmp)
-        resolved = resolve_layout(root=str(layout.root), env={})
+        resolved = resolve_layout(env={"DESIGN_SENSEI_ROOT": str(layout.root)})
         self.assertEqual(resolved.home, Path.home() / ".design-sensei")
 
     def test_missing_catalog_is_a_clear_error(self):
         with self.assertRaises(LayoutError) as ctx:
-            resolve_layout(root=str(self.tmp), env={})
+            resolve_layout(env={"DESIGN_SENSEI_ROOT": str(self.tmp)})
         self.assertIn("DESIGN_SENSEI_ROOT", str(ctx.exception))
 
     def test_an_account_without_a_home_folder_is_told_what_to_set(self):
-        root = str(helpers.make_toolkit(self.tmp).root)
+        env = {"DESIGN_SENSEI_ROOT": str(helpers.make_toolkit(self.tmp).root)}
         with mock.patch.object(Path, "home", side_effect=RuntimeError("no home")):
             with self.assertRaises(LayoutError) as ctx:
-                resolve_layout(root=root, env={})
+                resolve_layout(env=env)
             self.assertIn("DESIGN_SENSEI_HOME", str(ctx.exception))
-            self.assertEqual(resolve_layout(root=root, env={"DESIGN_SENSEI_HOME": str(self.tmp / "own")}).home.name, "own")
+            self.assertEqual(resolve_layout(env=dict(env, DESIGN_SENSEI_HOME=str(self.tmp / "own"))).home.name, "own")
         with self.assertRaises(LayoutError):
-            resolve_layout(root=root, home="~no-such-user-here/x", env={})
+            resolve_layout(home="~no-such-user-here/x", env=env)
 
     def test_paths_with_spaces(self):
         layout = helpers.make_toolkit(self.tmp)

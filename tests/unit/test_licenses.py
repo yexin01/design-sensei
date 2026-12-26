@@ -387,7 +387,7 @@ class LedgerTests(helpers.TempDirTest):
         root = layout.sources_dir / "alpha"
         root.mkdir(parents=True)
         (root / "LICENSE").write_text("Copyright (c) 2024 Jane \x1b]0;pwned\x07Doe\n")
-        code, out, err = helpers.call_main(cl.main, ["scan", "--root", str(layout.root), "--home", str(layout.home)])
+        code, out, err = helpers.call_main(cl.main, ["scan", "--home", str(layout.home)], root=layout.root)
         self.assertEqual(code, 0, err)
         self.assertIn("Jane", out)
         self.assertNotIn("\x1b", out)
@@ -423,11 +423,11 @@ class AttributionReportTests(helpers.TempDirTest):
     def test_report_command_check_mode(self):
         layout = helpers.make_toolkit(self.tmp)
         out = self.tmp / "ATTRIBUTION.md"
-        args = ["report", "--root", str(layout.root), "--home", str(layout.home), "--output", str(out)]
-        self.assertEqual(helpers.call_main(cl.main, args)[0], 0)
-        self.assertEqual(helpers.call_main(cl.main, args + ["--check"])[0], 0)
+        args = ["report", "--home", str(layout.home), "--output", str(out)]
+        self.assertEqual(helpers.call_main(cl.main, args, root=layout.root)[0], 0)
+        self.assertEqual(helpers.call_main(cl.main, args + ["--check"], root=layout.root)[0], 0)
         out.write_text(out.read_text() + "tampered")
-        self.assertEqual(helpers.call_main(cl.main, args + ["--check"])[0], 1)
+        self.assertEqual(helpers.call_main(cl.main, args + ["--check"], root=layout.root)[0], 1)
 
     def test_committed_attribution_is_up_to_date(self):
         from dslib.paths import resolve_layout
@@ -444,14 +444,14 @@ class CheckCommandTests(helpers.TempDirTest):
         root = layout.sources_dir / "alpha"
         root.mkdir(parents=True)
         (root / "LICENSE").write_text(APACHE)
-        base = ["--root", str(layout.root), "--home", str(layout.home)]
-        code, out, _ = helpers.call_main(cl.main, ["check"] + base)
+        base = ["--home", str(layout.home)]
+        code, out, _ = helpers.call_main(cl.main, ["check"] + base, root=layout.root)
         self.assertEqual(code, 1)  # catalog says MIT, file says Apache
         self.assertIn("mismatch", out)
         (root / "LICENSE").write_text(MIT_TEXT)
-        self.assertEqual(helpers.call_main(cl.main, ["check"] + base)[0], 0)
-        self.assertEqual(helpers.call_main(cl.main, ["check", "ghost"] + base)[0], 2)
-        self.assertEqual(helpers.call_main(cl.main, ["check", "--strict"] + base)[0], 1)  # no review entry warning
+        self.assertEqual(helpers.call_main(cl.main, ["check"] + base, root=layout.root)[0], 0)
+        self.assertEqual(helpers.call_main(cl.main, ["check", "ghost"] + base, root=layout.root)[0], 2)
+        self.assertEqual(helpers.call_main(cl.main, ["check", "--strict"] + base, root=layout.root)[0], 1)  # no review entry warning
 
 
 class StrictDetectorTests(unittest.TestCase):
@@ -532,19 +532,19 @@ class ChangedLicenseTests(helpers.TempDirTest):
         self.layout = helpers.make_toolkit(self.tmp)
         self.root = self.layout.sources_dir / "alpha"
         self.root.mkdir(parents=True)
-        self.args = ["--root", str(self.layout.root), "--home", str(self.layout.home)]
+        self.args = ["--home", str(self.layout.home)]
 
     def run_check(self):
-        return helpers.call_main(cl.main, ["check"] + self.args)
+        return helpers.call_main(cl.main, ["check"] + self.args, root=self.layout.root)
 
     def test_scan_write_cannot_launder_an_added_restriction(self):
         (self.root / "LICENSE").write_text(MIT_TEXT)
-        helpers.call_main(cl.main, ["scan", "--write"] + self.args)
+        helpers.call_main(cl.main, ["scan", "--write"] + self.args, root=self.layout.root)
         (self.root / "LICENSE").write_text(MIT_TEXT + "\nCommercial use of the Software is prohibited.\n")
         code, out, _ = self.run_check()
         self.assertEqual(code, 1)
         self.assertIn("license_changed", out)
-        helpers.call_main(cl.main, ["scan", "--write"] + self.args)
+        helpers.call_main(cl.main, ["scan", "--write"] + self.args, root=self.layout.root)
         review = catalog.load_licenses(self.layout)["reviews"][0]
         self.assertEqual((review["spdx_detected"], review["review_status"]), ("LicenseRef-Custom", "needs_human_review"))
         self.assertEqual(self.run_check()[0], 1)  # still a mismatch with "verified MIT"
@@ -600,7 +600,7 @@ class OtherLicenseMaterialTests(helpers.TempDirTest):
         codes = {f.code for f in cl.check_source(layout, src, None, cl.scan_source(layout, src))}
         self.assertNotIn("nested_licenses", codes)
         self.assertTrue({"license_exception", "recorded_licenses"} <= codes)
-        out = helpers.call_main(cl.main, ["scan", "--root", str(layout.root), "--home", str(layout.home)])[1]
+        out = helpers.call_main(cl.main, ["scan", "--home", str(layout.home)], root=layout.root)[1]
         self.assertIn("alpha:assets", out)
         self.assertIn("alpha:assets` (NOASSERTION): Other terms.", cl.render_attribution(layout))
 
