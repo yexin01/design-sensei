@@ -96,7 +96,7 @@ patterns:
     implementation_status: reference_only
     use_cases: [landing page product demos, illustrating alerts, onboarding previews]
     fit:
-      surfaces: [hero, motion]
+      surfaces: [motion]
     performance:
       gpu_intensity: low
       fallback_required: false
@@ -175,7 +175,7 @@ patterns:
     implementation_status: reference_only
     use_cases: [headline metrics on landing pages]
     fit:
-      surfaces: [typography, motion]
+      surfaces: [dashboard, motion]
     performance:
       gpu_intensity: low
       fallback_required: false

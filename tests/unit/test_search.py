@@ -66,7 +66,11 @@ class SearchTests(helpers.TempDirTest):
 
     def test_filters(self):
         self.assertEqual(self.ids(["--category", "scroll", "--tag", "inertia"]), ["smooth-scroll"])
-        self.assertEqual(self.ids(["--framework", "react"]), ["smooth-scroll", "unlicensed-effect"])
+        # made for React first, then what works without a UI framework; "css" and "webgl" are parts of a page, so only what lists them
+        self.assertEqual(self.ids(["--framework", "react"]), ["smooth-scroll", "unlicensed-effect", "liquid-glass-button", "shader-background", "style-brutalism"])
+        self.assertEqual(self.ids(["--framework", "nextjs"])[:2], ["smooth-scroll", "unlicensed-effect"])
+        self.assertNotIn("smooth-scroll", self.ids(["--framework", "vue"]))
+        self.assertEqual(self.ids(["--framework", "css"]), ["style-brutalism"])
         self.assertEqual(self.ids(["--source", "beta"]), ["smooth-scroll"])
         self.assertEqual(self.ids(["--dependency", "lenis"]), ["smooth-scroll"])
         self.assertEqual(self.ids(["--use-case", "call to"]), ["liquid-glass-button"])
@@ -145,6 +149,21 @@ class SearchTests(helpers.TempDirTest):
         self.assertNotIn("<pattern-id>", out)
         _, out, _ = self.text(["refraction", "--scope", "docs"])
         self.assertIn("design-sensei read knowledge/guides/glass.md --toc", out)
+
+    def test_a_value_that_cannot_match_is_reported(self):
+        for option, value in (("--license-status", "verfied"), ("--redistribution", "free"), ("--status", "recipe")):
+            code, _, err = helpers.call_main(sp.main, ["glass", option, value], root=self.layout.root)
+            self.assertEqual(code, 2, option)
+            self.assertIn("invalid choice: %s (choose from " % value, err)
+        _, out, _ = self.text(["glass", "--framework", "reactt,svelte"])
+        self.assertIn("unknown --framework reactt (did you mean react?)", out)
+        self.assertNotIn("svelte", out)  # a real framework, only without patterns of its own
+        _, out, _ = self.text(["glass", "--category", "scrol"])
+        self.assertIn("no pattern has --category scrol (did you mean scroll?)", out)
+
+    def test_status_values_are_the_schema_ones(self):
+        schema = json.loads((helpers.ROOT / "catalog" / "schemas" / "patterns.schema.json").read_text(encoding="utf-8"))
+        self.assertIn('"enum": %s' % json.dumps(list(sp.IMPLEMENTATION_STATUSES)), json.dumps(schema))
 
     def test_framework_spellings_are_one_name(self):
         items = [make_pattern("utility-card", frameworks=["tailwind"], source_ids=["alpha"])]

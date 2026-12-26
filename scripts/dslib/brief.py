@@ -42,12 +42,12 @@ DOMAIN_WORDS = {
     "portfolio": "portfolio|resume|cv|freelancer|personal site|personal website|freelance|videographer|illustrator|animator",
     "photography": "photography|photographer|photo",
     "agency": "agency|creative studio|design studio",
-    "publishing": "editorial|magazine|blog|podcast|news|newspaper|publication|publisher|journalism|journal|newsletter|long form|longform|essay|bookshop|bookstore|novelist|author|writer|copywriter|translator|poet|poetry|comic book|webcomic|zine|radio station",
+    "publishing": "editorial|magazine|blog|podcast|news|newspaper|publication|publisher|journalism|journal|newsletter|long form|longform|essay|bookshop|bookstore|novelist|author|writer|copywriter|translator|poet|poetry|comic book|webcomic|zine|radio station|ebook|e book",
     "docs": "documentation|docs|doc site|knowledge base|manual|handbook|wiki|help center|help centre|user guide|api reference",
-    "architecture": "architecture|architect|interior|real estate|property|realtor|furniture|construction|building company|home builder|house builder|renovation|estate agent|letting agent|landlord|apartment|housing",
+    "architecture": "architecture|architect|interior|real estate|property|realtor|furniture|construction|building company|home builder|house builder|renovation|estate agent|letting agent|landlord|apartment|housing|structural engineer|civil engineer|surveyor|engineering firm|engineering company",
     "science": "science|scientific|research|laboratory|lab|biotech|weather|astronomy|chemistry|biology|planetarium|observatory",
     "security": "security|cybersecurity|cyber|hacker|infosec",
-    "hardware": "hardware|robotics|robot|aerospace|automotive|car|vehicle|ebike|iot|drone|smart home|device|electronics|wearable|smartwatch|headphone",
+    "hardware": "hardware|robotics|robot|aerospace|automotive|car|vehicle|ebike|iot|drone|smart home|device|electronics|wearable|smartwatch|headphone|mechanical engineer|electrical engineer",
     "nonprofit": "nonprofit|non profit|charity|ngo|donation|donate|fundraising|fundraiser|animal shelter|animal rescue|volunteer|community|foundation|church|mosque|synagogue|temple|parish|congregation|trade union|labour union|labor union|political party|activist|activism|neighbourhood association|neighborhood association|residents association|food bank|refugee|human rights",
     "nature": "eco|sustainable|sustainability|nature|farm|garden|environmental|botanical|gardener|gardening|landscaping|landscaper|plant nursery|plant shop|houseplant|recycling|climate|conservation|national park|wildlife|zoo|aquarium|campsite|camping|glamping|hiking|beekeeper|beekeeping|pet|dog|cat|animal|horse",
     "productivity": "productivity|admin|internal tool|back office|internal admin|todo|to do list|to do app|task list|task manager|task management|project management|kanban|note taking|notes app|note app|invoicing|invoice|time tracking|timesheet|habit|file manager|inbox|email client|email app|spreadsheet|scheduling|scheduler|calculator|calendar app|password manager|intranet",
@@ -78,7 +78,7 @@ MOOD_WORDS = {
 AUDIENCE_WORDS = {
     "children": "kid|child|children|childrens|toddler|preschool|kindergarten",
     "youth": "teen|teenager|youth|young|gen z|student",
-    "developers": "developer|engineer|programmer|devops",
+    "developers": "developer|programmer|devops|software engineer|frontend engineer|front end engineer|backend engineer|back end engineer|web engineer|platform engineer|data engineer|devops engineer|ml engineer|site reliability|engineering team",
     "older-adults": "senior|elderly|older adult|older people|older user|older patient|retiree|pensioner|retirement|dementia|older person|older visitor|older customer|older client|older guest|older reader|older audience|older resident|older parent|older man|older woman|older men|older women|older generation|mostly older|grandparent|care home|nursing home",
     "enterprise": "enterprise|b2b|corporate",
     "creators": "creator|designer|maker|artist",
@@ -95,7 +95,7 @@ SURFACE_WORDS = {
     "gallery": "gallery|portfolio|photo|photography|photographer|lookbook|image|images",
     "cards": "card|cards|grid|bento|tiles",
     "layout": "layout|responsive",
-    "typography": "typography|type|headline|lettering|text",
+    "typography": "typography|type|headline|lettering|text|reading app|reading experience|long read|e reader",
     "story": "story|storytelling|scrollytelling|scroll|narrative|timeline|annual report",
     "transition": "transition|page transition",
     "background": "background|gradient|shader|aurora",
@@ -121,11 +121,11 @@ PROCESS_PHRASES = frozenset(SURFACE_WORDS["review"].split("|")) - {"workflow", "
 # What a site in this domain usually needs, when the brief names no surface itself.
 DOMAIN_SURFACES = {domain: surfaces.split() for domains, surfaces in (
     ("law", "typography layout form"), ("healthcare government", "form layout"), ("wellness", "form typography"), ("finance productivity", "dashboard form"), ("services", "form layout"), ("sports", "form cards"),
-    ("crypto", "chart dashboard"), ("education", "cards button"), ("food hospitality", "form gallery"), ("events", "hero typography"), ("music", "hero gallery"),
-    ("culture craft", "gallery typography"), ("fashion luxury", "gallery product"), ("wedding", "typography gallery form"), ("gaming ai", "hero"),
-    ("developer", "theming layout"), ("software", "hero cards"), ("ecommerce", "product cards"), ("portfolio agency", "gallery typography"), ("photography", "gallery"),
+    ("crypto", "chart dashboard"), ("education", "cards button"), ("food hospitality", "form gallery"), ("events", "typography layout form"), ("music", "gallery typography"),
+    ("culture craft", "gallery typography"), ("fashion luxury", "gallery product"), ("wedding", "typography gallery form"), ("gaming ai", "cards typography"),
+    ("developer", "theming layout"), ("software", "cards typography layout"), ("ecommerce", "product cards"), ("portfolio agency", "gallery typography"), ("photography", "gallery"),
     ("publishing", "typography layout"), ("docs", "navigation layout"), ("architecture", "gallery layout"), ("science security nature", "layout"),
-    ("hardware", "product"), ("nonprofit", "form cards")) for domain in domains.split()}
+    ("hardware", "product gallery layout"), ("nonprofit", "form cards")) for domain in domains.split()}
 
 # Fixed expressions in which one word does not carry its usual meaning ({words: index of that word}): "long form" is not a
 # form, "pixel art" is not the arts, a "senior developer" is not an older adult, a "customer review" asks for no review.
@@ -133,7 +133,7 @@ _MASKS = {("long", "form"): 1, ("art", "deco"): 0, ("pixel", "art"): 1, ("line",
           ("sticky", "header"): 1, ("site", "header"): 1, ("weak", "hardware"): 1, ("old", "hardware"): 1, ("ai", "generated"): 0, ("ai", "looking"): 0,
           ("ai", "slop"): 0, ("table", "of"): 0, ("scroll", "jacking"): 0, ("scroll", "hijacking"): 0, ("car", "park"): 0,
           ("framer", "motion"): 1, ("motion", "blur"): 0, ("minimal", "motion"): 0, ("minimal", "animation"): 0, ("stop", "motion"): 0, ("static", "electricity"): 0,
-          ("airport", "terminal"): 1, ("law", "clinic"): 1, ("under", "construction"): 1, ("hot", "dog"): 1, ("pet", "project"): 0, ("natural", "language"): 0, ("natural", "history"): 0, ("natural", "gas"): 0,
+          ("airport", "terminal"): 1, ("farm", "to", "table"): 0, ("maker", "of"): 0, ("bar", "chart"): 0, ("bar", "graph"): 0, ("law", "clinic"): 1, ("under", "construction"): 1, ("hot", "dog"): 1, ("pet", "project"): 0, ("natural", "language"): 0, ("natural", "history"): 0, ("natural", "gas"): 0,
           ("memorial", "day"): 0, ("solar", "system"): 0, ("developer", "friend"): 0, ("designer", "friend"): 0}
 for _index, _second, _firsts in (
         (1, "bar", "progress nav navigation side app tool search status scroll tab menu top bottom"),
@@ -145,7 +145,14 @@ _MASKS.update({("review", w): 0 for w in "site app section platform card widget 
 _MASKS.update({("car", w): 0 for w in "dealer dealership repair rental wash".split()})
 _MASKS.update({("senior", w): 0 for w in "developer engineer designer manager consultant analyst partner role position staff".split()})
 _MASKS.update({("retirement", w): 0 for w in "plan planning saving fund calculator account party".split()})
-_WIDGET_MENUS = frozenset("navigation nav dropdown mobile hamburger side popover context command mega slide drawer".split())
+# In these trades the word is a thing on the premises (a list of dishes, a piece of furniture), unless the word before it, or
+# another word of the brief, makes it a piece of interface: (trades, words before it, words anywhere).
+_TRADE_WORDS = {
+    "menu": (frozenset(["food", "hospitality"]), frozenset("navigation nav dropdown mobile hamburger side popover context command mega slide drawer".split()), frozenset()),
+    "table": (frozenset(["food", "hospitality", "craft", "architecture", "sports", "wedding"]),
+              frozenset("data comparison compare pricing price sortable feature specification schedule hour league result score ranking responsive editable html".split()),
+              frozenset("sort sorting sortable filter filtering column row pagination spreadsheet csv".split())),
+}
 
 # ---------------------------------------------------------------------------
 # negation
@@ -153,6 +160,12 @@ _WIDGET_MENUS = frozenset("navigation nav dropdown mobile hamburger side popover
 
 WEBGL_WORDS = frozenset("3d webgl webgpu threejs r3f shader glb gltf".split())
 MOTION_WORDS = frozenset("motion animation animate animated animating move movement moving".split())
+_ANY_MOTION = frozenset("css js javascript web website site ui part kind type sort form".split())  # "no css animations" is still all of them
+# "no autoplay animations" or "no animated gifs" refuses one kind; any other word next to the motion is an opinion ("no silly animations")
+_MOTION_TRIGGERS = frozenset("scroll scrolling hover load loading loader autoplay autoplaying entrance intro exit splash loop looping infinite click tap typing "
+                             "typewriter marquee parallax transition".split())
+_MOTION_KINDS = _MOTION_TRIGGERS | frozenset("gif particle video image photo icon illustration character mascot letter number counter background text headline cursor "
+                                             "button hero header menu card logo route 3d confetti emoji banner".split())
 # Things a brief refuses by name. Only these (and style names) carry a refusal across a comma or an "and".
 _EFFECT_WORDS = frozenset("gradient parallax autoplay video audio sound carousel slider popup modal shadow cursor particle glow blur neon confetti glass".split())
 _FRAMEWORKS = {tuple(spelling.split()): name for name, spellings in (
@@ -179,10 +192,17 @@ _DEFECT_NOUNS = frozenset("problem issue error bug shift jank flash flicker dela
                           "warning overlap overlapping overflow overflowing sickness seizure epilepsy risk".split())
 _DEFECT_VERBS = frozenset("lose losing sacrifice sacrificing compromise compromising break breaking broken hurt hurting affect affecting block blocking "
                           "clear reset crash jump overlap disappear freeze reload cover hide shift slow forget".split())
-_AFTER_CUES = tuple(tuple(c.split()) for c in "not allowed|not wanted|not needed|not required|not permitted|not welcome|is out|are out|ruled out|turned off|"
-                                              "switched off|forbidden|banned|prohibited|disallowed|disabled|unwanted|off|overdone|overused|outdated|dated|"
-                                              "not what we want".split("|"))
-_LINKS = frozenset("is are be been being stay remain keep kept should must will to strictly completely entirely totally also look feel really so very bit a".split())
+_AFTER_CUES = tuple(tuple(c.split()) for c in "not allowed|not wanted|not needed|not required|not permitted|not welcome|not necessary|not essential|not important|"
+                                              "not appropriate|not an option|not for us|not our thing|not our style|is out|are out|ruled out|turned off|switched off|"
+                                              "forbidden|banned|prohibited|disallowed|disabled|unwanted|unnecessary|inappropriate|off|overdone|overused|outdated|"
+                                              "dated|overkill|too much|out of the question|off the table|not what we want".split("|"))
+_LINKS = frozenset("is are be been being stay remain keep kept should must will would to strictly completely entirely totally also look feel seem really probably just "
+                   "simply definitely so very bit a".split())
+_LIBRARY_WORDS = frozenset("library dependency package npm plugin".split())
+# "no third-party libraries" is about packages; "no-nonsense public library" is about books
+_LIBRARY_KINDS = frozenset("third 3rd party external extra additional new other further outside heavy big js javascript css ui component animation motion chart icon npm "
+                           "node frontend runtime jquery".split()) | _LIBRARY_WORDS
+_MORE_THAN_THERE_ARE = frozenset("new extra additional further other".split())  # "no extra packages": the installed ones may be used
 _BARE = frozenset("no none off not never nope absolutely definitely please thank way".split())  # "WebGL: no", "neo-brutalism? absolutely not"
 
 # A "not" or "no" that rules nothing out: in a question or a complaint about what happens, or about something missing
@@ -219,11 +239,24 @@ _ASKS_FOR_IT_RE = re.compile(
 # spellings rewritten before the words are read
 _REWRITES = tuple((re.compile(pattern, re.IGNORECASE), replacement) for pattern, replacement in (
     (r"(?<![a-z])can['\u2019]?t(?![a-z])|\bcannot\b", "can not"), (r"(?<![a-z])won['\u2019]?t(?![a-z])", "will not"), (r"(?<=[a-z])n['\u2019]t(?![a-z])", " not"),
-    (r"\b(do|does|did|is|are|was|were|should|would|could|must|need|has|have)nt\b", r"\1 not")))
+    (r"\b(do|does|did|is|are|was|were|should|would|could|must|need|has|have)nt\b", r"\1 not"),
+    # "we don't really want", "I don't think we need", "not keen on", "leave out": the plain cue behind the phrase
+    (r"\bnot\s+(?:really|actually|particularly|especially|honestly|personally|even)\s+", "not "),
+    (r"\bnot\s+(?:think|believe|feel|reckon|see\s+why)\s+(?:that\s+)?(?:we|i|you|they|it|this|there|users?|people|visitors?|customers?)\s+(?:(?:would|will|should|really|actually|even)\s+)*", "not "),
+    (r"\bnot\s+(?:(?:very|too|that|so|overly|at\s+all)\s+)?(?:interested\s+in|keen\s+on|into|sold\s+on|big\s+on|bothered\s+(?:about|with)|care\s+(?:much\s+)?(?:for|about))\s+", "no "),
+    (r"\b(?:leave\s+out|leave\s+off|hold\s+off\s+on|steer\s+clear\s+of|refrain\s+from|exclud(?:e|ing)|omit|ditch)\b", "avoid")))
 _SPELLINGS = tuple((re.compile(pattern, re.IGNORECASE), replacement) for pattern, replacement in (
     (r"\b(webgl|3d|animation|motion|js|javascript|framework|dependency|react)-free\b", r"no \1"),
-    (r"\b(?:over|aged?)[ -]?[6-9]\d'?s\b|\b[6-9]\d\+(?=\s+(?:users?|patients?|customers?|people|adults?))", "seniors"),
+    # ages, but not counts or decades: "over-65s", "people over 65", "65+", "in their 70s"; never "over 80 recipes" or "a 70s look"
+    (r"\b(?:over|aged?)[ -]?[6-9]\d'?s\b|\b[6-9]\d ?\+(?=\s+(?:users?|patients?|customers?|people|adults?)|\s*(?:$|[,.;)]))"
+     r"|\b(?:in|into) their (?:late |early |mid[ -]?)?(?:[6-9]0'?s|sixties|seventies|eighties|nineties)\b"
+     r"|\b(?:people|users?|patients?|customers?|adults?|women|men|those|anyone|everyone|visitors?|members?|residents?|clients?|audience)(?: who are| is| are)?"
+     r" (?:over|above|aged|older than|past) (?:the age of )?[6-9]\d(?: ?\+| and (?:over|older|up|above)| or (?:over|older|more)| plus)?(?!\d)"
+     r"|\b(?:ages?|aged) [6-9]\d(?: ?\+| and (?:over|older|up|above)| or (?:over|older|more)| plus)(?!\d)", " seniors "),
     (r"\bnot[ -]for[ -]profit\b", "nonprofit"),
+    # said about the business, not about its page: "no-frills gym", "no cost consultation", "no win no fee lawyer", "no-code tool"
+    (r"\bno[ -](?:frills?|costs?|fees?|obligations?|commitments?|contracts?|deposits?|nonsense|fuss|hassle|code|limits?|kill|shows?|stress|strings attached"
+     r"|win,?[ -]no[ -]fee|credit card)\b(?: (?:required|needed|necessary))?", " "),
     (r"\b(no|zero|never|skip|nothing)-([a-z0-9]+(?:-[a-z0-9]+)*)", r"\1 \2; "),  # "zero-waste shop" refuses "waste" at most, never the shop
     (r"\b(?:any|every)thing (?:but|except|other than|apart from|besides)\b", "no"),  # "anything but brutalism"
     # "please avoid: gradients, glass", "not allowed: video"; a bare "no:" answers what stands before it
@@ -278,7 +311,7 @@ class _Reader(object):
         compounds = self.names | set(_MASKS) | {p for phrases in _COMPILED.values() for _, p in phrases}
         self.compounds = sorted((c for c in compounds if len(c) > 1), key=lambda c: (-len(c), c))
         self.things = WEBGL_WORDS | MOTION_WORDS | _EFFECT_WORDS | {w for k in _FRAMEWORKS for w in k} | {"js", "javascript"}
-        self.things |= {n[0] for n in self.names if len(n) == 1}
+        self.things |= {n[0] for n in self.names if len(n) == 1} | _LIBRARY_WORDS
         self.subjects = {p[0] for _, p in _COMPILED["domains"] if len(p) == 1}  # what a site is about
         self.looks = self.names | {p for _, p in _COMPILED["moods"]}
 
@@ -331,6 +364,8 @@ class _Reader(object):
             pair = tuple(self.stream[max(j - 1, 0):j + 1])
             size = 2 if len(pair) == 2 and pair in self.names else 1 if self.stream[j] in self.things else 0
             if size:
+                while self.stream[j] in MOTION_WORDS and j >= size and self.stream[j - size] in _MOTION_TRIGGERS:
+                    size += 1  # "scroll animations are not allowed"
                 self.refused.append(tuple(self.stream[j + 1 - size:j + 1]))
                 self.blank(j + 1 - size, j + 1)
                 j, found = j - size, True
@@ -387,8 +422,9 @@ class _Reader(object):
         """The refused thing that starts at ``j``: up to four words, and after a thing only more things."""
         phrase, seen = [], False  # type: List[str], bool
         while len(phrase) < 4 and self.at(j) not in _RESUMES | _CUES | {"and", "or", ",", "."}:
-            here = self.is_thing(j)
-            if seen and not here and self.at(j) not in _TAIL or phrase and not here and self.at(j) in self.subjects and not self.subjects & set(phrase):
+            here = self.is_thing(j) and (self.at(j) not in self.subjects or set(phrase) <= _LIBRARY_KINDS)
+            moving_thing = phrase and phrase[-1] in MOTION_WORDS and self.at(j) in _MOTION_KINDS  # "animated gifs", "moving backgrounds"
+            if seen and not here and not moving_thing and self.at(j) not in _TAIL or phrase and not here and self.at(j) in self.subjects and not self.subjects & set(phrase):
                 break  # after unknown words comes what the site is about ("zero waste grocery shop", but "no food photography")
             end = j + self.size(j)
             if self.at(j) not in _TAIL:
@@ -422,7 +458,15 @@ _STATIC_BEFORE = frozenset("completely fully entirely totally purely keep it be"
 # conditions that motion can harm: no moving effects (the first set), or only subtle ones
 _HARMED = ("vestibular", "epilepsy", "epileptic", "seizure", "photosensitive", "migraine", "dizzy", "dizziness", "nausea", "motion sick", "motion sickness")
 _SENSITIVE = ("autistic", "autism", "sensory", "adhd", "dementia")
-_LIBRARY_WORDS = frozenset("library dependency package npm".split())
+
+
+def refused_motion(phrase: Phrase) -> Optional[str]:
+    """How much motion a refused phrase leaves: "none" ("no animations"), "low" ("no silly animations"), or None when it
+    refuses no motion or one kind of it only ("no scroll animations")."""
+    rest = set(phrase) - MOTION_WORDS - _ANY_MOTION
+    if not set(phrase) & MOTION_WORDS or rest & (_LIBRARY_WORDS | _MOTION_KINDS):
+        return None
+    return "low" if rest else "none"
 
 
 def _motion(words: Sequence[str], refused: Sequence[Phrase], softened: Set[str]) -> Tuple[Optional[str], bool, List[str], bool]:
@@ -430,8 +474,9 @@ def _motion(words: Sequence[str], refused: Sequence[Phrase], softened: Set[str])
     whether the brief both refuses motion and asks for more of it)."""
     text = " %s " % " ".join(words)
     harmed, sensitive = ([w for w in group if " %s " % w in text] for group in (_HARMED, _SENSITIVE))
-    low, high, reduced = "motion" in softened or bool(sensitive), False, False
-    none = bool(harmed) or "motionless" in words or any(set(p) & MOTION_WORDS and not set(p) & _LIBRARY_WORDS for p in refused)
+    limits = {refused_motion(phrase) for phrase in refused}
+    low, high, reduced = "motion" in softened or "low" in limits or bool(sensitive), False, False
+    none = bool(harmed) or "motionless" in words or "none" in limits
     for i, word in enumerate(words):
         before, after = list(words[max(i - 3, 0):i]), list(words[i + 1:i + 5])
         if word == "static" and (after[:1] and after[0] in _STATIC_AFTER or before[-1:] and before[-1] in _STATIC_BEFORE):
@@ -537,6 +582,7 @@ class Intent(object):
         self.negated = []  # type: List[str]
         self.negated_terms = []  # type: List[str]
         self.negated_phrases = []  # type: List[Phrase]  # what was ruled out, a multi-word name kept together
+        self.negated_mixes = []  # type: List[List[Set[str]]]  # surfaces ruled out only where they meet ("no scroll animations")
         self.ruled_out = []  # type: List[str]  # the ones worth saying back: known things that no other line states
         self.tokens = []  # type: List[str]
         self.styles = {}  # type: Dict[str, str]  # style id -> the name the brief used; both fields are filled in by recommend, which has the catalog
@@ -607,11 +653,19 @@ def _refused_terms(phrases: Sequence[Phrase]) -> List[str]:
     for kind in _KINDS[:4]:
         for phrase in phrases:
             whole = [c for c, p in _COMPILED[kind] if p == phrase]
-            if not whole:
+            if not whole and not (kind == "surfaces" and _refused_mix(phrase)):
                 singles = [[c for c, p in _COMPILED[kind] if p == (word,)] for word in phrase]
                 whole = [c for found in singles for c in found] if all(singles) else []
             out.extend(whole)
     return unique(out)
+
+
+def _refused_mix(phrase: Phrase) -> List[Set[str]]:
+    """The surfaces a phrase refuses only together: "scroll animations" are what scrolls and moves, not all that does either."""
+    if any(p == phrase for _, p in _COMPILED["surfaces"]):
+        return []
+    parts = [found for found in ({c for c, p in _COMPILED["surfaces"] if p == (word,)} for word in phrase) if found]
+    return parts if len(parts) > 1 and not set.intersection(*parts) else []
 
 
 def _main_domains(intent: Intent, words: Sequence[str]) -> List[str]:
@@ -642,9 +696,10 @@ def extract_intent(brief: str, names: Sequence[Phrase] = ()) -> Intent:
     intent.negated_phrases = unique(reader.refused)  # type: ignore[arg-type,assignment]
     intent.negated = unique(word for phrase in reader.refused for word in phrase)
     intent.negated_terms = _refused_terms(reader.refused)
-    known, stated = reader.names | set(_FRAMEWORKS), WEBGL_WORDS | MOTION_WORDS | {"js", "javascript"}
-    stated |= _LIBRARY_WORDS
-    intent.ruled_out = [" ".join(p) for p in intent.negated_phrases if not set(p) & stated and (p in known or set(p) & _EFFECT_WORDS or _refused_terms([p]))]
+    intent.negated_mixes = [mix for mix in map(_refused_mix, reader.refused) if mix]
+    known, stated = reader.names | set(_FRAMEWORKS), WEBGL_WORDS | _LIBRARY_WORDS | {"js", "javascript"}
+    intent.ruled_out = [" ".join(p) for p in intent.negated_phrases if not set(p) & stated and not refused_motion(p)
+                        and (p in known or set(p) & (_EFFECT_WORDS | MOTION_WORDS) or _refused_terms([p]) or _refused_mix(p))]
     intent.frameworks = _frameworks(reader)
 
     meaning = list(kept)  # without the words used in another sense
@@ -652,12 +707,13 @@ def extract_intent(brief: str, names: Sequence[Phrase] = ()) -> Intent:
         for i in _occurrences(stream, phrase):
             meaning[i + index] = ""
     domains = _find(intent, "domains", meaning, kept)
-    dishes = []  # type: List[int]
-    if set(domains) & {"food", "hospitality"}:  # there "menu" is a list of dishes, unless it is a widget ("mobile menu")
-        dishes = [i for i, t in enumerate(stream) if t == "menu" and (not i or stream[i - 1] not in _WIDGET_MENUS)]
-        for i in dishes:
-            meaning[i] = ""
-    intent.tokens = [t for i, t in enumerate(kept) if is_word(t) and t not in STOPWORDS and i not in dishes]
+    premises = []  # type: List[int]
+    for word, (trades, widgets, signs) in _TRADE_WORDS.items():
+        if trades & set(domains) and not signs & set(stream):
+            premises += [i for i, t in enumerate(stream) if t == word and (not i or stream[i - 1] not in widgets)]
+    for i in premises:
+        meaning[i] = ""
+    intent.tokens = [t for i, t in enumerate(kept) if is_word(t) and t not in STOPWORDS and i not in premises]
     surface_words = {p[0] for _, p in _COMPILED["surfaces"]}
     # "photo" or "portfolio" also name a part of a page, so another domain says better what the thing is ("documentation site" does name it)
     the_thing = {stream[i - 1] for i, t in enumerate(stream) if i and t in ("site", "website")}
@@ -681,12 +737,7 @@ def extract_intent(brief: str, names: Sequence[Phrase] = ()) -> Intent:
     intent.constraints = unique(constraints)
     libraries = [p for p in reader.refused if set(p) & _LIBRARY_WORDS]
     if libraries:
-        intent.dependencies = "existing" if any("new" in p for p in libraries) else "none"
+        intent.dependencies = "existing" if any(_MORE_THAN_THERE_ARE & set(p) for p in libraries) else "none"
     intent.asks_webgl = "no-webgl" not in intent.constraints and bool(set(kept) & (WEBGL_WORDS - {"3d", "glb", "gltf"}) or _occurrences(kept, ("three", "js")))
     intent.out_of_scope = _out_of_scope(kept)
     return intent
-
-
-def frameworks_in(brief: str) -> List[str]:
-    """UI frameworks the brief asks for (see ``extract_intent``)."""
-    return extract_intent(brief).frameworks

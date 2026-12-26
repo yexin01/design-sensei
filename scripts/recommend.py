@@ -51,7 +51,7 @@ if __package__ in (None, ""):
 
 import search_patterns
 from dslib import EXIT_OK, EXIT_USAGE
-from dslib import catalog, compact, config as ds_config, knowledge
+from dslib import catalog, compact, config as ds_config, frameworks as fw, knowledge
 from dslib.cli import add_global_options, csv_list, fail, print_json, printable, run_with_layout
 from dslib.brief import FRAMEWORK_WORDS, MOTION_WORDS, Intent, extract_intent
 from dslib.paths import Layout
@@ -90,6 +90,8 @@ UNMATCHED_TOKENS = frozenset(["mobile"])  # where it runs, not which piece to bu
 
 # Surfaces that nearly every page has: on their own they say little about which pattern to use.
 GENERIC_SURFACES = frozenset(["hero"])
+EXPRESSIVE_MOODS = frozenset(["artistic", "bold", "edgy", "futuristic", "immersive", "playful"])  # a page with something to show at the top
+PAGE_TYPES = frozenset(["landing", "landing page", "homepage", "home page"])  # a kind of page: it has a hero, but nobody asked about the hero
 MAX_BRIEF_CHARS = 10000  # a longer brief is a pasted document: reading all of it takes seconds and changes little
 MAX_UNKNOWN_WORDS = 3  # beyond this, and outnumbering the understood words, a brief is mostly about something unknown
 # A style's ``fit.context_names`` are everyday words: they name the style only next to one of the context words, or
@@ -152,6 +154,8 @@ MOOD_MISS_PENALTY = 3.0  # the brief states a mood and the style lists none of t
 OPT_IN_CATEGORIES = {"cursor": ("cursor",), "interactive-logo": ("logo",), "image-to-3d": ("3d",), "three-scene": ("3d",),
                      "background-shader": ("background",), "page-transition": ("transition",), "liquid-glass": ()}
 SCHEME_WORDS = frozenset(["dark", "light"])
+LIBRARY_SUFFIXES = frozenset(["ui", "js", "css", "web"])
+EVERYDAY_LIBRARY_NAMES = frozenset(["animate", "base", "canvas", "fancy", "hallmark", "impeccable", "motion", "spark"])
 DECORATIVE_CATEGORIES = ("cursor", "interactive-logo", "background-shader")  # effects: many look nothing like each other
 MOTION_CATEGORIES = ("animation", "scroll")  # their subject is movement: even subtle ones go when the brief wants none
 WEBGL_SURFACES = ("3d", "background", "logo")  # a WebGL pattern needs one of these, or a specific word
@@ -176,13 +180,6 @@ GENERIC_NOTE = ("most of this brief is outside the catalog vocabulary, so patter
 GENERIC_ONLY_NOTE = ("no patterns: \"landing page\" or \"hero\" alone could be anything. Add one detail: what it is for (\"for a dentist\") "
                      "or a part it needs (form, gallery, pricing, navigation)")
 OUT_OF_SCOPE_NOTE = "out of scope: the brief asks for %s; the patterns here are web code and will not run there, so none are listed"
-
-# Frameworks that do not tie a pattern to one UI framework.
-AGNOSTIC_FRAMEWORKS = frozenset(["css", "javascript", "typescript", "html", "svg", "webgl", "webgpu", "glsl", "three", "gsap", "lenis", "matter-js", "vite",
-                                 "tailwind", "animejs", "dotlottie", "nodejs", "python"])
-STYLING_ONLY = frozenset(["tailwind"])  # says how a project is styled, not which UI framework it uses
-REACT_FAMILY = frozenset(["react", "nextjs", "r3f", "framer-motion", "motion", "stylex", "base-ui", "shadcn"])
-VUE_FAMILY = frozenset(["vue", "nuxt", "tresjs"])
 
 DEPENDENCY_KEYWORDS = ("none", "existing", "minimal", "any")
 PACKAGE_FRAMEWORKS = {"react": "react", "next": "react", "vue": "vue", "nuxt": "vue", "svelte": "svelte", "@sveltejs/kit": "svelte"}
@@ -218,27 +215,6 @@ class Options(object):
         self.allowed_deps = list(allowed_deps) if allowed_deps else None
         self.limit = limit
         self.project = project
-
-
-def framework_family(name: str) -> frozenset:
-    name = normalize_framework(name)
-    if name in REACT_FAMILY:
-        return REACT_FAMILY
-    if name in VUE_FAMILY:
-        return VUE_FAMILY
-    return frozenset([name])
-
-
-def framework_fit(pattern_frameworks: Sequence[str], wanted: Sequence[str]) -> Tuple[bool, bool]:
-    """(compatible, named). Patterns tied to no UI framework are compatible; ``named`` means the pattern lists one of the wanted frameworks."""
-    specific = set(pattern_frameworks) - AGNOSTIC_FRAMEWORKS
-    if not specific or not set(wanted) - STYLING_ONLY:
-        return True, False
-    family = set()  # type: set
-    for w in wanted:
-        family |= framework_family(w)
-    named = bool(specific & family)
-    return named, named
 
 
 def read_project_dependencies(project: Path) -> List[str]:
@@ -415,12 +391,6 @@ def understood(intent: Intent, settings: Mapping[str, Any]) -> List[str]:
 # ---------------------------------------------------------------------------
 # search plumbing
 # ---------------------------------------------------------------------------
-
-def clean_query(brief: str) -> str:
-    """The brief without grammatical and filler words (empty when nothing meaningful is left)."""
-    drop = STOPWORDS | BRIEF_FILLER
-    return " ".join(w for w in brief.split() if re.sub(r"[^\w]", "", w.lower()) not in drop)
-
 
 def _search_namespace(query: str, **overrides: Any) -> argparse.Namespace:
     """A `search` namespace with the real parser's defaults, so new search options never break us."""
@@ -603,6 +573,13 @@ def tag_words(p: Mapping[str, Any], brief_tokens: Sequence[str]) -> set:
         if len(parts) == 1 or set(parts) <= have:
             words.update(parts)
     return words
+
+
+def library_names(p: Mapping[str, Any]) -> set:
+    """Names of the pattern's libraries that one word of a brief can mean: "shadcn", but not the "number" of number-flow
+    nor "fancy", which is the name of a library and an everyday word."""
+    names = [[t for t in tokenize(source) if t not in LIBRARY_SUFFIXES] for source in p.get("source_ids") or []]
+    return {name[0] for name in names if len(name) == 1} - EVERYDAY_LIBRARY_NAMES
 
 
 def headline_words(p: Mapping[str, Any], brief_tokens: Sequence[str]) -> set:
@@ -859,7 +836,7 @@ def _restraint(p: Mapping[str, Any], intent: Intent, surfaces: Sequence[str]) ->
     acc = p.get("accessibility") or {}
     motion, gpu = acc.get("motion", "none"), _gpu(p)
     asked = bool(set(surfaces) & set(intent.surfaces))
-    if set(surfaces) & set(intent.negated_terms):
+    if set(surfaces) & set(intent.negated_terms) or any(all(part & set(surfaces) for part in mix) for mix in intent.negated_mixes):
         return 0.0, []
     if "no-motion" in intent.constraints and (motion in ("moderate", "intense") or motion != "none" and p["category"] in MOTION_CATEGORIES):
         return 0.0, []
@@ -1029,9 +1006,9 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
             return False
         if settings["no_webgl"] and uses_webgl(r):
             return False
-        if "no-js" in intent.constraints and (set(r.get("frameworks") or []) - {"css", "html", "svg"} or r.get("dependencies")):
+        if "no-js" in intent.constraints and (set(r.get("frameworks") or []) - fw.SCRIPT_FREE or r.get("dependencies")):
             return False
-        return not wanted or framework_fit(r.get("frameworks") or [], wanted)[0]
+        return not wanted or fw.fit(r.get("frameworks") or [], wanted)[0]
 
     universe = [r for r in _run_search(layout, catalog_entries, sources, settings, max_gpu=settings["max_gpu"]) if usable(r)]
     order = {r["id"]: i for i, r in enumerate(universe)}
@@ -1050,6 +1027,8 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
     context_words = intent.matched("domains", "moods", "audiences")
     qualifiers = {word for word, described in zip(intent.stream, intent.stream[1:]) if described in context_words}  # "family dentist"
     ordered, modifiers = intent.surface_order()
+    if "hero" in ordered and set(intent.words["hero"]) <= PAGE_TYPES and not EXPRESSIVE_MOODS & set(intent.moods):
+        ordered.remove("hero")  # "a landing page for a bakery" needs what a bakery needs, not a moving headline
     known_words, unknown_words = split_words(intent, framework_words)
     understood = len(unknown_words) <= max(MAX_UNKNOWN_WORDS, len(known_words))
     # "a landing page" says nothing about which pieces to use
@@ -1080,7 +1059,7 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
         # in a brief about more than one thing, one word of a title or compound tag is a collision ("family dentist" and a
         # button family, "reading" of "reading progress"): the pattern's subject is in its tags, category or library
         if len(strong) == 1 and len(known_words) + len(unknown_words) > 1 and strong[0] not in surface_words:
-            subject = tag_words(r, intent.tokens) | set(tokenize(r["category"])) | {t for s in r.get("source_ids") or [] for t in tokenize(s)}
+            subject = tag_words(r, intent.tokens) | set(tokenize(r["category"])) | library_names(r)
             if strong[0] not in subject:
                 if not named or strong[0] in qualifiers:  # the collision must not lift it either
                     words = [w for w in words if w != strong[0]]
@@ -1165,10 +1144,10 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
         if r["id"] in boost:
             factor *= boost[r["id"]]
             why.append("listed by the chosen style")
-        if not wanted and preferred and framework_fit(r.get("frameworks") or [], preferred)[1]:
+        if not wanted and preferred and fw.fit(r.get("frameworks") or [], preferred)[1]:
             factor *= PREFERRED_FRAMEWORK_BOOST
             why.append("preferred framework")
-        if wanted and not REACT_FAMILY & set(wanted) and framework_fit(r.get("frameworks") or [], wanted)[1]:
+        if wanted and not fw.REACT_FAMILY & set(wanted) and fw.fit(r.get("frameworks") or [], wanted)[1]:
             factor *= SCARCE_FRAMEWORK_BOOST
             why.append("made for the framework")
         cost, cost_why = cost_factor(r)
@@ -1191,7 +1170,8 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
             # decorative and GPU-heavy effects are not used as padding unless asked for
             asked = OPT_IN_CATEGORIES.get(cand["category"], ("background",) if cand["category"] == "gradient" else None)
             light = len(cand.get("dependencies") or []) <= PADDING_MAX_DEPENDENCIES and _gpu(cand) != "high"
-            if light and (not asked or set(asked) & set(intent.surfaces)):
+            decorates = intent.restrained and cand["category"] not in STRUCTURAL_CATEGORIES
+            if light and not decorates and (not asked or set(asked) & set(intent.surfaces)):
                 pool.append(dict(cand, score=0.0, match="style", why=["listed by the chosen style"]))
                 have.add(rid)
     return pool
@@ -1371,7 +1351,6 @@ def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dic
     """Build the recommendation as a JSON-serialisable dict (no printing, no network)."""
     opts = opts or Options()
     read = brief[:MAX_BRIEF_CHARS]
-    query = clean_query(read)
     sources = catalog.by_id(catalog.load_sources(layout))
     entries = search_patterns.pattern_entries(layout, sources)
     styles_in_catalog = [e.payload for e in entries if e.payload["category"] == STYLE_CATEGORY]
@@ -1401,8 +1380,9 @@ def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dic
     remedy = {"option": "rerun without --framework", "package.json": "pass --framework"}.get(settings["origins"].get("framework"), "pass --framework react")
     if frameworks and not shown and not intent.out_of_scope:
         notes.append("no implementation pattern matched framework %s; %s and adapt a React or vanilla pattern" % (", ".join(frameworks), remedy))
-    other = set(frameworks) - AGNOSTIC_FRAMEWORKS - REACT_FAMILY
-    if other and shown and not any(framework_fit(p["frameworks"], frameworks)[1] for p in shown):
+    notes += ["unknown framework %s" % name for name in fw.unknown(frameworks, [f for e in entries for f in e.payload.get("frameworks") or []])]
+    other = set(frameworks) - fw.AGNOSTIC - fw.REACT_FAMILY
+    if other and shown and not any(fw.fit(p["frameworks"], frameworks)[1] for p in shown):
         notes.append("nothing listed is made for %s, only framework-free patterns; to see React ones to adapt, %s" % (", ".join(sorted(other)), remedy))
     if intent.out_of_scope:
         notes.append(OUT_OF_SCOPE_NOTE % intent.out_of_scope)
@@ -1411,7 +1391,7 @@ def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dic
         notes.append("no matches for patterns: %s%s" % (why_no_patterns(intent, settings), hint))
     fallback = fallback_for(shown[0] if shown else None, pool, policy)
     rec = {
-        "brief": brief, "query": query, "intent": intent.as_dict(), "understood": understood(intent, settings), "count": len(shown),
+        "brief": brief, "intent": intent.as_dict(), "understood": understood(intent, settings), "count": len(shown),
         "policy": policy.describe(),
         "filters": {
             "framework": settings["frameworks"], "preferred_frameworks": settings["preferred_frameworks"], "max_gpu": settings["max_gpu"],
@@ -1499,13 +1479,13 @@ def _render_brief(rec: Mapping[str, Any], explain: bool = False) -> str:
     lines = _head("RECOMMEND", rec, rec["policy"])
     if style["primary"]:
         names = style["primary"]["slug"] + (" + " + style["supporting"]["slug"] if style["supporting"] else "")
-        lines.append("STYLE %s (%s, reuse %s, gpu %s)" % (names, style["primary"]["id"], style["primary"]["reuse"], style["primary"]["gpu_intensity"]))
+        lines.append("STYLE %s (%s, gpu %s)" % (names, style["primary"]["id"], style["primary"]["gpu_intensity"]))
         lines += _why(style["primary"], explain)
     else:
         closest = ", ".join(c["slug"] for c in style.get("closest") or [])
         lines.append("STYLE none matched with confidence%s; %s" % (" (closest: %s)" % closest if closest else "", NO_MATCH_HINT))
     for i, p in enumerate(rec["patterns"], start=1):
-        lines.append("%d. %s | %s | reuse %s | gpu %s | deps %s" % (i, p["id"], p["title"], p["reuse"], p["gpu_intensity"], _deps_text(p)))
+        lines.append("%d. %s | %s | reuse %s | gpu %s | deps %s" % (i, p["id"], p["title"], search_patterns.reuse_text(p), p["gpu_intensity"], _deps_text(p)))
         lines += _why(p, explain)
     if not rec["patterns"]:
         lines.append("PATTERNS none matched")

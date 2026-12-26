@@ -112,7 +112,7 @@ class GoldenBriefTests(RealCatalog):
             self.assertTrue(set(group) & set(ids), "none of %s in %s" % (group, ids))
         if "frameworks" in rules:
             for p in entries:
-                self.assertTrue(rc.framework_fit(p.get("frameworks") or [], rules["frameworks"])[0], "%s is not usable with %s" % (p["id"], rules["frameworks"]))
+                self.assertTrue(rc.fw.fit(p.get("frameworks") or [], rules["frameworks"])[0], "%s is not usable with %s" % (p["id"], rules["frameworks"]))
         if rules.get("no_webgl"):
             for p in entries:
                 self.assertFalse(rc.uses_webgl(p), p["id"])
@@ -157,6 +157,13 @@ class MetadataTests(RealCatalog):
         for p in self.patterns.values():
             if p["category"] != "design-style":
                 self.assertTrue((p.get("fit") or {}).get("surfaces"), p["id"])
+
+    def test_every_kind_of_site_has_something_typical_to_offer(self):
+        for domain, words in reading.DOMAIN_WORDS.items():
+            with self.subTest(domain=domain):
+                rec = self.recommend("website, %s" % words.split("|")[0])
+                self.assertIn(domain, rec["intent"]["domains"])
+                self.assertTrue(rec["patterns"])
 
     def test_design_style_category_holds_only_styles(self):
         for p in self.styles():
@@ -208,9 +215,9 @@ class IntentTests(unittest.TestCase):
                 self.assertIn(word, intent.negated)
                 self.assertNotIn(word, intent.tokens)
         self.assertIn("no-motion", reading.extract_intent("we don't want animation on our law firm site").constraints)
-        self.assertEqual(reading.frameworks_in("don't use react"), ["javascript"])
+        self.assertEqual(reading.extract_intent("don't use react").frameworks, ["javascript"])
         self.assertIn("software", reading.extract_intent("no-code saas").domains)
-        self.assertIn("code", reading.extract_intent("no-code saas").tokens)
+        self.assertEqual(reading.extract_intent("no-code saas").negated, [])
 
     def test_a_negated_phrase_is_negated_whole(self):
         for brief, words in (("portfolio without liquid glass", ("liquid", "glass")), ("no scroll jacking", ("scroll", "jacking")),
@@ -233,7 +240,7 @@ class IntentTests(unittest.TestCase):
                 self.assertIn(wanted, intent.tokens)
         for brief in ("why isn't react rendering my drawer", "why can't react animate this list", "can't react handle this?"):
             with self.subTest(brief=brief):
-                self.assertEqual(reading.frameworks_in(brief), ["react"])
+                self.assertEqual(reading.extract_intent(brief).frameworks, ["react"])
 
     def test_something_missing_that_is_asked_for_is_not_ruled_out(self):
         for brief, wanted in (("we don't have a dark mode yet, add one", "dark"), ("our app doesn't have page transitions, add them", "transition"),
