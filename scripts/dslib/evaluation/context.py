@@ -46,10 +46,14 @@ def _motion_query(name: str) -> str:
     return "(prefers-reduced-motion: %s)" % ("reduce" if re.search(r"reduc|not|less|(?<![a-z])(?:no|off)(?![a-z])", name) else "no-preference")
 
 
+_MINDS_MOTION = re.compile(r"(?:reduc\w*|prefers?|respect\w*|no|not|less|safe|ok|disable\w*|without|accessible|a11y)[-_]?(?:motion|anim)|(?<![a-z])motion[-_]?(?:reduc|prefer|safe|ok|off|less|a11y)"
+                           r"|(?<![a-z])(?:motion|anim\w*)[-_~^*|=\"']{1,3}(?:reduc|prefer|off|less|a11y|none|disabled|false)")
+
+
 def minds_motion(name: str) -> bool:
-    """Does a mixin say, by its name, that it deals with the wish for less motion?"""
-    name = _spaced(name)
-    return bool(re.search(r"motion|anim", name) and re.search(r"reduc|prefer|respect|(?<![a-z])(?:no|off|ok|less|safe)(?![a-z])", name))
+    """Does a mixin, a class or an attribute (``[data-motion="off"]``) say by its name that it deals with the wish for less motion?
+    What a mixin is given says nothing: ``animation(slide-off)``."""
+    return bool(_MINDS_MOTION.search(_spaced(re.sub(r"^var\(--js-expr-", "", name).split("(")[0])))
 
 
 def _unquoted(value: str) -> str:
@@ -174,7 +178,7 @@ class Context(object):
         if rule_id not in RULES:
             raise KeyError(rule_id)
         if message:  # the names this scanner gave to what has none in the source
-            message = re.sub(r"[\w-]*\.__styled_\d+", "a styled component", re.sub(r"var\(--js-expr-([\w$-]+)\)", r"\1", message))
+            message = re.sub(r"(?<![\w-])[\w-]*\.__styled_\d+", "a styled component", re.sub(r"var\(--js-expr-([\w$-]+)\)", r"\1", message))
         finding = make(rule_id, path, line, message, hint, severity)
         key = (finding.code, finding.path, finding.line, "" if once else finding.message)
         if key not in self._seen:

@@ -262,8 +262,8 @@ def _is_source(parents: Sequence[str], folder: Path) -> bool:
 def load_project(target: Path, exclude: Sequence[str] = (), root: Optional[Path] = None) -> Project:
     """Read up to MAX_FILES supported files below ``target`` (or ``target`` itself). Unsupported files are ignored.
 
-    ``exclude`` holds globs relative to ``target`` or to ``root``, the project it belongs to; one without a "/" matches
-    a name at any depth.
+    ``exclude`` holds globs relative to ``target`` or to ``root``, the project it belongs to if that is known; one without a "/"
+    matches a name at any depth.
     """
     globs = [(["**"] if "/" not in p.strip("/") else []) + [part for part in p.split("/") if part not in ("", ".")] for p in exclude]
     above = target.resolve().relative_to(root.resolve()).as_posix() + "/" if root and target.is_dir() else ""

@@ -150,8 +150,8 @@ def _makes_room(decls: Iterable[cssscan.Decl]) -> bool:
 def _too_small(decls: Iterable[cssscan.Decl]) -> Optional[str]:
     values = {d.prop: d.value.strip().lower() for d in decls}
     width, height = (length_px(values.get(name, values.get(logical, ""))) for name, logical in (("width", "inline-size"), ("height", "block-size")))
-    if width is None or height is None or width >= 24 or height >= 24 or not width or not height:
-        return None
+    if width is None or height is None or width >= 24 or height >= 24 or not width or not height or max(width, height) <= 1:
+        return None  # 1 px: hidden from view, or until it gets the focus
     if any(k.startswith("padding") and v not in ("0", "0px") for k, v in values.items()):
         return None
     if any((length_px(values.get(name, "")) or 0) >= 24 for name in ("min-width", "min-height", "min-inline-size", "min-block-size")):
@@ -217,7 +217,16 @@ class _Boxes(object):
         return entry, text, size
 
 
-_SIZE_UTILITY = re.compile(r"^(?:(?:min-)?[wh]|size|p[xytrbl]?)-")
+_SIZE_UTILITY = re.compile(r"^(?:(?:min-)?[wh]|size|p[xytrbl]?)-(?:(\d+(?:\.\d+)?)|px|\[(\d*\.?\d+(?:px|rem))\]|.+)$")
+
+
+def _enlarges(utility: str) -> bool:
+    """Might this utility make a small box easy to hit: ``size-11``, ``p-3``, ``h-[var(--row)]``; not ``size-4`` or ``p-0``?"""
+    m = _SIZE_UTILITY.match(utility)
+    if not m or utility.endswith("-px"):
+        return False
+    size = float(m.group(1)) * 4 if m.group(1) else length_px(m.group(2)) if m.group(2) else None
+    return size is None or size >= (1 if utility[0] == "p" else 24)
 
 
 def _targets(ctx: Context) -> None:
@@ -235,7 +244,7 @@ def _targets(ctx: Context) -> None:
             if not is_dom(node, source.dialect) or not (node.lname in ("button", "summary") or node.static("role") == "button" or node.lname == "a" and node.has("href")):
                 continue
             tokens = [split_variants(t) for t in ctx.tokens(node)]
-            if any(_on_phones(v) and _SIZE_UTILITY.match(u) or not v and u == "sr-only" for v, u in tokens):
+            if any(_on_phones(v) and _enlarges(u) or not v and u == "sr-only" for v, u in tokens):
                 continue
             if any(v and v[-1] in ("before", "after") and _STICKS_OUT.match(u) for v, u in tokens) or any(
                     "absolute" in ctx.tokens(child) and any(_STICKS_OUT.match(t) for t in ctx.tokens(child)) for child in node.children):
@@ -250,7 +259,7 @@ def _targets(ctx: Context) -> None:
                 continue
             own_size = _too_small(inline_decls(node))
             utilities = [u for v, u in tokens if not v]
-            if not any(re.match(r"^(?:p[xytrbl]?|min-[wh])-", u) for u in utilities):
+            if not any(u.startswith(("p", "min-")) and _enlarges(u) for u in utilities):
                 dims = {}
                 for u in utilities:
                     m = re.match(r"^(size|w|h)-(\d+(?:\.5)?)$", u)
@@ -266,7 +275,9 @@ def _targets(ctx: Context) -> None:
 _WIDEST = {"width": 480, "min-width": 400}  # px that still fit a phone
 _WIDTH_UTILITY = re.compile(r"^(min-)?w-\[(\d*\.?\d+(?:px|rem))\]$")
 _SCROLLS_OR_SCALES = ("table", "pre", "svg", "canvas")
-_SCROLLER = re.compile(r"Scroll|Carousel|Swiper|Slider|Marquee|Table")  # components that hold what is wider than they are
+# components that hold what is wider than they are; not ScrollReveal or TableOfContents
+_SCROLLER = re.compile(r"Carousel|Swiper|Slide(?:r|show)|Marquee|Table(?!OfContents)"
+                       r"|Scroll(?:$|\.|(?:able|Area|Box|Container|er|List|Pane|Panel|Region|Row|Shadow|Snap|View|Viewport|Wrapper|X)(?![a-z]))")
 _DRAWN_ONCE = re.compile(r"\bImageResponse\b|\bsatori\b|[\"']remotion[\"']")  # a social card or a video frame has one size
 
 

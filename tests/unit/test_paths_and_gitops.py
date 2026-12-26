@@ -89,6 +89,7 @@ class ProjectBoundaryTests(helpers.TempDirTest):
                 self.assertIsNone(find_project_config(repo / "a" / "b"))
                 own = self.config(repo)
                 self.assertEqual(find_project_config(repo / "a" / "b"), own)
+                self.assertEqual(paths.repository_root(repo / "a" / "b"), repo)
 
     def test_without_git_the_search_stops_at_home(self):
         self.config(self.tmp)  # above home
@@ -96,6 +97,7 @@ class ProjectBoundaryTests(helpers.TempDirTest):
         (home / "work" / "app").mkdir(parents=True)
         with self.home(home):
             self.assertIsNone(find_project_config(home / "work" / "app"))
+            self.assertIsNone(paths.repository_root(home / "work" / "app"))
             own = self.config(home)
             self.assertEqual(find_project_config(home / "work" / "app"), own)
 
@@ -110,6 +112,7 @@ class ProjectBoundaryTests(helpers.TempDirTest):
     def test_the_file_system_root_is_never_searched(self):
         root = Path(self.tmp.anchor)
         self.assertEqual(paths.project_scope(root), [])
+        self.assertIsNone(paths.repository_root(root))
         for start in (self.tmp, self.tmp / "a" / "b"):
             self.assertNotIn(root, paths.project_scope(start.resolve()))
 

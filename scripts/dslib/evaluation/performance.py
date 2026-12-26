@@ -11,9 +11,9 @@ from urllib.parse import parse_qs, urlsplit
 
 from .. import cssscan
 from ..htmlscan import Node
-from .common import MAX_CANDIDATES, Selector, element_tag, inline_decls, is_dom, matches, parse_selector, split_variants
+from .common import MAX_CANDIDATES, Selector, closing, compound_matches, css_name, element_tag, inline_decls, inline_style, is_dom, matches, parse_selector, split_variants
 from .context import Context
-from .jsexpr import classes_of
+from .jsexpr import MAX_EXPRESSION, classes_of, object_entries
 from .project import SourceFile
 
 HEAVY_LIBS = ["three", "@react-three/fiber", "gsap", "framer-motion", "motion", "lenis", "@studio-freight/lenis", "ogl", "pixi.js", "@splinetool/react-spline"]
@@ -57,15 +57,53 @@ def _image_sizing_selectors(ctx: Context) -> Dict[str, List[Selector]]:
     return index
 
 
-def _held(ctx: Context, node: Node, index: Dict[str, List[Selector]]) -> bool:
-    """Does a utility, an inline style or a rule give this element a height, or take it out of the flow?"""
+StyleConstants = Dict[str, Dict[str, Optional[Set[str]]]]  # per file: what the objects it keeps in constants set
+_OBJECT_CONSTANT = re.compile(r"\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)[^=;{]{0,200}=\s*(?=\{)")  # with or without a type
+_NAME_ALONE = re.compile(r"\{?\s*([A-Za-z_$][\w$]*)\s*\}?$")
+
+
+def _style_constants(source: SourceFile) -> Dict[str, Optional[Set[str]]]:
+    """The properties set by each object that a constant of this file stands for; None when they cannot all be read."""
+    code, out = source.scan.code, {}  # type: str, Dict[str, Optional[Set[str]]]
+    for m in _OBJECT_CONSTANT.finditer(code):
+        text = code[m.end():m.end() + MAX_EXPRESSION]
+        entries = object_entries(text[:closing(text, 0)])
+        keys = None if entries is None else [key for key, _ in entries]
+        known = out.get(m.group(1), set())  # the same name in two components of a file: whatever either of them sets
+        out[m.group(1)] = None if keys is None or known is None or None in keys else known | {css_name(key) for key in keys if key}
+    return out
+
+
+def _sized_inline(source: SourceFile, node: Node, constants: StyleConstants) -> bool:
+    """Does the inline style, or a constant of this file that it stands for, set the size or the place? Yes when it cannot be read."""
+    style = inline_style(node)
+    sets = set(style.computed)
+    if style.opaque:
+        if source.rel not in constants:
+            constants[source.rel] = _style_constants(source)
+        named = [_NAME_ALONE.match(a.value or "") for a in node.attrs if a.name.lower().endswith("style")]
+        kept = constants[source.rel].get(named[0].group(1)) if len(named) == 1 and named[0] else None
+        if kept is None:
+            return True
+        sets |= kept
+    return bool(sets & {"height", "block-size", "aspect-ratio", "position"}) or _reserves({d.prop: d.value.strip().lower() for d in style.decls})
+
+
+def _held(ctx: Context, source: SourceFile, node: Node, index: Dict[str, List[Selector]], constants: StyleConstants, loose: bool) -> bool:
+    """Does a utility, an inline style or a rule give this element a height, or take it out of the flow? ``loose``: what is
+    around the element is written somewhere else, so any rule for such an element may be about this one."""
     tokens = ctx.tokens(node)
-    if any(_PLACED.match(split_variants(t)[1]) for t in tokens) or _reserves({d.prop: d.value.strip().lower() for d in inline_decls(node)}):
+    if any(_PLACED.match(split_variants(t)[1]) for t in tokens) or _sized_inline(source, node, constants):
         return True
     classes = set(tokens)
     found = [s for key in [node.lname, "#"] + ["." + c for c in classes] for s in index.get(key, ())[:MAX_CANDIDATES + 1]]
     # with more candidates than that, the benefit of the doubt: pages times rules must stay linear
-    return len(found) > MAX_CANDIDATES or any(matches(node, selector, classes, ctx.tokens) for selector in found)
+    return len(found) > MAX_CANDIDATES or any(matches(node, selector, classes, ctx.tokens) or loose and compound_matches(node, selector.compounds[-1], classes)
+                                              for selector in found)
+
+
+def _sizes_images(token: str) -> bool:
+    return "img" in token and "[" in token
 
 
 def _images(ctx: Context) -> None:
@@ -73,17 +111,22 @@ def _images(ctx: Context) -> None:
         return
     sizing = _image_sizing_selectors(ctx)
     defined = {c for entry in ctx.entries for text in entry.rule.selectors for part in parse_selector(text).compounds for c in part.classes}
+    by_class = {}  # type: Dict[str, bool]  # does a class of this file size the images inside, as [&_img]:h-full does?
+    constants = {}  # type: StyleConstants
     for source, node in ctx.nodes():
         if node.lname != "img" or not is_dom(node, source.dialect) or node.spread or node.in_svg or node.has("hidden"):
             continue
-        if node.has("width") and node.has("height") or {"width", "height"} <= {d.prop for d in inline_decls(node)}:
+        if node.has("width") and node.has("height"):
             continue
         near = [node] + list(itertools.islice(node.ancestors(), 3))
+        loose = len(near) == 1 and not source.is_document  # returned by a component, or kept in a constant
+        if loose and source.rel not in by_class:
+            by_class[source.rel] = any(map(_sizes_images, (t for n in source.scan.nodes for t in ctx.tokens(n))))
         if any(classes_of(n).opaque or element_tag(n, source.dialect) is None for n in near[:3]):
             continue  # computed classes, or a component that may frame the image
         if any(t not in defined and not _UTILITY.match(split_variants(t)[1]) for n in near[:2] for t in ctx.tokens(n)):
             continue  # a class nothing here defines
-        if any(_held(ctx, n, sizing) for n in near) or any("img" in t and "[" in t for n in near[1:] for t in ctx.tokens(n)):
+        if loose and by_class[source.rel] or any(map(_sizes_images, (t for n in near[1:] for t in ctx.tokens(n)))) or any(_held(ctx, source, n, sizing, constants, loose) for n in near):
             continue
         ctx.add("PERF-001", source.rel, node.line)
 

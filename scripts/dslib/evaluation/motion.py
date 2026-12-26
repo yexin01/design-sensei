@@ -15,7 +15,7 @@ from __future__ import annotations
 import itertools
 import posixpath
 import re
-from typing import Callable, Container, Dict, List, Optional, Set, Tuple
+from typing import Callable, Container, Dict, Iterable, Iterator, List, Optional, Set, Tuple
 
 from .. import cssscan
 from .common import (MAX_CANDIDATES, SelectorIndex, class_tokens, closing, covers, inline_decls, last_value, parse_selector, seconds, specificity,
@@ -32,6 +32,7 @@ _ANIM_KEYWORDS = {"ease", "ease-in", "ease-out", "ease-in-out", "linear", "step-
                   "normal", "forwards", "backwards", "both", "none", "running", "paused", "initial", "inherit", "unset", "revert", "allow-discrete"}
 _UNIVERSAL = {"*", "*::before", "*::after", "*:before", "*:after", "html *", "body *", ":root *"}
 _REMOVES = ("display", "visibility", "content")  # these stop motion without touching the property that declares it
+_MARK = re.compile(r"\[[^\]]*\]|\.[-\w]+")  # a class or an attribute
 
 
 def _animation_parts(value: str, known: Container[str]) -> List[Tuple[str, Optional[float], bool]]:
@@ -87,17 +88,36 @@ class _Motion(object):
         intensity = config.get("motion_intensity")
         self.intensity = intensity if isinstance(intensity, int) else 5
         self.level = "error" if self.static_first else "warning"
-        self.overrides = [e for e in ctx.entries if e.motion_query() == "reduce"]
+        self.overrides = [e for e in ctx.entries if e.motion_query() == "reduce"] + list(self._switched_off(ctx.entries))
         self._indexes: Dict[str, SelectorIndex] = {}
+        self._moves: Dict[Tuple[str, str], bool] = {}
         self.universal = {kind: self._universal_reset(kind) for kind in ("animation", "transition", "scroll")}
 
     # -- CSS coverage ------------------------------------------------------------
+    @staticmethod
+    def _switched_off(entries: Iterable[StyleEntry]) -> Iterator[StyleEntry]:
+        """Rules for a page that a script has marked: ``html[data-motion="reduced"] .x``, ``.reduce-motion *``. Each stands
+        for the same rule without the mark, as if it were inside the media query."""
+        for entry in entries:
+            if entry.motion_query() or entry.keyframes() or not any("motion" in s or "anim" in s for s in entry.rule.selectors):
+                continue
+            bare = []
+            for selector in entry.rule.selectors:
+                marked = _MARK.sub(lambda m: "" if minds_motion(m.group()) else m.group(), selector)
+                if marked != selector:
+                    bare.append(marked.strip(" >") or "*")
+            if bare:
+                yield entry._replace(rule=entry.rule._replace(selectors=tuple(bare)))
+
     def keyframes_move(self, source: SourceFile, name: str) -> bool:
         """Whichever of the keyframes with this name the file means."""
-        blocks = self.ctx.keyframes_for(source, name)
-        if not blocks:
-            return not re.search(r"fade|colou?r|opacity|blink|shimmer|glow", name, re.IGNORECASE)
-        return all(any(not _STILL_PROP.match(d.prop) for e in entries for d in e.rule.decls) for entries in blocks)
+        key = (source.rel if source.rel in self.ctx.keyframes.get(name, ()) else "", name)
+        found = self._moves.get(key)
+        if found is None:
+            blocks = self.ctx.keyframes_for(source, name)
+            found = self._moves[key] = (all(any(not _STILL_PROP.match(d.prop) for e in entries for d in e.rule.decls) for entries in blocks) if blocks
+                                        else not re.search(r"fade|colou?r|opacity|blink|shimmer|glow", name, re.IGNORECASE))
+        return found
 
     def neutralizes(self, entry: StyleEntry, kind: str, important_only: bool = False) -> Set[str]:
         """The properties of this rule that switch this kind of motion off."""
@@ -150,8 +170,10 @@ class _Motion(object):
             if candidate not in _UNIVERSAL and covers(candidate, selector):
                 weight = specificity(parse_selector(candidate))
                 later = other.sheet is not entry.sheet or other.rule.order > entry.rule.order
-                # the cascade only weighs rules that set the same property
-                if important or weight > wanted or (weight == wanted and later) or any(p in _REMOVES and p not in declared for p in stops):
+                # the cascade only weighs rules that set the same property; "animation: none" also takes away the duration, which a rule
+                # with nothing but a name does not give back
+                if important or weight > wanted or (weight == wanted and later) or any(p in _REMOVES and p not in declared for p in stops) or (
+                        "animation" in stops and not declared & {"animation", "animation-duration"}):
                     return True
             elif candidate in _UNIVERSAL and important:
                 return True
@@ -315,7 +337,7 @@ _JS_EVIDENCE = (
     ("a WebGL frame loop (useFrame)", re.compile(r"\buseFrame\s*\(")),
     ("anime.js", re.compile(r"\banime\s*(?:\.\s*timeline\s*)?\(\s*\{")),
     ("Vanta", re.compile(r"\bVANTA\s*\.\s*\w+\s*\(")),
-    ("scroll-linked motion", re.compile(r"\buseScroll\s*\(")),
+    ("scroll-linked motion", re.compile(r"(?<!return )\buseScroll\s*\(")),  # one that hands it on moves nothing
     ("Web Animations", re.compile(r"\.animate\s*\(\s*[\[{]")),
 )
 _RAF = re.compile(r"\brequestAnimationFrame\s*\(\s*([A-Za-z_$][\w$]*)?")

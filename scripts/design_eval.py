@@ -55,7 +55,7 @@ from dslib.evaluation import report
 from dslib.evaluation.project import EXTS, is_supported
 from dslib.evaluation.report import summarize
 from dslib.evaluation.rules import OPT_IN
-from dslib.paths import Layout, expand, find_project_config, project_scope
+from dslib.paths import Layout, expand, find_project_config, repository_root
 
 __all__ = ["CATEGORIES", "MAX_BYTES", "MAX_FILES", "RULES", "Finding", "evaluate", "load_project", "summarize", "add_arguments", "main"]
 
@@ -115,7 +115,7 @@ def cmd_eval(layout: Layout, args: argparse.Namespace) -> int:
         return fail("invalid Design Sensei configuration: %s" % problems[0])
     settings = find_project_config(base)
     project = load_project(target.resolve(), list(config.get("eval_exclude") or ()) + (args.exclude or []),
-                           settings.parent if settings else project_scope(base)[-1])
+                           settings.parent if settings else repository_root(base))
     if not project.files and not project.skipped_files:
         return fail("no HTML/CSS/JS/TS/JSX/TSX/Vue/Svelte/Astro files found under %s%s"
                     % (target, " (%d excluded)" % project.skipped["excluded"] if project.skipped["excluded"] else ""), EXIT_USAGE)
