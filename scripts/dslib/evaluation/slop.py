@@ -379,16 +379,22 @@ def _hover_shift(ctx: Context) -> None:
                 break
 
 
+def _page_background(ctx: Context, variables: Dict[str, str]) -> Optional[Tuple[colour.Color, str, int]]:
+    page = None
+    for entry in ctx.entries:
+        if entry.is_base() and any(s in ("body", "html", ":root") for s in entry.rule.selectors):
+            kind, value, line = background_of(entry.rule.decls, variables)
+            if kind == "color":
+                page = (value, entry.source.rel, line)
+    return page
+
+
 def _new_defaults(ctx: Context, variables: Dict[str, str]) -> None:
-    page: Optional[Tuple[colour.Color, str, int]] = None
+    page = _page_background(ctx, variables)
     palette, serif = [], False
     for entry in ctx.entries:
         if not entry.is_base():
             continue
-        if any(s in ("body", "html", ":root") for s in entry.rule.selectors):
-            kind, value, line = background_of(entry.rule.decls, variables)
-            if kind == "color":
-                page = (value, entry.source.rel, line)
         for d in entry.rule.decls:
             if d.prop.startswith("--") or d.prop in ("color", "background", "background-color", "border-color"):
                 found = parse(d.value, variables)
@@ -442,20 +448,32 @@ def _art_direction(ctx: Context, variables: Dict[str, str]) -> None:
             ctx.add("ART-004", top[0], top[1], "%d different large z-index values (up to %d)" % (len(layers), top[2]), once=True)
 
 
+# the property, its meta tag, the DOM's name for it, Tailwind's utilities, or a library that sets it with the theme
+_SETS_SCHEME = re.compile(r"(?<!prefers-)color-scheme|colorScheme|\bscheme-(?:dark|light)|next-themes")
+_DARK_THEME = re.compile(r"\.dark(?![\w-])|=[\"']?dark\b")  # a selector
+_DARK_UTILITY = re.compile(r"^bg-(?:black|(?:slate|gray|zinc|neutral|stone)-9[05]0)$")
+
+
 def _color_scheme(ctx: Context, variables: Dict[str, str]) -> None:
+    """A dark page, or the dark theme of one, that does not tell the browser: it draws light scrollbars and fields."""
     documents = [s for s in ctx.scripted() if s.is_document]
-    if ctx.project.partial or not documents or not any(d.prop in ("background", "background-color") for _, d in ctx.declarations()):
+    if (ctx.project.partial or not documents or any(ctx.linked(s)[1] for s in documents)  # a stylesheet that is not here may set it
+            or any(_SETS_SCHEME.search(s.text) for s in ctx.sources)):
         return
-    for _, d in ctx.declarations():
-        if d.prop == "color-scheme" or "light-dark(" in d.value:
+    page = _page_background(ctx, variables)
+    if page and colour.color_to_oklch(page[0])[0] < 0.35:
+        ctx.add("TECH-005", page[1], page[2], "dark page")
+        return
+    for source in documents:
+        for node in source.scan.find("html", "body"):
+            if any(not v and _DARK_UTILITY.match(u) for v, u in map(split_variants, ctx.tokens(node))):
+                ctx.add("TECH-005", source.rel, node.line, "dark page")
+                return
+    for entry, d in ctx.declarations():
+        themed = any(re.search(r"color-scheme:\s*dark", query) for query in entry.media()) or any(map(_DARK_THEME.search, entry.rule.selectors))
+        if themed and (d.prop.startswith(("--", "background"))):
+            ctx.add("TECH-005", entry.source.rel, entry.rule.line, "dark theme")
             return
-    if any(re.search(r"prefers-color-scheme|data-theme|\.dark\b", s.text) for s in ctx.sources):
-        return
-    if any("dark" in v for v, _ in map(split_variants, ctx.all_tokens())):
-        return
-    if any((n.static("name") or "") == "color-scheme" for s in documents for n in s.scan.find("meta")):
-        return
-    ctx.add("TECH-005", documents[0].rel, 1)
 
 
 def check(ctx: Context) -> None:

@@ -501,14 +501,17 @@ class B12Inputs(Base):
         self.assertIn("unsupported", err)
 
     def test_file_cap_is_enforced_and_reported(self):
-        site = self.site({"f%03d.css" % i: "a{}" for i in range(605)})
-        code, out, _ = self.cli(str(site), "--json")
-        self.assertEqual(code, 0)
+        self.assertEqual(project_module.MAX_FILES, 5000)
+        site = self.site({"f%03d.css" % i: "a{}" for i in range(25)})
+        with mock.patch.object(project_module, "MAX_FILES", 20):
+            code, out, _ = self.cli(str(site), "--json")
+            text = self.cli(str(site))[1]
+        self.assertEqual(code, 3)
         data = json.loads(out)
-        self.assertEqual(data["scanned_files"], 600)
+        self.assertEqual(data["scanned_files"], 20)
         self.assertEqual(data["skipped"]["over_file_limit"], 5)
         self.assertIn("TECH-006", [f["code"] for f in data["findings"]])
-        self.assertIn("600 of 605", self.cli(str(site))[1])
+        self.assertIn("20 of 25", text)
 
 
 class TruncatedScans(Base):
@@ -674,12 +677,14 @@ class Cases(Base):
     """Helpers for quiet/loud tables; holds no tests, so that subclasses do not repeat any."""
 
     PAGE = "<!doctype html><html lang=en><head><title>t</title><meta name=viewport content='width=device-width%s'></head><body>%s</body></html>"
+    checked = 0  # each case gets a folder of its own: files of another one would be part of the same project
 
     def check(self, rule, quiet, loud):
         for expected, cases in ((False, quiet), (True, loud)):
-            for number, (name, text) in enumerate(cases):
+            for name, text in cases:
+                self.checked += 1
                 with self.subTest(rule=rule, text=text):
-                    self.assertEqual(rule in self.codes(self.site({name: text}, name="%s%d%d" % (rule, expected, number))), expected)
+                    self.assertEqual(rule in self.codes(self.site({name: text}, name="case%d" % self.checked)), expected)
 
     def page(self, body, viewport=""):
         return ("index.html", self.PAGE % (viewport, body))

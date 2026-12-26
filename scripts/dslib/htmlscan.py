@@ -40,6 +40,8 @@ _REGEX_LITERAL = re.compile(r"/(?![*/\s])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[
 _JSX_CHILD = re.compile(r"[<{]")
 _JSX_CLOSE = re.compile(r"</\s*([\w$.:-]*)\s*>")
 _TEMPLATE_PART = re.compile(r"`|\$\{|\\.", re.DOTALL)
+_IDENTIFIER = re.compile(r"\s*([A-Za-z_$][\w$]*)\s*\Z")
+_ASSIGNED = re.compile(r"\b([A-Za-z_$][\w$]*)\s*(?::[^=;`]{0,80})?=\s*\Z")
 _TEMPLATE_TAG = re.compile(r"((?:\bstyled(?:\.\w+|\([^()`]*\))(?:\.attrs\([^`]*?\))?(?:<[^`<>]*>)?)|\bcss|\bkeyframes|\bcreateGlobalStyle|\binjectGlobal)\s*$")
 _IMPORT_PREFIX = re.compile(r"(?:\bfrom|\bimport|\brequire\s*\(|\bimport\s*\()\s*$")
 _EXPR_WORDS = {"return", "yield", "default", "case", "else", "do", "in", "of", "typeof", "delete", "void", "throw", "await", "export"}
@@ -126,6 +128,13 @@ class Node(object):
         return " ".join(" ".join(parts).split())
 
 
+class Template(NamedTuple):
+    line: int
+    tag: str  # "styled.button", "css", "keyframes"...; "" for an ordinary string
+    content: str  # with ``var(--js-expr)`` for each ${...}, and in a tagged one ``var(--js-expr-name)`` for ${name}
+    assigned: str  # the variable it is the value of
+
+
 class Scan(object):
     def __init__(self) -> None:
         self.nodes = []  # type: List[Node]  # document order
@@ -133,7 +142,7 @@ class Scan(object):
         self.scripts: List[Tuple[int, str, dict]] = []
         self.styles: List[Tuple[int, str, dict]] = []
         self.strings: List[Tuple[int, int, str]] = []  # (offset, line, value) of JS string literals
-        self.templates: List[Tuple[int, str, str]] = []  # (line, tag, content)
+        self.templates: List[Template] = []
         self.imports: List[Tuple[str, int]] = []
         self.code = ""  # masked JavaScript of all scripts, line structure not guaranteed across blocks
         self.code_blocks = []  # type: List[Tuple[int, str]]  # (first line, masked code)
@@ -269,7 +278,8 @@ class _Js(object):
 
     def template(self, pos: int, parent: Optional[Node], depth: int) -> int:
         text = self.text
-        tag = _TEMPLATE_TAG.search(text[max(0, pos - 200):pos])
+        before = text[max(0, pos - 200):pos]
+        tag = _TEMPLATE_TAG.search(before)
         chunks, i = [], pos + 1
         while True:
             m = _TEMPLATE_PART.search(text, i)
@@ -286,14 +296,16 @@ class _Js(object):
                 if end is None:
                     i = len(text)
                     break
-                chunks.append("var(--js-expr)" + "\n" * text.count("\n", m.start(), end))
+                name = _IDENTIFIER.match(text[m.end():end - 1]) if tag else None
+                chunks.append("var(--js-expr%s)" % ("-" + name.group(1) if name else "") + "\n" * text.count("\n", m.start(), end))
                 i = end
             else:
                 chunks.append(m.group(0))
                 i = m.end()
         content = "".join(chunks)
         line = self.lines.at(pos)
-        self.out.templates.append((line, tag.group(1) if tag else "", content))
+        assigned = _ASSIGNED.search(before[:tag.start(1)] if tag else before)
+        self.out.templates.append(Template(line, tag.group(1) if tag else "", content, assigned.group(1) if assigned else ""))
         self.out.strings.append((self.base + pos, line, content))
         return i
 

@@ -15,7 +15,7 @@ from tests.helpers import ROOT
 HERE = Path(__file__).resolve().parent
 AUDIT = ROOT / "skills" / "design-sensei" / "scripts" / "browser-audit.js"
 PAGES = ("browser-audit", "bad-site", "good-site", "well-designed", "audit-cases", "app-shell", "many-elements", "huge-page")
-PAGES += ("audit-forms", "audit-broken", "audit-dark", "audit-rtl", "audit-findings", "audit-csp")
+PAGES += ("audit-forms", "audit-broken", "audit-dark", "audit-rtl", "audit-findings", "audit-focus", "audit-csp")
 OTHER_PAGES = (("svg-page", "index.svg"),)
 UNAVAILABLE = 77
 
@@ -200,6 +200,17 @@ class BrowserAuditTests(unittest.TestCase):
     def test_focus_styles_of_every_kind_and_hidden_checkboxes(self):
         focus = self.report("audit-findings")["focus"]
         self.assertEqual(self.ids(focus["noVisibleStyle"]), ["bare", "custom-bare", "deferred"])
+
+    def test_a_focus_style_counts_only_when_it_can_be_seen(self):
+        report = self.report("audit-focus")
+        page = (HERE / "fixtures" / "audit-focus" / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(self.ids(report["focus"]["noVisibleStyle"]), sorted(re.findall(r' id="(no-[\w-]+)"', page)))
+        self.assertEqual(report["focus"]["reasons"], {"a part that the browser draws may show it": 2})
+
+    def test_text_that_has_not_faded_in_is_unverified_and_a_closed_drawer_is_no_layer(self):
+        report = self.report("audit-focus")
+        self.assertEqual(report["contrast"]["reasons"], {"transparent for now": 1})
+        self.assertEqual([(e["selector"], e["viewportWidthShare"]) for e in report["fixed"]["elements"]], [("div#peek", 0.25)])
 
     def test_a_transitioned_outline_is_seen_under_a_strict_policy(self):
         report = self.report("audit-csp")

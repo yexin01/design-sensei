@@ -2,11 +2,12 @@
 """Static design evaluation of a project or file (heuristic, read-only).
 
 ``design-sensei eval <path>`` scans HTML, CSS/SCSS/Less, JS/TS, JSX/TSX, Vue, Svelte and
-Astro files (at most 600 files of at most 600 kB, 20,000 elements and 20,000 style blocks
+Astro files (at most 5,000 files of at most 600 kB, 20,000 elements and 20,000 style blocks
 each; anything left out is reported by name). In a directory, tests, stories, fixtures,
 mocks, generated and minified files and ``--exclude``/``eval_exclude`` matches are not
-read and are counted; a file named on the command line is always read. It
-lists findings for accessibility (including computed text contrast), motion,
+read and are counted, and folders of build output and third-party code are not entered
+(dist, build, out, coverage and vendor are named in the report); a file or folder named on
+the command line is always read. It lists findings for accessibility (including computed text contrast), motion,
 performance, responsive behaviour, typography, art direction, source provenance,
 technical hygiene and advisory "AI-slop" style tells. Every finding has a rule id, a
 severity, file and line, and a fix hint; ``--rules`` lists all rules and marks the opt-in
@@ -24,8 +25,9 @@ Silence one finding with a comment on the same or the previous line:
 
 Exit codes: 0 nothing at the failing level, 1 errors (with ``--strict`` or
 ``--fail-on warning`` also warnings), 2 usage error or nothing could be scanned,
-3 nothing at the failing level but something could not be analysed (it is named in
-the report). Advisory findings never fail a run.
+3 nothing at the failing level, but the scan is incomplete: files were left out because of
+their number, their size or an error (the report names them; what is left out on purpose,
+as above, does not count). Advisory findings never fail a run.
 
 This is a *linter*, not a judge: it can show that something obviously required is
 missing, never that a design is good. It cannot see rendered output, layout quality or
@@ -128,14 +130,13 @@ def cmd_eval(layout: Layout, args: argparse.Namespace) -> int:
             print(printable(report.as_github(project, findings)))
     else:
         print(printable(report.as_text(str(target), project, findings, config, args.verbose)))
-    failed = project.skipped["failed"]
-    if not project.files and not failed:  # everything was skipped (the report says why): that is not a pass
+    if not project.files and not project.skipped["failed"]:  # everything was skipped (the report says why): that is not a pass
         return EXIT_USAGE
     fail_on = args.fail_on or ("warning" if args.strict else "error")
     levels = {"error": ("error",), "warning": ("error", "warning"), "never": ()}[fail_on]
-    if any(f.level in levels and not (failed and f.code == "TECH-006") for f in findings):
+    if any(f.level in levels and f.code != "TECH-006" for f in findings):  # that one is the incomplete scan itself
         return EXIT_FAILURE
-    return EXIT_PARTIAL if failed else EXIT_OK
+    return EXIT_PARTIAL if project.partial else EXIT_OK
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:

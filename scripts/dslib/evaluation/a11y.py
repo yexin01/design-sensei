@@ -7,11 +7,12 @@ import itertools
 import re
 from typing import Dict, Iterator, List, NamedTuple, Optional, Tuple
 
+from .. import color as colour
 from .. import cssscan
 from ..htmlscan import Node
 from .colors import _foreign_classes
-from .common import (MAX_CANDIDATES, SelectorIndex, class_tokens, closing, covers, element_tag, expand_is, has_accessible_name, has_naming_attribute, icon_imports,
-                     inline_decls, is_dom, parse_selector, specificity, split_variants)
+from .common import (LINK_COMPONENTS, MAX_CANDIDATES, SelectorIndex, class_tokens, closing, covers, element_tag, expand_is, has_accessible_name, has_naming_attribute,
+                     icon_imports, inline_decls, is_dom, is_icon, parse_selector, specificity, split_variants)
 from .jsexpr import CLASS_ATTRS
 from .context import Context, StyleEntry
 from .project import SourceFile
@@ -20,7 +21,11 @@ from .project import SourceFile
 
 _NO_OUTLINE = re.compile(r"^(?:none|0(?:px|rem|em)?)(?:\s+(?:none|solid|transparent|currentcolor))*$", re.IGNORECASE)
 _FOCUS = ("focus", "focus-visible", "focus-within")
-_FOCUS_UTILITY = re.compile(r"^(?:ring(?:-|$)|outline(?:$|-(?!none|hidden))|border(?:-|$)|bg-|shadow(?:-|$)|underline$|decoration-|opacity-|scale-|brightness-)")
+_FOCUS_UTILITY = re.compile(r"^(?:(?:inset-)?ring(?:-|$)|outline(?:-|$)|border(?:-|$)|bg-|(?:inset-|drop-)?shadow(?:-|$)|underline$|decoration-|opacity-|scale-|brightness-"
+                            r"|\[(?:box-shadow|outline|border|background|text-decoration)[\w-]*:)")
+# ... of which these draw nothing: no width, no colour, or a detail of a ring that something else has to draw
+_UNSEEN_UTILITY = re.compile(r"^(?:(?:inset-)?ring|outline|border|(?:inset-|drop-)?shadow|decoration)-(?:\S+-)?(?:0|none|hidden|transparent|\[(?:0(?:px|rem)?|none|transparent)\])$"
+                             r"|^(?:ring|outline)-offset-|^ring-(?:inset$|opacity-)|^opacity-0$|^(?:scale|brightness)-100$|/0$|^\[.*:(?:0|none|transparent)\]$")
 
 
 def removes_outline(decl: cssscan.Decl) -> bool:
@@ -32,6 +37,21 @@ def removes_outline(decl: cssscan.Decl) -> bool:
     return decl.prop == "outline-width" and value in ("0", "0px")
 
 
+def _seen(value: str) -> bool:
+    """Would this outline, shadow, border or fill draw something? Not without any size or colour; ``var()`` may."""
+    for layer in cssscan.split_list(value):
+        parts = cssscan.tokens(layer)
+        colours = [found for found in map(colour.parse_color, parts) if found is not None]
+        sizes = [float(m.group(1)) for m in (re.match(r"^([-+]?\d*\.?\d+)[a-z]*$", part) for part in parts) if m]
+        unknown = any(part.startswith(("$", "@")) or "(" in part and colour.parse_color(part) is None for part in parts)
+        if not (colours and all(c.a == 0 for c in colours)) and (any(sizes) or not sizes or unknown):
+            return True
+    return False
+
+
+_OUTLINE_PARTS = ("outline", "outline-style", "outline-width")
+
+
 def _indicators(entry: StyleEntry) -> List[cssscan.Decl]:
     """Declarations that could be a visible focus indicator."""
     out = []
@@ -39,11 +59,15 @@ def _indicators(entry: StyleEntry) -> List[cssscan.Decl]:
         value = d.value.strip().lower()
         if value in ("none", "0", "transparent", "inherit", "initial", "unset"):
             continue
-        if d.prop == "outline":
-            if not removes_outline(d) and "transparent" not in cssscan.tokens(value):  # color-mix(..., transparent) draws
+        if d.prop in _OUTLINE_PARTS:
+            if not removes_outline(d) and _seen(value):  # color-mix(..., transparent) draws
                 out.append(d)
-        elif d.prop in ("box-shadow", "text-decoration", "text-decoration-line", "background", "background-color") or d.prop.startswith("border") and "radius" not in d.prop:
-            out.append(d)
+        elif d.prop.startswith("background"):
+            if d.prop in ("background", "background-color") and not (colour.parse_color(value) or colour.Color(0, 0, 0)).a == 0:
+                out.append(d)
+        elif d.prop in ("box-shadow", "text-decoration", "text-decoration-line") or d.prop.startswith("border") and "radius" not in d.prop:
+            if _seen(value):
+                out.append(d)
     return out
 
 
@@ -139,10 +163,10 @@ def _focus_rules(ctx: Context) -> Replacements:
         if not selectors:
             continue
         indicators = _indicators(entry)
-        applied = entry.rule.mixes or any("focus" in " ".join(v) and _FOCUS_UTILITY.match(u) for value, _ in entry.rule.applies for v, u in map(split_variants, value.split()))
+        applied = entry.rule.mixes or _shows_focus([t for value, _ in entry.rule.applies for t in value.split()], _FOCUS_VARIANT)
         if not (indicators or applied):
             continue
-        strength = (applied, any(d.prop != "outline" for d in indicators), any(d.important for d in indicators))
+        strength = (applied, any(d.prop not in _OUTLINE_PARTS for d in indicators), any(d.important for d in indicators))
         for selector in selectors:
             for variant in expand_is(selector) if ":is(" in selector or ":where(" in selector else [selector]:
                 found = Candidate(entry, indicators, applied, selector, _focus_heads(variant))
@@ -156,7 +180,7 @@ def _focus_rules(ctx: Context) -> Replacements:
 
 
 def _replaced(replacements: Replacements, entry: StyleEntry, selector: str) -> bool:
-    if any(p.split("(")[0] in _FOCUS for p in parse_selector(selector).compounds[-1].pseudos) and any(d.prop != "outline" for d in _indicators(entry)):
+    if any(p.split("(")[0] in _FOCUS for p in parse_selector(selector).compounds[-1].pseudos) and any(d.prop not in _OUTLINE_PARTS for d in _indicators(entry)):
         return True
     removal_weight = specificity(parse_selector(selector))
     for read, (other, indicators, applied, candidate, heads) in enumerate(replacements.candidates(selector)):
@@ -166,7 +190,7 @@ def _replaced(replacements: Replacements, entry: StyleEntry, selector: str) -> b
             continue
         if not _focus_replaces(heads, selector):
             continue
-        if applied or any(d.prop != "outline" for d in indicators) or any(d.important for d in indicators):
+        if applied or any(d.prop not in _OUTLINE_PARTS for d in indicators) or any(d.important for d in indicators):
             return True
         drawn_on = _COMBINATOR.split(candidate.strip())[-1]
         if not _FOCUS_PSEUDO.search(drawn_on) or "::" in drawn_on or ":focus-within" in drawn_on or _HAS_FOCUS.search(drawn_on):
@@ -179,12 +203,14 @@ def _replaced(replacements: Replacements, entry: StyleEntry, selector: str) -> b
 
 
 _STATE_VARIANT = re.compile(r"focus|^(?:data|aria|peer|group)-")
+_FOCUS_VARIANT = re.compile(r"focus")
 _OPAQUE_CLASSES = re.compile(r"[\w$](?:Variants|Classes|Styles?|ClassName)\b|\b(?:styles|classes|theme)\b")
 
 
 def _shows_focus(tokens: List[str], variant: "re.Pattern" = _STATE_VARIANT) -> bool:
     """A utility that could draw the focus: behind a focus variant, or behind a state a component library sets."""
-    return any(any(variant.search(v) for v in variants) and _FOCUS_UTILITY.match(utility) for variants, utility in map(split_variants, tokens))
+    return any(any(variant.search(v) for v in variants) and _FOCUS_UTILITY.match(utility) and not _UNSEEN_UTILITY.search(utility)
+               for variants, utility in map(split_variants, tokens))
 
 
 def _drawn_nearby(ctx: Context, node: Node) -> bool:
@@ -237,8 +263,7 @@ def _outlines(ctx: Context) -> None:
                     or not any(map(_focusable, expand_is(selector)))):
                 continue
             if not _replaced(candidates, entry, selector):
-                shown = re.sub(r"[\w-]*\.__styled_\d+", "a styled component", selector)
-                ctx.add("A11Y-002", entry.source.rel, line, "%s on %s with no visible focus style for it" % (label, shown))
+                ctx.add("A11Y-002", entry.source.rel, line, "%s on %s with no visible focus style for it" % (label, selector))
                 break
     forced = any(d.prop == "outline" and d.important and not removes_outline(d) for e in ctx.entries for d in e.rule.decls if ":focus" in " ".join(e.rule.selectors))
     for source, node in ctx.nodes():
@@ -371,19 +396,72 @@ def _named_by_scripts(sources) -> set:
     return {name for s in sources for _, _, value in s.scan.strings for name in [value] + re.findall(r"#([A-Za-z_][\w-]*)", value)}
 
 
+def _tab_order(ctx: Context) -> None:
+    for source, node in ctx.nodes():
+        attr = node.attr("tabindex", "tabIndex")
+        if attr is None or not is_dom(node, source.dialect):
+            continue
+        tab = attr.value or "" if attr.kind == "expr" else node.static("tabindex", "tabIndex") or ""
+        if re.match(r"^\s*[1-9]\d*\s*$", tab):
+            ctx.add("A11Y-015", source.rel, node.line, "tabindex=%s" % tab.strip())
+
+
+_LABELS_ITS_FIELD = re.compile(r"(?:Label|Field|FormItem|FormControl|Field\.Root)$")
+
+
+def _labelled(ctx: Context, source: SourceFile, node: Node, static_for: set, dynamic_for: set) -> bool:
+    """A label around the field or pointing at it, or one that may be where this scan did not look."""
+    if any(a.lname == "label" or a.has("label") or _LABELS_ITS_FIELD.search(a.name) for a in node.ancestors()):
+        return True
+    if node.attr("id") is None:
+        return False
+    if ctx.project.partial and not source.is_document:
+        return True
+    value = node.static("id")
+    if value is None:  # generated ids are usually labelled by the caller
+        return source.rel in dynamic_for or source.dialect != "html"
+    return ((None, value) in static_for or (source.rel, value) in static_for
+            or not source.is_document and any(v == value for _, v in static_for))
+
+
+# components of the common libraries that are a button, a link or a text field and show what they are given
+_BUTTONS = frozenset(("Button", "IconButton", "ActionIcon", "Fab"))
+_TEXT_FIELDS = frozenset(("Input", "InputBase", "OutlinedInput", "TextField", "Textarea", "TextArea"))
+_MAY_NAME = re.compile(r"label|title|text|tip$|content|children|props$", re.IGNORECASE)  # a property that may become the name
+
+
+def _unnamed_component(node: Node, icons: set) -> Tuple[str, str]:
+    """(rule, what is wrong) for a component whose name can only come from what is written here; ("", "") for others."""
+    if node.spread or any(_MAY_NAME.search(a.name) for a in node.attrs):
+        return "", ""
+    if node.name in _TEXT_FIELDS:
+        return ("A11Y-011", "has a placeholder but no label") if node.has("placeholder") else ("", "")
+    if node.name not in _BUTTONS | LINK_COMPONENTS or node.has("name", "alt") or not any(c.lname == "svg" or is_icon(c, icons) for c in node.children):
+        return "", ""
+    around = [a for a in node.ancestors() if "Tooltip" in a.name and any(_MAY_NAME.search(attr.name) for attr in a.attrs)]
+    if around or has_accessible_name(node, icons):  # a tooltip that takes its text as a property may name the button
+        return "", ""
+    return "A11Y-012" if node.name in _BUTTONS else "A11Y-013", "shows only an icon and has no accessible name"
+
+
 def _names(ctx: Context) -> None:
     static_for, dynamic_for = _label_targets(ctx)
     from_scripts = _named_by_scripts(s for s in ctx.scripted() if s.dialect in ("js", "jsx"))
     for source in ctx.scripted():
         icons = icon_imports(source)
-        named = from_scripts | _named_by_scripts((source,))
+        named = (from_scripts, _named_by_scripts((source,)))  # two sets: joining them for every file would cost files times names
 
-        def filled_later(node: Node, named: set = named) -> bool:
+        def filled_later(node: Node, named: tuple = named) -> bool:
             """An empty element a script writes into at run time cannot be judged."""
-            return any(n.static("id") in named for n in itertools.chain((node,), node.descendants()) if n.static("id"))
+            return any(n.static("id") in names for n in itertools.chain((node,), node.descendants()) if n.static("id") for names in named)
 
         for node in source.scan.nodes:
-            if not is_dom(node, source.dialect) or node.has("hidden") or _hidden(node) or _handed_over(node):
+            if node.has("hidden") or _hidden(node) or _handed_over(node):
+                continue
+            if not is_dom(node, source.dialect):
+                rule, problem = _unnamed_component(node, icons)
+                if rule and not (rule == "A11Y-011" and _labelled(ctx, source, node, static_for, dynamic_for)):
+                    ctx.add(rule, source.rel, node.line, "<%s> %s" % (node.name, problem))
                 continue
             low = node.lname
             role = (node.static("role") or "").lower()
@@ -393,18 +471,8 @@ def _names(ctx: Context) -> None:
                 unreachable = node.static("tabindex", "tabIndex") == "-1" or "hidden" in class_tokens(node)  # a honeypot, a styled file input
                 if has_naming_attribute(node) or node.spread or unreachable or any(d.prop == "display" and d.value == "none" for d in inline_decls(node)):
                     continue
-                if any(a.lname == "label" or re.search(r"(?:Label|Field|FormItem|FormControl)$", a.name) for a in node.ancestors()):
-                    continue
-                ident = node.attr("id")
-                if ident is not None:
-                    value = node.static("id")
-                    labelled = value is not None and ((None, value) in static_for or (source.rel, value) in static_for
-                                                      or not source.is_document and any(v == value for _, v in static_for))
-                    if (value is None and source.rel in dynamic_for) or labelled or (ctx.project.partial and not source.is_document):
-                        continue
-                    if value is None and source.dialect != "html":
-                        continue  # generated ids are usually labelled by the caller
-                ctx.add("A11Y-011", source.rel, node.line, "<%s%s> has no label or accessible name" % (node.name, "" if low != "input" else " type=%s" % kind))
+                if not _labelled(ctx, source, node, static_for, dynamic_for):
+                    ctx.add("A11Y-011", source.rel, node.line, "<%s%s> has no label or accessible name" % (node.name, "" if low != "input" else " type=%s" % kind))
             elif low == "button" or (role == "button" and low not in ("input", "a")):
                 if not has_accessible_name(node, icons) and not filled_later(node):
                     ctx.add("A11Y-012", source.rel, node.line, "<%s> button has no accessible name" % node.name)
@@ -418,12 +486,6 @@ def _names(ctx: Context) -> None:
                 invisible = node.static("width") == "0" or node.static("height") == "0" or re.search(r"display\s*:\s*none", node.static("style") or "")
                 if not has_naming_attribute(node) and not node.spread and not invisible:
                     ctx.add("A11Y-014", source.rel, node.line)
-            tab = node.static("tabindex", "tabIndex")
-            if tab is None:
-                attr = node.attr("tabindex", "tabIndex")
-                tab = attr.value if attr is not None and attr.kind == "expr" else None
-            if tab and re.match(r"^\s*[1-9]\d*\s*$", tab):
-                ctx.add("A11Y-015", source.rel, node.line, "tabindex=%s" % tab.strip())
 
 
 _PAUSE = re.compile(r"pause|play", re.IGNORECASE)
@@ -521,6 +583,7 @@ def check(ctx: Context) -> None:
     _images(ctx)
     _clicks(ctx)
     _names(ctx)
+    _tab_order(ctx)
     _media(ctx)
     _documents(ctx)
     _outlines(ctx)

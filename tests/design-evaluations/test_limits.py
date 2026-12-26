@@ -40,6 +40,9 @@ CASES = {
     "unclosed-bound-styles": ("a.vue", "<template>" + ("<p :style=\"{'" + "\\'" * 9000 + "}\">x</p>") * 25 + "</template>"),
     "almost-a-mixin-call": ("a.less", "p{.a" + " " * 200000 + "x;.b" + " > .c" * 40000 + " d;color:red}"),
     "unclosed-svelte-block": ("a.svelte", "{#if '" + "\\'" * 200000 + "}<p>x</p>{/if}"),
+    # each level of nesting once repeated the selectors of all the levels above it
+    # a name that stands for a hundred others, each of them for a hundred more
+    "query-bomb": ("a.css", "@custom-media --a %s;\n" % ("(--a) " * 160) + "@media (--a) { .a { color: red } }\n" * 400),
 }
 
 CONFIG = {"reduced_motion": "respect", "webgl_enabled": True, "allowed_dependencies": "minimal", "motion_intensity": 5,
@@ -70,6 +73,12 @@ class HostileInput(helpers.TempDirTest):
                 self.tearDown()
                 self.setUp()
                 self.assertEqual(self.report(name, content)["scanned_files"], 1)
+
+    def test_a_stylesheet_nested_without_end_is_left_out_by_name(self):
+        nested = "@media (min-width: 1px) { .a { outline: none }\n"  # each level once repeated the conditions of all above it
+        self.assertEqual(self.report("a.css", nested * 60 + "}" * 60)["scanned_files"], 1)
+        data = self.report("a.css", nested * 9500 + "}" * 9500, exits=(3,), timeout=10)
+        self.assertEqual(data["skipped_files"], [{"path": "a.css", "reason": "ValueError: blocks nested deeper than 64 levels"}])
 
     def test_braces_that_never_close_are_read_in_linear_memory(self):
         # once quadratic: 6 kB of the first input took 500 MB

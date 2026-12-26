@@ -100,7 +100,7 @@ Codes are `design-sensei eval` rule ids; "partial" means the linter covers a thi
 
 Use the session's browser tool (Playwright or Chrome DevTools MCP, or a headless-browser skill). Start the app with the project's own dev command; keep screenshots outside the repository.
 
-1. Load, let fonts and the first animation settle, read console and network: every error and non-2xx request.
+1. Load, scroll to the end and back, let fonts and animations settle, read console and network: every error and non-2xx request.
 2. Run the browser audit at 375 and 1280 ([how](critique-loop.md#run-the-browser-audit)). It returns JSON: overflow, contrast, tap targets, images, focus styles, headings, names, running animations, fixed layers, fonts. Start from `summary`. A `null` count is a check that failed (`failedSections`). `unverified` items (`reasons` says why) still need eyes, `notInspected` counts frames and elements it did not enter, `skipped` what a limit left out. Its focus checks call `focus()`, so page handlers run.
 3. At 375, 768, 1280, 1920: screenshot viewport and full page, check `scrollWidth > clientWidth`, scroll every section (scroll-triggered content must appear).
 4. Emulate `prefers-reduced-motion: reduce`, reload, repeat 375 and 1280 (the audit's `motion.moving` should be empty), and toggle it live once. Also `forced-colors: active` and dark scheme if designed.

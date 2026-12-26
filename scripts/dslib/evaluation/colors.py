@@ -28,7 +28,7 @@ from typing import AbstractSet, Callable, Dict, List, NamedTuple, Optional, Sequ
 from .. import color as colour
 from .. import cssscan
 from ..htmlscan import Node
-from .common import MAX_CANDIDATES, InlineStyle, Selector, Compound, element_tag, expand_is, font_size_px, inline_style, matches, parse_selector, specificity, split_variants
+from .common import MAX_CANDIDATES, InlineStyle, Selector, Compound, element_tag, expand_is, font_size_px, inline_style, length_px, matches, parse_selector, specificity, split_variants
 from .context import Context, StyleEntry
 from .jsexpr import Classes, classes_of
 from .overlay import REPLACED, covered_elements, stretched_behind
@@ -55,6 +55,20 @@ def _declared_size(d: cssscan.Decl, variables: Dict[str, str], parent: float) ->
     if value in ("inherit", "unset"):
         return None
     return font_size_px(value, parent) or _LARGE
+
+
+_CLIPPED = re.compile(r"inset\(\s*(?:50|100)%|rect\((?:\s*[01](?:px)?\s*,?){4}\)")
+
+
+def _for_screen_readers(decls) -> bool:
+    """Kept off the screen the usual way, whatever the class is called: clipped to nothing, or a box of one pixel."""
+    values = {d.prop: d.value.strip().lower() for d in decls}
+    tiny = [length_px(values.get(name, "")) for name in ("width", "height")]
+    return bool(_CLIPPED.match(values.get("clip-path", ""))
+                or _CLIPPED.match(values.get("clip", "")) and values.get("position") in ("absolute", "fixed")
+                or values.get("overflow") in ("hidden", "clip") and all(size is not None and size <= 1 for size in tiny))
+
+
 MAX_MATCH_ATTEMPTS = 2_000_000  # per project; text left unmatched beyond this is counted as not verified
 MAX_VARIABLE_COPIES = 2_000_000  # per document, of custom properties copied from element to element
 _GRADIENT = re.compile(r"gradient\(|url\(|image-set\(|element\(", re.IGNORECASE)
@@ -683,6 +697,7 @@ def _compute(node: Node, parent: _Style, decls, foreign: bool, copies: List[int]
             style.hidden = True
         elif d.prop in ("-webkit-text-fill-color", "background-clip", "-webkit-background-clip") and value in ("transparent", "text"):
             style.faded = True  # what is painted is not the text colour
+    style.hidden = style.hidden or _for_screen_readers(plain)
     kind, value_, line = background_of(plain, style.variables)
     style.fill = "solid" if kind == "color" and value_.a >= 1 else kind
     if kind is not None:
@@ -806,7 +821,7 @@ def _rule_pass(ctx: Context, report: _Reporter, used_entries: set, unseen: bool)
         if entry.keyframes() or not entry.is_base() or id(entry.rule) in used_entries:
             continue
         selectors = entry.rule.selectors
-        if any(_EXEMPT_SELECTOR.search(s) for s in selectors) or selectors[0].startswith("@"):
+        if any(_EXEMPT_SELECTOR.search(s) for s in selectors) or selectors[0].startswith("@") or _for_screen_readers(entry.rule.decls):
             continue
         fg_decl = next((d for d in reversed(entry.rule.decls) if d.prop == "color"), None)
         if fg_decl is None:

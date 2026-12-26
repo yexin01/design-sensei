@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import itertools
 import re
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Iterable, List, Optional, Tuple
 
 from .. import cssscan
+from ..htmlscan import Node
 from .colors import resolve, root_variables
-from .common import font_size_px, inline_decls, is_dom, last_value, length_px, parse_selector, split_variants
+from .common import (MAX_CANDIDATES, SelectorIndex, covers, font_size_px, inline_decls, is_dom, last_value, length_px, matches, parse_selector, specificity,
+                     split_variants)
 from .context import Context, StyleEntry
+from .project import SourceFile
 
 _FIELDS = ("input", "select", "textarea")
 _NON_TEXT_INPUTS = ("checkbox", "radio", "range", "submit", "button", "reset", "color", "file", "image", "hidden")
@@ -119,42 +123,124 @@ def _button_selector(selector: str) -> bool:
     return last.tag == "button" or "role=button" in last.attrs or any(_BUTTON_CLASS.search(c) for c in last.classes)
 
 
-def _too_small(decls: List[cssscan.Decl]) -> Optional[str]:
+_BLOCKS = ("block", "inline-block", "flex", "inline-flex", "grid", "inline-grid")
+_NEGATIVE = re.compile(r"(?:^|\s)-\d|calc\([^)]*-")
+# utilities that let a layer stick out of the element it belongs to
+_STICKS_OUT = re.compile(r"^-(?:inset|m|top|right|bottom|left)[xytrbl]?-|^(?:inset|m)[xy]?-\[-")
+
+
+def _too_small(decls: Iterable[cssscan.Decl]) -> Optional[str]:
     values = {d.prop: d.value.strip().lower() for d in decls}
-    width, height = length_px(values.get("width", "")), length_px(values.get("height", ""))
+    width, height = (length_px(values.get(name, values.get(logical, ""))) for name, logical in (("width", "inline-size"), ("height", "block-size")))
     if width is None or height is None or width >= 24 or height >= 24 or not width or not height:
         return None
     if any(k.startswith("padding") and v not in ("0", "0px") for k, v in values.items()):
         return None
-    for name in ("min-width", "min-height"):
-        if (length_px(values.get(name, "")) or 0) >= 24:
-            return None
+    if any((length_px(values.get(name, "")) or 0) >= 24 for name in ("min-width", "min-height", "min-inline-size", "min-block-size")):
+        return None
     return "%gx%g px" % (width, height)
 
 
+class _Boxes(object):
+    """What the stylesheets say about the size of an element, and about layers that make its hit area larger."""
+
+    def __init__(self, ctx: Context):
+        self.ctx = ctx
+        sized, layers = [], []  # type: List[Tuple[str, object]], List[Tuple[str, object]]
+        for order, entry in enumerate(ctx.entries):
+            if entry.keyframes():
+                continue
+            values = {d.prop: d.value.strip().lower() for d in entry.rule.decls}
+            for text in entry.rule.selectors:
+                if parse_selector(text).compounds[-1].element:
+                    if values.get("position") == "absolute" and any(_NEGATIVE.search(v) for p, v in values.items() if p.startswith(("inset", "top", "left", "right", "bottom", "margin"))):
+                        layers.append((re.sub(r"::?[\w-]+$", "", text) or "*", text))
+                elif any(re.match(r"(?:min-)?(?:width|height|inline-size|block-size)$|padding|display$", p) for p in values):
+                    sized.append((text, (order, entry, parse_selector(text))))
+        self.sized = SelectorIndex(sized)
+        self.layers = SelectorIndex([(base, base) for base, _ in layers])
+
+    def reaches_out(self, selector: str) -> bool:
+        """Does a ::before or ::after of the same elements stick out of them and take the taps around them?"""
+        return any(covers(base, selector) for base in itertools.islice(self.layers.candidates(selector), MAX_CANDIDATES))  # type: ignore[arg-type]
+
+    def size_of(self, source: SourceFile, node: Node, sheets: Optional[List[SourceFile]]) -> Tuple[Optional[StyleEntry], str, str]:
+        """(the rule that sets the width, its selector, the size) when the matching rules add up to a small box."""
+        classes = self.ctx.tokens(node)
+        own = set(classes)
+        found = []
+        for order, entry, selector in itertools.islice(self.sized.matching(node, classes), MAX_CANDIDATES):  # type: ignore[misc]
+            if (entry.sheet.scoped and entry.source is not source or sheets is not None and entry.source not in sheets
+                    or not matches(node, selector, own, self.ctx.tokens)):
+                continue
+            if not entry.is_base():  # larger on touch screens, or on phones
+                if _too_small(entry.rule.decls) is None:
+                    return None, "", ""
+                continue
+            found.append((specificity(selector), order, entry))
+        found.sort(key=lambda item: item[:2])
+        decls = {}  # type: Dict[str, cssscan.Decl]
+        for d in (d for _, _, entry in found for d in entry.rule.decls):
+            if d.important or d.prop not in decls or not decls[d.prop].important:
+                decls[d.prop] = d
+        size = _too_small(decls.values())
+        if not size or node.lname == "a" and (decls["display"].value.strip().lower() if "display" in decls else "") not in _BLOCKS:
+            return None, "", ""
+        entry = next(e for _, _, e in reversed(found) if any(d.prop in ("width", "inline-size") for d in e.rule.decls))
+        text = next((t for t in entry.rule.selectors if matches(node, parse_selector(t), own, self.ctx.tokens)), entry.rule.selectors[0])
+        return entry, text, size
+
+
 def _targets(ctx: Context) -> None:
+    boxes = _Boxes(ctx)
+    reported = set()  # type: set  # ids of the rules that have a finding
     for entry in ctx.entries:
-        if entry.keyframes() or not any(_button_selector(s) for s in entry.rule.selectors):
-            continue
-        size = _too_small(list(entry.rule.decls))
-        if size:
-            ctx.add("RESP-005", entry.source.rel, entry.rule.line, "%s is %s" % (entry.rule.selectors[0], size))
-    for source, node in ctx.nodes():
-        if not is_dom(node, source.dialect) or not (node.lname == "button" or node.static("role") == "button"):
-            continue
-        size = _too_small(inline_decls(node))
-        utilities = [u for v, u in map(split_variants, ctx.tokens(node)) if not v]
-        if not any(re.match(r"^(?:p[xytrbl]?|min-[wh])-", u) for u in utilities):
-            dims = {}
-            for u in utilities:
-                m = re.match(r"^(size|w|h)-(\d+(?:\.5)?)$", u)
-                if m:
-                    for key in (("w", "h") if m.group(1) == "size" else (m.group(1),)):
-                        dims[key] = float(m.group(2)) * 4
-            if len(dims) == 2 and max(dims.values()) < 24:
-                size = "%gx%g px" % (dims["w"], dims["h"])
-        if size:
-            ctx.add("RESP-005", source.rel, node.line, "<%s> is %s" % (node.name, size))
+        named = [] if entry.keyframes() else [s for s in entry.rule.selectors if _button_selector(s)]
+        size = _too_small(entry.rule.decls) if named else None
+        if size and not boxes.reaches_out(named[0]):
+            reported.add(id(entry.rule))
+            ctx.add("RESP-005", entry.source.rel, entry.rule.line, "%s is %s" % (named[0], size))
+    for source in ctx.scripted():
+        sheets = ctx.linked(source)[0] if source.is_document else None
+        for node in source.scan.nodes:
+            if not is_dom(node, source.dialect) or not (node.lname in ("button", "summary") or node.static("role") == "button" or node.lname == "a" and node.has("href")):
+                continue
+            tokens = [split_variants(t) for t in ctx.tokens(node)]
+            if any(v and v[-1] in ("before", "after") and _STICKS_OUT.match(u) for v, u in tokens) or any(
+                    "absolute" in ctx.tokens(child) and any(_STICKS_OUT.match(t) for t in ctx.tokens(child)) for child in node.children):
+                continue  # a layer that sticks out takes the taps around it
+            rule, selector, size = boxes.size_of(source, node, sheets)
+            if rule is not None:
+                if id(rule.rule) not in reported and not boxes.reaches_out(selector):
+                    reported.add(id(rule.rule))
+                    ctx.add("RESP-005", rule.source.rel, rule.rule.line, "%s is %s, on <%s> at %s:%d" % (selector, size, node.name, source.rel, node.line))
+                continue
+            if node.lname == "a":
+                continue
+            own_size = _too_small(inline_decls(node))
+            utilities = [u for v, u in tokens if not v]
+            if not any(re.match(r"^(?:p[xytrbl]?|min-[wh])-", u) for u in utilities):
+                dims = {}
+                for u in utilities:
+                    m = re.match(r"^(size|w|h)-(\d+(?:\.5)?)$", u)
+                    if m:
+                        for key in (("w", "h") if m.group(1) == "size" else (m.group(1),)):
+                            dims[key] = float(m.group(2)) * 4
+                if len(dims) == 2 and max(dims.values()) < 24:
+                    own_size = "%gx%g px" % (dims["w"], dims["h"])
+            if own_size:
+                ctx.add("RESP-005", source.rel, node.line, "<%s> is %s" % (node.name, own_size))
+
+
+_WIDEST = {"width": 480, "min-width": 400}  # px that still fit a phone
+_WIDTH_UTILITY = re.compile(r"^(min-)?w-\[(\d*\.?\d+(?:px|rem))\]$")
+_SCROLLS_OR_SCALES = ("table", "pre", "svg", "canvas")
+_DRAWN_ONCE = re.compile(r"\bImageResponse\b|\bsatori\b|[\"']remotion[\"']")  # a social card or a video frame has one size
+
+
+def _too_wide(prop: str, value: str) -> Optional[float]:
+    px = length_px(value) if prop in _WIDEST else None
+    return px if px and px > _WIDEST[prop] else None
 
 
 def _fixed_widths(ctx: Context) -> None:
@@ -167,10 +253,27 @@ def _fixed_widths(ctx: Context) -> None:
         if any(d.prop in ("max-width", "max-inline-size") for d in entry.rule.decls):
             continue
         for d in entry.rule.decls:
-            px = length_px(d.value) if d.prop in ("width", "min-width") else None
-            drawn = parse_selector(entry.rule.selectors[0]).compounds[-1].tag in ("table", "pre", "svg", "canvas")  # they scroll or scale
-            if px and px > (480 if d.prop == "width" else 400) and not drawn:
+            px = _too_wide(d.prop, d.value)
+            if px and parse_selector(entry.rule.selectors[0]).compounds[-1].tag not in _SCROLLS_OR_SCALES:
                 ctx.add("RESP-006", entry.source.rel, d.line, "%s: %gpx on %s" % (d.prop, px, entry.rule.selectors[0]))
+    capped = {parse_selector(s).compounds[-1].tag for e in ctx.entries if any(d.prop in ("max-width", "max-inline-size") for d in e.rule.decls)
+              for s in e.rule.selectors}
+    for source, node in ctx.nodes():
+        tokens = [split_variants(t) for t in ctx.tokens(node)]
+        own = {u for v, u in tokens if not v}
+        # Tailwind's base styles cap the width of images and videos
+        written = [] if node.lname in ("img", "video") else [(m.group(1) or "") + "width: " + m.group(2) for m in map(_WIDTH_UTILITY.match, sorted(own)) if m]
+        decls = inline_decls(node)
+        written += [] if any(d.prop == "max-width" for d in decls) else ["%s: %s" % (d.prop, d.value) for d in decls if d.prop in _WIDEST]
+        wide = [text for text in written if _too_wide(*text.split(": "))]
+        if not wide or not is_dom(node, source.dialect) or node.lname in _SCROLLS_OR_SCALES or node.lname in capped or _DRAWN_ONCE.search(source.text):
+            continue
+        # narrower at some width, capped, or decoration that lies outside the flow
+        if any(u.startswith("max-w-") or v and re.match(r"(?:min-)?w-", u) for v, u in tokens) or own & {"absolute", "fixed"} or node.static("aria-hidden") == "true":
+            continue
+        if any(a.lname == "table" or any(re.match(r"overflow-(?:x-)?(?:auto|scroll|hidden|clip)$", t) for t in ctx.tokens(a)) for a in node.ancestors()):
+            continue
+        ctx.add("RESP-006", source.rel, node.line, "%s on <%s>" % (wide[0], node.name))
 
 
 # --- typography ---------------------------------------------------------------

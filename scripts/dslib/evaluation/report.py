@@ -9,7 +9,7 @@ from urllib.parse import quote
 
 from .project import Project
 from .rules import ADVISORY, CATEGORIES, ERROR, INFO, OPT_IN, RULES, SEVERITIES, WARNING, Finding
-from .technical import skipped_summary
+from .technical import NAMED_SKIPS, skipped_summary
 
 MAX_PER_RULE_AND_FILE = 8  # text output only; JSON, SARIF and annotations list everything
 _LABEL = {ERROR: "ERROR", WARNING: "WARNING", INFO: "INFO", ADVISORY: "ADVICE"}
@@ -35,7 +35,7 @@ def not_statically_checkable(config: Dict[str, Any]) -> List[str]:
 
 def as_json(target: str, project: Project, findings: Sequence[Finding], config: Dict[str, Any]) -> Dict[str, Any]:
     return {"schema_version": 3, "target": target, "scanned_files": len(project.files), "skipped": project.skipped,
-            "skipped_files": project.skipped_files, "suppressed": project.suppressed,
+            "skipped_files": project.skipped_files, "skipped_folders": project.skipped_folders, "suppressed": project.suppressed,
             "unverified": {"contrast": project.unverified_contrast},
             "summary": summarize(findings), "not_statically_checkable": not_statically_checkable(config),
             "findings": [f.as_dict() for f in findings]}
@@ -52,6 +52,9 @@ def as_text(target: str, project: Project, findings: Sequence[Finding], config: 
         lines.append("INCOMPLETE: " + _one_line(skipped_summary(project)))
     if project.skipped["excluded"]:
         lines.append("not read: %d test, story, fixture, mock, generated, minified or excluded file(s); name a file to read it" % project.skipped["excluded"])
+    if project.skipped_folders:
+        more = ", and %d more" % (len(project.skipped_folders) - NAMED_SKIPS) if len(project.skipped_folders) > NAMED_SKIPS else ""
+        lines.append(_one_line("not read, as build output or third-party code: %s%s; name a folder to read it" % (", ".join(project.skipped_folders[:NAMED_SKIPS]), more)))
     summary = summarize(findings)
     hidden = 0
     current = None
