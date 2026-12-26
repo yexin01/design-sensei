@@ -2,7 +2,7 @@
 
 Importing the package (which unittest does before any test module) gives the process and every
 subprocess an empty home directory, ignores the machine's git configuration and drops the
-variables that would point the toolkit or git somewhere else.
+variables that would point the toolkit or git somewhere else or change how Python writes.
 """
 
 import atexit
@@ -24,5 +24,6 @@ os.environ["HOME"] = os.environ["USERPROFILE"] = _HOME
 os.environ["XDG_CONFIG_HOME"] = os.path.join(_HOME, ".config")
 os.environ["GIT_CONFIG_NOSYSTEM"] = "1"
 for _name in [n for n in os.environ if n.upper().startswith("DESIGN_SENSEI_") and n != "DESIGN_SENSEI_NETWORK_TESTS"] + [
-        "GIT_CONFIG_GLOBAL", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_ALLOW_PROTOCOL"]:
+        "GIT_CONFIG_GLOBAL", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_ALLOW_PROTOCOL",
+        "PYTHONUNBUFFERED", "PYTHONIOENCODING", "PYTHONUTF8"]:
     os.environ.pop(_name, None)
