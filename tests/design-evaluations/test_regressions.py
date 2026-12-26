@@ -695,6 +695,16 @@ class StructureAndFrameworkSyntax(Base):
         self.check("A11Y-013", [("a.jsx", 'const A = () => <Item render={<a href="/x" />}>Title</Item>;\n')], [("a.jsx", 'const A = () => <p><a href="/x" /></p>;\n')])
 
 
+class FontShorthand(Base):
+    def test_the_family_is_what_follows_the_size(self):
+        css = (":root{--d:'Archivo Narrow';--w:700}.a{font:var(--w) clamp(7rem,17vw,15rem)/0.9 var(--d)}.b{font:1rem / 1.5 Inter}"
+               ".c{font-family:Georgia}.e{font-family:'Inter Variable'}.f{font-family:KaTeX_Main}.g{font:var(--size) Lobster}")
+        self.assertNotIn("TYPO-001", self.codes(self.site({"a.css": css}, name="three")))
+        more = self.findings(self.site({"a.css": css + ".h{font:italic 12px/1 'Fira Code'}"}, name="four"))
+        message = next(f.message for f in more if f.code == "TYPO-001")
+        self.assertIn(": Archivo Narrow, Fira Code, Georgia, Inter", message)
+
+
 class OwnGuidance(Base):
     """Snippets the skill recommends must not be reported by its own tool."""
 

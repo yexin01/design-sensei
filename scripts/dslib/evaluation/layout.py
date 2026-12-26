@@ -15,7 +15,7 @@ _NON_TEXT_INPUTS = ("checkbox", "radio", "range", "submit", "button", "reset", "
 _BUTTON_CLASS = re.compile(r"(?:^(?:btn|button)|-(?:btn|button))(?:$|--[\w-]+$|-(?:xs|sm|md|lg|close|primary|secondary|ghost)$)")
 _GENERIC_FAMILIES = {"inherit", "initial", "unset", "revert", "sans-serif", "serif", "monospace", "system-ui", "ui-sans-serif", "ui-serif", "ui-monospace", "ui-rounded",
                      "-apple-system", "blinkmacsystemfont", "cursive", "fantasy", "math", "emoji", "segoe ui emoji", "segoe ui symbol", "apple color emoji", "noto color emoji"}
-_REFLEX = {"inter", "inter var", "intervariable", "roboto", "arial", "helvetica", "helvetica neue", "segoe ui", "space grotesk", "fraunces", "instrument serif",
+_REFLEX = {"inter", "roboto", "arial", "helvetica", "helvetica neue", "segoe ui", "space grotesk", "fraunces", "instrument serif",
            "geist", "geist sans"}
 _NEXT_FONT = re.compile(r"""import\s*\{([^{}]*)\}\s*from\s*["']next/font/google["']""")
 
@@ -172,6 +172,25 @@ def _family(value: str, variables) -> str:
     return parts[0].strip().strip("'\"") if parts else ""
 
 
+_SIZE = re.compile(r"^(?:\d*\.?\d+(?:px|rem|em|%|pt|vw|vh|vmin|cqi)|(?:clamp|calc|min|max)\(.*\)|(?:x{1,3}-)?(?:small|large)|medium|smaller|larger)(?:/.*)?$")
+
+
+def _shorthand_family(value: str) -> str:
+    """What follows the size and line height of a ``font`` shorthand; "" when the size cannot be told apart."""
+    parts = cssscan.tokens(value)
+    for i, part in enumerate(parts):
+        if _SIZE.match(part):
+            rest = parts[i + 1:]
+            if part.endswith("/") or rest and rest[0].startswith("/"):
+                rest = rest[2 if rest and rest[0] == "/" else 1:]
+            return " ".join(rest)
+    return ""
+
+
+def _face(family: str) -> str:
+    return re.sub(r"\s*(?:variable|var)$", "", family.lower())
+
+
 def font_families(ctx: Context) -> List[Tuple[str, int, str]]:
     """(file, line, family) of every named (non-generic) primary family in use."""
     variables = root_variables(ctx.entries)
@@ -183,10 +202,9 @@ def font_families(ctx: Context) -> List[Tuple[str, int, str]]:
         if d.prop == "font-family":
             value = _family(d.value, variables)
         elif d.prop == "font":
-            m = re.search(r"(?:\d(?:px|rem|em|pt|%)|\))(?:\s*/\s*[\w.%()]+)?\s+(.+)$", d.value)
-            value = _family(m.group(1), variables) if m else ""
+            value = _family(_shorthand_family(d.value), variables)
         low = value.lower()
-        if value and low not in _GENERIC_FAMILIES and "var(" not in low and not re.search(r"icon|awesome|emoji|^\$|^@", low):
+        if value and low not in _GENERIC_FAMILIES and not re.search(r"icon|awesome|emoji|symbols|^katex_|^\$|^@|\(", low):
             out.append((entry.source.rel, d.line, value))
     for source in ctx.scripted():
         lines = None  # type: Optional[cssscan.Lines]
@@ -205,15 +223,15 @@ def _typography(ctx: Context) -> None:
     for page in ctx.per_page(families):
         first: Dict[str, Tuple[str, int, str]] = {}
         for item in page:
-            first.setdefault(item[2].lower(), item)
+            first.setdefault(_face(item[2]), item)
         if len(first) > 3:
             fourth, names = list(first.values())[3], sorted((item[2] for item in first.values()), key=str.lower)
             ctx.add("TYPO-001", fourth[0], fourth[1], "%d different font families on one page or file: %s" % (len(first), ", ".join(names[:6])), once=True)
     used: Dict[str, Tuple[str, int, str]] = {}
     for item in families:
-        used.setdefault(item[2].lower(), item)
+        used.setdefault(_face(item[2]), item)
     text_families = [used[low] for low in sorted(used) if not re.search(r"mono|code|courier|consolas|menlo", low)]
-    if text_families and all(item[2].lower() in _REFLEX for item in text_families):
+    if text_families and all(_face(item[2]) in _REFLEX for item in text_families):
         path, line, _ = text_families[0]
         ctx.add("TYPO-005", path, line, "heuristic: the only typefaces are default or reflex choices (%s)" % ", ".join(item[2] for item in text_families))
 
