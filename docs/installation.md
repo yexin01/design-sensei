@@ -52,8 +52,9 @@ Remove: `claude plugin uninstall design-sensei@design-sensei`. Uninstalling does
 
 ```bash
 git clone https://github.com/yexin01/design-sensei.git ~/src/design-sensei
+mkdir -p ~/.claude/skills
 ln -s ~/src/design-sensei/skills/design-sensei ~/.claude/skills/design-sensei   # personal skill, all projects
-# or, for one project:  ln -s ~/src/design-sensei/skills/design-sensei <project>/.claude/skills/design-sensei
+# or, for one project, the same two commands with <project>/.claude/skills
 ```
 
 The launcher `skills/design-sensei/scripts/design-sensei` follows the symlink back to the clone, so catalog, knowledge notes and scripts are found. A skill folder that is *copied* instead of linked cannot find them, because they live outside `skills/design-sensei/`. Three ways out: build a self-contained copy ([Option B2](#option-b2---portable-bundle-copy-it-no-clone-needed), recommended when you want to copy), set `DESIGN_SENSEI_ROOT=~/src/design-sensei`, or clone to `~/.design-sensei/toolkit`. With none of them the launcher exits with code 4 and tells you so.
@@ -65,9 +66,10 @@ A bundle is the skill plus a private copy of everything it needs, in one folder.
 ```bash
 # build it (from a clone), or download design-sensei-skill-<version>.zip from a GitHub release
 design-sensei package-skill --zip        # -> dist/design-sensei/ and dist/design-sensei-skill-<version>.zip (+ .sha256)
+mkdir -p ~/.claude/skills                                # without the folder, cp would put the files one level too high
 cp -R dist/design-sensei ~/.claude/skills/               # personal skill, all projects
 # or:  unzip design-sensei-skill-<version>.zip -d ~/.claude/skills/
-# or, for one project:  cp -R dist/design-sensei <project>/.claude/skills/
+# or, for one project, the same two commands with <project>/.claude/skills
 
 ~/.claude/skills/design-sensei/scripts/design-sensei doctor --brief      # toolkit: .../design-sensei/toolkit
 ```
@@ -98,7 +100,7 @@ How it works:
 
 Verify a copy: `design-sensei doctor --brief`, `design-sensei catalog validate --strict` and `design-sensei search "liquid glass"` all work from the installed folder with `DESIGN_SENSEI_ROOT` unset.
 
-Limits: a bundle is a skill, not a plugin. It does not put `design-sensei` on the Bash tool's `PATH` (the skill calls `${CLAUDE_SKILL_DIR}/scripts/design-sensei`) and carries none of the plugin's other components. It is a snapshot: update it by building or downloading a newer bundle and replacing the folder (your library in `~/.design-sensei/` is untouched). The bundle's documentation folder includes `examples/glass-hero/` only; the other example is in the repository. Tools that unpack zips without Unix permissions (some GUI archivers, Python's `zipfile.extractall`) drop the launcher's executable bit; `doctor` reports it, and `chmod +x ~/.claude/skills/design-sensei/scripts/design-sensei` fixes it. Untested on Windows, as is the whole project.
+Limits: a bundle is a skill, not a plugin. It does not put `design-sensei` on the Bash tool's `PATH` (the skill calls `${CLAUDE_SKILL_DIR}/scripts/design-sensei`) and carries none of the plugin's other components. It is a snapshot: update it by building or downloading a newer bundle and replacing the folder (your library in `~/.design-sensei/` is untouched). The bundle's documentation folder includes `examples/glass-hero/` only; the other example is in the repository. Tools that unpack zips without Unix permissions (some GUI archivers, Python's `zipfile.extractall`) drop the launcher's executable bit; `doctor` reports it, and `chmod +x ~/.claude/skills/design-sensei/scripts/design-sensei` fixes it. On Windows CI builds and runs a bundle; using one in Claude Code there has not been tried.
 
 ## Option C - command line only
 
@@ -131,10 +133,10 @@ Where the library lives (first match wins):
 | --- | --- | --- |
 | 1 | `--home DIR` | explicit |
 | 2 | `$DESIGN_SENSEI_HOME` | environment variable |
-| 3 | `<repository>/sources/` | you are working in a git checkout (contributors; git-ignored) |
-| 4 | `~/.design-sensei/sources/` | installed plugin, [portable bundle](#option-b2---portable-bundle-copy-it-no-clone-needed) (always, because it carries a `toolkit/bundle.json` marker) or any copy without `.git` |
+| 3 | `<repository>/sources/` | the toolkit runs from a git checkout: your clone in options B and C, and also a plugin installed from a local clone, which Claude Code runs from that clone. The folder is git-ignored; `git clean -x` deletes it |
+| 4 | `~/.design-sensei/sources/` | plugin installed by GitHub name, [portable bundle](#option-b2---portable-bundle-copy-it-no-clone-needed) (always, because it carries a `toolkit/bundle.json` marker) or any copy without `.git` |
 
-`design-sensei doctor` prints the location it chose and why. The library is deliberately **not** inside the plugin directory or a skill folder, because Claude Code replaces plugin directories on every update and a skill folder can be read-only.
+`design-sensei doctor` prints the location it chose and why. Set `DESIGN_SENSEI_HOME=~/.design-sensei` to keep the downloads out of your clone. An installed copy never holds the library itself, because Claude Code replaces plugin directories on every update and a skill folder can be read-only.
 
 Sources are cloned shallow (`--depth 1`) at the exact commit pinned in `catalog/sources.yaml`; large repositories use a sparse checkout. Fourteen catalog entries are websites, articles or restrictively licensed projects and are never downloaded. See [source-management.md](source-management.md).
 
@@ -161,4 +163,5 @@ claude plugin uninstall design-sensei@design-sensei
 claude plugin marketplace remove design-sensei
 rm -rf ~/.claude/skills/design-sensei   # a portable bundle or a skill symlink
 rm -rf ~/.design-sensei          # the downloaded sources and state (your choice; it is a cache)
+# installed from a local clone: the downloads are in sources/ and .state/ of that clone
 ```

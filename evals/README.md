@@ -22,8 +22,9 @@ checks cases without model calls, so these files have not been converted to it.
 ## Trigger evals (does the description make Claude pick the skill?)
 
 Needs the `skill-creator` plugin, the `claude` CLI, and Python 3.10+. Each run starts a headless `claude -p` session with
-the skill description injected as a slash command and checks whether the model calls it. Roughly 70 CLI calls per
-description at `--runs-per-query 3` (about 3 cents each).
+the skill description injected as a slash command and checks whether the model calls it: 162 CLI calls per description for
+the 54 queries at `--runs-per-query 3` (about 3 cents each). This is how the 0.1.0 numbers were made. The current ones came
+from plain `claude -p` runs with `--plugin-dir`, one per query (method in `results-trigger.md`).
 
 ```bash
 SC=~/.claude/plugins/cache/claude-plugins-official/skill-creator/<hash>/skills/skill-creator

@@ -37,7 +37,7 @@ jobs:
         run: ./bin/design-sensei licenses check
       - name: Report upstreams that moved past their pin
         id: report
-        # Also after a failed download: a deleted or rewritten upstream is what this report names.
+        # Also after a failed download: the report then names the upstream that is gone or cannot be reached.
         if: ${{ !cancelled() }}
         run: |
           code=0
@@ -45,7 +45,10 @@ jobs:
           cat "$RUNNER_TEMP/drift.md" >> "$GITHUB_STEP_SUMMARY"
           case "$code" in
             0) state=current ;;
-            1) state=drift ;;
+            1)
+              # The same exit code means a broken catalog or an unusable download: that is a failed job, not drift.
+              grep -qE "moved past their pin|no longer exists" "$RUNNER_TEMP/drift.md" || exit 1
+              state=drift ;;
             3|4) state=unknown ;;
             *) exit "$code" ;;
           esac
@@ -58,8 +61,11 @@ jobs:
 
   issue:
     needs: drift
-    # Only the job that writes gets a write permission, and it runs no repository code. Forks are skipped.
-    if: ${{ !cancelled() && !github.event.repository.fork && needs.drift.outputs.state != '' }}
+    # Only the job that writes gets a write permission, and it runs no repository code. Forks are skipped, and so are
+    # runs started by hand on another branch, whose catalog says nothing about the published one.
+    if: >-
+      ${{ !cancelled() && !github.event.repository.fork && needs.drift.outputs.state != ''
+      && (github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
