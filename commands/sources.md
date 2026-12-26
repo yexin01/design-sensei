@@ -3,9 +3,7 @@ description: Show downloaded upstream sources and their licence class
 argument-hint: "[source id, optional]"
 disable-model-invocation: true
 allowed-tools:
-  - Read
-  - Grep
-  - Glob
+  - Read(/${CLAUDE_PLUGIN_ROOT}/**)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei sources list *)
   - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" sources list *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei sources status *)

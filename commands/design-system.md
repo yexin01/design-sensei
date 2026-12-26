@@ -3,9 +3,7 @@ description: Write or refresh a project DESIGN.md and design tokens
 argument-hint: "[what to produce: design.md, dtcg, tailwind, or empty]"
 disable-model-invocation: true
 allowed-tools:
-  - Read
-  - Grep
-  - Glob
+  - Read(/${CLAUDE_PLUGIN_ROOT}/**)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei read *)
   - Bash("${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei" read *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/design-sensei search *)
