@@ -166,7 +166,7 @@ background-shaders, liquid-glass, three-dimensional-scenes, product-showcases, i
 1. Run build, type-check, lint and tests; fix what you broke. Then `design-sensei eval <project-dir>`: source lint, not taste.
    In files you changed, fix errors, warnings and dead `href="#"` links (`TECH-003`, shown by `--verbose`); list older findings
    under `Open`. Weigh the advisory `SLOP` tells (`--rules` lists all; `--select`/`--ignore A11Y,MOT-001`; `--fail-on warning`;
-   `--format json|sarif|github`). Check token pairs with `design-sensei contrast <fg> <bg> [--target 3]`.
+   `--format json|sarif|github`). Check token pairs in one call: `design-sensei contrast <fg> <bg> [<fg> <bg> ...] [--target 3]`.
    With a browser tool, evaluate `${CLAUDE_SKILL_DIR}/scripts/browser-audit.js` in the rendered page (Playwright
    `page.evaluate(source)`, or `() => ` plus the file where a function is wanted); start at the `summary` of its JSON.
 2. **Critique loop** ([references/critique-loop.md](references/critique-loop.md)): screenshot 375 and 1280 (768, 1920 at the

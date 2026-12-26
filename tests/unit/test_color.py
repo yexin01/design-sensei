@@ -222,6 +222,23 @@ class ContrastCommandTests(unittest.TestCase):
         code, _, err = helpers.call_main(contrast.main, ["light-dark(#000, var(--x))", "#fff"])
         self.assertEqual(code, 2, err)
 
+    def test_several_pairs_in_one_call(self):
+        code, out, _ = helpers.call_main(contrast.main, ["#000", "#fff", "#777", "#fff", "rgb(0 0 0 / 50%)", "#fff"])
+        self.assertEqual(code, 1)
+        lines = out.splitlines()
+        self.assertEqual([line.split()[:2] for line in lines[:3]], [["21.00:1", "pass"], ["4.48:1", "FAIL"], ["3.95:1", "FAIL"]])
+        self.assertIn("#777 on #fff  (try #", lines[1])
+        self.assertIn("composited", lines[3])
+        self.assertEqual(lines[-1], "1 of 3 pairs reach 4.5:1")
+        code, out, _ = helpers.call_main(contrast.main, ["#000", "#fff", "#777", "#fff", "--target", "3", "--json"])
+        data = json.loads(out)
+        self.assertEqual((code, data["meets_target"], [p["ratio"] for p in data["pairs"]]), (0, True, [21.0, 4.48]))
+        for colours in (["#fff"], ["#fff", "#000", "#777"]):  # what a shell leaves of an unquoted #
+            code, _, err = helpers.call_main(contrast.main, colours)
+            self.assertEqual(code, 2)
+            self.assertIn("in pairs", err)
+        self.assertEqual(helpers.call_main(contrast.main, ["#000", "#fff", "nocolour", "#fff"])[0], 2)
+
     def test_wired_into_the_main_command_line(self):
         code, out, err = helpers.run_cli(["contrast", "oklch(0.55 0.2 290)", "white"])
         self.assertIn("contrast ratio", out, err)
