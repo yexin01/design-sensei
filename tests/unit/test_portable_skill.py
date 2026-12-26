@@ -217,7 +217,8 @@ class StandaloneRunTests(BundleTestCase):
         self.assertIn("liquid-glass", out)
         self.assertIn("root: %s" % (skill.resolve() / "toolkit"), out)  # one root line, every note path relative to it
         self.assertIn("knowledge/shaders/liquid-glass.md", out)
-        for argv in (["catalog", "validate", "--strict"], ["licenses", "report", "--check"], ["index", "build", "--check"], ["config", "show"]):
+        for argv in (["catalog", "validate", "--strict"], ["licenses", "report", "--check"], ["index", "build", "--check"], ["config", "show"],
+                     ["tokens", "--budget-check"]):  # links are longer in a bundle than in the repository
             code, out, err = self.run_copy(skill, argv)
             self.assertEqual(code, 0, "%s: %s%s" % (" ".join(argv), out, err))
         code, out, err = self.run_copy(skill, ["eval", str(skill / "toolkit" / "examples" / "glass-hero")])
@@ -441,11 +442,13 @@ class RefusalTests(BundleTestCase):
         with self.assertRaises(bps.BuildError):
             bps.collect(bundle_src)
 
-    def test_output_inside_a_bundled_folder_is_refused(self):
+    def test_output_inside_the_checkout_goes_to_ignored_folders_only(self):
         src = self.source("outdir")
-        with self.assertRaises(bps.BuildError) as ctx:
-            bps.build(src, src / "knowledge" / "build")
-        self.assertIn("bundled", str(ctx.exception))
+        for name in ("knowledge/here", "commands", "."):
+            with self.assertRaises(bps.BuildError, msg=name) as ctx:
+                bps.build(src, src / name)
+            self.assertIn("part of the checkout", str(ctx.exception))
+        self.assertTrue((bps.build(src, src / "dist").directory / "SKILL.md").is_file())
 
     def test_an_unrelated_existing_folder_is_never_deleted(self):
         out = self.tmp / "precious"
@@ -456,14 +459,77 @@ class RefusalTests(BundleTestCase):
         self.assertIn("not a previous bundle", str(ctx.exception))
         self.assertEqual((out / "design-sensei" / "mine.txt").read_text(encoding="utf-8"), "keep me\n")
 
+    def previous(self, name, **marker):
+        """A bundle an earlier version built: its marker as given, one recipe the current version no longer has."""
+        bundle = bps.build(ROOT, self.tmp / name).directory
+        path = bundle / "toolkit" / "bundle.json"
+        info = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps(marker or dict(info, files=info["files"] + ["toolkit/knowledge/retired.md"])), encoding="utf-8")
+        (bundle / "toolkit" / "knowledge" / "retired.md").write_text("old\n", encoding="utf-8")
+        return bundle
+
     def test_rebuilding_replaces_a_previous_bundle(self):
-        out = self.tmp / "rebuild"
-        first = bps.build(ROOT, out)
-        (first.directory / "stale.txt").write_text("old\n", encoding="utf-8")
-        (first.directory / "toolkit" / "knowledge" / "README.md").write_text("tampered\n", encoding="utf-8")
-        second = bps.build(ROOT, out)
-        self.assertFalse((second.directory / "stale.txt").exists())
-        self.assertEqual((second.directory / "toolkit" / "knowledge" / "README.md").read_bytes(), (ROOT / "knowledge" / "README.md").read_bytes())
+        bundle = self.previous("rebuild")
+        (bundle / "toolkit" / "knowledge" / "README.md").write_text("tampered\n", encoding="utf-8")
+        (bundle / "toolkit" / "scripts" / "__pycache__").mkdir()
+        (bundle / "toolkit" / "scripts" / "__pycache__" / "doctor.cpython-39.pyc").write_bytes(b"\0")
+        bps.build(ROOT, bundle.parent)
+        self.assertFalse((bundle / "toolkit" / "knowledge" / "retired.md").exists())
+        self.assertFalse((bundle / "toolkit" / "scripts" / "__pycache__").exists())
+        self.assertEqual((bundle / "toolkit" / "knowledge" / "README.md").read_bytes(), (ROOT / "knowledge" / "README.md").read_bytes())
+        self.assertEqual([p.name for p in bundle.parent.iterdir()], ["design-sensei"])
+
+    def test_rebuilding_never_deletes_a_file_no_bundle_put_there(self):
+        for name, marker, stranger in (("own file", {}, "references/our-brand.md"), ("before lists", {"format": 1, "kind": "portable-skill"}, "toolkit/knowledge/retired.md")):
+            bundle = self.previous(name, **marker)
+            (bundle / stranger).write_text("keep me\n", encoding="utf-8")
+            before = sorted(p for p in bundle.rglob("*"))
+            with self.assertRaises(bps.BuildError, msg=name) as ctx:
+                bps.build(ROOT, bundle.parent)
+            self.assertIn("1 file(s) this build does not know and would delete: %s." % stranger, str(ctx.exception))
+            self.assertEqual((bundle / stranger).read_text(encoding="utf-8"), "keep me\n")
+            self.assertEqual(sorted(p for p in bundle.rglob("*")), before)
+
+    def test_a_build_that_fails_leaves_the_previous_bundle_whole(self):
+        bundle = self.previous("full disk")
+        before = {p: p.read_bytes() for p in bundle.rglob("*") if p.is_file()}
+        write, calls = Path.write_bytes, []
+
+        def full(path, data):
+            calls.append(path)
+            if len(calls) > 50:
+                raise OSError(28, "No space left on device")
+            return write(path, data)
+
+        real = os.rename
+        renames = lambda a, b: real(a, b) if Path(b).name == "old" or Path(a).name == "old" else (_ for _ in ()).throw(OSError(13, "in use"))  # noqa: E731
+        for patch in (mock.patch.object(Path, "write_bytes", full), mock.patch("os.rename", renames)):
+            with patch, self.assertRaises(OSError):
+                bps.build(ROOT, bundle.parent)
+            self.assertEqual({p: p.read_bytes() for p in bundle.rglob("*") if p.is_file()}, before)
+            self.assertEqual([p.name for p in bundle.parent.iterdir()], ["design-sensei"])
+
+    @unittest.skipIf(shutil.which("git") is None, "git is not installed")
+    def test_uncommitted_files_are_named_and_never_zipped(self):
+        src = self.source("git status")
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"]
+        for args in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "all"]):
+            subprocess.run(git + args, cwd=str(src), check=True)
+        env = {"DESIGN_SENSEI_ROOT": str(src)}
+        out = ["--out", str(self.tmp / "git out")]
+        code, _, err = helpers.run_cli(["package-skill", "--zip"] + out, env)
+        self.assertEqual((code, err), (0, ""))
+        (src / "knowledge" / "private").mkdir()
+        (src / "knowledge" / "private" / "client notes.md").write_text("private\n", encoding="utf-8")
+        with open(str(src / "docs" / "architecture.md"), "a", encoding="utf-8") as fh:
+            fh.write("\nmore\n")
+        (src / "unrelated.txt").write_text("not bundled\n", encoding="utf-8")
+        code, _, err = helpers.run_cli(["package-skill", "--zip"] + out, env)
+        self.assertEqual(code, 1)
+        self.assertIn("2 bundled file(s) are not committed: docs/architecture.md, knowledge/private/client notes.md.", err)
+        code, _, err = helpers.run_cli(["package-skill"] + out, env)
+        self.assertEqual(code, 0, err)
+        self.assertIn("2 uncommitted file(s): docs/architecture.md, knowledge/private/client notes.md", err)
 
     def test_policy_covers_the_gitignore_secret_categories(self):
         text = (ROOT / ".gitignore").read_text(encoding="utf-8")
@@ -557,14 +623,15 @@ class BundleLayoutTests(helpers.TempDirTest):
 
 class CommandLineTests(helpers.TempDirTest):
     def test_package_skill_through_the_command_line(self):
-        code, out, err = helpers.run_cli(["package-skill", "--out", str(self.tmp / "cli out"), "--zip"])
-        self.assertEqual(code, 0, out + err)
+        src = make_source_tree(self.tmp / "src")  # a copy: whoever runs the tests may have uncommitted changes
+        code, out, err = helpers.run_cli(["package-skill", "--out", str(self.tmp / "cli out"), "--zip"], {"DESIGN_SENSEI_ROOT": str(src)})
+        self.assertEqual((code, err), (0, ""), out)
         self.assertIn("portable skill:", out)
         zip_path = self.tmp / "cli out" / ("design-sensei-skill-%s.zip" % bps.__version__)
         self.assertTrue(zip_path.is_file())
         self.assertIn(sha256(zip_path), out)
         self.assertTrue((self.tmp / "cli out" / "design-sensei" / "toolkit" / "bundle.json").is_file())
-        self.assertNotIn("Traceback", err)
+        self.assertIn("mkdir -p ~/.claude/skills; cp -R", out)
         code, out, err = helpers.run_cli(["package-skill", "--help"])
         self.assertEqual(code, 0)
         self.assertIn("--zip", out)
@@ -572,7 +639,7 @@ class CommandLineTests(helpers.TempDirTest):
     def test_refusal_is_a_clean_error_exit_1(self):
         src = make_source_tree(self.tmp / "src")
         (src / "knowledge" / ".env").write_text("x\n", encoding="utf-8")
-        code, out, err = helpers.run_cli(["package-skill", "--out", str(self.tmp / "refused"), "--root", str(src)])
+        code, out, err = helpers.run_cli(["package-skill", "--out", str(self.tmp / "refused")], {"DESIGN_SENSEI_ROOT": str(src)})
         self.assertEqual(code, 1)
         self.assertIn("refusing to bundle knowledge/.env", err)
         self.assertNotIn("Traceback", err)
