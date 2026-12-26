@@ -24,7 +24,7 @@ _NEXT_FONT = re.compile(r"""import\s*\{([^{}]*)\}\s*from\s*["']next/font/google[
 
 def _viewport(ctx: Context) -> None:
     for source in ctx.scripted():
-        if source.is_document and not any((n.static("name") or "").lower() == "viewport" for n in source.scan.find("meta")):
+        if source.whole_head and not any((n.static("name") or "").lower() == "viewport" for n in source.scan.find("meta")):
             ctx.add("RESP-001", source.rel, 1)
 
 
@@ -47,8 +47,8 @@ def _technique(ctx: Context) -> bool:
 
 def _responsive(ctx: Context) -> None:
     sized = [e for e in ctx.entries if any(d.prop in ("width", "display", "grid-template-columns", "float", "position", "flex") for d in e.rule.decls)]
-    substantial = len(ctx.entries) >= 5 or any(s.is_document for s in ctx.scripted())
-    if sized and substantial and not ctx.project.partial and not _technique(ctx):
+    # without a page it is a component or a fragment, which the page around it may well lay out
+    if sized and any(s.is_document for s in ctx.scripted()) and not ctx.project.partial and not _technique(ctx):
         first = sized[0]
         ctx.add("RESP-002", first.source.rel, first.rule.line)
 
@@ -61,8 +61,9 @@ def _viewport_units(ctx: Context) -> None:
                 ctx.add("RESP-003", entry.source.rel, d.line, "%s uses 100vh without a dvh/svh fallback (%s)" % (d.prop, entry.rule.selectors[0]))
     for source, node in ctx.nodes():
         tokens = ctx.tokens(node)
-        if "h-screen" in tokens and not any(re.search(r"h-(?:dvh|svh|lvh|\[100[dsl]vh\])$", t) for t in tokens):
-            ctx.add("RESP-003", source.rel, node.line, "h-screen is 100vh; add h-dvh or h-svh")
+        screen = next((t for t in tokens if t in ("h-screen", "min-h-screen")), "")
+        if screen and not any(re.search(r"h-(?:dvh|svh|lvh|\[100[dsl]vh\])$", t) for t in tokens):
+            ctx.add("RESP-003", source.rel, node.line, "%s is 100vh; add %sdvh or %ssvh" % (screen, screen[:-6], screen[:-6]))
         for d in inline_decls(node):
             if re.search(r"(?<![\d.])100vh\b", d.value):
                 ctx.add("RESP-003", source.rel, d.line, "inline %s uses 100vh" % d.prop)
@@ -81,11 +82,17 @@ def _desktop_only(entry: StyleEntry) -> bool:
 
 def _small_fields(ctx: Context) -> None:
     variables = root_variables(ctx.entries)
-    for entry in ctx.entries:
-        if entry.keyframes() or _desktop_only(entry) or not any(_field_selector(s) for s in entry.rule.selectors):
-            continue
+
+    def size_of(entry: StyleEntry) -> Tuple[Optional[cssscan.Decl], Optional[float]]:
         d = last_value(entry.rule.decls, "font-size")
-        size = font_size_px(resolve(d.value, variables) or "") if d else None
+        return d, font_size_px(resolve(d.value, variables) or "") if d else None
+
+    # a media query that gives the field 16px (on touch screens, on phones) has dealt with it
+    raised = {s for e in ctx.entries if e.media() and not _desktop_only(e) and (size_of(e)[1] or 0) >= 16 for s in e.rule.selectors}
+    for entry in ctx.entries:
+        if entry.keyframes() or _desktop_only(entry) or not any(_field_selector(s) for s in entry.rule.selectors) or raised & set(entry.rule.selectors):
+            continue
+        d, size = size_of(entry)
         if d and size and size < 16:
             ctx.add("RESP-004", entry.source.rel, d.line, "%gpx text on %s" % (size, entry.rule.selectors[0]))
     for source, node in ctx.nodes():
@@ -95,7 +102,8 @@ def _small_fields(ctx: Context) -> None:
         sizes = [12.0 if u == "text-xs" else 14.0 if u == "text-sm" else _arbitrary_size(u) for u in plain]
         small = [s for s in sizes if s and s < 16]
         small += [s for s in (font_size_px(d.value) for d in inline_decls(node) if d.prop == "font-size") if s and s < 16]
-        if small:
+        touch = [u for v, u in map(split_variants, ctx.tokens(node)) if any(re.search(r"max-|coarse|touch|hover:none", part) for part in v)]
+        if small and not any(u in ("text-base", "text-lg") or re.match(r"text-\d?xl$", u) or (_arbitrary_size(u) or 0) >= 16 for u in touch):
             ctx.add("RESP-004", source.rel, node.line, "%gpx text on <%s>" % (small[0], node.name))
 
 
@@ -150,15 +158,18 @@ def _targets(ctx: Context) -> None:
 
 
 def _fixed_widths(ctx: Context) -> None:
+    # a sheet with a sideways scroller most likely put the wide thing inside it
+    scrolling = {e.source.rel for e in ctx.entries if any(d.prop in ("overflow", "overflow-x") and re.search("auto|scroll", d.value) for d in e.rule.decls)}
     overridden = {s for e in ctx.entries if e.media() for s in e.rule.selectors if any(d.prop.endswith("width") for d in e.rule.decls)}
     for entry in ctx.entries:
-        if not entry.is_base() or entry.keyframes() or any(s in overridden for s in entry.rule.selectors):
+        if not entry.is_base() or entry.keyframes() or entry.source.rel in scrolling or any(s in overridden for s in entry.rule.selectors):
             continue
         if any(d.prop in ("max-width", "max-inline-size") for d in entry.rule.decls):
             continue
         for d in entry.rule.decls:
             px = length_px(d.value) if d.prop in ("width", "min-width") else None
-            if px and px > (480 if d.prop == "width" else 400):
+            drawn = parse_selector(entry.rule.selectors[0]).compounds[-1].tag in ("table", "pre", "svg", "canvas")  # they scroll or scale
+            if px and px > (480 if d.prop == "width" else 400) and not drawn:
                 ctx.add("RESP-006", entry.source.rel, d.line, "%s: %gpx on %s" % (d.prop, px, entry.rule.selectors[0]))
 
 

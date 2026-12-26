@@ -717,6 +717,24 @@ class FilledByAScript(Base):
             self.assertEqual([found.count("A11Y-012"), found.count("A11Y-013")], [2, 1])
 
 
+class ResponsiveContext(StructureAndFrameworkSyntax):
+    def test_fields_scrollers_and_screens(self):
+        self.check("RESP-004", [("a.jsx", 'const A = () => <input className="text-sm max-md:text-base" />;\n'),
+                                ("a.jsx", 'const A = () => <input className="text-sm any-pointer-coarse:text-base" />;\n'),
+                                ("a.css", "input { font-size: 14px } @media (max-width: 40rem) { input { font-size: 16px } }")],
+                   [("a.css", "input { font-size: 14px } @media (min-width: 60rem) { input { font-size: 16px } }"), ("a.jsx", 'const A = () => <input className="text-sm" />;\n')])
+        self.check("RESP-006", [("a.css", ".scroll { overflow-x: auto } .wide { width: 1000px }"), ("a.css", "table { width: 900px }")], [("a.css", ".wide { width: 1000px }")])
+        self.check("RESP-003", [("a.jsx", 'const A = () => <div className="min-h-screen min-h-dvh" />;\n')], [("a.jsx", 'const A = () => <div className="min-h-screen" />;\n')])
+        self.check("RESP-002", [("a.css", "".join(".c%d { width: 300px; }" % i for i in range(9)))], [self.page("<h1>t</h1><style>.a{width:300px}</style>")])
+
+    def test_a_head_that_something_else_fills_is_not_judged(self):
+        bare = "<!doctype html><html lang=en><head>%s</head><body><h1>t</h1></body></html>"
+        partial = '<html lang="ar">\n<body><p>x</p></body></html>\n'
+        for rule in ("RESP-001", "A11Y-006"):
+            self.check(rule, [("index.astro", "<html lang=en><head><BaseHead/></head><body><h1>t</h1></body></html>"), ("a.ejs.html", bare % '<%- include("meta") %>'),
+                              ("a.html", bare % '{% include "meta.html" %}'), ("a.html", partial)], [("a.html", bare % "<meta charset=utf-8>")])
+
+
 class OwnGuidance(Base):
     """Snippets the skill recommends must not be reported by its own tool."""
 

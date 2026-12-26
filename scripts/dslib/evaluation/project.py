@@ -41,6 +41,9 @@ def _css_comments(text: str, first: int, line_comments: bool) -> Iterator[Tuple[
             yield lines.at(m.start()), body
 
 
+_INCLUDE = re.compile(r"\{%|<%|<\?(?:php|=)|\{\{[>{]")
+
+
 class Sheet(NamedTuple):
     source: "SourceFile"
     root: cssscan.Block
@@ -66,6 +69,15 @@ class SourceFile(object):
         if self._scan is None:
             self._scan = htmlscan.Scan() if self.dialect is None else htmlscan.scan(self.text, self.dialect)
         return self._scan
+
+    @property
+    def whole_head(self) -> bool:
+        """A page whose head is all here: it has one or a doctype, and no include or component may add to it."""
+        head = next(self.scan.find("head"), None) if self.is_document else None
+        if head is None:
+            return self.is_document and self.scan.has_doctype
+        below = list(head.descendants())
+        return not (any(n.name != n.lname or "-" in n.name for n in below) or any(_INCLUDE.search("".join(t for t, _ in n.texts)) for n in [head] + below))
 
     @property
     def is_document(self) -> bool:

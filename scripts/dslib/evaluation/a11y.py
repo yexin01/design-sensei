@@ -497,12 +497,12 @@ def _documents(ctx: Context) -> None:
             if zoom:
                 ctx.add("A11Y-005", rel, source.scan.code.count("\n", 0, zoom.start()) + 1)
         is_doc = source.is_document
-        if is_doc:
-            if not any(n.lname == "title" and not n.in_svg and (n.text() or n.exprs) for n in source.scan.nodes) and not _TEMPLATED.search(source.text):
+        if is_doc and (source.whole_head or h1):
+            if source.whole_head and not any(n.lname == "title" and not n.in_svg and (n.text() or n.exprs) for n in source.scan.nodes) and not _TEMPLATED.search(source.text):
                 ctx.add("A11Y-006", rel, 1)
             if len(shown) > 1:
                 ctx.add("A11Y-008", rel, shown[1].line, "%d <h1> elements in one document" % len(shown))
-            elif not h1 and not _is_shell(source):
+            elif not h1 and source.whole_head and not _is_shell(source):
                 ctx.add("A11Y-009", rel, 1)
         if is_doc or (h1 and source.dialect != "html"):
             previous, tree = 0, None
