@@ -52,17 +52,22 @@ def configure_output() -> None:
             pass
 
 
-# C0 (but tab and newline), DEL and C1: what starts a terminal escape sequence or overwrites a line
-_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+# C0 (but tab and newline), DEL and C1: what starts a terminal escape sequence or overwrites a line. And the characters that
+# turn the reading direction round, which can make a path or a licence line show something else than it says.
+_BIDI = r"\u202a-\u202e\u2066-\u2069"
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f%s]" % _BIDI)
+_UNESCAPED = re.compile(r"[\x7f-\x9f%s]" % _BIDI)  # of these, json escapes only C0
 
 
-_UNESCAPED = re.compile(r"[\x7f-\x9f]")
+def _spelled_out(match: "re.Match[str]") -> str:
+    code = ord(match.group())
+    return "\\x%02x" % code if code < 256 else "\\u%04x" % code
 
 
 def printable(text: str) -> str:
     """``text`` with control characters spelled out. Use it on anything that came from a project, a download or a
     configuration file before printing it."""
-    return _CONTROL.sub(lambda m: "\\x%02x" % ord(m.group()), text.replace("\r\n", "\n"))
+    return _CONTROL.sub(_spelled_out, text.replace("\r\n", "\n"))
 
 
 def add_network_options(parser: argparse.ArgumentParser, offline_help: str) -> None:
@@ -89,7 +94,7 @@ def print_json(data: Any) -> None:
         text.encode(getattr(sys.stdout, "encoding", None) or "utf-8")
     except (LookupError, UnicodeError):
         text = json.dumps(data, indent=2, sort_keys=True, ensure_ascii=True)  # \uXXXX escapes lose nothing
-    text = _UNESCAPED.sub(lambda m: "\\u%04x" % ord(m.group()), text)  # json leaves DEL and C1 as they are
+    text = _UNESCAPED.sub(lambda m: "\\u%04x" % ord(m.group()), text)
     sys.stdout.write(text + "\n")
 
 
@@ -134,12 +139,7 @@ def guard(fn: Callable[[], int], debug: bool = False) -> int:
     """Run a command; every failure becomes a one-line message and an exit code (traceback with ``debug``)."""
     try:
         code = fn()
-        try:
-            sys.stdout.flush()  # surface a broken pipe here rather than at interpreter exit
-        except OSError as exc:
-            if not _reader_gone(exc):
-                raise
-            _silence_stdout()  # the command already finished: keep its exit code
+        sys.stdout.flush()  # surface a broken pipe here rather than at interpreter exit
         return code
     except KeyboardInterrupt:
         eprint("interrupted")
@@ -147,7 +147,7 @@ def guard(fn: Callable[[], int], debug: bool = False) -> int:
     except OSError as exc:
         if _reader_gone(exc):
             _silence_stdout()
-            return 141  # as a program that SIGPIPE ended: what it would have said or returned is not known
+            return 141  # as a program that SIGPIPE ended, also when only the last words were lost: nobody has read the result
         if debug:
             raise
         return fail("%s: %s" % (exc.strerror or exc, exc.filename) if exc.filename else str(exc))

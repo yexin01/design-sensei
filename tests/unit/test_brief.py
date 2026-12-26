@@ -1,14 +1,49 @@
 """Regression tests for the reading of a brief (scripts/dslib/brief.py): each case is a brief that was once misread."""
 
+import json
+import time
 import unittest
 
-from tests import helpers  # noqa: F401  (puts scripts/ on the path)
+from tests import helpers
+import recommend
 from dslib import brief as reading
-from dslib import textutil
+from dslib import catalog, textutil
+from dslib.paths import Layout
+
+STYLES = [p for p in catalog.load_patterns(Layout(helpers.ROOT, helpers.ROOT, "test")) if p["category"] == "design-style"]
+STYLE_NAMES = {name: everyday for style in STYLES for name, everyday in recommend._style_names(style)}
+PHRASINGS = json.loads((helpers.ROOT / "tests" / "fixtures" / "brief_phrasings.json").read_text(encoding="utf-8"))
 
 
-def read(brief):
-    return reading.extract_intent(brief, [])
+def read(brief, avoid=()):
+    return reading.extract_intent(brief, STYLE_NAMES, avoid)
+
+
+def styles_in(intent):
+    return sorted(style_id[len("style-"):] for style_id in recommend.named_styles(STYLES, intent.stream))
+
+
+class PhrasingTests(unittest.TestCase):
+    """Every way of saying it, with a style, an effect and motion."""
+
+    THINGS = (("brutalism", "brutalism"), ("glassmorphism", "glassmorphism"), ("gradients", "gradient"), ("parallax", "parallax"), ("animations", None), ("motion", None))
+
+    def readings(self, phrasings):
+        for phrasing in phrasings:
+            for thing, word in self.THINGS:
+                brief = "a portfolio site, " + phrasing.replace("X", thing)
+                intent = read(brief)
+                still = intent.motion in ("none", "low")
+                asked = not still if word is None else bool(styles_in(intent)) if word in ("brutalism", "glassmorphism") else word in intent.tokens
+                yield brief, asked, still if word is None else word in intent.negated
+
+    def test_a_refusal_is_not_taken_for_a_wish(self):
+        self.assertGreater(len(PHRASINGS["refuse"]), 150)
+        self.assertEqual([brief for brief, asked, _ in self.readings(PHRASINGS["refuse"]) if asked], [])
+
+    def test_a_welcome_is_not_taken_for_a_refusal(self):
+        self.assertGreater(len(PHRASINGS["welcome"]), 60)
+        self.assertEqual([brief for brief, asked, refused in self.readings(PHRASINGS["welcome"]) if refused or not asked], [])
 
 
 class NegationTests(unittest.TestCase):
@@ -52,6 +87,43 @@ class NegationTests(unittest.TestCase):
                 with self.subTest(brief=brief):
                     self.assertIn(thing, read(brief).negated)
         self.assertEqual(read("less minimal, more colourful").moods, ["bold"])
+
+    def test_a_verb_with_other_uses_refuses_only_what_the_catalog_knows(self):
+        for brief in ("a drop shadow generator", "cut glass shop", "stop motion studio", "remove pet hair, vacuum shop", "stop the animation when the tab is hidden",
+                      "a logo done with gradients", "a course about how to kill weeds", "hold the line helpdesk", "do not miss our sale"):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((intent.ruled_out, intent.unread_refusals, intent.motion), ([], [], None))
+
+    def test_a_scheme_is_refused_by_its_colour(self):
+        for brief in ("api docs, no dark theme", "please avoid dark backgrounds, api docs", "api docs, not a dark look"):
+            with self.subTest(brief=brief):
+                self.assertEqual(read(brief).ruled_out, ["dark"])
+
+    def test_a_refused_overtone_is_less_of_it_and_no_veto(self):
+        for brief, words in (("bank site, not corporate", ["corporate"]), ("law firm, less formal", ["formal"]), ("a museum, not too serious", ["serious"]),
+                             ("wedding site, nothing over the top", ["flashy"]), ("law firm, not boring corporate stuff", ["corporate"])):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((intent.lessened, intent.negated_terms, intent.ruled_out), (words, [], []))
+                self.assertTrue(intent.lessened_terms)
+        self.assertEqual(read("clean, but not minimal").negated_terms, ["minimal"])  # a mood by its own name is refused
+
+    def test_what_nothing_filters_by_is_remembered_but_a_quality_is_not(self):
+        for brief, unread in (("a shop, no comic sans", ["comic sans"]), ("no purple or stock icons, a shop", ["purple", "stock icon"]), ("not a hamburger menu", ["hamburger menu"]),
+                              ("not boring, a shop", []), ("the hero should not be static", []), ("it must not look cheap or cluttered", [])):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual(([" ".join(p) for p in intent.unread_refusals], intent.motion), (unread, None))
+                self.assertFalse({"static", "cheap"} & {w for p in intent.negated_phrases for w in p})
+
+    def test_things_refused_outside_the_brief_win_over_it(self):
+        intent = read("a portfolio with glassmorphism cards, a carousel and lots of animation", ["glassmorphism", "carousels", "animations", "comic sans"])
+        self.assertEqual((styles_in(intent), intent.motion, intent.conflict), ([], "none", False))
+        self.assertEqual(intent.ruled_out, ["glassmorphism", "carousel"])
+        self.assertEqual(intent.unread_refusals, [("comic", "sans")])
+        self.assertEqual(sorted(intent.surfaces), ["cards", "gallery"])
+        self.assertEqual(read("a pricing page", ["new libraries"]).dependencies, "existing")
 
     def test_the_same_words_elsewhere_refuse_no_part_of_the_page(self):
         for brief in ("can we have less boring cards", "our dashboard looks dated", "dated entries in a table", "less is more, a gallery", "everything but the kitchen sink store"):
@@ -120,6 +192,49 @@ class NegationTests(unittest.TestCase):
                 self.assertEqual((intent.dependencies, intent.domains), (None, ["culture"]))
 
 
+class StyleNameTests(unittest.TestCase):
+    def test_a_style_that_is_only_talked_about_is_not_asked_for(self):
+        for brief in ("brutalism is timeless", "our current site is brutalist and we want something warmer", "we had neumorphism before",
+                      "everyone does glassmorphism these days", "nuke the glassmorphism"):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((styles_in(intent), len(intent.unclear)), ([], 1))
+        self.assertEqual(read("our current site is brutalist and we want something warmer").moods, ["warm"])
+
+    def test_a_style_that_is_asked_for_is_found(self):
+        for brief, style in (("glassmorphism is what we want", "glassmorphism"), ("we had neumorphism in mind for the settings page", "neumorphism"),
+                             ("the brutalism of the seventies, please", "brutalism"), ("can it be neo-brutalist?", "neo-brutalism"), ("glasmorphism cards", "glassmorphism"),
+                             ("a neomorphic settings page", "neumorphism"), ("do not lose the brutalism", "brutalism")):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((styles_in(intent), intent.unclear), ([style], []))
+
+    def test_a_company_name_does_not_steer(self):
+        for brief, domain in (("website for Bold Accounting LLP", "finance"), ("the site of Neon Moon Records, a record label", "music"), ("The Raw Bar, a seafood place", "food"),
+                              ("Never Say Never yoga studio", "wellness"), ("We are Vivid Dental and need a new website", "healthcare"), ("site for Motion Plumbing in Leeds", "services"),
+                              ("a page for Glass House Studio, an architect", "architecture")):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertIn(domain, intent.domains)
+                self.assertEqual((intent.moods, intent.negated, intent.motion, styles_in(intent)), ([], [], None, []))
+
+    def test_capitals_that_are_no_name_still_count(self):
+        for brief, moods in (("Make it Bold and Loud for our gym", ["bold"]), ("Elegant Italian restaurant site", ["elegant"]), ("Bold, Playful landing page for kids", ["bold", "playful"]),
+                             ("WEBSITE FOR A BOLD GYM", ["bold"]), ("Landing Page For Bold Accounting", ["bold"])):
+            with self.subTest(brief=brief):
+                self.assertEqual(read(brief).moods, moods)
+        self.assertEqual(styles_in(read("a site for Art Deco Hotel")), ["art-deco"])
+        self.assertEqual(read("Law firm website. No Animations please.").motion, "none")
+
+    def test_a_word_in_another_sense_is_neither_a_mood_nor_an_effect(self):
+        for brief in ("neon sign shop", "3d printing service", "a course on gradient descent", "raw juice bar", "a cyber monday sale", "dark chocolate shop", "motion sensor shop"):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((intent.moods, intent.constraints, styles_in(intent)), ([], [], []))
+                self.assertFalse({"3d", "motion", "gradient", "neon"} & set(intent.tokens))
+        self.assertIn("bold", read("a neon hero for a nightclub").moods)
+
+
 class ReadingTests(unittest.TestCase):
     def test_capitals_keep_3d_and_compounds_whole(self):
         self.assertEqual(textutil.tokenize("3D FinTech SaaS R3F"), ["3d", "fintech", "saas", "r3f"])
@@ -162,6 +277,13 @@ class ReadingTests(unittest.TestCase):
         intent = read("our audience has motion sickness, so keep everything still")
         self.assertEqual((intent.motion, intent.surfaces), ("none", []))
 
+    def test_still_and_less_are_levels_of_motion(self):
+        for brief, level in (("everything should stay still", "none"), ("please keep it still", "none"), ("still life painter", None), ("we are still a small shop", None),
+                             ("go easy on the animations", "low"), ("the fewer animations the better", "low"), ("animations make me sick", "none"), ("never enough animations", "high")):
+            with self.subTest(brief=brief):
+                self.assertEqual(read(brief).motion, level)
+        self.assertEqual(read("a product page, go light on the 3d").constraints, ["low-power"])
+
     def test_mentioning_static_keeps_the_motion_asked_for(self):
         self.assertEqual(read("static analysis tool landing page, lots of motion").motion, "high")
 
@@ -188,6 +310,33 @@ class ReadingTests(unittest.TestCase):
     def test_an_incidental_word_is_not_an_audience_or_a_domain(self):
         self.assertNotIn("developers", read("a site for non-technical users of a florist").audiences)
         self.assertEqual(read("website for a law clinic").domains, ["law"])
+
+    def test_what_is_not_a_web_page_is_out_of_scope(self):
+        for label, briefs in {
+            "an email": ("a welcome email", "an email for our summer sale", "a newsletter template"),
+            "print": ("a flyer for a school fair", "a business card", "a poster for a concert"), "slides": ("a pitch deck", "powerpoint for the board"),
+            "a social media graphic": ("an instagram post",), "a logo": ("a logo for my company", "design a logo"), "Flutter": ("a flutter app",), "a native app": ("a SwiftUI screen",),
+        }.items():
+            for brief in briefs:
+                with self.subTest(brief=brief):
+                    self.assertEqual(read(brief).out_of_scope, label)
+
+    def test_web_pages_about_such_things_are_in_scope(self):
+        for brief in ("an email client", "a page to order business cards", "a form that sends an email", "an animated logo that draws itself", "a site for our iOS app",
+                      "print shop website", "a site to design posters", "sign up by email", "a landing page for our newsletter"):
+            with self.subTest(brief=brief):
+                self.assertIsNone(read(brief).out_of_scope)
+
+    def test_vanilla_is_a_framework_answer_and_an_ice_cream(self):
+        self.assertEqual(read("animated landing page, vanilla only").frameworks, ["javascript"])
+        self.assertEqual(read("ice cream shop, vanilla only").frameworks, [])
+
+    def test_a_long_brief_without_punctuation_is_read_quickly(self):
+        for unit in ("no x or ", "hate it ", "is ", "not have ", "the last thing we want ", "For Bold Accounting ", "an email ", "gradients and glass and "):
+            with self.subTest(unit=unit):
+                start = time.perf_counter()
+                read((unit * recommend.MAX_BRIEF_CHARS)[:recommend.MAX_BRIEF_CHARS])
+                self.assertLess(time.perf_counter() - start, 5)
 
     def test_web_work_about_flutter_is_in_scope(self):
         for brief in ("flutter-inspired butterfly animation for a garden site", "a marketing site for our Flutter app"):

@@ -39,6 +39,8 @@ patterns:
 
 `recommend` ranks by intent, not only by words. `fit` records the curator's judgement, grounded in the pattern's note: `surfaces` (where it belongs), `domains`, `moods`, `audiences`, `avoid_for`, `names` (words that ask for the style by name) and, mainly for design styles, `variance`, `density` and `motion` ranges that the project dials are compared with. The allowed terms are enumerated in `catalog/schemas/patterns.schema.json`. Give every implementation pattern at least `surfaces`; add `avoid_for` when using it in the wrong place would hurt. Check the effect with `design-sensei recommend "<a brief that should find it>" --explain`, and with a brief that should not.
 
+A brief that `recommend` misreads is fixed in `scripts/dslib/brief_words.py` (a word it does not know, or knows in another sense) or `brief_refusals.py` (a way of saying no). Add the wording to `tests/fixtures/brief_phrasings.json`, or the whole brief to `relevance_briefs.json`, before you change a rule: one new rule can misread ten other briefs, and those two files show it.
+
 Do not add `license_status`; it is derived from the sources (and validated if present).
 `implementation_status` values: `reference_only` (pointer to upstream), `recipe_available` (a recipe in this repository), `verified_example` (a recipe that was built and checked as an example under `examples/`).
 

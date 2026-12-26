@@ -31,6 +31,7 @@ Start with `design-sensei doctor`. It checks Python, git, the toolkit, the catal
 | `config show` exits 1 | invalid value in `.design-sensei.yaml` or `config.yaml` in the library home | the message says which file and which rule; see `catalog/schemas/config.schema.json` |
 | a `.design-sensei.yaml` in a parent folder is ignored | the search stops at the folder that contains `.git`, and never goes above your home directory | put the file inside the repository, or put shared settings in `config.yaml` in the library home; `config show` lists where each value came from |
 | `recommend` says "no design style matched with confidence" | the brief names neither an audience nor a mood | add them ("calm, trustworthy, for patients"), or `design-sensei search --category design-style <words>` |
+| `recommend` returns a style, an effect or a library you do not want | the brief is read by rules, and they do not know every way of saying no; the `understood:` line shows what they took | `--avoid "glassmorphism,parallax,gsap"` always holds |
 | an error ends without enough detail | tracebacks are hidden by default | add `--debug`, or set `DESIGN_SENSEI_DEBUG=1` |
 | Claude does not use the skill | description did not match the request, or plugin disabled | invoke it explicitly with `/design-sensei:design-sensei`; check `claude plugin list` |
 | `claude plugin validate` warns about `CLAUDE.md` | a `CLAUDE.md` at the plugin root is not loaded as context | do not add one to this repository root |

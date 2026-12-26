@@ -117,9 +117,9 @@ Exact motion, pinning and 3D budgets per level: the intensity table in `ref:moti
 
 `design-sensei recommend "<audience, mood and goal>" --project .` returns styles, patterns with reuse class and cost, a
 LICENSE GATE, a FALLBACK when needed and NEXT steps; honour the gate and fallback. Rules match its words: write only what is
-wanted and "no X" for what is not, pass hard limits as flags (`--framework`, `--max-gpu low`, `--reduced-motion-safe`,
-`--no-webgl`, `--allowed-deps gsap,lenis`) and check the `understood:` line. `--explain` shows why results ranked, `--limit 5`
-caps them. Dials count only where a config file changes the default. If no style matched with confidence, do
+wanted, list what is refused in `--avoid "gradients,brutalism"`, pass limits as flags (`--framework`, `--max-gpu low`,
+`--reduced-motion-safe`, `--no-webgl`, `--allowed-deps gsap,lenis`), then check the `understood:` line. `--explain` shows why
+results ranked. Dials count only where a config file changes the default. If no style matched with confidence, do
 not adopt its weak "closest options": add audience and mood words and rerun, or design from the brief.
 Dig with `design-sensei search <words> [--category --tag --framework --source --max-gpu --scope --content]`.
 
