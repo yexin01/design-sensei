@@ -6,7 +6,7 @@
  * Tools that want a function (browser MCP "evaluate"): send `() => ` + this file.
  *
  * Run it on the rendered page, at a phone width first. It moves focus to each control and back, so the page's own focus
- * and blur handlers run; it restores focus and scroll position and removes the one style element it adds. It reads
+ * and blur handlers run; it restores focus, selection and window scroll and takes its stylesheet away again. It reads
  * open shadow roots, not frames or closed ones. "unverified" entries (their "reasons" say why) still need your eyes, as
  * does what "skipped" and "notInspected" count. A section that failed holds an "error", and its "summary" counts are null.
  */
@@ -500,49 +500,67 @@
   });
 
   // ---- focus visibility (best effort) ---------------------------------------
+  // what a focus style can visibly change, besides the position and size of the box
+  const DRAWN = ("display width height content outlineStyle outlineWidth outlineColor outlineOffset boxShadow borderStyle borderWidth borderColor " +
+    "backgroundColor backgroundImage backgroundPosition backgroundSize color opacity visibility transform translate scale rotate filter clipPath " +
+    "fontWeight textDecorationLine textDecorationColor textDecorationThickness textShadow fill stroke strokeWidth").split(" ");
+  const drawing = (node) => visible(node) && JSON.stringify([rectOf(node), ...[null, "::before", "::after"].map((pseudo) => {
+    const s = getComputedStyle(node, pseudo);
+    const ring = s.outlineStyle !== "none" && rgba(s.outlineColor)[3] > 0;
+    return pseudo && /^(none|normal)$/.test(s.content) ? "" : DRAWN.map((p) => (!ring && p.startsWith("outline") ? "" : s[p]));
+  })]); // what cannot be seen cannot show where the focus is
+  const sheetsOf = (scope) => (scope === document ? ofDocument("adoptedStyleSheets") : scope.adoptedStyleSheets);
+  const activeIn = (scope) => (scope === document ? ofDocument("activeElement") : scope.activeElement);
+
   const focusStyles = () => {
-    const scopes = [ofDocument("head") || root, ...elements.map(shadowRoot).filter(Boolean)];
-    const sheets = scopes.map((scope) => {
-      const sheet = ofDocument("createElementNS", doc.namespaceURI, "style");
-      sheet.textContent = "*, *::before, *::after { transition: none !important; }";
-      return append(scope, sheet);
-    });
-    const activeIn = (scope) => (scope === document ? ofDocument("activeElement") : scope.activeElement);
+    // Constructed, so that a CSP without unsafe-inline does not block it, and layered, so that its !important beats
+    // the page's. It ends transitions and holds CSS animations still: then only focus changes what is drawn.
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync("@layer design-sensei-audit { *, *::before, *::after { transition: none !important; animation-play-state: paused !important; } }");
+    const scopes = [document, ...elements.map(shadowRoot).filter(Boolean)];
     let before = activeIn(document);
     while (before && shadowRoot(before) && activeIn(shadowRoot(before))) before = activeIn(shadowRoot(before));
+    const held = before && before !== body && before !== doc && { focusVisible: matches(before, ":focus-visible"), preventScroll: true };
+    const selection = window.getSelection();
+    const picked = selection.rangeCount && [selection.anchorNode, selection.anchorOffset, selection.focusNode, selection.focusOffset];
     const x = window.scrollX, y = window.scrollY;
-    if (before && before !== body) act(before, "blur");
-    const PROPS = ["outlineStyle", "outlineWidth", "outlineColor", "boxShadow", "borderColor", "borderWidth", "backgroundColor", "color", "textDecorationLine", "textDecorationThickness"];
-    const snap = (el) => {
-      const values = [];
-      for (const [node, pseudo] of [[el, null], [el, "::after"], [el, "::before"], [up(el) || el, null]]) {
-        const s = getComputedStyle(node, pseudo);
-        values.push(PROPS.map((p) => (p.startsWith("outline") && p !== "outlineStyle" && s.outlineStyle === "none" ? "" : s[p])).join("|"));
-      }
-      return values.join("||");
-    };
-    const noVisibleStyle = [];
-    let checked = 0, unverified = 0;
-    const controls = query(TARGETS).filter((e) => !matches(e, ":disabled") && visible(e));
+    const controls = query(TARGETS).filter((el) => !matches(el, ":disabled") && shown(el, false) && !chain(el).some((n) => hasAttribute(n, "inert")) &&
+      (attr(el, "tabindex") !== "-1" || visible(el)));
+    const noVisibleStyle = [], missed = tally();
+    let checked = 0;
     try {
+      for (const scope of scopes) sheetsOf(scope).push(sheet);
+      if (held) act(before, "blur");
       for (const el of controls.slice(0, MAX_FOCUS)) {
-        const resting = snap(el);
+        const next = nextSibling(el);
+        // a hidden checkbox or radio is drawn by its label or by the element after it
+        const standIns = matches(el, "input") ? [el, ...labelsOf(el), next].filter(Boolean) : [el];
+        const near = [...new Set([...standIns, ...(next ? [next, ...descendants(next).slice(0, 5)] : []), ...chain(el).slice(1, 4), ...descendants(el).slice(0, 10)])];
+        const resting = near.map(drawing).join();
         act(el, "focus", { preventScroll: true, focusVisible: true });
-        if (activeIn(rootOf(el)) !== el || !matches(el, ":focus-visible")) {
-          unverified++;
-        } else {
+        if (activeIn(rootOf(el)) !== el || !matches(el, ":focus-visible")) missed.add("could not be focused");
+        else if (!standIns.some(visible)) missed.add("not visible when focused");
+        else if (near.map(drawing).join() !== resting || (visible(el) && css(el).outlineStyle === "auto")) checked++;
+        else if (css(el).transitionDuration.split(",").some(parseFloat)) missed.add("transition could not be switched off");
+        else {
           checked++;
-          if (snap(el) === resting && css(el).outlineStyle !== "auto") noVisibleStyle.push({ selector: selector(el) });
+          noVisibleStyle.push({ selector: selector(el) });
         }
         act(el, "blur");
       }
     } finally {
-      sheets.forEach((sheet) => sheet.remove());
-      if (before && before !== body) act(before, "focus", { preventScroll: true });
-      window.scrollTo(x, y);
+      if (held) act(before, "focus", held);
+      // a text field brings its own selection back with the focus
+      if (!(held && matches(before, "input, textarea"))) {
+        if (!picked) selection.removeAllRanges();
+        else if (contains(doc, picked[0])) selection.setBaseAndExtent(...picked);
+      }
+      window.scrollTo({ left: x, top: y, behavior: "instant" });
+      void doc.offsetHeight; // apply the last blur and the returned focus while transitions are still off
+      for (const scope of scopes) sheetsOf(scope).splice(sheetsOf(scope).indexOf(sheet), 1);
     }
     const skipped = Math.max(controls.length - MAX_FOCUS, 0);
-    return { checked, unverified, skipped, total: noVisibleStyle.length, noVisibleStyle: noVisibleStyle.slice(0, LIMIT) };
+    return { checked, ...missed.report(), skipped, total: noVisibleStyle.length, noVisibleStyle: noVisibleStyle.slice(0, LIMIT) };
   };
 
   // ---- headings and accessible names ----------------------------------------

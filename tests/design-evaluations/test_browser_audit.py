@@ -15,7 +15,7 @@ from tests.helpers import ROOT
 HERE = Path(__file__).resolve().parent
 AUDIT = ROOT / "skills" / "design-sensei" / "scripts" / "browser-audit.js"
 PAGES = ("browser-audit", "bad-site", "good-site", "well-designed", "audit-cases", "app-shell", "many-elements", "huge-page")
-PAGES += ("audit-forms", "audit-broken", "audit-dark", "audit-rtl", "audit-findings")
+PAGES += ("audit-forms", "audit-broken", "audit-dark", "audit-rtl", "audit-findings", "audit-csp")
 OTHER_PAGES = (("svg-page", "index.svg"),)
 UNAVAILABLE = 77
 
@@ -196,6 +196,15 @@ class BrowserAuditTests(unittest.TestCase):
         images = self.report("audit-findings")["images"]
         self.assertEqual(self.ids(images["noReservedSpace"]), ["unsized"])
         self.assertEqual(images["missingAlt"], [])
+
+    def test_focus_styles_of_every_kind_and_hidden_checkboxes(self):
+        focus = self.report("audit-findings")["focus"]
+        self.assertEqual(self.ids(focus["noVisibleStyle"]), ["bare", "custom-bare"])
+
+    def test_a_transitioned_outline_is_seen_under_a_strict_policy(self):
+        report = self.report("audit-csp")
+        self.assertEqual((report["focus"]["checked"], report["focus"]["total"]), (1, 0))
+        self.assertEqual(report["contrast"]["total"], 0)  # and the dark canvas is still read
 
     def test_blended_text_is_unverified_and_form_text_is_judged(self):
         contrast = self.report("audit-findings")["contrast"]

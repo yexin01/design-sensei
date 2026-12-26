@@ -31,8 +31,9 @@ try {
       await page.goto(pathToFileURL(file).href, { waitUntil: "load" });
       // what the audit has to leave as it found it
       const state = () => page.evaluate(() => {
+        const selection = getSelection();
         const focused = document.querySelector(":focus");
-        return JSON.stringify([scrollX, scrollY, document.querySelectorAll("*").length,
+        return JSON.stringify([scrollX, scrollY, document.querySelectorAll("*").length, selection.toString(), selection.anchorOffset,
           focused && focused.outerHTML, focused && focused.selectionStart, focused && focused.selectionEnd]);
       });
       const before = [await page.content(), await state()];
