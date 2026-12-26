@@ -474,6 +474,12 @@ class AllMarkdownTests(helpers.TempDirTest):
                              patterns=[make_pattern(recipe="knowledge/guides/n.md")])
         self.assertTrue(any("recipe" in e for e in errors), errors)
 
+    def test_a_recipe_may_be_folded_into_the_patterns_own_note(self):
+        note = self.NOTE % ("Note", "animation", "x")
+        errors = self.errors("docs/d.md", "x", extra={"knowledge/animations/n.md": note},
+                             patterns=[make_pattern(recipe="knowledge/animations/n.md", knowledge_doc="knowledge/animations/n.md")])
+        self.assertEqual([e for e in errors if "recipe" in e], [])
+
     def test_a_pattern_cannot_be_related_to_itself(self):
         errors = self.errors("docs/d.md", "x", patterns=[make_pattern("demo-pattern", related=["demo-pattern"])])
         self.assertTrue(any("itself" in e for e in errors), errors)

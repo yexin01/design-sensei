@@ -65,7 +65,7 @@ Section guides by kind are in the recipe/note files themselves; the common threa
 
 ## 3. Write a recipe
 
-A recipe (`kind: recipe`) is original step-by-step guidance: goal, when to use, prerequisites with versions read from the source's `package.json`, numbered steps with **your own** code, a verification checklist (responsive widths, `prefers-reduced-motion`, console errors, performance) and upstream references. Recipes may call a library's public API; they must not reproduce code from sources whose reuse class is not `copy_with_attribution`.
+A recipe (`kind: recipe`) is original step-by-step guidance: goal, when to use, prerequisites with versions read from the source's `package.json`, numbered steps with **your own** code, a verification checklist (responsive widths, `prefers-reduced-motion`, console errors, performance) and upstream references. Recipes may call a library's public API; they must not reproduce code from sources whose reuse class is not `copy_with_attribution`. A pattern's `recipe` names such a note; a short recipe may instead live in the pattern's own `knowledge_doc`, which `recipe` then names.
 
 ## 4. Verify
 

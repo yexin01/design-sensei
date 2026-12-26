@@ -488,8 +488,9 @@ def validate_docs(markdown: _Markdown) -> List[knowledge.Doc]:
         if linked is not None and linked.meta and pid not in _strings(linked.meta.get("pattern_ids")):
             report.warn(where, "knowledge_doc %s does not list this pattern in its pattern_ids" % linked.rel)
         recipe = by_rel.get(str(pat.get("recipe")))
-        if recipe is not None and recipe.meta and recipe.meta.get("kind") != "recipe":
-            report.error(where, "recipe %s is not a note of kind 'recipe'" % recipe.rel)
+        # a short recipe may be folded into the pattern's own knowledge note; any other note is a wrong link
+        if recipe is not None and recipe is not linked and recipe.meta and recipe.meta.get("kind") != "recipe":
+            report.error(where, "recipe %s is neither a note of kind 'recipe' nor the pattern's knowledge_doc" % recipe.rel)
     report.note("%d knowledge note(s); %d file citation(s) verified, %d not checkable" % (len(docs), markdown.verified, markdown.unchecked))
     return docs
 
