@@ -60,17 +60,28 @@ def _image_sizing_selectors(ctx: Context) -> Dict[str, List[Selector]]:
 StyleConstants = Dict[str, Dict[str, Optional[Set[str]]]]  # per file: what the objects it keeps in constants set
 _OBJECT_CONSTANT = re.compile(r"\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)[^=;{]{0,200}=\s*(?=\{)")  # with or without a type
 _NAME_ALONE = re.compile(r"\{?\s*([A-Za-z_$][\w$]*)\s*\}?$")
+# style.height = h, style = other, { style = {} }, Object.assign(style, ...)
+_SET_AGAIN = re.compile(r"(\b(?:const|let|var)\s+)?(?<![\w$.])([A-Za-z_$][\w$]*)(?:\??\.[\w$]+|\[[^\]\n]{0,80}\])*\s*=(?![=>])|\bObject\.assign\(\s*([\w$]+)")
+_PARAMETERS = re.compile(r"\bfunction\b[^(){};]{0,80}\(([^()]{0,400})\)|\(([^()]{0,400})\)\s*(?::[^=(){};]{0,80})?=>|([A-Za-z_$][\w$]*)\s*=>")
 
 
 def _style_constants(source: SourceFile) -> Dict[str, Optional[Set[str]]]:
-    """The properties set by each object that a constant of this file stands for; None when they cannot all be read."""
+    """The properties set by each object that a constant of this file stands for; None when they cannot all be read, when it is set
+    again or filled in later, or when a parameter has the same name."""
     code, out = source.scan.code, {}  # type: str, Dict[str, Optional[Set[str]]]
+    for m in _SET_AGAIN.finditer(code):
+        if not m.group(1):
+            out[m.group(2) or m.group(3)] = None
+    for m in _PARAMETERS.finditer(code):
+        out.update(dict.fromkeys(re.findall(r"[A-Za-z_$][\w$]*", m.group(m.lastindex or 0))))
     for m in _OBJECT_CONSTANT.finditer(code):
+        known = out.get(m.group(1), set())  # the same name in two components of a file: whatever either of them sets
+        if known is None:
+            continue
         text = code[m.end():m.end() + MAX_EXPRESSION]
         entries = object_entries(text[:closing(text, 0)])
         keys = None if entries is None else [key for key, _ in entries]
-        known = out.get(m.group(1), set())  # the same name in two components of a file: whatever either of them sets
-        out[m.group(1)] = None if keys is None or known is None or None in keys else known | {css_name(key) for key in keys if key}
+        out[m.group(1)] = None if keys is None or None in keys else known | {css_name(key) for key in keys if key}
     return out
 
 
@@ -118,7 +129,7 @@ def _images(ctx: Context) -> None:
             continue
         if node.has("width") and node.has("height"):
             continue
-        near = [node] + list(itertools.islice(node.ancestors(), 3))
+        near = [node] + [n for n in itertools.islice(node.ancestors(), 3) if n.lname != "template"]
         loose = len(near) == 1 and not source.is_document  # returned by a component, or kept in a constant
         if loose and source.rel not in by_class:
             by_class[source.rel] = any(map(_sizes_images, (t for n in source.scan.nodes for t in ctx.tokens(n))))

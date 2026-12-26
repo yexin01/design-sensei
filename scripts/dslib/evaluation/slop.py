@@ -485,9 +485,10 @@ def _color_scheme(ctx: Context, variables: Dict[str, str]) -> None:
             if any(not v and _DARK_UTILITY.match(u) for v, u in map(split_variants, ctx.tokens(node))):
                 ctx.add("TECH-005", source.rel, node.line, "dark page")
                 return
+    parts = [node for s in documents for node in s.scan.nodes if node.lname not in ("html", "body")]
+    sections = {name for node in parts for name in ctx.tokens(node)}
     # a switch for the theme says "dark" too, as in <button data-theme="dark">
-    parts = [node for s in documents for node in s.scan.nodes if node.lname not in ("html", "body", "button", "input", "label", "option", "select", "a")]
-    sections = {name for node in parts for name in ctx.tokens(node)} | {"%s=%s" % (a.name, a.value) for node in parts for a in node.attrs if a.kind == "str"}
+    sections |= {"%s=%s" % (a.name, a.value) for node in parts if node.lname not in ("button", "input", "label", "option", "select", "a") for a in node.attrs if a.kind == "str"}
     for entry in ctx.entries:
         if any(d.prop.startswith(("--", "background")) for d in entry.rule.decls) and (
                 any(re.search(r"color-scheme:\s*dark", query) for query in entry.media()) or any(_turns_page_dark(selector, sections) for selector in entry.rule.selectors)):

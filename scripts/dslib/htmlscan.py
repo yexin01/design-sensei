@@ -557,7 +557,7 @@ class _Markup(object):
         if end is None:
             return i + 1
         inner = text[i + 1:end - 1]
-        if parent is not None and re.sub(r"/\*.*?\*/", "", inner, flags=re.DOTALL).strip():
+        if parent is not None and re.sub(r"/\*.*?(?:\*/|\Z)", "", inner, flags=re.DOTALL).strip():
             parent.exprs.append((inner, self.lines.at(i)))
         return end
 

@@ -28,7 +28,7 @@ from typing import AbstractSet, Callable, Dict, Iterable, List, NamedTuple, Opti
 from .. import color as colour
 from .. import cssscan
 from ..htmlscan import Node
-from .common import MAX_CANDIDATES, InlineStyle, Selector, Compound, element_tag, expand_is, font_size_px, inline_style, length_px, matches, parse_selector, specificity, split_variants
+from .common import MAX_CANDIDATES, NUMBER, InlineStyle, Selector, Compound, element_tag, expand_is, font_size_px, inline_style, length_px, matches, parse_selector, specificity, split_variants
 from .context import Context, StyleEntry
 from .jsexpr import Classes, classes_of
 from .overlay import REPLACED, covered_elements, stretched_behind
@@ -43,7 +43,7 @@ _EXEMPT_SELECTOR = re.compile(r":disabled|\.(?:is-)?disabled|--disabled|\[(?:ari
                               r"|(?<![\w.#-])(?:hr|svg|path)(?![\w-])")
 _NOT_TEXT = re.compile(r"<|icon|logo|svg|image|avatar|emoji", re.IGNORECASE)  # an expression child that renders no words
 _LARGE = 24.0  # assumed for a size that cannot be worked out: only what fails even large text is then reported
-_SHORTHAND_SIZE = re.compile(r"(?:^|\s)(\d*\.?\d+(?:px|rem|pt))(?=\s|/|$)")
+_SHORTHAND_SIZE = re.compile(r"(?:^|\s)(" + NUMBER + r"(?:px|rem|pt))(?=\s|/|$)")
 
 
 def _declared_size(d: cssscan.Decl, variables: Dict[str, str], parent: float) -> Optional[float]:

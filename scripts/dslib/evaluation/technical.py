@@ -9,7 +9,7 @@ from .common import LINK_COMPONENTS, is_dom, visible_text_nodes
 from .context import Context
 from .project import MAX_BLOCKS, MAX_BYTES, MAX_ELEMENTS, MAX_FILES
 
-_TO_TOP = re.compile(r"\b(?:back|return|scroll|go|jump|to)\b.*\btop\b|^\W*top\W*$|\u2191", re.IGNORECASE)  # "#" is the address of the page's top
+_TO_TOP = re.compile(r"\b(?:back|return|scroll|go|jump|to)\b.{0,80}\btop\b|^\W*top\W*$|\u2191", re.IGNORECASE)  # "#" is the address of the page's top
 _LINK_KEY = re.compile(r"(?:[{,\n]|\*/)[ \t]*[\"']?(?:href|to|url|link)[\"']?\s*:\s*$")  # in a list of links that markup is built from
 _PART_OF_MORE = re.compile(r"\s*[+|]")  # "#" + id, or a type: "#" | string
 _TOGGLE = re.compile(r"^data-(?:bs-)?(?:toggle|dismiss|slide)$")  # Bootstrap makes a button of such a link

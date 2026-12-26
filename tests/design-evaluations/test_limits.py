@@ -44,6 +44,13 @@ CASES = {
     "wide-elements": ("a.html", "<!doctype html><title>t</title>" + '<div style="width: 624px">x</div>' * 15000),
     "wide-elements-nested": ("a.html", "<!doctype html><title>t</title>" + '<div style="width: 624px">' * 15000),
     "siblings-without-outline": ("a.jsx", "export const A = () => <div>" + '<button className="outline-none">x</button>' * 6000 + "</div>;\n"),
+    # patterns that began again at each repetition of what they look for
+    "row-of-digits": ("a.jsx", '<button className="max-sm:p-[' + "1" * 120000 + 'x]">a</button>;\n'),
+    "row-of-icons": ("a.jsx", 'import { X } from "' + "-icons-a" * 25000 + '.";\n'),
+    "row-of-names": ("a.scss", "@keyframes a { to { left: 1px } }\n.x{@include " + "respect" * 23000 + ";animation:a 1s}"),
+    "row-of-brackets": ("a.css", "[" * 50000 + "{outline:none}"),
+    "row-of-utilities": ("a.jsx", '<button className="outline-none ' + "focus:top-0 " * 40000 + '">a</button>;\n'),
+    "row-of-declarations": ("a.css", "*{opacity:1}" * 200 + ",".join(".a%d:focus" % i for i in range(48)) + "{outline:none;" + "opacity:1;" * 30000 + "}"),
     # a name that stands for a hundred others, each of them for a hundred more
     "query-bomb": ("a.css", "@custom-media --a %s;\n" % ("(--a) " * 160) + "@media (--a) { .a { color: red } }\n" * 400),
 }

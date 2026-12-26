@@ -72,7 +72,7 @@ _TRANSIENT_MARKERS = (
     "failed to connect",
 )
 _NOT_FOUND_MARKERS = ("repository not found", "not found", "does not appear to be a git repository", "could not read from remote", "not our ref")
-_URL_RE = re.compile(r"'[a-z][a-z+.-]*://[^']*'|\b[a-z][a-z+.-]*://\S+")
+_URL_RE = re.compile(r"'[a-z][a-z+.-]{1,15}://[^']*'|\b[a-z][a-z+.-]{1,15}://\S+")
 _QUOTED_RE = re.compile(r"'[^'\s]+'")
 _AUTH_MARKERS = ("authentication failed", "terminal prompts disabled", "permission denied (", "could not read username")
 

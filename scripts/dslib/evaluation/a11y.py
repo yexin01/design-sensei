@@ -11,8 +11,8 @@ from .. import color as colour
 from .. import cssscan
 from ..htmlscan import Node
 from .colors import _foreign_classes
-from .common import (LINK_COMPONENTS, MAX_CANDIDATES, Compound, SelectorIndex, class_tokens, closing, covers, element_tag, expand_is, has_accessible_name, has_naming_attribute,
-                     icon_imports, inline_decls, is_dom, is_icon, parse_selector, specificity, split_variants)
+from .common import (LINK_COMPONENTS, MAX_CANDIDATES, NUMBER, Compound, SelectorIndex, class_tokens, closing, covers, element_tag, expand_is, has_accessible_name, has_naming_attribute,
+                     icon_imports, inline_decls, is_dom, is_icon, parse_selector, specificity, split_selector, split_variants)
 from .jsexpr import classes_of, names_in
 from .context import Context, StyleEntry
 from .project import SourceFile
@@ -42,12 +42,15 @@ def removes_outline(decl: cssscan.Decl) -> bool:
     return decl.prop == "outline-width" and value in ("0", "0px")
 
 
+_SIZE = re.compile(r"^([-+]?" + NUMBER + r")[a-z]*$")
+
+
 def _seen(value: str) -> bool:
     """Would this outline, shadow, border or fill draw something? Not without any size or colour; ``var()`` may."""
     for layer in cssscan.split_list(value):
         parts = cssscan.tokens(layer)
         colours = [found for found in map(colour.parse_color, parts) if found is not None]
-        sizes = [float(m.group(1)) for m in (re.match(r"^([-+]?\d*\.?\d+)[a-z]*$", part) for part in parts) if m]
+        sizes = [float(m.group(1)) for m in (_SIZE.match(part) for part in parts) if m]
         unknown = any(part.startswith(("$", "@")) or "(" in part and colour.parse_color(part) is None for part in parts)
         if not (colours and all(c.a == 0 for c in colours)) and (any(sizes) or not sizes or unknown):
             return True
@@ -56,9 +59,12 @@ def _seen(value: str) -> bool:
 
 _OUTLINE_PARTS = ("outline", "outline-style", "outline-width")
 # these move the element, bring it into view or draw it differently ...
-_CHANGES = re.compile(r"^(?:transform|translate|scale|rotate|filter|opacity|visibility|clip|clip-path|stroke(?:-\w+)?|fill|top|right|bottom|left|inset(?:-[\w-]+)?)$")
+_CHANGES = re.compile(r"^(?:transform|translate|scale|rotate|filter|opacity|visibility|clip|clip-path|stroke(?:-(?:width|opacity|dasharray|dashoffset))?|fill|top|right|bottom|left"
+                      r"|inset(?:-(?:block|inline)(?:-(?:start|end))?)?)$")
 # ... except with a value like these. Such a one shows something only where it undoes another: "top: 0" of a skip link that waits above the page
 _LEAVES = re.compile(r"^(?:none|auto|visible|1|100%|0[a-z%]*|(?:translate|rotate|skew)\w*\((?:[\s,]*0[a-z%]*)+\s*\)|scale\w*\(\s*1\s*\)|inherit|initial|unset)$")
+# and these tell only by comparison: a skip link that waits beside the page has a margin until it is reached
+_UNDOES = re.compile(r"^(?:margin(?:-(?:top|right|bottom|left|(?:block|inline)(?:-(?:start|end))?))?|position|width|height|text-indent)$")
 _NOT_FOCUSED = re.compile(r":not\(\s*:focus(?:-visible|-within)?\s*\)")
 _PASSING = re.compile(r":(?:hover|active|disabled|target)(?![-\w])")  # states that come and go without the focus
 
@@ -69,7 +75,7 @@ class _Resting(object):
     def __init__(self, ctx: Context):
         pairs = []  # type: List[Tuple[str, Tuple[str, Dict[str, str], bool]]]
         for entry in ctx.entries:
-            decls = {} if entry.keyframes() else {d.prop: d.value.strip().lower() for d in entry.rule.decls if _CHANGES.match(d.prop)}
+            decls = {} if entry.keyframes() else {d.prop: d.value.strip().lower() for d in entry.rule.decls if _CHANGES.match(d.prop) or _UNDOES.match(d.prop)}
             unread = bool(entry.rule.mixes or entry.rule.applies)
             if decls or unread and not entry.keyframes():
                 resting = (_NOT_FOCUSED.sub("", selector).strip() or "*" for selector in entry.rule.selectors)
@@ -79,9 +85,23 @@ class _Resting(object):
     def differs(self, entry: StyleEntry, d: cssscan.Decl) -> bool:
         """Does a rule for the same element, without focus, set this property to something else?"""
         value = d.value.strip().lower()
-        for target in (_FOCUS_PSEUDO.sub("", selector).strip() or "*" for selector in entry.rule.selectors):
+        for target in map(_unfocused, entry.rule.selectors):
             for selector, decls, unread in itertools.islice(self.index.candidates(target), MAX_CANDIDATES):
-                if (unread or decls.get(d.prop, value) != value) and (covers(selector, target) or covers(target, selector)):
+                if (unread and _CHANGES.match(d.prop) or decls.get(d.prop, value) != value) and (covers(selector, target) or covers(target, selector)):
+                    return True
+        return False
+
+    def undone(self, tokens: List[str]) -> bool:
+        """Does a focus utility undo what a stylesheet says about one of these classes: ``focus:top-0`` for ``.skip { top: -4rem }``?"""
+        props = set()  # type: Set[str]
+        for variants, utility in map(split_variants, tokens):
+            plain = _PLAIN_UTILITY.match(utility) if any("focus" in v for v in variants) else None
+            if plain:
+                props |= {{"brightness": "filter"}.get(plain.group(1), plain.group(1))} | ({"transform"} if plain.group(1) in ("scale", "translate", "rotate") else set())
+        for token in dict.fromkeys(tokens if props else ()):
+            for selector, decls, unread in itertools.islice(self.index.candidates("." + token), MAX_CANDIDATES):
+                if token in parse_selector(selector).compounds[-1].classes and (
+                        unread or any(prop in props and (not _LEAVES.match(value) or prop == "opacity" and value.startswith("0")) for prop, value in decls.items())):
                     return True
         return False
 
@@ -89,10 +109,10 @@ class _Resting(object):
 def _indicators(entry: StyleEntry, resting: _Resting) -> List[cssscan.Decl]:
     """Declarations that could be a visible focus indicator."""
     out = []
-    for d in entry.rule.decls:
+    for d in {d.prop: d for d in entry.rule.decls}.values():  # the last of each is the one that counts
         value = d.value.strip().lower()
-        if _CHANGES.match(d.prop):
-            if not _LEAVES.match(value) or resting.differs(entry, d):
+        if _CHANGES.match(d.prop) or _UNDOES.match(d.prop):
+            if _CHANGES.match(d.prop) and not _LEAVES.match(value) or resting.differs(entry, d):
                 out.append(d)
         elif value in ("none", "0", "transparent", "inherit", "initial", "unset"):
             continue
@@ -108,13 +128,23 @@ def _indicators(entry: StyleEntry, resting: _Resting) -> List[cssscan.Decl]:
     return out
 
 
-# a focus pseudo-class, the class of its polyfill, or the attribute a library sets on the item the keyboard is on
-_FOCUS_PSEUDO = re.compile(r":focus(?:-visible|-within)?(?![-\w])|(?::global\()?\.(?:(?:is|has)-)?focus(?:ed|-visible)?(?![-\w])\)?|\[(?:data-highlighted|data-active|data-focus[-\w]*|data-selected|aria-selected)(?:=[^\]]*)?\]")
-_HAS_FOCUS = re.compile(r":has\(([^()]*(?::focus(?:-visible|-within)?(?![-\w])|\[data-(?:highlighted|focus))[^()]*)\)")
+# a focus pseudo-class; a class for it, of the polyfill or a library; one that ends in it (.field--focused, .ant-input-focused); or the
+# attribute a library sets on the item the keyboard is on
+_FOCUS_PSEUDO = re.compile(r":focus(?:-visible|-within)?(?![-\w])"
+                           r"|(?::global\()?\.(?:(?:is|has|Mui|cdk|p)-)?(?:keyboard-)?focus(?:ed|-visible|Visible)?(?![-\w\\])\)?"
+                           r"|(?P<thing>\.(?!(?:no|not|un|hide|disable|without)[-_])[-\w]+?)(?:[-_]{1,2}(?:is-|keyboard-)?focus|(?<=[a-z\d])Focus)(?:ed|-visible|Visible)?(?![-\w\\])"
+                           r"|\[(?:data-highlighted|data-active|data-focus[-\w]*|data-selected|aria-selected)(?:=[^\]]*)?\]")
+_HAS_FOCUS = re.compile(r":has\(([^()]{0,200}?(?::focus(?:-visible|-within)?(?![-\w])|\[data-(?:highlighted|focus))[^()]*)\)")
 _HAS_ANY_FOCUS = re.compile(r":has\(\s*:focus(?:-visible|-within)?\s*\)")  # :focus-within in other words
+
+
+def _unfocused(selector: str) -> str:
+    """The same element, whether it has the focus or not: ``.btn`` for ``.btn:focus``, ``.field`` for ``.field--focused``."""
+    return _FOCUS_PSEUDO.sub(lambda m: m.group("thing") or "", selector).strip() or "*"
+
+
 _CONTROL = re.compile(r"btn|button|link|input|field|search|control|select|tab|menu|option|toggle|switch|check|radio|slider|trigger|chip|close|nav", re.IGNORECASE)
 _FOCUSABLE_TAGS = ("a", "button", "input", "select", "textarea", "summary")
-_COMBINATOR = re.compile(r"(\s*[>+~]\s*|\s+)(?![^()]*\))")
 _LIST_ITEM = frozenset("cell choice command day entry item listitem menuitem option result row suggestion tab treeitem".split())  # what a bare [data-highlighted] is for
 _CONTAINER = re.compile(r"(?:popup|popover|dialog|drawer|modal|positioner|backdrop|viewport|overlay|list)$", re.IGNORECASE)  # focused by script
 
@@ -137,6 +167,7 @@ def _focusable(selector: str) -> bool:
 _WORD = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])")
 _BY_KEYBOARD = frozenset("focus focused keyboard tabbing".split())
 _BY_POINTER = frozenset("mouse pointer touch touchevents".split())
+_PREFIXES = frozenset("app c cdk js mat o t u ui".split())  # what a library puts before all its names: .cdk-mouse-focused, .u-mouse-user
 _HOW = _BY_KEYBOARD | _BY_POINTER | frozenset("active added current data device enabled has input intent is js last method modality mode nav navigating navigation source "
                                               "true type used user uses using visible what whatinput whatintent with within".split())
 
@@ -146,8 +177,11 @@ def _words(name: str) -> Set[str]:
 
 
 def _says(name: str, how: FrozenSet[str]) -> bool:
-    words = _words(name)
-    return bool(words & how) and words <= _HOW and words != {"pointer"}  # a class for the cursor
+    words = [word.lower() for word in _WORD.findall(name)]
+    said = set(words[1:] if words and words[0] in _PREFIXES else words)
+    if not said <= _HOW or said == {"pointer"}:  # a class for the cursor
+        return False
+    return bool(said & how) and (how is _BY_POINTER or not said & _BY_POINTER)  # "mouse-focused": in focus, but by the mouse
 
 
 def _states(compounds: Iterable[Compound]) -> Iterator[Tuple[str, bool]]:
@@ -170,9 +204,10 @@ def _keyboard_in_use(piece: str) -> bool:
 def _without_focus(selector: str) -> bool:
     """For what has the focus but not by keyboard, or not at all: it needs no indicator."""
     compounds = parse_selector(selector).compounds
+    own = itertools.chain(compounds[-1].attrs, (name for name in compounds[-1].classes if "focus" in name.lower()))
     return (any(_says(name, _BY_KEYBOARD) for name, missing in _states(compounds) if missing)
             or any(_says(name, _BY_POINTER) for name, missing in _states(compounds[:-1]) if not missing)
-            or any(_says(name, _BY_POINTER) for name in compounds[-1].attrs))
+            or any(_says(name, _BY_POINTER) for name in own))
 
 
 class Head(NamedTuple):
@@ -190,16 +225,16 @@ def _focus_heads(candidate: str) -> List[Head]:
     if wrapper:  # .field:has(input:focus) draws on the wrapper when .field input has the focus
         inner = wrapper.group(1).strip()
         candidate = candidate[:wrapper.start()] + " " + inner
-        field = _FOCUS_PSEUDO.sub("", inner).lstrip(">+~ ")
-        if field and "," not in field and _is_field(field):  # a field is taken to sit in its wrapper
+        field = _unfocused(inner).lstrip(">+~ ")
+        if field != "*" and "," not in field and _is_field(field):  # a field is taken to sit in its wrapper
             heads.append(Head([field], False))
-    pieces = _COMBINATOR.split(candidate.strip())
+    pieces = split_selector(candidate.strip())
     for i in range(0, len(pieces), 2):
         state = _FOCUS_PSEUDO.search(pieces[i])
         if not state:
             continue
-        own = re.sub(r"::?(?:before|after)(?![-\w])", "", _FOCUS_PSEUDO.sub("", pieces[i]))  # drawn on the element
-        own = re.sub(r":where\(\s*\)|:is\(\s*\)", "", own).strip()
+        own = re.sub(r"::?(?:before|after)(?![-\w])", "", _unfocused(pieces[i]))  # drawn on the element
+        own = re.sub(r":where\(\s*\)|:is\(\s*\)|^\*$", "", own).strip()
         if not own and i < len(pieces) - 1:
             continue  # ":focus .x" names none of the elements it is for: it cannot speak for all
         around = "".join(pieces[j] + pieces[j + 1] for j in range(0, i, 2) if not _keyboard_in_use(pieces[j]))
@@ -220,7 +255,7 @@ def _leaves_out(selector: str, target: Compound) -> bool:
 
 def _focus_replaces(heads: List[Head], removal: str) -> bool:
     """Does the focus selector described by ``heads`` target the elements that ``removal`` strips?"""
-    target = _FOCUS_PSEUDO.sub("", removal).strip() or "*"
+    target = _unfocused(removal)
     last = parse_selector(target).compounds[-1]
     for selectors, within, items in heads:
         if any(covers(s, target, ignore_pseudos=("root", "enabled", "not")) and not _leaves_out(s, last) for s in selectors):
@@ -228,7 +263,7 @@ def _focus_replaces(heads: List[Head], removal: str) -> bool:
         if items and any(_LIST_ITEM & _words(name) for name in itertools.chain(last.classes, last.attrs)):
             return True
         if within:  # focus inside a wrapper: fields sit in one, and so does whatever the removal reaches through it
-            outer = _COMBINATOR.split(target)
+            outer = split_selector(target)
             if _is_field(target) or any(covers(s, "".join(outer[:i + 1])) for s in selectors for i in range(0, len(outer) - 2, 2)):
                 return True
     return False
@@ -255,7 +290,7 @@ class Replacements(object):
         self.further = [c for c in candidates if any(head.within or head.items for head in c.heads)]  # these reach further than they name
 
     def candidates(self, removal: str) -> Iterator[Candidate]:
-        yield from self.index.candidates(_FOCUS_PSEUDO.sub("", removal).strip() or "*")
+        yield from self.index.candidates(_unfocused(removal))
         yield from self.further
 
 
@@ -288,8 +323,8 @@ def _focus_rules(ctx: Context, resting: _Resting) -> Replacements:
 
 def _replaced(replacements: Replacements, resting: _Resting, entry: StyleEntry, selector: str, written: str) -> bool:
     """``selector``: one of the selectors that the ``written`` one, with its ``:is()``, stands for."""
-    last = parse_selector(selector).compounds[-1]
-    in_focus = any(p.split("(")[0] in _FOCUS for p in last.pseudos) or any(_says(name, _BY_KEYBOARD) for name in last.classes)
+    in_focus = any(p.split("(")[0] in _FOCUS for p in parse_selector(selector).compounds[-1].pseudos) or any(
+        "focus" in m.group().lower() for m in _FOCUS_PSEUDO.finditer(selector.replace(":focus-within", "")))
     if in_focus and any(d.prop not in _OUTLINE_PARTS for d in _indicators(entry, resting)):
         return True
     removal_weight = specificity(parse_selector(written))
@@ -302,7 +337,7 @@ def _replaced(replacements: Replacements, resting: _Resting, entry: StyleEntry, 
             continue
         if applied or any(d.prop not in _OUTLINE_PARTS for d in indicators) or any(d.important for d in indicators):
             return True
-        drawn_on = _COMBINATOR.split(candidate.strip())[-1]
+        drawn_on = split_selector(candidate.strip())[-1]
         if not _FOCUS_PSEUDO.search(drawn_on) or "::" in drawn_on or ":focus-within" in drawn_on or _HAS_FOCUS.search(drawn_on):
             return True  # drawn on another box than the one stripped, so the cascade does not set them against each other
         weight = specificity(parse_selector(candidate))
@@ -314,21 +349,24 @@ def _replaced(replacements: Replacements, resting: _Resting, entry: StyleEntry, 
 
 _STATE_VARIANT = re.compile(r"focus|^(?:data|aria|peer|group)-")
 _FOCUS_VARIANT = re.compile(r"focus")
-_WITHIN_VARIANT = re.compile(r"focus-within|has-\[.*(?:focus|highlighted)")
+_WITHIN_VARIANT = re.compile(r"focus-within|has-\[.{0,200}(?:focus|highlighted)")
 _PEER_VARIANT = re.compile(r"^peer-.*focus")
 _GROUP_VARIANT = re.compile(r"^group-.*focus")
 
 
 def _shows_focus(tokens: List[str], variant: "re.Pattern" = _STATE_VARIANT) -> bool:
     """A utility that could draw the focus: behind a focus variant, or behind a state a component library sets."""
-    split = [({"focus" if v == "focus-visible" else v for v in variants}, utility) for variants, utility in map(split_variants, tokens)]
-    colourless = [(m.group(1), when) for when, m in ((when, _NO_COLOUR.match(u)) for when, u in split) if m]
+    split = [(frozenset("focus" if v == "focus-visible" else v for v in variants), utility) for variants, utility in map(split_variants, dict.fromkeys(tokens))]
+    colourless = {(m.group(1), when) for when, m in ((when, _NO_COLOUR.match(u)) for when, u in split) if m}
+    by_kind = {}  # type: Dict[str, Set[str]]
+    for _, u in split:
+        by_kind.setdefault(u.lstrip("-").split("-")[0], set()).add(u)
     for when, u in split:
         if not any(variant.search(v) for v in when):
             continue
         plain = _PLAIN_UTILITY.match(u)
         if plain:
-            if any(other != u and re.match("-?%s-" % plain.group(1), other) for _, other in split):
+            if len(by_kind[plain.group(1)]) > 1:
                 return True
         elif _FOCUS_UTILITY.match(u) and not _UNSEEN_UTILITY.search(u):
             # transparent whenever it is there; "dark:focus:ring-transparent" leaves the ring of light mode
@@ -440,7 +478,7 @@ def _outlines(ctx: Context) -> None:
         tokens = ctx.tokens(node)
         token = _removes_by_utility(tokens)
         inline = next((d for d in inline_decls(node) if removes_outline(d)), None)
-        if not (token or inline and not forced) or _shows_focus(tokens) or _may_be_styled_in_code(node) or nearby.shows(node):
+        if not (token or inline and not forced) or _shows_focus(tokens) or resting.undone(tokens) or _may_be_styled_in_code(node) or nearby.shows(node):
             continue
         if token:
             ctx.add("A11Y-002", source.rel, node.line, "%s on <%s> with no clear focus: or focus-visible: style in its place" % (token, node.name))
@@ -483,8 +521,9 @@ _CLICK = re.compile(r"^(?:onclick(?:capture)?|\(click\)|@click(?:\..*)?|v-on:cli
 # elements that do nothing when pressed; other lower-case tags may be a canvas library's (<mesh>, <group>)
 _PLAIN = frozenset("div span p li ul ol dl dt dd section article aside header footer main nav figure figcaption img svg table thead tbody tr td th "
                    "h1 h2 h3 h4 h5 h6 i b em strong small blockquote pre code time address form fieldset legend picture".split())
-# the items of a widget that holds the focus itself and takes the keys for them
+# the items of a widget that may hold the focus itself and take the keys for them, and what such a widget is
 _ITEM_ROLES = frozenset("option menuitem menuitemcheckbox menuitemradio treeitem tab gridcell row".split())
+_ITEM_HOLDERS = frozenset("combobox grid listbox menu menubar tablist toolbar tree treegrid".split())
 _STOP_ONLY = re.compile(r"^\s*(?:\(?\s*(\w+)\s*\)?\s*=>\s*\{?\s*\1\.(?:stopPropagation|preventDefault)\(\)\s*;?\s*\}?|\$event\.stopPropagation\(\))?\s*$")
 
 
@@ -523,6 +562,7 @@ def _images(ctx: Context) -> None:
 
 
 def _clicks(ctx: Context) -> None:
+    points = {}  # type: Dict[str, bool]  # by file: does something in it say which item is active, as the field of a combobox does?
     for source, node in ctx.nodes():
         if not is_dom(node, source.dialect) or node.lname not in _PLAIN:
             continue
@@ -533,14 +573,19 @@ def _clicks(ctx: Context) -> None:
             continue
         if any((d.lname == "a" and d.has("href")) or d.lname in ("button", "input", "select", "textarea") for d in node.descendants()):
             continue
-        if node.static("role") in _ITEM_ROLES and any(a.has("aria-activedescendant") or a.has("role") and a.has("tabindex", "tabIndex") for a in node.ancestors()):
-            continue
+        around = []  # type: List[Node]
+        if node.static("role") in _ITEM_ROLES:
+            around = list(node.ancestors())
+            if source.rel not in points:
+                points[source.rel] = any(n.has("aria-activedescendant") for n in source.scan.nodes)
+            if points[source.rel] or any(a.static("role") in _ITEM_HOLDERS and (a.has("tabindex", "tabIndex") or a.spread) for a in around):
+                continue
         missing = []
         if not node.has("role"):
             missing.append("role")
         if not node.has("tabindex", "tabIndex"):
             missing.append("tabindex")
-        if not any(_KEY_HANDLER.match(a.name) for a in node.attrs):
+        if not any(_KEY_HANDLER.match(a.name) for n in itertools.chain((node,), around) for a in n.attrs):
             missing.append("a key handler")
         if missing:
             ctx.add("A11Y-004", source.rel, node.line, "click handler on <%s> without %s" % (node.name, ", ".join(missing)))
@@ -579,10 +624,11 @@ def _tab_order(ctx: Context) -> None:
 # a property that may become the name of what is inside
 _MAY_NAME = re.compile(r"label|title|text|tip$|hint|(?<!-)description|content|children|props$", re.IGNORECASE)
 # components that tie a label to the field inside them ...
-_FIELD_ROW = re.compile(r"(?:Label|Field|^Form(?:Item|Control|Row|Element|Entry|Input))(?:\.Root)?$")
+_FIELD_ROW = re.compile(r"^Labell?ed|(?:Label|Field|^Form(?:Item|Control|Row|Element|Entry|Input))(?:\.Root)?$")
 # ... and those that do when they hold one, or are given its text
 _MAY_HOLD_LABEL = re.compile(r"(?:^FormGroup|^Form\.\w+|Combo[Bb]ox|Autocomplete|Picker)(?:\.Root)?$")
-# React Aria names the buttons inside these, and the ones with these slots
+# React Aria names the buttons inside these, and the ones with these slots. The first few are names that nobody else uses
+_REACT_ARIA = re.compile(r"(?:SearchField|NumberField|ComboBox|RangeCalendar)$")
 _NAMES_ITS_BUTTONS = re.compile(r"(?:SearchField|NumberField|Combo[Bb]ox|Autocomplete|Picker|Calendar)$")
 _NAMED_SLOTS = frozenset("chevron clear decrement drag increment next previous remove".split())
 
@@ -620,14 +666,14 @@ _TEXT_FIELDS = frozenset(("Input", "InputBase", "OutlinedInput", "TextField", "T
 
 def _unnamed_component(node: Node, icons: set, aria: bool) -> Tuple[str, str]:
     """(rule, what is wrong) for a component whose name can only come from what is written here; ("", "") for others.
-    ``aria``: the file uses React Aria."""
+    ``aria``: the project uses React Aria."""
     if node.spread or any(_MAY_NAME.search(a.name) for a in node.attrs):
         return "", ""
     if node.name in _TEXT_FIELDS:
         return ("A11Y-011", "has a placeholder but no label") if node.has("placeholder") else ("", "")
     if node.name not in _BUTTONS | LINK_COMPONENTS or node.has("name", "alt") or not any(c.lname == "svg" or is_icon(c, icons) for c in node.children):
         return "", ""
-    if node.static("slot") in _NAMED_SLOTS or any(_NAMES_ITS_BUTTONS.search(a.name) and (aria or _holds_label(a)) for a in node.ancestors()):
+    if node.static("slot") in _NAMED_SLOTS or any(_NAMES_ITS_BUTTONS.search(a.name) and (aria or _REACT_ARIA.search(a.name) or _holds_label(a)) for a in node.ancestors()):
         return "", ""
     # a tooltip that takes its text as a property may name the button too
     if any("tooltip" in a.lname and any(_MAY_NAME.search(attr.name) for attr in a.attrs) for a in node.ancestors()) or has_accessible_name(node, icons):
@@ -638,8 +684,9 @@ def _unnamed_component(node: Node, icons: set, aria: bool) -> Tuple[str, str]:
 def _names(ctx: Context) -> None:
     static_for, dynamic_for = _label_targets(ctx)
     from_scripts = _named_by_scripts(s for s in ctx.scripted() if s.dialect in ("js", "jsx"))
+    aria = any("react-aria" in s.text for s in ctx.sources)
     for source in ctx.scripted():
-        icons, aria = icon_imports(source), "react-aria" in source.text
+        icons = icon_imports(source)
         named = (from_scripts, _named_by_scripts((source,)))  # two sets: joining them for every file would cost files times names
 
         def filled_later(node: Node, named: tuple = named) -> bool:

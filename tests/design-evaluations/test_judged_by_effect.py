@@ -44,10 +44,12 @@ class FocusStylesThatDrawNothing(Samples):
         self.compare("A11Y-002", "a.scss",
                      [".skip { top: -40px }\n.skip:focus { outline: none; top: 0 }", ".skip { transform: translateY(-100%) }\n.skip:focus { outline: 0; transform: none }",
                       ".bar .skip { opacity: 0 }\n.skip:focus { outline: none; opacity: 1 }", ".skip:not(:focus) { clip-path: inset(50%) }\n.skip:focus { outline: none; clip-path: none }",
+                      ".skip { position: absolute; margin-left: -9999px }\n.skip:focus { outline: none; margin-left: 0 }", ".skip { position: absolute; left: -99em }\n.skip:focus { outline: none; position: static }",
                       ".skip { @include hidden }\n.skip:focus { outline: none; clip: auto }", ".btn:focus { outline: none; transform: translateY(-2px) }", ".btn { opacity: .8; &:focus { outline: none; opacity: 1 } }"],
                      [".btn:focus { outline: none; %s }" % what for what in ("transform: none", "transform: translate(0, 0)", "filter: none", "opacity: 1", "top: 0", "visibility: visible", "rotate: 0deg",
                                                                               "stroke-width: 0", "clip-path: none", "scale: 1")] +
-                     [".btn { top: 0 }\n.btn:focus { outline: none; top: 0 }", ".btn:hover { transform: scale(1.05) }\n.btn:focus { outline: none; transform: none }",
+                     [".btn { top: 0 }\n.btn:focus { outline: none; top: 0 }", ".btn { @include base }\n.btn:focus { outline: none; position: relative; margin: 0 }", ".btn { position: relative }\n.btn:focus { outline: none; position: relative }",
+                      ".btn:hover { transform: scale(1.05) }\n.btn:focus { outline: none; transform: none }",
                       ".other { top: -40px }\n.btn:focus { outline: none; top: 0 }"], "%s\n")
 
     def test_declarations(self):
@@ -84,6 +86,24 @@ class FocusStylesThatDrawNothing(Samples):
                       ".no-touch .btn:focus { outline: none }", ".btn:not(.no-focus-ring):focus { outline: none }", ".btn:not([data-focus-hidden]):focus { outline: none }",
                       ".focus-trap-button { outline: none; border: 1px solid #ccc }", ".focus-mode-button { outline: none; background: #25e }", ".btn:not(.tab):focus { outline: none }",
                       ".btn:focus { outline: none }\n.keyboard-shortcuts .btn:focus " + ring], "%s\n")
+
+    def test_states_that_a_library_names(self):
+        own = [".ant-input:focus, .ant-input-focused", ".Mui-focused", ".MuiButton-root.Mui-focusVisible", ".form-control--focused", ".select__control--is-focused", ".field.p-focus", ".inputFocused",
+               ".btn.cdk-keyboard-focused", ".ant-select-focused:not(.ant-select-disabled) .ant-select-selector", ".select2-container--focus .select2-selection", ".btn:focus .btn-inner"]
+        self.compare("A11Y-002", "a.css", own, [".btn.no-focus", ".btn.hide-focus", ".focus-ring-button", "[data-active] .btn"], "%s { outline: 0; border-color: #4096ff; box-shadow: 0 0 0 2px #0591ff }\n")
+        self.compare("A11Y-002", "a.css", [], own, "%s { outline: 0; color: blue }\n")  # it says that it has the focus, and shows nothing
+        self.compare("A11Y-002", "a.css", [".btn--focused", ".btn.Mui-focusVisible", ".btn-focus", ".btn.cdk-keyboard-focused", "body .btn:focus-visible"], [".other--focused", ".btn-focusable", ".btn-no-focus"],
+                     ".btn { outline: none }\n%s { box-shadow: 0 0 0 3px blue }\n")
+        self.compare("A11Y-002", "a.css", [".cdk-mouse-focused .btn:focus", ".btn.cdk-mouse-focused", ".u-mouse-user .btn:focus", ".btn:focus:not(.cdk-keyboard-focused)"],
+                     [".btn-touch .icon:focus", ".btn.cdk-keyboard-focused", ".mouse-pad .btn:focus"], "%s { outline: none }\n")
+
+    def test_a_utility_that_undoes_a_stylesheet(self):
+        self.check("A11Y-002", [{"a.jsx": BUTTON % utilities, "a.css": style} for utilities, style in (
+                       ("skip outline-none focus:top-0", ".skip { position: absolute; top: -4rem }"), ("fade outline-none focus:opacity-100", ".fade { opacity: 0 }"),
+                       ("skip outline-none focus:translate-y-0", ".bar .skip { transform: translateY(-100%) }"), ("skip outline-none focus:top-0", ".skip { @apply absolute -top-10 }"))],
+                   [{"a.jsx": BUTTON % utilities, "a.css": style} for utilities, style in (
+                       ("skip outline-none focus:top-0", ".skip { top: 0 }"), ("skip outline-none focus:top-0", ".other { top: -4rem }"), ("skip outline-none focus:left-0", ".skip { top: -4rem }"),
+                       ("fade outline-none focus:opacity-100", ".fade { opacity: 1 }"), ("fade outline-none focus:opacity-100", ".fade:hover { opacity: .5 }"), ("skip outline-none top-0", ".skip { top: -4rem }"))])
 
     def test_what_a_focus_rule_speaks_for(self):
         ring = "{ box-shadow: 0 0 0 3px blue }"
@@ -143,22 +163,26 @@ class NamesOfComponents(Samples):
                      ICONS + "import * as Lucide from 'lucide-react';\nexport default () => %s;\n")
 
     def test_icons_of_other_packages_and_of_the_project(self):
-        for where in ("@remixicon/react", "iconoir-react", "react-icons/fa6", "@phosphor-icons/react", "@fluentui/react-icons", "@primer/octicons-react", "@/components/icons", "./icons/close", "../social-icons"):
+        for where in ("@remixicon/react", "iconoir-react", "react-icons/fa6", "@phosphor-icons/react", "@fluentui/react-icons", "@primer/octicons-react", "@/components/icons", "./icons/close", "../social-icons",
+                      "iconsax-react", "@material-symbols-svg/react", "react-ionicons", "@icon-park/react", "@mui/icons-material", "@acme/icons"):
             self.check("A11Y-012", [("a.tsx", "import { Close } from '%s';\nexport default () => <button type='button'><Close /> Close</button>;\n" % where)],
                        [("a.tsx", "import { Close } from '%s';\nexport default () => <button type='button'><Close /></button>;\n" % where),
                         ("a.tsx", "import * as All from '%s';\nexport default () => <Button><All.Close /></Button>;\n" % where)])
         for where in ("./icon-button", "./lexicons", "@/components/iconography", "./close"):
             self.check("A11Y-012", [("a.tsx", "import { Close } from '%s';\nexport default () => <button type='button'><Close /></button>;\n" % where)], [])
-        self.check("A11Y-012", [("a.tsx", "import { CloseLabel } from './icons';\nexport default () => <button type='button'><CloseLabel /></button>;\n"),
-                                ("a.tsx", "import { Logo } from './icons';\nexport default () => <button type='button'><Logo /></button>;\n")],
-                   [("a.tsx", "import { GithubLogo } from '@phosphor-icons/react';\nexport default () => <button type='button'><GithubLogo /></button>;\n")])
+        # what else is kept with the icons may hold words, a logo above all
+        shown = "import %s from '%s';\nexport default () => <button type='button'><%s /></button>;\n"
+        self.check("A11Y-012", [("a.tsx", shown % ("{ %s }" % name, where, name)) for name, where in (
+                       ("CloseLabel", "./icons"), ("Logo", "./icons"), ("AcmeLogo", "@/components/icons"), ("AcmeLogo", "@acme/icons"), ("Brand", "./icons"), ("UserRow", "./icons"), ("EmptyState", "./empty-icon"))]
+                       + [("a.tsx", shown % ("SiteLogo", "./icons/site-logo", "SiteLogo")), ("a.tsx", shown % ("UserRow", "./row-with-icon", "UserRow"))],
+                   [("a.tsx", shown % ("{ GithubLogo }", "@phosphor-icons/react", "GithubLogo")), ("a.tsx", shown % ("Close", "./close-icon", "Close")), ("a.tsx", shown % ("Close", "../icon", "Close"))])
 
     def test_a_component_names_what_is_inside_only_when_it_can(self):
         """A wrapper called FormProvider or EmojiPicker says nothing about the label of a field."""
         self.compare("A11Y-011", "a.tsx",
                      ["<FormField name='email'><input type='email' /></FormField>", "<FormItem><input type='email' /></FormItem>", "<Form.Group controlId='e'><Form.Label>Email</Form.Label><input type='email' /></Form.Group>",
                       "<FormGroup label='Email'><input type='email' /></FormGroup>", "<ComboBox label='Pet'><input /></ComboBox>", "<DatePicker {...props}><input /></DatePicker>",
-                      "<Combobox><Label>Pet</Label><input /></Combobox>", "<HStack as='label'><input type='checkbox' /> Remember me</HStack>"],
+                      "<Combobox><Label>Pet</Label><input /></Combobox>", "<HStack as='label'><input type='checkbox' /> Remember me</HStack>", "<Labelled text='Email'><input type='email' /></Labelled>"],
                      ["<FormProvider><input type='email' /></FormProvider>", "<FormContainer><input type='email' /></FormContainer>", "<FormModal><textarea /></FormModal>", "<FormGroup><input type='email' /></FormGroup>",
                       "<EmojiPicker><input type='text' /></EmojiPicker>", "<Combobox><input /></Combobox>", "<FormGroup><Label htmlFor='other'>Email</Label><input type='email' /></FormGroup>"],
                      "export default () => <form>%s</form>;\n")
@@ -166,13 +190,22 @@ class NamesOfComponents(Samples):
                      ["<Button slot='previous'><X /></Button>", "<Button slot='remove'><X /></Button>", "<Calendar><Label>Day</Label><Button><X /></Button></Calendar>"],
                      ["<Button slot='end'><X /></Button>", "<Button slot='trigger'><X /></Button>", "<EmojiPicker><Button><X /></Button></EmojiPicker>", "<DatePicker><Button><X /></Button></DatePicker>"],
                      ICONS + "export default () => %s;\n")
-        self.check("A11Y-012", [("a.tsx", ICONS + "import { Button, Calendar } from 'react-aria-components';\nexport default () => <Calendar><Button><X /></Button></Calendar>;\n")], [])
+        calendar = ICONS + "import { Calendar } from '%s';\nexport default () => <Calendar><Button><X /></Button></Calendar>;\n"
+        wrapper = "export { Calendar } from 'react-aria-components';\n"
+        self.check("A11Y-012", [("a.tsx", calendar % "react-aria-components"), {"a.tsx": calendar % "./calendar", "calendar.tsx": wrapper}], [("a.tsx", calendar % "./calendar")])
+        self.compare("A11Y-012", "a.tsx", ["SearchField", "NumberField", "ComboBox"], ["Search", "Field"], ICONS + "export default () => <%s aria-label='Pet'><Input /><Button><X /></Button></%s>;\n")
 
     def test_the_options_of_a_list_that_takes_the_keys_itself(self):
         self.compare("A11Y-004", "a.tsx",
                      ["<ul role='listbox' tabIndex={0} aria-activedescendant={id}><li role='option' onClick={pick}>a</li></ul>", "<div role='menu' tabIndex={-1}><div role='menuitem' onClick={pick}>a</div></div>",
-                      "<div aria-activedescendant={id}><div role='option' onClick={pick}>a</div></div>"],
-                     ["<ul role='listbox'><li role='option' onClick={pick}>a</li></ul>", "<ul role='listbox' tabIndex={0}><li onClick={pick}>a</li></ul>", "<div role='option' tabIndex={0} onClick={pick}>a</div>"],
+                      "<div aria-activedescendant={id}><div role='option' onClick={pick}>a</div></div>",
+                      "<div><input role='combobox' aria-controls='l' aria-activedescendant={id} /><ul id='l' role='listbox'><li role='option' onClick={pick}>a</li></ul></div>",
+                      "<ul role='listbox' {...listProps}><li role='option' onClick={pick}>a</li></ul>",
+                      "<ul role='menu' onKeyDown={move}><li role='menuitem' tabIndex={-1} onClick={pick}>a</li></ul>"],
+                     ["<ul role='listbox'><li role='option' onClick={pick}>a</li></ul>", "<ul role='listbox' tabIndex={0}><li onClick={pick}>a</li></ul>", "<div role='option' tabIndex={0} onClick={pick}>a</div>",
+                      # a dialog or a region that takes the focus does nothing for the items in it
+                      "<div role='dialog' tabIndex={-1}><ul><li role='menuitem' onClick={pick}>a</li></ul></div>", "<div role='region' tabIndex={0}><div role='option' onClick={pick}>a</div></div>",
+                      "<main role='main' tabIndex={-1}><div role='tab' onClick={pick}>a</div></main>", "<div onKeyDown={close}><div role='button' tabIndex={0} onClick={pick}>a</div></div>"],
                      "export default () => %s;\n")
 
     def test_fields_named_only_by_a_placeholder(self):
@@ -245,22 +278,41 @@ class MotionBehindNames(Samples):
                       "@mixin motion-hover { &:hover { @content; } }\n.a { @include motion-hover { animation: slide 1s; } }", ".a { @include respond(tablet) { animation: slide 1s; } }",
                       "$wide: '(min-width: 60em)';\n.a { @media #{$wide} { animation: slide 1s; } }"], SLIDE + "%s\n")
 
-
     def test_mixins_that_only_sound_like_it(self):
         self.compare("MOT-001", "a.scss",
                      ["@include %s;" % name for name in ("reduced-motion", "respect-motion-preference", "no-motion", "motion-safe", "a11y-motion", "disable-animations", "noAnimation")],
-                     ["@include %s;" % name for name in ("safe-area-animation", "animation(slide-off .3s ease)", "animation-fill(no-repeat)", "animate-ok-button", "emotion-ok", "motion")],
+                     ["@include %s;" % name for name in ("safe-area-animation", "animation(slide-off .3s ease)", "animation-fill(no-repeat)", "animate-ok-button", "emotion-ok", "motion",
+                                                       "seamless-animation", "endless-animation", "book-animation", "motion-offset")],
                      SLIDE + ".a { %s animation: slide 1s }\n")
 
     def test_a_page_that_a_script_marks_as_still(self):
         off = " { animation: none !important; transition: none !important; scroll-behavior: auto !important }"
         self.compare("MOT-001", "a.css",
-                     ["html[data-motion='reduced'] *" + off, ".reduce-motion *" + off, ".no-animations .a" + off, "[data-reduce-motion] .a" + off, "html.reduced-motion .a { animation: none }"],
-                     ["html[data-motion='full'] *" + off, ".promotion *" + off, ".still .a" + off, ".reduce-motion .b" + off, ".reduce-motion .a { color: red }"], SLIDE + ".a { animation: slide 1s infinite }\n%s\n")
-        self.compare("MOT-007", "a.css", ["html[data-motion=off]" + off], ["html[data-page=home]" + off], "html { scroll-behavior: smooth }\n%s\n")
+                     ["html[data-motion='reduced'] *" + off, ".reduce-motion *" + off, ".no-animations .a" + off, "[data-reduce-motion] .a" + off, "html.reduced-motion .a { animation: none }",
+                      "#root[data-motion=off] *" + off, ".app.reduce-motion .a" + off, "html:not(.motion-ok) .a" + off, ".a[data-reduced-motion=true]" + off],
+                     ["html[data-motion='full'] *" + off, ".promotion *" + off, ".still .a" + off, ".reduce-motion .b" + off, ".reduce-motion .a { color: red }",
+                      ".piano-animation *" + off, "html:not(.loaded) .a" + off], SLIDE + ".a { animation: slide 1s infinite }\n%s\n")
+        self.compare("MOT-007", "a.css", ["html[data-motion=off]" + off, "[data-motion=off]" + off, ":root.reduce-motion" + off], ["html[data-page=home]" + off, ".a.reduce-motion" + off],
+                     "html { scroll-behavior: smooth }\n%s\n")
+        # the mark adds to the weight of its rule, so the order does not matter; and a page can be marked for what moves
+        self.compare("MOT-001", "a.css", [".reduce-motion .a { animation: none }\n.a { animation: slide 1s }", "html:not(.reduce-motion) .a { animation: slide 1s }", ".motion-ok .a { animation: slide 1s }"],
+                     [".still .a { animation: none }\n.a { animation: slide 1s }", "html:not(.loaded) .a { animation: slide 1s }"], SLIDE + "%s\n")
+
+    def test_a_class_that_switches_motion_off_for_one_element(self):
+        off = " { animation: none !important; transition: none !important }"
+        self.compare("MOT-001", "a.css", ["*" + off + "\n"], [], "@media (prefers-reduced-motion: reduce) { %s }\n" + SLIDE + ".a { animation: slide 1s infinite }\n")
+        self.compare("MOT-001", "a.css", [], [selector + off for selector in (".no-animation", ".animate-none", ".no-motion", ".without-animation", ".a.no-animation", ".a[data-animation='false']",
+                                                                              ".card.no-animation .a", ".b .no-animation")],
+                     SLIDE + ".a { animation: slide 1s infinite }\n%s\n")
+
+    def test_a_rule_for_what_is_in_the_page_is_for_everything(self):
+        moving, still = SLIDE + ".a { animation: slide 1s }\n", "@media (prefers-reduced-motion: reduce) { %s { animation: none } }\n"
+        quiet, loud = (("body .a", "html .a", ":root .a", "html body .a"), (".page .a", "body > .a"))
+        self.check("MOT-001", *([{"a.css": moving, "b.css": still % one} for one in group] for group in (quiet, loud)))
+        self.compare("MOT-007", "a.css", [":root", "html", "*"], ["body", "main"], "html { scroll-behavior: smooth }\n@media (prefers-reduced-motion: reduce) { %s { scroll-behavior: auto !important } }\n")
 
     def test_a_name_without_a_duration_does_not_bring_the_motion_back(self):
-        self.compare("MOT-001", "a.css", ["animation-name: slide"], ["animation: slide 1s", "animation-name: slide; animation-duration: 1s"],
+        self.compare("MOT-001", "a.css", ["animation-name: slide"], ["animation: slide 1s", "animation-name: slide; animation-duration: 1s", "animation-name: slide }\n.a.b[data-open] { animation-duration: 1s"],
                      SLIDE + ".a.b.c { %s }\n@media (prefers-reduced-motion: reduce) { .a { animation: none } }\n")
 
     def test_a_hook_that_hands_the_scroll_position_on_moves_nothing(self):
@@ -276,10 +328,25 @@ class SpaceForImages(Samples):
                       "const all = urls.map((u) => <img src={u} alt='' />);\nexport const A = () => <p className='[&_img]:h-full'>{all}</p>;"],
                      ["const LOGO = { opacity: 0.5 };\nexport const A = () => <p><img src={a} alt='' style={LOGO} /></p>;", "export const A = () => <p><img src={a} alt='' style={{ opacity: o }} /></p>;",
                       "export const A = () => <img src={a} alt='' />;", "const all = urls.map((u) => <img src={u} alt='' />);\nexport const A = () => <p className='h-full'>{all}</p>;"], "%s\n")
+        self.check("PERF-001", [("a.vue", "<template><img :src='a' alt='' class='photo'></template>\n<style scoped>.card .photo { height: 200px }</style>\n")],
+                   [("a.vue", "<template><img :src='a' alt='' class='photo'></template>\n<style scoped>.card .photo { width: 200px }</style>\n")])
+        # what is around the image in a whole page is there to see, however little of it is written
+        self.compare("PERF-001", "a.html", ["img"], [".card img"], "<!doctype html><title>t</title><style>%s { height: 9px }</style><img src=a alt=''>")
         loose = "export const A = () => <img src={a} alt='' />;\n"
         for css, expected in ((".card img { width: 100%; height: 100% }", False), (".card img { width: 100% }", True), (".card .logo { height: 40px }", True)):
             with self.subTest(css):
                 self.assertEqual("PERF-001" in self.codes(self.site({"a.jsx": loose, "a.css": css}, name="loose%d" % len(css))), expected)
+
+
+    def test_a_style_object_that_may_have_changed_by_then(self):
+        shown = "return <p><img src={a} alt='' style={box} /></p>; }"
+        self.compare("PERF-001", "a.jsx",
+                     ["export function A({ h }) { const box = { borderRadius: 8 }; box.height = h; " + shown, "export function A({ h }) { const box = {}; box['height'] = h; " + shown,
+                      "export function A({ size }) { let box = { opacity: 1 }; box = Object.assign(box, size); " + shown, "export function A({ size }) { const box = { opacity: 1 }; Object.assign(box, size); " + shown,
+                      "export function A({ big }) { let box = { opacity: 1 }; if (big) box = bigBox; " + shown, "const box = { opacity: 1 };\nexport function A({ box, a }) { " + shown,
+                      "const box = { opacity: 1 };\nexport const A = (box) => { " + shown, "const box = { opacity: 1 };\nexport function A(props) { const { box = {} } = props; " + shown],
+                     ["export function A({ h }) { const box = { borderRadius: 8 }; other.height = h; " + shown, "const box = { opacity: 1 };\nexport function A({ a }) { if (box == a) return; " + shown,
+                      "const box = { opacity: 1 };\nexport function A({ boxes }) { " + shown, "const box: CSSProperties = { opacity: 1 };\nexport function A() { const h = box.height; " + shown])
 
 
 class SizesOfRealControls(Samples):
@@ -320,11 +387,14 @@ class SizesOfRealControls(Samples):
                       "<div className='absolute w-[900px] blur-3xl'>x</div>", "<div className='overflow-x-auto'><p className='w-[900px]'>x</p></div>", "<div className='w-[320px]'>x</div>",
                       "<img alt='' src='a' className='w-[900px] h-auto' />", "<div style={{ width: 900, maxWidth: '100%' }}>x</div>", "new ImageResponse(<div style={{ width: 1200 }}>x</div>)",
                       "<div className='hidden w-[900px] lg:block'>x</div>", "<div className='hidden lg:block'><p className='w-[900px]'>x</p></div>",
-                      "<ScrollArea><div><p className='w-[900px]'>x</p></div></ScrollArea>", "<CarouselContent><div className='w-[900px]'>x</div></CarouselContent>",
+                      *("<%s><div><p className='w-[900px]'>x</p></div></%s>" % (name, name) for name in (
+                          "ScrollArea", "PerfectScrollbar", "Scrollbars", "Scrollbar", "ScrollViewer", "ScrollSyncPane", "ScrollMenu", "HorizontalScroll", "ScrollTable", "ScrollInner", "SimpleBar", "Scroll.Root")),
+                      "<CarouselContent><div className='w-[900px]'>x</div></CarouselContent>",
                       "<HorizontalScroll><p className='w-[900px]'>x</p></HorizontalScroll>", "<ScrollView.Content><p className='w-[900px]'>x</p></ScrollView.Content>"],
                      ["<div className='w-[900px]'>x</div>", "<div className='min-w-[60rem]'>x</div>", "<div style={{ width: 900 }}>x</div>", "<iframe title='m' src='a' className='w-[900px]' />",
                       "<div><ScrollArea /><p className='w-[900px]'>x</p></div>", "<Card><p className='w-[900px]'>x</p></Card>", "<ScrollReveal><p className='w-[900px]'>x</p></ScrollReveal>",
-                      "<TableOfContents><p className='w-[900px]'>x</p></TableOfContents>", "<ScrollProgress><p className='w-[900px]'>x</p></ScrollProgress>"],
+                      "<TableOfContents><p className='w-[900px]'>x</p></TableOfContents>", "<ScrollProgress><p className='w-[900px]'>x</p></ScrollProgress>"]
+                     + ["<%s><p className='w-[900px]'>x</p></%s>" % (name, name) for name in ("FadeOnScroll", "SmoothScroll", "ScrollToTop", "ScrollAnimation", "ScrollFadeIn", "ScrollLinkedText")],
                      "export default () => %s;\n")
         image = '<img alt="" src=a style="width: 900px">'
         self.check("RESP-006", [("a.html", "<style>img { max-width: 100% }</style>" + image)], [("a.html", image), ("a.css", "img.hero { width: 900px }")])
@@ -373,6 +443,7 @@ class DarkPages(Samples):
                       "<style>:host-context(.dark) { background: #111 }</style>"], page)
         # a switch for the theme is no dark part of the page
         self.compare("TECH-005", "index.html", [], ["<style>[data-theme='dark'] { --bg: #111 }</style>"], page.replace("<p>x</p>", "<button data-theme=dark>Dark</button>"))
+        self.compare("TECH-005", "index.html", ["<style>.dark { background: #111; color: #fff }</style>"], [], page.replace("<p>x</p>", "<a class=dark href=x>Buy</a>"))  # a class on a link is how it looks
         self.compare("TECH-005", "index.html", ["<style>:host(.dark) { background: #111 }</style>"], [], page)
         section = page.replace("<p>x</p>", "<footer class=dark>x</footer>")
         self.compare("TECH-005", "index.html", ["<style>.dark { --bg: #111 }</style>"], ["<style>:root.dark { --bg: #111 }</style>", "<style>html.dark { --bg: #111 }</style>"], section)
@@ -405,6 +476,7 @@ class WhatAScanCovers(regressions.Base):
             with mock.patch("dslib.paths.user_home", return_value=home.resolve()):
                 return json.loads(self.cli(str(folder), "--json")[1])["skipped_folders"]
         self.assertEqual(skipped(shop), ["dist"])
+        self.assertEqual(skipped(shop / "src"), [])  # it may be the src of a project that nothing marks
         (shop / ".git").mkdir()
         self.assertEqual(skipped(shop), ["dist"])
         self.assertEqual(skipped(shop / "src"), [])  # a part of the src of a repository, whichever folder is named
