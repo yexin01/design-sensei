@@ -654,7 +654,9 @@ class MatchingWork(Base):
         self.assertLess(self.calls(colors, rules + "<div>x</div>" * 1000), 1000)
 
 
-class StructureAndFrameworkSyntax(Base):
+class Cases(Base):
+    """Helpers for quiet/loud tables; holds no tests, so that subclasses do not repeat any."""
+
     PAGE = "<!doctype html><html lang=en><head><title>t</title><meta name=viewport content='width=device-width%s'></head><body>%s</body></html>"
 
     def check(self, rule, quiet, loud):
@@ -666,6 +668,8 @@ class StructureAndFrameworkSyntax(Base):
     def page(self, body, viewport=""):
         return ("index.html", self.PAGE % (viewport, body))
 
+
+class StructureAndFrameworkSyntax(Cases):
     def test_documents(self):
         shell = "<!doctype html><html lang=en><head><title>t</title></head><body><noscript>You need JavaScript to run this app.</noscript><div id=root></div></body></html>"
         self.check("A11Y-009", [("index.html", shell)], [self.page("<p>one two three four</p>")])
@@ -717,7 +721,7 @@ class FilledByAScript(Base):
             self.assertEqual([found.count("A11Y-012"), found.count("A11Y-013")], [2, 1])
 
 
-class ResponsiveContext(StructureAndFrameworkSyntax):
+class ResponsiveContext(Cases):
     def test_fields_scrollers_and_screens(self):
         self.check("RESP-004", [("a.jsx", 'const A = () => <input className="text-sm max-md:text-base" />;\n'),
                                 ("a.jsx", 'const A = () => <input className="text-sm any-pointer-coarse:text-base" />;\n'),
@@ -765,7 +769,7 @@ class ContrastThatCannotBeKnown(Base):
                 self.assertEqual(len(self.contrast(files, "l%d" % number)), 1)
 
 
-class MotionInContext(StructureAndFrameworkSyntax):
+class MotionInContext(Cases):
     def test_overrides_loops_effects_and_drags(self):
         spin = "@keyframes spin { to { transform: rotate(360deg) } } .tools>img { animation: spin 9s infinite }"
         self.check("MOT-001", [("a.css", spin + "@media (prefers-reduced-motion: reduce) { .grid .tools>img, .grid * { animation: none } }"),
@@ -783,12 +787,68 @@ class MotionInContext(StructureAndFrameworkSyntax):
                    [("a.jsx", "useEffect(() => {\n  gsap.to('.x', { x: 1 });\n}, []);\n"), ("a.jsx", "useEffect(() => { const l = new Lenis(); }, []);\n")])
 
 
-class StyleTellPrecision(StructureAndFrameworkSyntax):
+class StyleTellPrecision(Cases):
     def test_a_card_colour_and_an_unchanged_weight_are_neither(self):
-        self.check("SLOP-005", [("a.jsx", 'const A = () => <div className="card"><div className="bg-card">x</div></div>;\n')],
-                   [("a.jsx", 'const A = () => <div className="card"><div className="price-card">x</div></div>;\n')])
+        boxes = 'const A = () => <>%s</>;\n'
+        card = '<div className="%s rounded-lg border shadow-sm">x</div>\n'
+        self.check("SLOP-005", [("a.jsx", boxes % ('<div className="bg-card rounded-lg">x</div>\n' * 6))],
+                   [("a.jsx", boxes % (card % "price-card" * 6))])
         self.check("SLOP-013", [("a.jsx", 'const A = () => <a className="font-semibold hover:font-semibold">x</a>;\n')],
                    [("a.jsx", 'const A = () => <a className="hover:font-bold">x</a>;\n')])
+
+
+class SampledFalsePositives(Cases):
+    """Each case was a wrong finding in the sample drawn from real projects."""
+
+    def test_focus_indicators_that_exist(self):
+        removed = ".tab { outline: none }\n"
+        self.check("A11Y-002", [("a.css", removed + ".tab:focus-visible { outline: 2px solid color-mix(in srgb, red 50%, transparent) }"),
+                               ("a.css", removed + ".tab:focus-visible::before { outline: 2px solid blue }"),
+                               ("a.css", ":where(dialog) { outline: none }")],
+                   [("a.css", removed + ".tab:focus-visible { outline: 2px solid transparent }"), ("a.css", ":where(button) { outline: none }")])
+        self.check("A11Y-002", [("a.css", ".row { outline: none }\n.row[data-active] { background: #eee }"), ("a.css", ".MenuPopup { outline: 0 }"),
+                               ("a.css", ".switch button:focus-visible { outline: 0; outline: 2px solid gray }"),
+                               ("a.tsx", 'const v = cva("cn-button outline-none");\n'),
+                               ("a.css", ".box:focus-within { outline: 2px solid blue }\n.box input:focus { outline: none }")],
+                   [("a.css", ".popover-trigger { outline: none }"), ("a.css", ".a-button { outline: 2px solid red; outline: 0 }"),
+                    ("a.tsx", 'const v = cva("inline-flex outline-none");\n')])
+
+    def test_variables_that_a_theme_redefines(self):
+        tokens = ":root { --ink: #fafafa }\n"
+        light = ':root[data-theme="light"] { --ink: #18181b }\n:root[data-theme="light"] .cta { background: #fff; color: var(--ink) }'
+        self.check("A11Y-016", [("a.css", tokens + light)], [("a.css", tokens + ".cta { background: #fff; color: var(--ink) }")])
+
+    def test_things_that_do_not_move(self):
+        spin = "@keyframes spin { to { transform: rotate(360deg) } }\n"
+        self.check("MOT-001", [("a.css", spin + ".a { animation: spin 1s linear infinite paused }"),
+                               ("a.css", spin + ".a { animation: spin 1s infinite; animation-play-state: paused }")],
+                   [("a.css", spin + ".a { animation: spin 1s linear infinite }")])
+        self.check("MOT-004", [("a.css", ".a { transition: 0s 0s height }")], [("a.css", ".a { transition: height 0.2s }")])
+        self.check("MOT-005", [("a.css", ".a { transition: 100ms ease; transition-property: height }")],
+                   [("a.css", ".a { transition-property: height; transition: 100ms ease }")])
+        self.check("MOT-006", [("a.js", "function tick() { requestAnimationFrame(tick); }\nrequestAnimationFrame(tick);\n")],
+                   [("a.svelte", "<script>\n  $effect(() => {\n    const tick = () => { requestAnimationFrame(tick); };\n    tick();\n  });\n</script>\n")])
+
+    def test_urls_gradients_cards_and_specifications(self):
+        url = "const u = `https://fonts.googleapis.com/css2?family=${name}:wght@${weight}%s`;\n"
+        self.check("PERF-008", [("a.js", url % "&display=swap"), ("a.js", "const help = 'https://fonts.googleapis.com/css2?family=\u2026';\n")],
+                   [("a.js", url % "")])
+        self.check("SLOP-001", [("a.css", ".a { background: linear-gradient(90deg, #ff0000, #8b5cf6, #ec4899, #00ff00) }"),
+                                ("a.css", ".a { background: radial-gradient(#8b5cf6, transparent), radial-gradient(#ec4899, transparent) }")],
+                   [("a.css", ".a { background: linear-gradient(90deg, #6366f1, #a855f7) }")])
+        head = '<!doctype html><html lang="en"><head><title>T</title>%s</head><body></body></html>'
+        self.check("RESP-001", [("index.html", head % '<script src="https://www.w3.org/Tools/respec/respec-w3c" class="remove"></script>')],
+                   [("index.html", head % "")])
+
+
+class OptInRules(Base):
+    def test_they_are_reported_only_when_named(self):
+        root = self.site({"a.css": "".join(".w%d { will-change: transform }\n" % i for i in range(4))})
+        for argv, expected in (((), False), (("--select", "PERF"), True), (("--select", "all"), True)):
+            code, out, _ = self.cli(str(root), "--json", *argv)
+            self.assertEqual("PERF-003" in {f["rule"] for f in json.loads(out)["findings"]}, expected, argv)
+        rules = json.loads(self.cli("--rules", "--json")[1])["rules"]
+        self.assertEqual({r["id"] for r in rules if r["opt_in"]}, {"ART-002", "PERF-003", "RESP-002", "SLOP-013"})
 
 
 class OwnGuidance(Base):

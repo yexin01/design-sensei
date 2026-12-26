@@ -81,8 +81,9 @@ def _gradient_values(entry: StyleEntry):
 def _purple_gradients(ctx: Context, variables: Dict[str, str]) -> None:
     for entry in ctx.entries:
         for d in _gradient_values(entry):
-            stops = _stops(d.value, variables)
-            if any(map(_is_purple, stops)) and sum(1 for s in stops if _is_purple(s) or _is_companion(s)) >= 2:
+            # one gradient of only these hues: a rainbow or a mesh of single colours is something else
+            layers = (_stops(layer, variables) for layer in cssscan.split_list(d.value))
+            if any(len(stops) >= 2 and any(map(_is_purple, stops)) and all(_is_purple(s) or _is_companion(s) for s in stops) for stops in layers):
                 ctx.add("SLOP-001", entry.source.rel, d.line, _heuristic("indigo/violet/purple gradient on %s" % entry.rule.selectors[0]))
     for source, node in ctx.nodes():
         utilities = [u for _, u in map(split_variants, ctx.tokens(node))]
@@ -102,35 +103,6 @@ def _clipped_headlines(ctx: Context) -> None:
         if "bg-clip-text" in utilities and any(u.startswith(("bg-gradient", "bg-linear", "from-")) for u in utilities):
             if any(re.match(r"^h[1-3]$", n.lname) or _HEADINGISH.search(" ".join(ctx.tokens(n)).lower()) for n in [node] + list(node.ancestors())):
                 ctx.add("SLOP-002", source.rel, node.line, _heuristic("gradient-clipped headline text"))
-
-
-def _glows(value: str, variables: Dict[str, str]) -> bool:
-    text = resolve(value, variables) or ""
-    for layer in cssscan.split_list(text):
-        parts = cssscan.tokens(layer)
-        lengths = [p for p in parts if length_px(p) is not None]
-        if "inset" in parts or len(lengths) < 3 or length_px(lengths[0]) or length_px(lengths[1]) or (length_px(lengths[2]) or 0) < 16:
-            continue
-        for part in parts:
-            found = colour.parse_color(part)
-            if found is not None and colour.color_to_oklch(found)[1] >= 0.06:
-                return True
-    return False
-
-
-def _glass_and_glow(ctx: Context, variables: Dict[str, str]) -> None:
-    places = []  # type: List[Tuple[str, int]]
-    for entry in ctx.entries:
-        for d in entry.rule.decls:
-            if (d.prop == "backdrop-filter" and "blur(" in d.value) or (d.prop in ("box-shadow", "text-shadow") and _glows(d.value, variables)):
-                places.append((entry.source.rel, d.line))
-                break
-    for source, node in ctx.nodes():
-        if any(u.startswith(("backdrop-blur", "shadow-[0_0_", "drop-shadow-[0_0_")) and u != "backdrop-blur-none" for _, u in map(split_variants, ctx.tokens(node))):
-            places.append((source.rel, node.line))
-    for page in ctx.per_page(places):
-        if len(page) >= 4:
-            ctx.add("SLOP-003", page[3][0], page[3][1], _heuristic("blur or glow surfaces in %d places" % len(page)), once=True)
 
 
 def _centred(ctx: Context, node: Node, centering: List[Tuple[str, StyleEntry]]) -> bool:
@@ -201,10 +173,11 @@ def _hero_and_three_cards(ctx: Context) -> None:
 def _card_like(ctx: Context, node: Node) -> bool:
     if node.name == "Card":
         return True
-    tokens = ctx.tokens(node)
-    if any(_CARD_CLASS.search(t) and "__" not in t for t in tokens):
+    if node.lname in ("button", "input", "select", "textarea"):
+        return False
+    utilities = {u for v, u in map(split_variants, ctx.tokens(node)) if not v}
+    if any(_CARD_CLASS.search(u) and "__" not in u for u in utilities):
         return True
-    utilities = {u for v, u in map(split_variants, tokens) if not v}
     return (any(u.startswith("rounded") for u in utilities) and any(u == "shadow" or u.startswith("shadow-") and u != "shadow-none" for u in utilities)
             and "border" in utilities)
 
@@ -223,8 +196,6 @@ def _cards(ctx: Context) -> None:
     utility = {}  # type: Dict[Tuple[str, ...], List[Tuple[str, int]]]
     for source, node in ctx.nodes():
         if _card_like(ctx, node):
-            if any(_card_like(ctx, a) for a in node.ancestors()):
-                ctx.add("SLOP-005", source.rel, node.line, _heuristic("card nested inside a card"))
             key = tuple(sorted(u for u in ctx.tokens(node) if u.startswith(("rounded", "shadow", "border"))))
             if key:
                 utility.setdefault(key, []).append((source.rel, node.line))
@@ -284,19 +255,6 @@ def _eyebrows(ctx: Context) -> None:
                 labelled.append(node.line)
         if len(labelled) >= 3 and len(labelled) >= 0.75 * headings:
             ctx.add("SLOP-007", source.rel, labelled[0], _heuristic("an eyebrow label sits above %d of %d headings" % (len(labelled), headings)))
-
-
-def _accent_words(ctx: Context) -> None:
-    for source in ctx.scripted():
-        lines = []
-        for node in source.scan.nodes:
-            if node.lname not in ("h1", "h2", "h3") or not node.texts:
-                continue
-            accents = [c for c in node.children if c.lname in ("span", "em", "mark") and (c.has("class", "className", "style") or c.lname != "span")]
-            if len(accents) == 1 and 0 < len(accents[0].text().split()) <= 2:
-                lines.append(node.line)
-        if len(lines) >= 3:
-            ctx.add("SLOP-008", source.rel, lines[0], _heuristic("%d headlines single out one accented word" % len(lines)))
 
 
 def _side_tabs(ctx: Context, variables: Dict[str, str]) -> None:
@@ -504,12 +462,10 @@ def check(ctx: Context) -> None:
     variables = root_variables(ctx.entries)
     _purple_gradients(ctx, variables)
     _clipped_headlines(ctx)
-    _glass_and_glow(ctx, variables)
     _hero_and_three_cards(ctx)
     _cards(ctx)
     _emoji_icons(ctx)
     _eyebrows(ctx)
-    _accent_words(ctx)
     _side_tabs(ctx, variables)
     _uniform_spacing(ctx)
     _placeholder_copy(ctx)

@@ -6,8 +6,10 @@
   <script>
     debugger
     renderer.setPixelRatio(window.devicePixelRatio);
-    function loop() { requestAnimationFrame(loop); }
-    loop();
+    onMounted(() => {
+      function loop() { requestAnimationFrame(loop); }
+      loop();
+    });
   </script>
 </head>
 <body>

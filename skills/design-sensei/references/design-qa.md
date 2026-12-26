@@ -16,7 +16,7 @@ Load it before a release, for a review or audit, or when asked for a score; an o
 ## Run order
 
 1. Project checks: build, type-check, lint, tests (the project's own commands from `package.json`).
-2. `design-sensei eval <project-dir>` (`design-sensei` is the launcher path written in SKILL.md). Options: `--verbose` (info findings), `--json`, `--format github|sarif`, `--fail-on warning`, `--select`/`--ignore`, `--rules`. Exit 1 means an error (or a warning when asked to fail on warnings). For one colour pair: `${CLAUDE_SKILL_DIR}/scripts/design-sensei contrast '#777' '#fff'`.
+2. `design-sensei eval <project-dir>` (`design-sensei` is the launcher path written in SKILL.md). Options: `--verbose` (info findings), `--json`, `--format github|sarif`, `--fail-on warning`, `--select`/`--ignore` (`--select all` adds rules that are often wrong), `--rules`. Exit 1 means an error (or a warning when asked to fail on warnings). For one colour pair: `${CLAUDE_SKILL_DIR}/scripts/design-sensei contrast '#777' '#fff'`.
 3. Browser verification (below).
 4. Score the ten categories, write the report.
 
@@ -29,14 +29,14 @@ Codes are `design-sensei eval` rule ids; "partial" means the linter covers a thi
 - Check: the brief from step 2 (audience, style, type, colour, layout, surfaces, motion) is visible in the result; tokens exist and are used; one primary style and at most one supporting influence.
 - Evidence: the written brief; token definitions (`:root` custom properties, Tailwind theme, DESIGN.md); screenshots at 1280 and 375.
 - Pass: every brief decision can be pointed at in code and in a screenshot. Concern: one decision drifted or is applied inconsistently. Fail: no recognisable direction, or contradicts the brief.
-- Automated: partial, info only. ART-002 (no tokens), ART-003 (colours bypass tokens), ART-004 (z-index), TYPO-005 (default fonts).
+- Automated: partial, info only. ART-003 (colours bypass tokens), ART-004 (z-index), TYPO-005 (default fonts).
 
 ### 2. Visual differentiation
 
 - Check against the tells and the two guess tests in [anti-slop](anti-slop.md), both generations. See also [[taste-skill-anti-generic-ui-checklist]] and [[taste-skill-redesign-audit-protocol]].
 - Evidence: list each tell found or ruled out, with a screenshot reference; on a new persuade or experience page, note the one major decision deliberately changed from the default.
 - Pass: no unexplained tells (heuristic). Concern: tells present with a stated reason, or direction rests on one trick. Fail: reads as the default template.
-- Automated: partial. SLOP-001..015 flag common AI-default patterns (advisory heuristics, never failures).
+- Automated: partial. The SLOP rules flag common AI-default patterns (advisory heuristics, never failures).
 - State differentiation relative to the brief or the previous version, never in absolute terms. Operate and read screens, and work
   inside an existing system, are meant to be predictable: judge them on consistency with the system.
 
@@ -59,7 +59,7 @@ Codes are `design-sensei eval` rule ids; "partial" means the linter covers a thi
 - Check: no horizontal scroll, reflow at 320 px, sensible in-between widths, touch targets, hover alternatives, dvh/svh, heavy effects gated. Details: [responsive design](responsive-design.md).
 - Evidence: screenshots at 375, 768, 1280, 1920; `scrollWidth` vs `clientWidth` per width.
 - Pass: all four widths composed with no overflow. Concern: awkward at an in-between width. Fail: overflow, clipped or unreachable content, desktop-only interactions.
-- Automated: RESP-001..006 (viewport, technique, `100vh`, field text under 16 px, targets under 24 px, fixed widths), A11Y-005 (zoom blocked).
+- Automated: RESP-001, RESP-003..006 (viewport, `100vh`, field text under 16 px, targets under 24 px, fixed widths), A11Y-005 (zoom blocked).
 
 ### 6. Motion quality
 
@@ -80,7 +80,7 @@ Codes are `design-sensei eval` rule ids; "partial" means the linter covers a thi
 - Check: Core Web Vitals "good" thresholds (LCP at or under 2.5 s, INP at or under 200 ms, CLS at or under 0.1) and the project's `performance_budget` (`initial_js_kb`, `lcp_ms`, `cls`, `max_webgl_canvases`); number of live WebGL canvases; DPR cap; offscreen pause; image dimensions; fonts; dependency count. See [performance](performance.md).
 - Evidence: Lighthouse or a performance trace; network request list with transfer sizes (JS total, largest assets); canvas count; throttled-CPU frame behaviour. Lab numbers are not field numbers: say "lab".
 - Pass: within budget, measured. Concern: over budget on one metric or not measured on a mid-range device. Fail: LCP/CLS well outside thresholds, unbounded render loops, multiple full-viewport canvases.
-- Automated: PERF-001, PERF-003..012 (dimensions, hero loading, fonts, `will-change`, canvases, WebGL when disabled, pixel ratio, dependencies). `initial_js_kb`, `lcp_ms` and `cls` must be measured; eval cannot.
+- Automated: PERF-001, PERF-004..012 (dimensions, hero loading, fonts, canvases, WebGL when disabled, pixel ratio, dependencies). `initial_js_kb`, `lcp_ms` and `cls` must be measured; eval cannot.
 
 ### 9. Source provenance
 

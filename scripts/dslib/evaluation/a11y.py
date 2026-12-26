@@ -9,6 +9,7 @@ from typing import Dict, Iterator, List, NamedTuple, Optional, Tuple
 
 from .. import cssscan
 from ..htmlscan import Node
+from .colors import _foreign_classes
 from .common import (MAX_CANDIDATES, SelectorIndex, class_tokens, closing, covers, element_tag, expand_is, has_accessible_name, has_naming_attribute, icon_imports,
                      inline_decls, is_dom, parse_selector, specificity, split_variants)
 from .jsexpr import CLASS_ATTRS
@@ -39,7 +40,7 @@ def _indicators(entry: StyleEntry) -> List[cssscan.Decl]:
         if value in ("none", "0", "transparent", "inherit", "initial", "unset"):
             continue
         if d.prop == "outline":
-            if not removes_outline(d) and "transparent" not in value:
+            if not removes_outline(d) and "transparent" not in cssscan.tokens(value):  # color-mix(..., transparent) draws
                 out.append(d)
         elif d.prop in ("box-shadow", "text-decoration", "text-decoration-line", "background", "background-color") or d.prop.startswith("border") and "radius" not in d.prop:
             out.append(d)
@@ -47,18 +48,19 @@ def _indicators(entry: StyleEntry) -> List[cssscan.Decl]:
 
 
 # a focus pseudo-class, or the attribute a library sets on the item the keyboard is on
-_FOCUS_PSEUDO = re.compile(r":focus(?:-visible|-within)?(?![-\w])|\[(?:data-highlighted|data-focus[-\w]*|data-selected|aria-selected)(?:=[^\]]*)?\]")
+_FOCUS_PSEUDO = re.compile(r":focus(?:-visible|-within)?(?![-\w])|\[(?:data-highlighted|data-active|data-focus[-\w]*|data-selected|aria-selected)(?:=[^\]]*)?\]")
 _HAS_FOCUS = re.compile(r":has\(([^()]*:focus(?:-visible|-within)?(?![-\w])[^()]*)\)")
 _CONTROL = re.compile(r"btn|button|link|input|field|search|control|select|tab|menu|option|toggle|switch|check|radio|slider|trigger|chip|close|nav", re.IGNORECASE)
 _FOCUSABLE_TAGS = ("a", "button", "input", "select", "textarea", "summary")
 _COMBINATOR = re.compile(r"(\s*[>+~]\s*|\s+)(?![^()]*\))")
+_CONTAINER = re.compile(r"(?:popup|popover|dialog|drawer|modal|positioner|backdrop|viewport|overlay)$", re.IGNORECASE)  # focused by script
 
 
 def _focusable(selector: str) -> bool:
     """Might someone tab to what this matches? Targets focused only by script (main, headings, app roots) are not."""
     read = parse_selector(selector)
     last = read.compounds[-1]
-    if last.tag in ("main", "h1", "h2", "h3", "h4", "h5", "h6") or last.ids & {"main", "content", "app", "root"}:
+    if last.tag in ("main", "h1", "h2", "h3", "h4", "h5", "h6") or last.ids & {"main", "content", "app", "root"} or any(map(_CONTAINER.search, last.classes)):
         return False
     if _FOCUS_PSEUDO.search(selector) or last.tag in _FOCUSABLE_TAGS:
         return True
@@ -76,7 +78,7 @@ def _focus_heads(candidate: str) -> List[Tuple[List[str], bool]]:
     heads = []  # type: List[Tuple[List[str], bool]]
     for i in range(0, len(pieces), 2):
         if _FOCUS_PSEUDO.search(pieces[i]):
-            stripped = _FOCUS_PSEUDO.sub("", "".join(pieces[:i + 1]))
+            stripped = re.sub(r"::?(?:before|after)(?![-\w])", "", _FOCUS_PSEUDO.sub("", "".join(pieces[:i + 1])))  # drawn on the element
             stripped = re.sub(r":where\(\s*\)|:is\(\s*\)", "", stripped).strip()
             if not stripped or stripped.endswith((">", "+", "~")):
                 stripped += "*"
@@ -162,6 +164,9 @@ def _replaced(replacements: Replacements, entry: StyleEntry, selector: str) -> b
             continue
         if applied or any(d.prop != "outline" for d in indicators) or any(d.important for d in indicators):
             return True
+        drawn_on = _COMBINATOR.split(candidate.strip())[-1]
+        if not _FOCUS_PSEUDO.search(drawn_on) or "::" in drawn_on or ":focus-within" in drawn_on:
+            return True  # drawn on another box than the one stripped, so the cascade does not set them against each other
         weight = specificity(parse_selector(candidate))
         later = other.sheet is not entry.sheet or other.rule.order > entry.rule.order
         if weight > removal_weight or (weight == removal_weight and later):
@@ -215,14 +220,17 @@ def _outlines(ctx: Context) -> None:
         if entry.keyframes():
             continue
         applies = [t for value, _ in entry.rule.applies for t in value.split()]
-        removal = next((d for d in entry.rule.decls if removes_outline(d)), None)
+        removal = None
+        for d in entry.rule.decls:  # a later outline in the same rule replaces the removal
+            removal = d if removes_outline(d) else None if d.prop in ("outline", "outline-style") else removal
         line, label = (removal.line, "outline removed") if removal else (0, "")
         if not removal and _removes_by_utility(applies) and not _shows_focus(applies):
             line, label = entry.rule.applies[0][1], "outline removed with @apply outline-none"
         if not line:
             continue
         for selector in entry.rule.selectors:
-            if ":not(:focus-visible)" in selector.replace(" ", "") or re.search(r"""tabindex=["']?-1""", selector) or not _focusable(selector):
+            if (":not(:focus-visible)" in selector.replace(" ", "") or re.search(r"""tabindex=["']?-1""", selector)
+                    or not any(map(_focusable, expand_is(selector)))):
                 continue
             if not _replaced(candidates, entry, selector):
                 shown = re.sub(r"[\w-]*\.__styled_\d+", "a styled component", selector)
@@ -267,7 +275,7 @@ def _variant_definitions(ctx: Context, source: SourceFile) -> None:
             last = lines.at(closes.get(m.end() - 1, len(block)))
             tokens = [t for n, value in by_line[bisect.bisect_left(by_line, (line, "")):bisect.bisect_left(by_line, (last + 1, ""))] for t in value.split()]
             token = _removes_by_utility(tokens)
-            if token and not _shows_focus(tokens):
+            if token and not _shows_focus(tokens) and not _foreign_classes(tokens, frozenset()):  # such a class may draw it
                 ctx.add("A11Y-002", source.rel, line, "%s in a class variant definition with no focus-visible replacement" % token)
 
 

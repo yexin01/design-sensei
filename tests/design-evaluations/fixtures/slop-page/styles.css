@@ -9,6 +9,7 @@ h1 { background: linear-gradient(90deg, #8b5cf6, #ec4899); -webkit-background-cl
 .card { border: 1px solid #333; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.3); padding: 16px; backdrop-filter: blur(12px); border-left: 4px solid #6366f1; }
 .testimonial { border: 1px solid #333; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.3); backdrop-filter: blur(12px); }
 .pricing { border: 1px solid #333; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.3); backdrop-filter: blur(12px); }
+.service { border: 1px solid #333; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
 .badge { border: 1px solid #333; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.3); box-shadow: 0 0 40px #8b5cf6; }
 .eyebrow { text-transform: uppercase; border-radius: 999px; padding: 16px; }
 .card:hover { padding: 20px; }

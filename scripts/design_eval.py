@@ -9,7 +9,8 @@ read and are counted; a file named on the command line is always read. It
 lists findings for accessibility (including computed text contrast), motion,
 performance, responsive behaviour, typography, art direction, source provenance,
 technical hygiene and advisory "AI-slop" style tells. Every finding has a rule id, a
-severity, file and line, and a fix hint; ``--rules`` lists all rules.
+severity, file and line, and a fix hint; ``--rules`` lists all rules and marks the opt-in
+ones, which are reported only when ``--select`` names them (``--select all``: every rule).
 
 From the effective configuration it uses ``reduced_motion`` (static_first makes MOT-001
 an error), ``motion_intensity`` (3 or lower adds stricter motion findings),
@@ -51,6 +52,7 @@ from dslib.evaluation import CATEGORIES, MAX_BYTES, MAX_FILES, RULES, Finding, e
 from dslib.evaluation import report
 from dslib.evaluation.project import EXTS, is_supported
 from dslib.evaluation.report import summarize
+from dslib.evaluation.rules import OPT_IN
 from dslib.paths import Layout, expand, find_project_config, project_scope
 
 __all__ = ["CATEGORIES", "MAX_BYTES", "MAX_FILES", "RULES", "Finding", "evaluate", "load_project", "summarize", "add_arguments", "main"]
@@ -61,7 +63,7 @@ def _rule_ids(value: str) -> Set[str]:
     out = set()  # type: Set[str]
     for item in csv_list(value) or [value]:
         wanted = item.upper()
-        matched = {rid for rid in RULES if rid == wanted or rid.startswith(wanted + "-") or "-" in wanted and rid.startswith(wanted)}
+        matched = {rid for rid in RULES if wanted in (rid, "ALL") or rid.startswith(wanted + "-") or "-" in wanted and rid.startswith(wanted)}
         if not matched:
             raise ValueError("unknown rule id or prefix: %r (see design-sensei eval --rules)" % item)
         out |= matched
@@ -78,7 +80,7 @@ def _print_rules(as_json: bool) -> int:
         if rule["category"] != category:
             category = rule["category"]
             print("\n== %s ==" % category)
-        print("  %-9s %-8s %s" % (rule["id"], rule["severity"], rule["description"]))
+        print("  %-9s %-8s %s%s" % (rule["id"], rule["severity"], rule["description"], " (opt-in: named with --select)" if rule["opt_in"] else ""))
     return EXIT_OK
 
 
@@ -91,7 +93,7 @@ def cmd_eval(layout: Layout, args: argparse.Namespace) -> int:
     if args.path is None:
         return fail("PATH is required (or use --rules)", EXIT_USAGE)
     try:
-        selected = set(RULES) if args.select is None else _rule_ids(args.select)
+        selected = set(RULES) - OPT_IN if args.select is None else _rule_ids(args.select)
         selected -= set() if args.ignore is None else _rule_ids(args.ignore)
     except ValueError as exc:
         return fail(str(exc), EXIT_USAGE)
@@ -144,7 +146,8 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--json", action="store_true", help="same as --format json")
     parser.add_argument("--format", choices=("text", "json", "sarif", "github"), help="output format (default: text; github: workflow annotations)")
     parser.add_argument("--exclude", action="append", metavar="GLOB", help="also leave out matching files (repeatable; config key eval_exclude)")
-    parser.add_argument("--select", metavar="RULE,...", help="report only these rule ids or prefixes (for example A11Y,MOT-001)")
+    parser.add_argument("--select", metavar="RULE,...",
+                        help="report only these rule ids or prefixes (for example A11Y,MOT-001); 'all' includes the opt-in rules")
     parser.add_argument("--ignore", metavar="RULE,...", help="leave out these rule ids or prefixes")
     parser.add_argument("--rules", action="store_true", help="list every rule with its severity and description")
     add_global_options(parser)

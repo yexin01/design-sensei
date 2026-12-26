@@ -771,8 +771,15 @@ def _background_utilities(ctx: Context, variables: Dict[str, str]) -> Tuple[set,
 _KEYWORDS = frozenset(["inherit", "currentcolor", "initial", "unset", "revert", "revert-layer"])
 
 
+_THEME_SCOPE = re.compile(r"\[data-[\w-]*(?:theme|mode|scheme)|\.(?:dark|light)(?![-\w])|\.theme-|(?::root|\bhtml)[.\[]")
+
+
 def _rule_pass(ctx: Context, report: _Reporter, used_entries: set, unseen: bool) -> None:
     variables = root_variables(ctx.entries)
+    values: Dict[str, set] = {}
+    for d in (d for _, d in ctx.declarations() if d.prop.startswith("--")):
+        values.setdefault(d.prop, set()).add(d.value.strip())
+    steady = {name: value for name, value in variables.items() if len(values.get(name, ())) == 1}  # the same under every theme
     scheme = combined(*page_scheme(ctx.entries))
     pages = {}  # type: Dict[str, colour.Color]  # the page background of each package
     backgrounds, imagery = _background_utilities(ctx, variables)
@@ -811,7 +818,8 @@ def _rule_pass(ctx: Context, report: _Reporter, used_entries: set, unseen: bool)
             if not keyword:
                 report.unverified.add(key)
             continue
-        local = dict(variables, **{d.prop: d.value for d in entry.rule.decls if d.prop.startswith("--")})
+        themed = any(_THEME_SCOPE.search(s) for s in selectors)
+        local = dict(steady if themed else variables, **{d.prop: d.value for d in entry.rule.decls if d.prop.startswith("--")})
         fg = parse(fg_decl.value, local)
         kind, bg, _ = background_of(_mixed_in(entry) + list(entry.rule.decls), local)
         if (fg is None and not keyword) or kind in ("unknown", "image") or (kind == "color" and bg.a < 1):
