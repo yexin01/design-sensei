@@ -65,7 +65,7 @@ There is also a read-only `design-reviewer` agent. Which commands Claude may sta
 ```text
 design-sensei setup [--full | --sources a,b] [--offline]      prepare the local source library
 design-sensei sources list | show <id> | status | sync <id...|--all>
-design-sensei recommend <brief> [--explain]                   style, patterns, licence gate, fallback
+design-sensei recommend <brief> [--avoid A,B] [--explain]     style, patterns, licence gate, fallback
 design-sensei search <words> [filters] [--scope ...]          patterns, notes and downloaded files
 design-sensei read <target> [--toc | --section A,B | --full]  one part of a note, reference or recipe
 design-sensei eval <project-dir|file> [--fail-on ...]         static design checks (heuristic)
@@ -79,7 +79,9 @@ design-sensei licenses check | scan | report
 design-sensei package-skill [--out DIR] [--zip]               self-contained skill folder
 ```
 
-`design-sensei <command> --help` documents every option. Exit codes: `0` ok, `1` failure or findings at the failing level, `2` usage error, `3` partial success, `4` a required tool or the network is unavailable, `5` a bug in the tool (please report it); and, as for other commands, `130` when interrupted and `141` when the program reading the output left while the command was still writing.
+`recommend` reads a brief by rules, not with a language model: its `understood:` line says what it took from it. List what you do not want in `--avoid "gradients,brutalism"` instead of relying on how the brief words it.
+
+`design-sensei <command> --help` documents every option. Exit codes: `0` ok, `1` failure or findings at the failing level, `2` usage error, `3` partial success, `4` a required tool or the network is unavailable, `5` a bug in the tool (please report it); and, as for other commands, `130` when interrupted and `141` when the program reading the output left before it had all of it.
 
 Search filters include `--framework`, `--max-gpu`, `--reduced-motion-safe`, `--no-webgl`, `--category` and `--source`; `search --facets` lists the values. Browsable views of the catalog: [knowledge/pattern-index/](knowledge/pattern-index/README.md).
 
@@ -128,7 +130,7 @@ Downloaded files are data. The toolkit never runs their scripts, hooks or packag
 | --- | --- | --- |
 | `design_variance`, `motion_intensity`, `visual_density` | 6, 5, 5 | guide the art direction; `recommend` uses the ones a file changes |
 | `allowed_dependencies` | `minimal` | `none`, `existing`, `minimal`, `any` or a list; used by `recommend` and `eval` |
-| `webgl_enabled` | `true` | `false` removes WebGL and 3D, and `eval` reports their use as errors |
+| `webgl_enabled` | `true` | `false` removes WebGL and 3D from `recommend`, unless the brief itself asks for it; `eval` reports their use as errors |
 | `reduced_motion` | `respect` | `static_first` is stricter in `recommend` and `eval` |
 | `preferred_frameworks` | `[]` | a soft preference in `recommend` |
 | `performance_budget` | 200 KB JS, LCP 2500 ms, CLS 0.1, 1 WebGL canvas | `eval` can check only the canvas count; measure the rest in a browser |

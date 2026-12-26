@@ -1,0 +1,37 @@
+{
+ "about": "How people refuse or welcome something in a design brief: each phrasing is tried with a style, an effect and with motion in the place of the X (tests/unit/test_brief.py). Written from the language, not from the rules of the reader; add what you see misread.",
+ "refuse": [
+  "no X", "without X", "without any X", "no X please", "please no X", "avoid X", "please avoid X", "we want to avoid X", "skip the X", "drop the X", "lose the X",
+  "ditch the X", "cut the X", "kill the X", "remove the X", "remove X", "get rid of the X", "get rid of X", "scrap the X", "forget the X", "forget about X", "leave out the X",
+  "leave the X out", "hold the X", "spare me the X", "enough with the X", "enough of the X", "we're over X", "I'm so over X", "we are done with X", "done with X",
+  "tired of X", "sick of X", "fed up with X", "bored of X", "I hate X", "I don't like X", "I can't stand X", "we don't want X", "we don't want any X", "we do not need X",
+  "no need for X", "nobody wants X", "nobody likes X", "not a fan of X", "not interested in X", "not keen on X", "not into X", "never use X", "don't use X",
+  "do not use any X", "don't do X", "don't add X", "don't go for X", "stay away from X", "steer clear of X", "stay clear of X", "move away from X", "moving away from X",
+  "moving on from X", "anything but X", "everything except X", "instead of X, something calm", "rather than X, something calm", "X is a no", "X is a no-go", "X is a hard no",
+  "X are a no-go", "X? no", "X? nope", "X? no thanks", "X? absolutely not", "X: no", "X: nah", "X: not for us", "X is out", "X can go", "X has to go", "X must go",
+  "X is forbidden", "X is not allowed", "X is not wanted", "X is not what we want", "X is the last thing we want", "the last thing we want is X", "X would be a mistake",
+  "X would be wrong", "X would be too much", "X is too much", "X is overkill", "X is overdone", "X is overused", "X is outdated", "X is so last year", "X is boring",
+  "X is dead", "X is ugly", "X is not for us", "X isn't us", "X isn't our style", "X isn't right for us", "X makes me sick", "we had X before and hated it",
+  "we tried X and did not like it", "we had X, users hated it", "too much X on the current site", "replace the X with something else", "swap the X for something else",
+  "say goodbye to X", "zero X", "less X", "fewer X", "go easy on X", "go light on the X", "the less X the better", "as little X as possible", "hardly any X", "opposed to X",
+  "we are against X", "allergic to X", "could do without X", "better without X", "I'd rather not have X", "I would rather not use X", "I'm not looking for X",
+  "this should not have X", "it shouldn't use X", "it must not have X", "make sure there is no X", "make sure there's no X", "there should be no X", "with no X",
+  "with zero X", "turn off X", "X turned off", "keep it free of X", "free of X", "free from X", "not X", "nothing with X", "none of that X", "none of that X stuff",
+  "no more X", "no longer want X", "we no longer want X", "please don't make it X", "X is banned", "X is prohibited", "ban X", "exclude X", "excluding X", "omit X",
+  "hold off on X", "refrain from X", "minus the X", "sans X", "X need not apply", "X feels wrong", "X looks dated", "X looks cheap", "X feels cheap", "X is not my thing",
+  "X is not our thing", "X isn't my thing", "X does nothing for me", "X doesn't fit us", "X does not suit us", "X doesn't work for us", "no to X", "say no to X",
+  "a hard pass on X", "hard pass on X", "pass on the X", "we decided against X", "decided against X", "the client hates X", "my boss hates X", "our users hate X",
+  "our users dislike X", "avoid anything like X", "avoid all X", "no X whatsoever", "no X at all", "absolutely no X", "definitely no X", "please, no X"
+ ],
+ "welcome": [
+  "X", "with X", "we want X", "we want lots of X", "we love X", "I like X", "use X", "please use X", "add X", "add some X", "more X", "lots of X", "X please", "X is a must",
+  "X is what we want", "X is what we need", "X would be great", "X would be perfect", "X would be nice", "X is fine", "X is ok", "X is welcome", "X? yes", "X? yes please",
+  "X: yes", "the X is great, keep it", "keep the X", "don't remove the X", "do not drop the X", "please don't lose the X", "never drop the X", "don't forget the X",
+  "don't skip the X", "don't mind X", "I don't mind X", "nothing against X", "nothing wrong with X", "no problem with X", "not afraid of X", "can't have too much X",
+  "never enough X", "can't get enough X", "not without X", "it can't work without X", "can't live without X", "no shortage of X", "we have no X yet, add some",
+  "we don't have X yet, add some", "there is no X yet, please add some", "something with X", "going for X", "think X", "maybe X", "try X", "how about X", "what about X",
+  "why not X", "could you use X", "can we have X", "can you add X", "I'm a fan of X", "big fan of X", "we are into X", "it should have X", "it must have X",
+  "there should be X", "no stock photos but X", "no video, just X", "not boring, use X", "nothing boring, use X", "not only photos but also X", "not just photos, X too",
+  "no doubt about X", "X with no video", "X without video", "X, no video", "X but no video", "X and no video"
+ ]
+}

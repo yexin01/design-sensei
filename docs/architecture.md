@@ -56,6 +56,7 @@ Provenance is machine-checked. A pattern lists `source_ids` and `source_paths` (
 | `build_index.py` | pattern index documents (Markdown + JSON) and `index build` |
 | `search_patterns.py` | ranked search over patterns, notes and files, with filters |
 | `recommend.py` | one-call brief to recommendation: primary and supporting style, top patterns, licence gate, fallback, next steps |
+| `dslib/brief.py`, `brief_refusals.py`, `brief_words.py` | how `recommend` reads a brief: what it is about, what it refuses, and the vocabulary for both |
 | `validate_catalog.py` | schemas, cross references, license rules, file references and citations in all Markdown |
 | `check_licenses.py` | license detection, ledger, attribution report |
 | `doctor.py` | environment and installation diagnostics |

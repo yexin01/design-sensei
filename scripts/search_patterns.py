@@ -30,7 +30,7 @@ import re
 import shlex
 import sys
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -263,8 +263,8 @@ def uses_webgl(p: Mapping[str, Any]) -> bool:
                 or (p.get("performance") or {}).get("gpu_intensity") == "high")
 
 
-def _filter_notes(args: argparse.Namespace, patterns: Sequence[Mapping[str, Any]], scopes: Sequence[str]) -> List[str]:
-    """Why a filter did less than it looks: it does not reach notes or files, or no pattern has that value."""
+def _filter_notes(args: argparse.Namespace, patterns: Sequence[Mapping[str, Any]], source_ids: Iterable[str], scopes: Sequence[str]) -> List[str]:
+    """Why a filter did less than it looks: it does not reach notes or files, or no pattern (of the whole catalog) has that value."""
     notes = []  # type: List[str]
     skipped = [flag for name, flag in PATTERN_ONLY_FILTERS if getattr(args, name) not in (None, False, [], "")]
     if skipped and (set(scopes) - {"patterns"} or args.content):
@@ -272,7 +272,7 @@ def _filter_notes(args: argparse.Namespace, patterns: Sequence[Mapping[str, Any]
             ", ".join(skipped), "s" if len(skipped) == 1 else "", "it" if len(skipped) == 1 else "them"))
     for flag, wanted, field in (("--category", args.category, "category"), ("--tag", args.tag, "tags"), ("--source", args.source, "source_ids"),
                                 ("--dependency", args.dependency, "dependencies")):
-        have = set()  # type: set
+        have = set(source_ids) if flag == "--source" and set(scopes) - {"patterns"} else set()  # notes and files name sources without a pattern
         for p in patterns if wanted else ():
             value = p.get(field) or []
             have.update(str(v).lower() for v in (value if isinstance(value, list) else [value]))
@@ -517,7 +517,7 @@ def run_search(layout: Layout, args: argparse.Namespace) -> Tuple[List[Dict[str,
     # among equals, and in a list without a query, what is made for the wanted framework stands before what merely works with it
     results.sort(key=lambda r: (exact not in (r["id"].casefold(), str(r.get("title")).casefold()), -r["score"],
                                 bool(args.framework) and not frameworks.fit(r.get("frameworks") or [], args.framework)[1], r["id"]))
-    notes.extend(_filter_notes(args, [e.payload for e in entries if e.kind == "pattern"], scopes))
+    notes.extend(_filter_notes(args, catalog.load_patterns(layout), sources, scopes))
     if words and not qtokens and not results:
         if has_non_ascii_word(words):
             notes.append("no literal match; the catalog is written in English, so try English words (for example premium, calm, playful)")
@@ -609,18 +609,18 @@ def _content_hits(layout: Layout, sources: Mapping[str, Mapping[str, Any]], args
     return out
 
 
-def facets(layout: Layout, args: Optional[argparse.Namespace] = None) -> Dict[str, Any]:
-    patterns = catalog.load_patterns(layout)
-    if args is not None:
-        sources = catalog.by_id(catalog.load_sources(layout))
-        patterns = [e.payload for e in pattern_entries(layout, sources) if passes_filters(e.payload, args)]
+def facets(layout: Layout, args: argparse.Namespace) -> Tuple[Dict[str, Dict[str, int]], List[str]]:
+    """How often each category, tag, framework and source occurs among the patterns that this search finds, and the notes of the search."""
+    found, notes = run_search(layout, argparse.Namespace(**dict(vars(args), scope="patterns", content=False, limit=sys.maxsize)))
+    if args.scope in ("docs", "files") or args.content:
+        notes.append("facets count patterns only; notes and source files are not in these numbers")
     out = {"categories": {}, "tags": {}, "frameworks": {}, "sources": {}}  # type: Dict[str, Dict[str, int]]
-    for p in patterns:
+    for p in found:
         out["categories"][p["category"]] = out["categories"].get(p["category"], 0) + 1
         for key, field in (("tags", "tags"), ("frameworks", "frameworks"), ("sources", "source_ids")):
             for v in p.get(field, []):
                 out[key][v] = out[key].get(v, 0) + 1
-    return {k: dict(sorted(v.items(), key=lambda kv: (-kv[1], kv[0]))) for k, v in out.items()}
+    return {k: dict(sorted(v.items(), key=lambda kv: (-kv[1], kv[0]))) for k, v in out.items()}, notes
 
 
 def cmd_search(layout: Layout, args: argparse.Namespace) -> int:
@@ -628,12 +628,14 @@ def cmd_search(layout: Layout, args: argparse.Namespace) -> int:
     if args.limit < 1:
         return fail("--limit must be at least 1", EXIT_USAGE)
     if args.facets:
-        data = facets(layout, args)
+        counts, notes = facets(layout, args)
         if args.json:
-            print_json(data)
+            print_json(dict(counts, notes=notes))
         else:
-            for name, values in data.items():
+            for name, values in counts.items():
                 print("%s (%d): %s" % (name, len(values), compact.capped(["%s(%d)" % kv for kv in values.items()], 60)))
+            for note in notes:
+                print("note: %s" % printable(note))
         return EXIT_OK
     has_filter = any([args.category, args.tag, args.framework, args.source, args.dependency, args.use_case, args.status, args.license_status,
                       args.redistribution, args.max_gpu, args.reduced_motion_safe, args.webgl is not None])
@@ -653,12 +655,13 @@ def csv(value: str) -> List[str]:
 
 
 def csv_of(allowed: Sequence[str]) -> Callable[[str], List[str]]:
-    """Like ``csv``, for an option with a fixed set of values: anything else is a mistake to report, not a filter that matches nothing."""
+    """Like ``csv``, for an option with a fixed set of values (all lowercase): anything else is a mistake to report, not a filter that matches nothing."""
     def parse(value: str) -> List[str]:
-        wrong = [v for v in csv(value) if v not in allowed]
+        given = csv(value.lower())
+        wrong = [v for v in given if v not in allowed]
         if wrong:
             raise argparse.ArgumentTypeError("invalid choice: %s (choose from %s)" % (", ".join(wrong), ", ".join(allowed)))
-        return csv(value)
+        return given
     return parse
 
 
@@ -681,7 +684,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     webgl.add_argument("--webgl", dest="webgl", action="store_true", default=None, help="only WebGL/3D patterns")
     webgl.add_argument("--no-webgl", dest="webgl", action="store_false", help="exclude WebGL/3D patterns")
     parser.add_argument("--content", action="store_true", help="also grep downloaded source files for the query text (slower)")
-    parser.add_argument("--facets", action="store_true", help="list available categories, tags, frameworks and sources")
+    parser.add_argument("--facets", action="store_true", help="count the categories, tags, frameworks and sources of the patterns (of those found, with words or filters)")
     parser.add_argument("--limit", type=int, default=10, metavar="N")
     compact.add_detail_option(parser)
     parser.add_argument("--json", action="store_true")

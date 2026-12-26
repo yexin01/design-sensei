@@ -36,8 +36,10 @@ class StyleNameTests(Briefs):
                 self.assertNotIn("asked for by name", " ".join(rec["notes"]))
 
     def test_a_style_taken_from_the_brief_is_said_back(self):
-        rec = self.recommend("our current site is brutalist and we want something warmer, bakery")
-        self.assertIn("style brutalist, named in the brief", rec["understood"])  # rules cannot tell; the reader of this line can
+        self.assertIn("style brutalist, named in the brief", self.recommend("a brutalist site for a bakery")["understood"])
+        rec = self.recommend("our current site is brutalist and we want something warmer, bakery")  # what there is, not what is wanted
+        self.assertEqual((rec["understood"], "brutalism" in self.styles(rec)), (["for food (brief)", "mood warm (brief)"], False))
+        self.assertIn("the brief mentions brutalist without clearly asking for it", " ".join(rec["notes"]))
         self.assertNotIn("named in the brief", " ".join(self.recommend("a flat in London, bakery")["understood"]))
 
     def test_the_same_word_next_to_style_does(self):
@@ -318,6 +320,28 @@ class SearchCommandTests(helpers.TempDirTest):
         everything, vue = self.run_search("--facets"), self.run_search("--facets", "--framework", "vue")
         self.assertRegex(everything, r"tags \(\d+\): .* \+\d+ more")
         self.assertNotEqual(everything, vue)
+
+    def test_facets_count_what_the_words_find(self):
+        found = {r["category"] for r in self.results("glass", "--limit", "300")["results"]}
+        facets = self.results("glass", "--facets")
+        self.assertEqual(set(facets["categories"]), found)
+        self.assertLess(sum(facets["categories"].values()), sum(self.results("--facets")["categories"].values()))
+
+    def test_facets_say_what_they_leave_out(self):
+        self.assertIn("note: no pattern has --category nonsense (see --facets)", self.run_search("--facets", "--category", "nonsense"))
+        self.assertEqual(self.results("--facets", "--scope", "docs")["notes"], ["facets count patterns only; notes and source files are not in these numbers"])
+        self.assertEqual(self.results("--facets")["notes"], [])
+
+    def test_a_filter_value_is_looked_up_in_the_whole_catalog(self):
+        for argv in (("--source", "base-ui"), ("--category", "navigation"), ("--dependency", "motion"), ("--tag", "webgl")):
+            with self.subTest(argv=argv):
+                self.assertFalse([n for n in self.results("typography", "--scope", "docs", *argv)["notes"] if "no pattern has" in n])
+        self.assertIn("no pattern has --source nonsense (see --facets)", self.results("typography", "--scope", "docs", "--source", "nonsense")["notes"])
+
+    def test_values_of_a_fixed_list_may_have_capitals(self):
+        self.assertEqual(self.ids("glass", "--license-status", "VERIFIED", "--redistribution", "Redistributable_With_Notice"),
+                         self.ids("glass", "--license-status", "verified", "--redistribution", "redistributable_with_notice"))
+        self.assertEqual(helpers.call_main(sp.main, ["glass", "--status", "nonsense", "--home", str(self.tmp / "h")])[0], 2)
 
 
 class ContentSearchTests(helpers.TempDirTest):

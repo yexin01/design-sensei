@@ -7,7 +7,7 @@ from pathlib import Path
 
 from tests import helpers
 import recommend as rc
-from dslib import brief as reading
+from dslib import brief as reading, brief_refusals, brief_words
 from dslib import catalog, textutil
 from dslib.paths import Layout
 
@@ -159,7 +159,7 @@ class MetadataTests(RealCatalog):
                 self.assertTrue((p.get("fit") or {}).get("surfaces"), p["id"])
 
     def test_every_kind_of_site_has_something_typical_to_offer(self):
-        for domain, words in reading.DOMAIN_WORDS.items():
+        for domain, words in brief_words.DOMAIN_WORDS.items():
             with self.subTest(domain=domain):
                 rec = self.recommend("website, %s" % words.split("|")[0])
                 self.assertIn(domain, rec["intent"]["domains"])
@@ -173,14 +173,14 @@ class MetadataTests(RealCatalog):
     def test_schema_terms_and_vocabulary_are_the_same_lists(self):
         schema = json.loads((ROOT / "catalog" / "schemas" / "patterns.schema.json").read_text(encoding="utf-8"))["definitions"]
         terms = lambda name: set(schema[name]["items"]["enum"])  # noqa: E731
-        self.assertEqual(terms("domain_terms"), set(reading.DOMAIN_WORDS))
-        self.assertEqual(terms("mood_terms"), set(reading.MOOD_WORDS))
-        self.assertEqual(terms("audience_terms"), set(reading.AUDIENCE_WORDS))
-        self.assertEqual(terms("surface_terms"), set(reading.SURFACE_WORDS))
-        self.assertEqual(terms("avoid_terms"), set(reading.DOMAIN_WORDS) | set(reading.MOOD_WORDS) | set(reading.AUDIENCE_WORDS) | set(reading.SURFACE_WORDS) | {"accessible"})
-        for surfaces in reading.DOMAIN_SURFACES.values():
-            self.assertTrue(set(surfaces) <= set(reading.SURFACE_WORDS))
-        self.assertEqual(set(reading.DOMAIN_SURFACES), set(reading.DOMAIN_WORDS))
+        self.assertEqual(terms("domain_terms"), set(brief_words.DOMAIN_WORDS))
+        self.assertEqual(terms("mood_terms"), set(brief_words.MOOD_WORDS))
+        self.assertEqual(terms("audience_terms"), set(brief_words.AUDIENCE_WORDS))
+        self.assertEqual(terms("surface_terms"), set(brief_words.SURFACE_WORDS))
+        self.assertEqual(terms("avoid_terms"), set(brief_words.DOMAIN_WORDS) | set(brief_words.MOOD_WORDS) | set(brief_words.AUDIENCE_WORDS) | set(brief_words.SURFACE_WORDS) | {"accessible"})
+        for surfaces in brief_words.DOMAIN_SURFACES.values():
+            self.assertTrue(set(surfaces) <= set(brief_words.SURFACE_WORDS))
+        self.assertEqual(set(brief_words.DOMAIN_SURFACES), set(brief_words.DOMAIN_WORDS))
 
 
 class IntentTests(unittest.TestCase):
@@ -286,7 +286,7 @@ class IntentTests(unittest.TestCase):
     def test_a_long_repetitive_brief_is_read_in_linear_time(self):
         brief = "why " * 25000 + "we have no " * 10000
         start = time.perf_counter()
-        reading.ruling_text(brief)
+        brief_refusals.ruling_text(brief)
         self.assertLess(time.perf_counter() - start, 5)
 
 

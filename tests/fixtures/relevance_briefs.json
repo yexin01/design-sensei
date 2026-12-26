@@ -583,6 +583,12 @@
   {"brief": "a landing page for a bakery", "primary": ["organic-tactile"], "forbidden": [], "patterns": {"min": 2, "no_motion": ["moderate", "intense"]}},
   {"brief": "calm meditation app landing page", "primary": ["japanese-minimalism", "organic-tactile", "minimalism"], "forbidden": [], "patterns": {"min": 2, "no_motion": ["moderate", "intense"]}},
   {"brief": "no-frills gym website, bold", "primary": ["kinetic-typography", "neo-brutalism", "duotone-monochrome"], "forbidden": [], "patterns": {"min": 1}},
-  {"brief": "no cost consultation booking page for a law firm", "primary": ["minimalism", "editorial", "swiss-international-typographic"], "forbidden": [], "patterns": {"min": 1, "first_surface_in": ["form", "typography", "layout"]}}
+  {"brief": "no cost consultation booking page for a law firm", "primary": ["minimalism", "editorial", "swiss-international-typographic"], "forbidden": [], "patterns": {"min": 1, "first_surface_in": ["form", "typography", "layout"]}},
+  {"brief": "our current site is brutalist and we want something warmer, a bakery", "primary": ["organic-tactile", "retro-vintage"], "forbidden": ["brutalism", "neo-brutalism"], "patterns": {"min": 1}},
+  {"brief": "website for Bold Accounting LLP", "primary": ["swiss-international-typographic", "minimalism", "product-led-saas", "flat-design"], "forbidden": ["maximalism", "neo-brutalism", "memphis"], "patterns": {"min": 1}},
+  {"brief": "a law firm, less corporate", "primary": ["minimalism", "editorial", "organic-tactile"], "forbidden": ["maximalism", "memphis", "glitch"], "patterns": {"min": 1}},
+  {"brief": "wedding photographer, nothing over the top", "primary": ["editorial", "high-fashion-luxury", "minimalism", "japanese-minimalism"], "forbidden": ["maximalism", "glitch", "memphis"], "patterns": {"min": 1, "no_motion": ["moderate", "intense"]}},
+  {"brief": "portfolio, glassmorphism can go and please no animations", "primary": ["minimalism", "editorial", "swiss-international-typographic", "line-art-outline"], "forbidden": ["glassmorphism"], "patterns": {"min": 1, "no_motion": ["moderate", "intense"]}},
+  {"brief": "a flyer for our school fair", "primary": null, "forbidden": [], "patterns": {"max": 0}}
  ]
 }

@@ -10,7 +10,7 @@ from typing import Iterable, List, Tuple
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 _KEEP_SHORT = {"ui", "ux", "3d", "2d", "gl", "ar", "vr", "js", "ts", "r3f", "css", "svg"}
-_KEEP_PLURAL = {"news", "saas", "series"}  # words whose trailing "s" is not a plural
+_KEEP_PLURAL = {"news", "saas", "series", "does", "goes", "always", "sans"}  # words whose trailing "s" is not a plural
 _US_PLURALS = {"menus": "menu"}  # plurals the "-us is a singular" rule below would miss
 _EIGHT_BIT_RE = re.compile(r"(?<![a-z0-9])(8|16)[ -]bit(?![a-z0-9])", re.IGNORECASE)
 # names written with inner capitals that are one word, not two ("WebGL", "FinTech", "iOS")

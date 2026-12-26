@@ -455,16 +455,16 @@ def build(root: Path, out: Path, make_zip: bool = False) -> BuildResult:
     return BuildResult(dest, zip_path, digest, len(entries), sum(len(e.data) for e in entries.values()), zip_size, warnings)
 
 
-def uncommitted(root: Path) -> List[str]:
-    """Bundled files that differ from the last commit; [] where git cannot tell (a plugin install, no git)."""
+def uncommitted(root: Path) -> Optional[List[str]]:
+    """Bundled files that differ from the last commit; None where git cannot tell (a plugin install, no git)."""
     git = gitops.git_executable()
     if not git or not (root / ".git").exists():
-        return []
+        return None
     command = [git, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", "skills/" + SKILL_NAME, *TOOLKIT_DIRS, *TOOLKIT_FILES]
     try:
         done = subprocess.run(command, cwd=str(root), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True, timeout=60)
     except (OSError, subprocess.SubprocessError):
-        return []
+        return None
     return [os.fsdecode(line[3:]) for line in done.stdout.split(b"\0") if line]  # each line: two letters, a space, the path
 
 
@@ -485,6 +485,8 @@ def cmd_package_skill(layout: Layout, args: argparse.Namespace) -> int:
     changed = uncommitted(layout.root)
     if changed and args.zip:
         return fail("a zip is meant to be published, and %d bundled file(s) are not committed: %s. Commit them, or build without --zip" % (len(changed), _some(changed)))
+    if changed is None and args.zip:
+        eprint("note: without git and its history nothing can tell whether this copy was changed; publish a zip only from a clone")
     if changed:
         eprint("warning: the bundle includes %d uncommitted file(s): %s" % (len(changed), _some(changed)))
     try:

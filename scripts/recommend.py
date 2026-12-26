@@ -53,7 +53,8 @@ import search_patterns
 from dslib import EXIT_OK, EXIT_USAGE
 from dslib import catalog, compact, config as ds_config, frameworks as fw, knowledge
 from dslib.cli import add_global_options, csv_list, fail, print_json, printable, run_with_layout
-from dslib.brief import FRAMEWORK_WORDS, MOTION_WORDS, Intent, extract_intent
+from dslib.brief import Intent, extract_intent
+from dslib.brief_refusals import FRAMEWORK_WORDS, MOTION_WORDS
 from dslib.paths import Layout
 from dslib.textutil import STOPWORDS, has_non_ascii_word, normalize_framework, tokenize, truncate, unique
 
@@ -135,7 +136,6 @@ DOMAIN_SURFACE_POINTS = 6.0  # a surface typical for the domain, not named in th
 COVERAGE_SHARE = 0.3  # to represent a wanted surface a pattern needs this share of the best score
 DOMAIN_COVERAGE_SHARE = 0.6  # ... and this much when the brief did not name the surface itself
 DEFAULT_MAX_DEPENDENCIES = 1  # an unasked-for default needs at most this many packages, under a free licence
-PADDING_MAX_DEPENDENCIES = 2  # a style-related filler (no evidence from the brief): at most a framework and an engine
 FREE_REUSE = ("original", "copy_with_attribution")
 # Variety among the patterns shown: a second one of a category, or from the same library, counts less.
 SAME_CATEGORY_FACTOR = 0.7
@@ -154,6 +154,9 @@ MOOD_MISS_PENALTY = 3.0  # the brief states a mood and the style lists none of t
 OPT_IN_CATEGORIES = {"cursor": ("cursor",), "interactive-logo": ("logo",), "image-to-3d": ("3d",), "three-scene": ("3d",),
                      "background-shader": ("background",), "page-transition": ("transition",), "liquid-glass": ()}
 SCHEME_WORDS = frozenset(["dark", "light"])
+# Other words by which the catalog knows a refused effect: "no blur" also means no frosted glass.
+SAME_EFFECT = {"blur": "frosted glass", "gradient": "aurora", "glow": "bloom neon", "carousel": "slider", "slider": "carousel", "popup": "dialog modal popover",
+               "modal": "dialog", "confetti": "particle"}
 LIBRARY_SUFFIXES = frozenset(["ui", "js", "css", "web"])
 EVERYDAY_LIBRARY_NAMES = frozenset(["animate", "base", "canvas", "fancy", "hallmark", "impeccable", "motion", "spark"])
 DECORATIVE_CATEGORIES = ("cursor", "interactive-logo", "background-shader")  # effects: many look nothing like each other
@@ -179,7 +182,10 @@ GENERIC_NOTE = ("most of this brief is outside the catalog vocabulary, so patter
                 "name what to build, or use `design-sensei search`")
 GENERIC_ONLY_NOTE = ("no patterns: \"landing page\" or \"hero\" alone could be anything. Add one detail: what it is for (\"for a dentist\") "
                      "or a part it needs (form, gallery, pricing, navigation)")
-OUT_OF_SCOPE_NOTE = "out of scope: the brief asks for %s; the patterns here are web code and will not run there, so none are listed"
+OUT_OF_SCOPE_NOTE = "out of scope: the brief asks for %s; the patterns here are parts of web pages, so none are listed"
+UNCLEAR_NOTE = ("the brief mentions %(names)s without clearly asking for it, so it counts neither way: ask for it in plain words, "
+                "or pass --avoid \"%(names)s\"")
+UNREAD_REFUSAL_NOTE = "also refused, but nothing in the catalog is sorted by it, so check it yourself: %s"
 
 DEPENDENCY_KEYWORDS = ("none", "existing", "minimal", "any")
 PACKAGE_FRAMEWORKS = {"react": "react", "next": "react", "vue": "vue", "nuxt": "vue", "svelte": "svelte", "@sveltejs/kit": "svelte"}
@@ -207,7 +213,8 @@ class Options(object):
     """Resolved request options. ``None`` means "not given on the command line"."""
 
     def __init__(self, frameworks: Optional[Sequence[str]] = None, max_gpu: Optional[str] = None, reduced_motion_safe: Optional[bool] = None,
-                 no_webgl: Optional[bool] = None, allowed_deps: Optional[Sequence[str]] = None, limit: int = 3, project: Optional[Path] = None):
+                 no_webgl: Optional[bool] = None, allowed_deps: Optional[Sequence[str]] = None, limit: int = 3, project: Optional[Path] = None,
+                 avoid: Sequence[str] = ()):
         self.frameworks = [normalize_framework(f) for f in (frameworks or [])]
         self.max_gpu = max_gpu
         self.reduced_motion_safe = reduced_motion_safe
@@ -215,6 +222,7 @@ class Options(object):
         self.allowed_deps = list(allowed_deps) if allowed_deps else None
         self.limit = limit
         self.project = project
+        self.avoid = list(avoid)
 
 
 def read_project_dependencies(project: Path) -> List[str]:
@@ -265,9 +273,11 @@ class DependencyPolicy(object):
         return new if len(new) > MINIMAL_NEW_DEPENDENCIES else []  # minimal
 
     def doubts(self) -> List[str]:
-        """A keyword typed wrong ("nonee") reads as a package name: say so."""
-        close = [(a, difflib.get_close_matches(a.lower(), DEPENDENCY_KEYWORDS, 1, 0.8)) for a in (self.allowed if isinstance(self.allowed, list) else [])]
-        return ["\"%s\" is read as a package name; did you mean \"%s\"?" % (a, found[0]) for a, found in close if found]
+        """A keyword typed wrong ("nonee") or next to packages ("none,gsap") reads as a package name: say so."""
+        items = [str(a) for a in self.allowed] if isinstance(self.allowed, list) else []
+        close = [(a, difflib.get_close_matches(a.lower(), DEPENDENCY_KEYWORDS, 1, 0.8)) for a in items if a not in DEPENDENCY_KEYWORDS]
+        return (["\"%s\" is read as a package name; did you mean \"%s\"?" % (a, found[0]) for a, found in close if found]
+                + ["\"%s\" says something only on its own; next to package names it is read as one more of them" % a for a in items if a in DEPENDENCY_KEYWORDS])
 
     def describe(self) -> str:
         if isinstance(self.allowed, list):
@@ -276,15 +286,20 @@ class DependencyPolicy(object):
                 "minimal": "minimal (at most %d new package)" % MINIMAL_NEW_DEPENDENCIES, "any": "any"}[self.allowed]
 
 
-def options_win(intent: Intent, opts: Options) -> None:
-    """Forget what the brief says against an option: "no react" with --framework react, "light on the GPU" with --max-gpu."""
-    overruled = {"no-js"} if opts.frameworks else set()
+def options_win(intent: Intent, opts: Options) -> List[str]:
+    """Forget what the brief says against an option: "no react" with --framework react, "light on the GPU" with --max-gpu.
+    Returns what the reader should be told about it."""
+    notes = ["the brief asks for no JavaScript, but --framework %s is set; the option wins" % ",".join(opts.frameworks)
+             ] if "no-js" in intent.constraints and set(opts.frameworks) - fw.SCRIPT_FREE else []
+    overruled = {"no-js"} if notes else set()
     overruled |= {"low-power"} if opts.max_gpu else set()
     intent.constraints = [c for c in intent.constraints if c not in overruled]
     asked = {t for name in opts.frameworks + (opts.allowed_deps or []) if name not in DEPENDENCY_KEYWORDS for t in tokenize(name)}
     intent.negated = [word for word in intent.negated if word not in asked]
     intent.negated_phrases = [p for p in intent.negated_phrases if not asked & set(p)]
     intent.ruled_out = [name for name in intent.ruled_out if not asked & set(name.split())]
+    intent.unread_refusals = [p for p in intent.unread_refusals if not asked & set(p)]
+    return notes
 
 
 def resolve_settings(layout: Layout, opts: Options, intent: Intent) -> Dict[str, Any]:
@@ -329,7 +344,8 @@ def resolve_settings(layout: Layout, opts: Options, intent: Intent) -> Dict[str,
     motion = dials["motion_intensity"]
     if motion["applied"] and intent.motion:
         motion["applied"] = False
-        notes.append("motion_intensity=%d from the configuration is set aside: the brief asks for %s motion" % (motion["value"], intent.motion))
+        asks = {"none": "no motion", "low": "little motion", "high": "a lot of motion"}[intent.motion]
+        notes.append("motion_intensity=%d from the configuration is set aside: the brief asks for %s" % (motion["value"], asks))
     return {
         "frameworks": frameworks or [],
         "preferred_frameworks": [normalize_framework(f) for f in values.get("preferred_frameworks") or []],
@@ -353,7 +369,8 @@ def resolve_settings(layout: Layout, opts: Options, intent: Intent) -> Dict[str,
 def understood(intent: Intent, settings: Mapping[str, Any]) -> List[str]:
     """What was read, and from where, so that a misreading shows: "no WebGL (brief)", "framework react (flag)"."""
     out = []  # type: List[str]
-    origin = {key: "flag" if value == "option" else value for key, value in settings["origins"].items()}
+    said = "brief or --avoid" if intent.avoid else "brief"
+    origin = {key: "flag" if value == "option" else said if value == "brief" else value for key, value in settings["origins"].items()}
     about = intent.main_domains + intent.audiences
     if about:
         out.append("for %s (brief)" % ", ".join(about))
@@ -363,13 +380,13 @@ def understood(intent: Intent, settings: Mapping[str, Any]) -> List[str]:
         out.append("style %s, named in the brief" % " and ".join(sorted(set(intent.styles.values()))))
     if intent.motion:
         detail = ": " + ", ".join(intent.health) if intent.health else ", which also asks for motion" if intent.conflict else ""
-        out.append("motion %s (brief%s)" % (intent.motion, detail))
+        out.append("motion %s (%s%s)" % (intent.motion, said, detail))
     if "accessible" in intent.constraints:
         out.append("accessible (brief)")
     if "low-power" in intent.constraints:
         out.append("light on the GPU (brief)")
     if "no-js" in intent.constraints:
-        out.append("no JavaScript (brief)")
+        out.append("no JavaScript (%s)" % said)
     if settings["no_webgl"]:
         out.append("no WebGL (%s)" % origin["no_webgl"])
     if settings["reduced_motion_safe"]:
@@ -380,11 +397,13 @@ def understood(intent: Intent, settings: Mapping[str, Any]) -> List[str]:
         out.append("prefers %s (config)" % ",".join(settings["preferred_frameworks"]))
     if settings["max_gpu"]:
         out.append("max GPU %s (flag)" % settings["max_gpu"])
-    if origin.get("allowed_dependencies") == "brief":
-        out.append("dependencies %s (brief)" % settings["allowed_dependencies"])
+    if settings["origins"].get("allowed_dependencies") == "brief":
+        out.append("dependencies %s (%s)" % (settings["allowed_dependencies"], said))
     out += ["%s=%d (config)" % (name, d["value"]) for name, d in settings["dials"].items() if d["applied"]]
+    if intent.lessened:
+        out.append("less %s (%s)" % (compact.capped(intent.lessened, 4), said))
     if intent.ruled_out:
-        out.append("not %s (brief)" % compact.capped(intent.ruled_out, 6))
+        out.append("not %s (%s)" % (compact.capped(intent.ruled_out, 6), said))
     return out
 
 
@@ -587,15 +606,29 @@ def headline_words(p: Mapping[str, Any], brief_tokens: Sequence[str]) -> set:
     return (set(tokenize(p["id"])) | set(tokenize(p["title"])) | tag_words(p, brief_tokens)) - {"style"}
 
 
+def uses_library(p: Mapping[str, Any], phrase: Sequence[str]) -> bool:
+    """Whether the entry needs the package or framework that ``phrase`` names ("gsap", "framer motion", "three js")."""
+    name = {t for t in phrase if t not in LIBRARY_SUFFIXES} or set(phrase)
+    listed = list(p.get("frameworks") or [])
+    needed = [f for f in listed if f in fw.AGNOSTIC or not set(listed) - fw.AGNOSTIC - fw.family(f)]  # what works with React or Vue needs neither
+    packages = [set(tokenize(d)) for d in list(p.get("dependencies") or []) + needed]
+    return any(name <= package or package == {"motion"} and name == {"framer", "motion"} for package in packages)
+
+
+def is_ruled_out(p: Mapping[str, Any], phrase: Sequence[str]) -> bool:
+    """Whether the entry is what a refused phrase names: "glassmorphism", "liquid glass", "animation", "blur" (frosted glass is one)."""
+    if len(phrase) == 1 and phrase[0] in GENERIC_TOKENS:
+        return False
+    words = headline_words(p, phrase) | set(tokenize(p.get("category", "")))
+    same = set(SAME_EFFECT.get(phrase[0], "").split()) if len(phrase) == 1 else set()
+    if set(phrase) <= words or same & words or set(phrase) <= MOTION_WORDS and words & MOTION_WORDS:
+        return True
+    return p["category"] != STYLE_CATEGORY and not set(phrase) <= {"js", "javascript"} and uses_library(p, phrase)  # "no javascript" is a constraint
+
+
 def ruled_out_by(p: Mapping[str, Any], intent: Intent) -> Optional[str]:
-    """The negated name this entry answers to ("no glassmorphism", "without liquid glass", "no animation"), or None."""
-    for phrase in intent.negated_phrases:
-        if len(phrase) == 1 and phrase[0] in GENERIC_TOKENS:
-            continue
-        words = headline_words(p, phrase) | set(tokenize(p.get("category", "")))
-        if set(phrase) <= words or (set(phrase) <= MOTION_WORDS and words & MOTION_WORDS):
-            return " ".join(phrase)
-    return None
+    """The refused thing this entry answers to, or None."""
+    return next((" ".join(phrase) for phrase in intent.negated_phrases if is_ruled_out(p, phrase)), None)
 
 
 def split_words(intent: Intent, framework_words: AbstractSet[str]) -> Tuple[List[str], List[str]]:
@@ -728,6 +761,9 @@ def rank_styles(patterns: Sequence[Mapping[str, Any]], intent: Intent, settings:
         art_direction = set(fit.get("surfaces") or []) & set(intent.surfaces) & set(EVIDENCE_SURFACES)  # "3d", "story": a direction by itself
         if intent.moods and not (cand.named or art_direction or set(fit.get("moods") or []) & set(intent.moods)):
             cand.add(-MOOD_MISS_PENALTY, "does not list the stated mood", False)
+        for mood in intent.lessened_terms:
+            if mood in (fit.get("moods") or []):
+                cand.add(-MOOD_MISS_PENALTY * _position(fit["moods"], mood), "the brief wants less of %s" % mood, False)
         cand.blocked = _block_reason(cand, intent, settings)
         _score_settings(cand, intent, settings)
         out.append(cand)
@@ -988,9 +1024,9 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
     domain (``match: domain``). Decorative effects need one of the first two, and ``fit.on_request`` techniques need a word.
     Constraints and configured dials remove or demote; patterns listed in the chosen styles' ``related`` and
     ``preferred_frameworks`` get a small boost; fewer packages, lighter GPU load and freer licences decide close calls.
-    When fewer than ``limit`` qualify, style-related patterns fill the remaining slots (``match: style``).
-    ``held_back`` (when given) receives the ids that only the configured dials removed; ``held_generic`` the ids that
-    matched nothing but a generic surface in a brief that is mostly outside the vocabulary.
+    Fewer than ``limit`` come back when no more have a reason. ``held_back`` (when given) receives the ids that only the
+    configured dials removed; ``held_generic`` the ids that matched nothing but a generic surface in a brief that is mostly
+    outside the vocabulary.
     """
     wanted, preferred = settings["frameworks"], settings["preferred_frameworks"]
     policy = DependencyPolicy(settings["allowed_dependencies"], settings["project_dependencies"])
@@ -1158,22 +1194,6 @@ def rank_patterns(layout: Layout, catalog_entries: Sequence[search_patterns.Entr
     pool.sort(key=lambda r: _pattern_key(r, order))
     pool = _drop_weak(pool, set(intent.surfaces) - set(modifiers))
     pool = _select(pool, [s for s in ordered if s not in modifiers], limit, domain_surfaces)
-    if len(pool) < limit and related and understood:
-        have = {r["id"] for r in pool}
-        by_id = {r["id"]: r for r in universe}
-        for rid, _ in related:
-            if len(pool) >= limit:
-                break
-            cand = by_id.get(rid)
-            if cand is None or rid in have or cand["category"] in NON_FALLBACK_CATEGORIES or adjust(cand)[0] <= 0:
-                continue
-            # decorative and GPU-heavy effects are not used as padding unless asked for
-            asked = OPT_IN_CATEGORIES.get(cand["category"], ("background",) if cand["category"] == "gradient" else None)
-            light = len(cand.get("dependencies") or []) <= PADDING_MAX_DEPENDENCIES and _gpu(cand) != "high"
-            decorates = intent.restrained and cand["category"] not in STRUCTURAL_CATEGORIES
-            if light and not decorates and (not asked or set(asked) & set(intent.surfaces)):
-                pool.append(dict(cand, score=0.0, match="style", why=["listed by the chosen style"]))
-                have.add(rid)
     return pool
 
 
@@ -1354,10 +1374,10 @@ def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dic
     sources = catalog.by_id(catalog.load_sources(layout))
     entries = search_patterns.pattern_entries(layout, sources)
     styles_in_catalog = [e.payload for e in entries if e.payload["category"] == STYLE_CATEGORY]
-    intent = extract_intent(read, [name for s in styles_in_catalog for name, _ in _style_names(s)])
+    intent = extract_intent(read, {name: everyday for s in styles_in_catalog for name, everyday in _style_names(s)}, opts.avoid)
     intent.styles = named_styles(styles_in_catalog, intent.stream)
     intent.ordinary = ordinary_words(intent.styles, styles_in_catalog)
-    options_win(intent, opts)
+    overruled = options_win(intent, opts)
     settings = resolve_settings(layout, opts, intent)
     policy = DependencyPolicy(settings["allowed_dependencies"], settings["project_dependencies"])
     universe = _run_search(layout, entries, sources, settings)
@@ -1366,7 +1386,13 @@ def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dic
     held_generic = []  # type: List[str]
     pool = [] if intent.out_of_scope else rank_patterns(layout, entries, sources, intent, settings, styles, opts.limit, held_back, held_generic)
     shown = [_pattern_view(layout, p, sources, policy) for p in pool[: opts.limit]]
-    notes = list(settings["notes"]) + policy.doubts() + styles.pop("warnings") + _dial_notes(universe, intent, settings, styles, held_back)
+    notes = overruled + list(settings["notes"]) + policy.doubts() + styles.pop("warnings") + _dial_notes(universe, intent, settings, styles, held_back)
+    if intent.unclear:
+        notes.append(UNCLEAR_NOTE % {"names": ", ".join(intent.unclear)})
+    unread = [" ".join(p) for p in intent.unread_refusals if not any(is_ruled_out(e.payload, p) for e in entries)]
+    intent.ruled_out += [" ".join(p) for p in intent.unread_refusals if " ".join(p) not in unread]
+    if unread:
+        notes.append(UNREAD_REFUSAL_NOTE % compact.capped(unread, 6))
     notes += _over_limit_notes(universe, styles, settings)
     if intent.restrained:
         notes.append(RESTRAINT_NOTE)
@@ -1529,7 +1555,7 @@ def _fallback_normal(rec: Mapping[str, Any]) -> str:
 
 
 def _match_label(p: Mapping[str, Any]) -> str:
-    return {"style": " (listed by the chosen style, no direct word match)", "domain": " (typical for this kind of site)"}.get(p["match"], "")
+    return " (typical for this kind of site)" if p["match"] == "domain" else ""
 
 
 def _render_normal(rec: Mapping[str, Any], root: Path, home: Optional[Path] = None, explain: bool = False) -> str:
@@ -1645,7 +1671,7 @@ def cmd_recommend(layout: Layout, args: argparse.Namespace) -> int:
         return fail("--limit must be at least 1", EXIT_USAGE)
     opts = Options(frameworks=args.framework, max_gpu=args.max_gpu, reduced_motion_safe=True if args.reduced_motion_safe else None,
                    no_webgl=True if args.no_webgl else None, allowed_deps=args.allowed_deps, limit=args.limit,
-                   project=Path(args.project).resolve() if args.project else None)
+                   project=Path(args.project).resolve() if args.project else None, avoid=args.avoid)
     rec = recommend(layout, brief, opts)
     if args.json:
         print_json(rec)
@@ -1657,6 +1683,8 @@ def cmd_recommend(layout: Layout, args: argparse.Namespace) -> int:
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("brief", nargs="*", metavar="BRIEF", help="mood / goal words, quoted (for example \"liquid glass hero for a fintech\")")
+    parser.add_argument("--avoid", type=csv_list, default=[], metavar="LIST",
+                        help="what must not come back: styles, effects or libraries, for example glassmorphism,parallax,gsap (surer than a \"no\" in the brief)")
     parser.add_argument("--framework", type=csv_list, default=[], metavar="LIST",
                         help="project framework(s), for example react, nextjs, vue; framework-agnostic patterns (css, gsap, three ...) always qualify")
     parser.add_argument("--max-gpu", choices=["none", "low", "medium", "high"], help="exclude patterns above this GPU intensity (unknown counts as medium)")

@@ -43,7 +43,8 @@
 #  cls: 0.1                 # cumulative layout shift target
 #  max_webgl_canvases: 1    # simultaneous WebGL canvases
 
-# false forbids WebGL / 3D effects: `recommend` leaves them out and `eval` reports them as errors.
+# false forbids WebGL / 3D effects: `recommend` leaves them out unless the brief itself asks for
+# WebGL (the option --no-webgl always holds), and `eval` reports them as errors.
 #webgl_enabled: true
 
 # respect       every non-essential motion has a prefers-reduced-motion alternative

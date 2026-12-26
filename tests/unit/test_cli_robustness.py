@@ -272,13 +272,14 @@ class GuardTests(unittest.TestCase):
                 self.assertIn(needle, err)
                 self.assertLessEqual(err.count("\n"), 1, err)
 
-    def test_a_pipe_closed_at_the_end_keeps_the_failure_code(self):
-        class Closed(io.StringIO):
+    def test_a_result_that_nobody_received_is_neither_success_nor_findings(self):
+        class Closed(io.StringIO):  # all of a JSON report can still be in the buffer when the command returns
             def flush(self):
                 raise BrokenPipeError()
 
-        with redirect_stdout(Closed()):
-            self.assertEqual(cli.guard(lambda: 1), 1)
+        for code in (0, 1):
+            with redirect_stdout(Closed()):
+                self.assertEqual(cli.guard(lambda code=code: code), 141)
 
     def test_debug_shows_the_traceback(self):
         with self.assertRaises(ValueError):
@@ -296,8 +297,8 @@ class GuardTests(unittest.TestCase):
 class ControlCharacterTests(helpers.TempDirTest):
     """Text from a project or a downloaded file must not drive the terminal it is printed on."""
 
-    HOSTILE = "\x1b]0;PWNED\x07\x1b[2J\x9b31m\x7f"
-    UNSAFE = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+    HOSTILE = "\x1b]0;PWNED\x07\x1b[2J\x9b31m\x7f\u202etxt.exe\u2069"
+    UNSAFE = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
 
     def assert_clean(self, *texts):
         for text in texts:

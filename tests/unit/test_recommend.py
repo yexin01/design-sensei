@@ -190,16 +190,57 @@ class OutputTests(RecommendBase):
         self.assertIn("unknown framework reactt (did you mean react?)", self.data("scroll", "--framework", "reactt")["notes"])
         self.assertFalse([n for n in self.data("scroll", "--framework", "svelte")["notes"] if "unknown" in n])
 
-    def test_results_can_be_listed_by_the_chosen_style(self):
-        # no implementation pattern contains the word "glassmorphism"; the style's `related` patterns fill the slots
+    def test_no_pattern_is_listed_without_a_reason_in_the_brief(self):
+        # no implementation pattern contains the word "glassmorphism"; being related to the chosen style is not enough to be shown
         d = self.data("glassmorphism", "--limit", "2", "--allowed-deps", "any")
-        self.assertEqual(d["style"]["primary"]["id"], "style-glassmorphism")
-        self.assertEqual([(p["id"], p["match"], p["score"]) for p in d["patterns"]], [("liquid-glass-button", "style", 0.0), ("liquid-glass-css", "style", 0.0)])
-        _, out, _ = self.run_cmd("glassmorphism", "--limit", "2")
-        self.assertIn("listed by the chosen style", out)
-        # a style without related patterns leaves the list empty
-        d = self.data("magazine")
-        self.assertEqual((d["style"]["primary"]["id"], d["patterns"]), ("style-editorial", []))
+        self.assertEqual((d["style"]["primary"]["id"], d["patterns"]), ("style-glassmorphism", []))
+        # ... but it helps a pattern that has a reason
+        d = self.data("glassmorphism card with a blur", "--limit", "5", "--allowed-deps", "any")
+        self.assertIn("listed by the chosen style", " ".join(w for p in d["patterns"] for w in p["why"]))
+        self.assertTrue(all(p["score"] > 0 for p in d["patterns"]))
+
+
+class AvoidTests(RecommendBase):
+    def test_what_is_avoided_does_not_come_back(self):
+        d = self.data("glassmorphism hero card with a glass blur", "--avoid", "glassmorphism,shader", "--limit", "5", "--allowed-deps", "any")
+        self.assertNotIn("style-glassmorphism", json.dumps(d["style"]["primary"]))
+        self.assertNotIn("shader-glass-background", [p["id"] for p in d["patterns"]])
+        self.assertIn("not glassmorphism (brief or --avoid)", d["understood"])
+        self.assertIn("no WebGL (brief or --avoid)", d["understood"])  # a shader is one
+
+    def test_a_library_can_be_avoided_by_its_name(self):
+        ids = lambda *argv: [p["id"] for p in self.data("smooth scroll for a marketing site", "--limit", "5", *argv)["patterns"]]  # noqa: E731
+        self.assertIn("smooth-scroll", ids())
+        self.assertNotIn("smooth-scroll", ids("--avoid", "lenis"))
+
+    def test_an_option_wins_over_what_is_avoided(self):
+        d = self.data("scroll reveal", "--avoid", "react", "--framework", "react")
+        self.assertIn("framework react (flag)", d["understood"])
+        self.assertIn("smooth-scroll", [p["id"] for p in d["patterns"]])
+
+    def test_what_nothing_filters_by_is_said(self):
+        note = "also refused, but nothing in the catalog is sorted by it, so check it yourself: %s"
+        self.assertIn(note % "comic sans, purple", self.data("editorial magazine, no comic sans", "--avoid", "purple")["notes"])
+        self.assertFalse([n for n in self.data("editorial magazine, not boring", "--avoid", "brutalism")["notes"] if "also refused" in n])
+
+    def test_a_style_that_is_only_mentioned_is_said(self):
+        d = self.data("everyone does glassmorphism these days, magazine")
+        self.assertEqual(d["style"]["primary"]["id"], "style-editorial")
+        self.assertTrue([n for n in d["notes"] if n.startswith("the brief mentions glassmorphism without clearly asking for it")])
+
+    def test_less_of_a_mood_is_a_point_against_the_styles_that_have_it(self):
+        intent = rc.extract_intent("law firm, less corporate")
+        self.assertEqual((intent.lessened, intent.lessened_terms), (["corporate"], ["trustworthy"]))
+        rec = rc.recommend(self.layout, "law firm, less corporate")
+        self.assertIn("less corporate (brief)", rec["understood"])
+
+    def test_an_option_against_no_javascript_is_said(self):
+        self.assertIn("the brief asks for no JavaScript, but --framework react is set; the option wins",
+                      self.data("scroll reveal without javascript", "--framework", "react")["notes"])
+        self.assertFalse([n for n in self.data("scroll reveal without javascript", "--framework", "css")["notes"] if "option wins" in n])
+
+    def test_a_dependency_keyword_among_packages_is_questioned(self):
+        self.assertIn("\"none\" says something only on its own; next to package names it is read as one more of them", self.data("scroll", "--allowed-deps", "none,gsap")["notes"])
 
 
 class StyleTests(RecommendBase):

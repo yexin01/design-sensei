@@ -519,6 +519,9 @@ class RefusalTests(BundleTestCase):
         out = ["--out", str(self.tmp / "git out")]
         code, _, err = helpers.run_cli(["package-skill", "--zip"] + out, env)
         self.assertEqual((code, err), (0, ""))
+        (src / ".git").rename(self.tmp / "history")  # a plugin install, or an unpacked archive
+        self.assertIn("nothing can tell whether this copy was changed", helpers.run_cli(["package-skill", "--zip"] + out, env)[2])
+        (self.tmp / "history").rename(src / ".git")
         (src / "knowledge" / "private").mkdir()
         (src / "knowledge" / "private" / "client notes.md").write_text("private\n", encoding="utf-8")
         with open(str(src / "docs" / "architecture.md"), "a", encoding="utf-8") as fh:
@@ -625,7 +628,7 @@ class CommandLineTests(helpers.TempDirTest):
     def test_package_skill_through_the_command_line(self):
         src = make_source_tree(self.tmp / "src")  # a copy: whoever runs the tests may have uncommitted changes
         code, out, err = helpers.run_cli(["package-skill", "--out", str(self.tmp / "cli out"), "--zip"], {"DESIGN_SENSEI_ROOT": str(src)})
-        self.assertEqual((code, err), (0, ""), out)
+        self.assertEqual((code, err.count("\n")), (0, 1), err)  # the note that nothing can be compared without git
         self.assertIn("portable skill:", out)
         zip_path = self.tmp / "cli out" / ("design-sensei-skill-%s.zip" % bps.__version__)
         self.assertTrue(zip_path.is_file())
