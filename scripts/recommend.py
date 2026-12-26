@@ -19,8 +19,9 @@ How ranking works (``--explain`` prints the signals for each result)
     Platform beats package, light beats GPU heavy, free-to-copy beats restricted terms, and variety beats repetition.
   * Calm, accessibility, healthcare, government, children, older-adult and low-motion briefs leave out intense motion,
     high GPU load and cursor effects.
-  * Project dials count only when set in a configuration file (not the built-in defaults): styles whose ``fit`` range
-    does not contain them are penalised, and patterns are demoted or dropped.
+  * Project dials count only when a configuration file gives a value other than the shipped default. A style loses a
+    point per step the setting moves away from its range, measured from the default, and never more than a domain or
+    mood match is worth. Patterns are demoted or dropped.
   * Email, print, Flutter and native apps are out of scope: no web patterns are listed for them.
 
 Examples
@@ -110,7 +111,8 @@ TAG_POINTS = 5.0  # a brief word in the style's id, title or tags (less when man
 USE_CASE_POINTS = 2.0
 EXPLAINED_FACTOR = 0.3  # a word already counted as domain/mood/audience/surface counts less as a tag
 CONFIDENCE_FLOOR = 4.0  # below this evidence there is no primary style, only "closest" suggestions
-DIAL_STEP_PENALTY = 1.5  # per dial step outside a style's range
+DIAL_STEP_PENALTY = 1.0  # per dial step outside a style's range
+DIAL_PENALTY_CAP = 3.0  # less than any domain or mood match: dials reorder comparable styles, they do not replace the brief
 # A brief that states no mood or audience gets the familiar option: each step of variance above 5 costs this much.
 EXPRESSIVE_STEP_PENALTY = 0.75
 MOTION_RANGES = {"none": (1, 2), "subtle": (1, 4), "moderate": (3, 7), "intense": (7, 10)}  # when a style states no range
@@ -340,10 +342,14 @@ def resolve_settings(layout: Layout, opts: Options, intent: Intent) -> Dict[str,
                                         (detected if len(detected) == 1 else [], "package.json"))
     configured = values.get("allowed_dependencies") if origins.get("allowed_dependencies", "default") != "default" else None
     allowed, allowed_origin = pick((opts.allowed_deps, "option"), (intent.dependencies, "brief"), (configured, "config"))
+    try:
+        shipped = catalog.load_yaml(layout.defaults_yaml) or {}
+    except (catalog.CatalogError, OSError):
+        shipped = {}
     dials = {}  # type: Dict[str, Dict[str, Any]]
     for name, _ in DIALS:
-        origin = origins.get(name, "default")
-        dials[name] = {"value": values.get(name), "origin": origin, "applied": origin != "default" and values.get(name) is not None}
+        value, origin = values.get(name), origins.get(name, "default")
+        dials[name] = {"value": value, "origin": origin, "applied": value is not None and value != shipped.get(name), "default": shipped.get(name)}
     motion = dials["motion_intensity"]
     if motion["applied"] and intent.motion:
         motion["applied"] = False
@@ -695,22 +701,27 @@ def _score_settings(cand: Candidate, intent: Intent, settings: Mapping[str, Any]
     if intent.restrained and _gpu(style) == "medium":
         cand.add(-2.0, "restrained brief, gpu medium", False)
     variance = fit.get("variance")
-    if variance and not (cand.named or intent.moods or intent.audiences or settings["dials"]["design_variance"]["applied"]):
-        excess = sum(variance) / 2.0 - 5
+    if variance and not (cand.named or intent.moods or intent.audiences):
+        dial = settings["dials"]["design_variance"]
+        excess = sum(variance) / 2.0 - (max(5, dial["value"]) if dial["applied"] else 5)
         if excess > 0:
             cand.add(-EXPRESSIVE_STEP_PENALTY * excess, "no mood stated, experimental style", False)
+    outside, steps = [], 0  # type: List[str], int
     for name, key in DIALS:
         dial = settings["dials"][name]
-        if not dial["applied"]:
-            continue
         bounds = fit.get(key) or (MOTION_RANGES.get(motion) if key == "motion" else None)
-        if not bounds:
+        if not (dial["applied"] and bounds):
             continue
-        distance = max(bounds[0] - dial["value"], dial["value"] - bounds[1], 0)
-        if distance:
-            cand.add(-DIAL_STEP_PENALTY * distance, "%s %d" % (name, dial["value"]), False)
-        else:
+        # only what the setting changed counts: a style already two steps from the default loses one more per dial step, not three
+        start = dial["default"] if dial["default"] is not None else dial["value"]
+        now, before = (max(bounds[0] - value, value - bounds[1], 0) for value in (dial["value"], start))
+        if now > before:
+            outside.append("%s %d" % (name, dial["value"]))
+            steps += now - before
+        elif not now:
             cand.why.append("fits %s %d" % (name, dial["value"]))
+    if outside:
+        cand.add(-min(DIAL_PENALTY_CAP, DIAL_STEP_PENALTY * steps), ", ".join(outside), False)
 
 
 def rank_styles(patterns: Sequence[Mapping[str, Any]], intent: Intent, settings: Mapping[str, Any]) -> List[Candidate]:

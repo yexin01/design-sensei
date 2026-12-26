@@ -12,6 +12,7 @@ import read_doc as rd
 import recommend as rc
 import search_patterns as sp
 
+
 class Briefs(RealCatalog):
     def styles(self, rec):
         return [s["slug"] for s in (rec["style"]["primary"], rec["style"]["supporting"]) if s]
@@ -77,6 +78,7 @@ class NegationTests(Briefs):
         self.assertTrue(rec["filters"]["reduced_motion_safe"])
         self.assertIn("motion-scroll-linked-progress", self.ids(rec))
         self.assertEqual(rec["style"]["primary"]["slug"], "motion-led-storytelling")
+
 
 
 class ReadingTests(Briefs):
@@ -221,6 +223,35 @@ class PrecedenceTests(Briefs):
         for gone in ("not react", "no JavaScript", "light on the GPU"):
             self.assertNotIn(gone, " ".join(rec["understood"]))
         self.assertTrue([p for p in rec["patterns"] if "react" in p["frameworks"]], self.ids(rec))
+
+
+class DialTests(Briefs):
+    DEFAULTS = (ROOT / "skills" / "design-sensei" / "config" / "defaults.yaml").read_text(encoding="utf-8")
+
+    def picks(self, brief, config=None):
+        rec = self.recommend(brief, config)
+        return self.styles(rec), self.ids(rec)
+
+    def test_a_file_that_repeats_the_defaults_changes_nothing(self):
+        for brief in ("documentation site for an open source library", "quiet meditation app, no animation", "playful 3d product showcase",
+                      "ceramics studio, handmade"):
+            with self.subTest(brief=brief):
+                self.assertEqual(self.picks(brief, self.DEFAULTS), self.picks(brief))
+
+    def test_one_step_from_the_default_keeps_a_clear_match(self):
+        for name, value, brief in (("visual_density", 6, "ceramics studio, handmade"), ("motion_intensity", 4, "playful 3d product showcase"),
+                                   ("design_variance", 5, "playful 3d product showcase")):
+            with self.subTest(dial=name, brief=brief):
+                self.assertEqual(self.picks(brief, "%s: %d\n" % (name, value))[0][:1], self.picks(brief)[0][:1])
+
+    def test_one_step_of_variance_does_not_beat_a_clear_match(self):
+        edited = self.DEFAULTS.replace("design_variance: 6", "design_variance: 7")  # a file from `config init`, one value changed
+        self.assertNotEqual(edited, self.DEFAULTS)
+        self.assertNotIn("isometric-illustration", self.picks("documentation site for an open source library", edited)[0][:1])
+
+    def test_the_brief_overrides_the_motion_dial(self):
+        rec = self.recommend("static analysis tool landing page, lots of motion", "motion_intensity: 2\n")
+        self.assertFalse(rec["filters"]["dials"]["motion_intensity"]["applied"])
 
 
 class SearchCommandTests(helpers.TempDirTest):
