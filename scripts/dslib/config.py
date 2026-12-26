@@ -75,7 +75,11 @@ def _leaves_project(path: Path) -> bool:
     """A symbolic link whose target is outside the repository (without one: outside its own folder)."""
     if not path.is_symlink():
         return False
-    root = next((d for d in [path.parent] + list(path.parent.parents) if os.path.lexists(str(d / ".git"))), path.parent)
+    folder = path.parent.resolve()
+    root = next((d for d in [folder] + list(folder.parents) if os.path.lexists(str(d / ".git"))), folder)
+    home = Path(os.path.expanduser("~")).resolve()
+    if root == home or root in home.parents:
+        root = folder  # a home directory kept in git holds every project and much that is private
     return not _stays_in(path, root)
 
 
