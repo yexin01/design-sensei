@@ -14,7 +14,7 @@ patterns:
     tags: [text-effect, hover, stagger, letter-swap, microinteraction, css-3d]
     source_ids: [fancy]
     frameworks: [react, nextjs, tailwind, typescript, motion]
-    dependencies: [motion]
+    dependencies: [motion, lodash]
     implementation_status: recipe_available
     use_cases: [navigation links, buttons, footer links, hero labels]
     fit:
@@ -273,7 +273,7 @@ patterns:
     tags: [physics, matter-js, gravity, drag, attractor, dom-bodies]
     source_ids: [fancy]
     frameworks: [react, nextjs, tailwind, typescript, motion, matter-js]
-    dependencies: [matter-js, "@types/matter-js", motion]
+    dependencies: [matter-js, "@types/matter-js", lodash, poly-decomp, svg-path-commander]
     implementation_status: recipe_available
     use_cases: [playful footers, tech stack sections, hero toys]
     fit:
@@ -448,7 +448,7 @@ patterns:
     tags: [theme-toggle, view-transitions, clip-path, mask, dark-mode]
     source_ids: [skiper-ui]
     frameworks: [react, nextjs, tailwind, typescript]
-    dependencies: [next-themes]
+    dependencies: [next-themes, lucide-react]
     implementation_status: reference_only
     use_cases: [dark mode toggle, theme switch animation, portfolio sites]
     fit:
@@ -476,7 +476,7 @@ patterns:
     tags: [carousel, coverflow, swiper, autoplay, cards]
     source_ids: [skiper-ui]
     frameworks: [react, nextjs, tailwind, typescript]
-    dependencies: [swiper]
+    dependencies: [swiper, lucide-react]
     implementation_status: reference_only
     use_cases: [image showcases, template galleries, portfolio highlights]
     fit:

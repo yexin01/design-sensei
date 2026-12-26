@@ -85,6 +85,9 @@ def generate_docs(layout: Layout) -> Dict[str, str]:
         lines.append("- URL: %s" % s["url"])
         lines.append("- License: `%s` (%s); redistribution: %s; reuse: **%s**" % (s["license"], s["license_status"], s["redistribution_status"], reuse[0]))
         lines.append("- Acquisition: %s; pinned commit: %s" % (s["acquisition_method"], ("`%s`" % s["pinned_commit"][:12]) if s.get("pinned_commit") else "-"))
+        exceptions = catalog.license_exceptions([s["id"]], {s["id"]: s})
+        if exceptions:
+            lines.append("- Parts under other terms: %s" % "; ".join(exceptions))
         lines.append("- Patterns (%d): %s" % (len(sp), ", ".join(_pattern_link(p) for p in sp) or "-"))
         lines.append("- Notes (%d): %s" % (len(sd), ", ".join("[%s](../%s)" % (d.meta["title"], d.rel[len("knowledge/"):]) for d in sd) or "-"))  # type: ignore[index]
         lines.append("")

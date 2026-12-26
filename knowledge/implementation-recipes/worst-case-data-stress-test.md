@@ -99,4 +99,4 @@ must still be announced (`role="status"`).
 
 ## Licence notes
 
-MIT (`emil-skills:LICENSE`) and Apache-2.0 (`open-design:LICENSE`); the values and code here are original.
+MIT (`emil-skills:LICENSE`). `open-design:craft/README.md` says its craft notes are adapted from the MIT-licensed refero_skill; the repository's `LICENSE` is headed Apache-2.0 but is not its standard text. The values and code here are original.

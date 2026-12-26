@@ -59,11 +59,13 @@ updated: "2026-10-09"
 
 Quote values that contain `: ` and always quote dates (the catalog YAML dialect rejects ambiguous plain scalars). Cite upstream files as `` `lenis:packages/core/src/lenis.ts` ``; `catalog validate` resolves each citation when the source is downloaded. A note with a citation of a source that is not listed in its `source_ids` produces a warning.
 
+The same command checks relative links, `#anchors`, `[[pattern-id]]` references and `source-id:path` citations in the other Markdown of the toolkit too (skill, references, playbooks, commands, agents, docs, README).
+
 Section guides by kind are in the recipe/note files themselves; the common thread: say what is verified, say when **not** to use it, give the performance and accessibility cost, and end with licence/reuse guidance.
 
 ## 3. Write a recipe
 
-A recipe (`kind: recipe`) is original step-by-step guidance: goal, when to use, prerequisites with versions read from the source's `package.json`, numbered steps with **your own** code, a verification checklist (responsive widths, `prefers-reduced-motion`, console errors, performance) and upstream references. Recipes may call a library's public API; they must not reproduce code from sources whose reuse class is not `copy_with_attribution`.
+A recipe (`kind: recipe`) is original step-by-step guidance: goal, when to use, prerequisites with versions read from the source's `package.json`, numbered steps with **your own** code, a verification checklist (responsive widths, `prefers-reduced-motion`, console errors, performance) and upstream references. Recipes may call a library's public API; they must not reproduce code from sources whose reuse class is not `copy_with_attribution`. A pattern's `recipe` names such a note; a short recipe may instead live in the pattern's own `knowledge_doc`, which `recipe` then names.
 
 ## 4. Verify
 

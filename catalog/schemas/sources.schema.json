@@ -29,6 +29,21 @@
       "minLength": 1,
       "maxLength": 300
     },
+    "license_exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "license", "note"],
+      "properties": {
+        "path": { "$ref": "#/definitions/relative_path" },
+        "license": {
+          "description": "SPDX identifier that the files state, or NOASSERTION when they state none.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$",
+          "maxLength": 80
+        },
+        "note": { "description": "One short sentence on what the files say.", "type": "string", "pattern": "^\\S[^\\r\\n]*$", "maxLength": 200 }
+      }
+    },
     "source": {
       "type": "object",
       "additionalProperties": false,
@@ -81,6 +96,12 @@
         "redistribution_status": {
           "description": "redistributable_with_notice = permissive license, keep notices; license_specific = restrictions need case-by-case handling; reference_only = link and describe only; unresolved = no rights granted; pending_verification = not decided yet.",
           "enum": ["redistributable_with_notice", "license_specific", "reference_only", "unresolved", "pending_verification"]
+        },
+        "license_exceptions": {
+          "description": "Files or folders in the downloaded part that are not under the source's licence (another licence, another author's code with none stated).",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/license_exception" }
         },
         "attribution": { "type": "string", "minLength": 1, "maxLength": 400 },
         "local_path": { "$ref": "#/definitions/relative_path" },

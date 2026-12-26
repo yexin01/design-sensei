@@ -1,3 +1,4 @@
+import time
 import unittest
 
 from tests import helpers  # noqa: F401
@@ -116,6 +117,26 @@ class SchemaTests(unittest.TestCase):
         self.assertTrue(validate(1, {"enum": [True]}))
         self.assertEqual(validate([1, True, 0, False], {"uniqueItems": True}), [])
         self.assertTrue(validate([1, 1.0], {"uniqueItems": True}))
+
+    def test_boolean_schemas_work_wherever_the_check_accepts_them(self):
+        self.assertEqual(check_schema({"type": "array", "items": False}), [])
+        self.assertEqual(validate([], {"type": "array", "items": False}), [])
+        self.assertEqual(len(validate([1], {"type": "array", "items": False})), 1)
+        self.assertEqual(validate([1], {"items": True}), [])
+        self.assertEqual(validate(1, True), [])
+        self.assertEqual(len(validate(1, False)), 1)
+
+    def test_unique_items_stays_quick_on_a_long_list(self):
+        start = time.time()
+        many = ["a%d" % i for i in range(100000)]
+        self.assertEqual(validate(many, {"uniqueItems": True}), [])
+        self.assertTrue(validate(many + ["a7"], {"uniqueItems": True}))
+        self.assertLess(time.time() - start, 10)
+
+    def test_unique_items_compares_containers_like_json(self):
+        unique = {"uniqueItems": True}
+        self.assertTrue(validate([{"a": 1, "b": [1]}, {"b": [1.0], "a": 1}], unique))
+        self.assertEqual(validate([{"a": 1}, {"a": True}, [1], [True], "1", 1, None, "null"], unique), [])
 
     def test_repository_schemas_use_only_supported_keywords(self):
         import json

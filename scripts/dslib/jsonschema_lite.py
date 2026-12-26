@@ -89,6 +89,19 @@ def _same(a: Any, b: Any) -> bool:
     return bool(a == b)
 
 
+def _key(value: Any) -> Any:
+    """A hashable stand-in for a JSON value, equal to another exactly when ``_same`` says so."""
+    if isinstance(value, bool):
+        return ("boolean", value)
+    if isinstance(value, (int, float)):
+        return ("number", value)
+    if isinstance(value, list):
+        return ("array", tuple(map(_key, value)))
+    if isinstance(value, dict):
+        return ("object", frozenset((k, _key(v)) for k, v in value.items()))
+    return (type(value).__name__, value)
+
+
 def _keyword_problems(schema: Dict[str, Any]) -> List[str]:
     """Everything about one schema node (not its children) that this validator cannot honour."""
     problems = ["unsupported keyword '%s'" % k for k in schema if k not in _ANNOTATIONS and k not in _VALIDATION]
@@ -143,14 +156,16 @@ def check_schema(schema: Any, path: str = "$") -> List[str]:
     return problems
 
 
-def validate(instance: Any, schema: Dict[str, Any], root: Optional[Dict[str, Any]] = None, path: str = "$",
+def validate(instance: Any, schema: Union[Dict[str, Any], bool], root: Optional[Dict[str, Any]] = None, path: str = "$",
              _refs: "frozenset[Tuple[str, str]]" = frozenset()) -> List[str]:
     """Return a list of human-readable error strings (empty when valid)."""
-    root = root if root is not None else schema
     if schema is True or schema == {}:
         return []
+    if schema is False:
+        return ["%s: no value is allowed here" % path]
     if not isinstance(schema, dict):
         raise SchemaError("schema at %s must be an object" % path)
+    root = root if root is not None else schema
     unsupported = _keyword_problems(schema)
     if unsupported:
         raise SchemaError("unsupported schema at %s: %s" % (path, "; ".join(sorted(unsupported))))
@@ -199,11 +214,12 @@ def validate(instance: Any, schema: Dict[str, Any], root: Optional[Dict[str, Any
         if "maxItems" in schema and len(instance) > schema["maxItems"]:
             errors.append("%s: allows at most %d item(s)" % (path, schema["maxItems"]))
         if schema.get("uniqueItems"):
-            seen = []  # type: List[Any]
-            for item in instance:
-                if any(_same(item, other) for other in seen):
+            seen = set()  # type: set
+            for item in instance:  # a set, not pairwise: an untrusted config can hold a very long list
+                key = _key(item)
+                if key in seen:
                     errors.append("%s: duplicate item %r" % (path, item))
-                seen.append(item)
+                seen.add(key)
         if "items" in schema:
             for idx, item in enumerate(instance):
                 errors.extend(check(item, schema["items"], "%s[%d]" % (path, idx)))

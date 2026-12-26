@@ -40,7 +40,7 @@ patterns:
     tags: [adaptive-dpr, regress, drei, controls, performance]
     source_ids: [drei, react-three-fiber]
     frameworks: [react, r3f, three]
-    dependencies: ["@react-three/drei", "@react-three/fiber"]
+    dependencies: ["@react-three/drei", "@react-three/fiber", three]
     implementation_status: reference_only
     use_cases: [orbit controls on heavy scenes, model inspection]
     fit:
@@ -98,7 +98,7 @@ patterns:
     tags: [glass, transmission, refraction, drei, material, webgl]
     source_ids: [drei]
     frameworks: [react, r3f, three, webgl]
-    dependencies: ["@react-three/drei", three]
+    dependencies: ["@react-three/drei", three, "@react-three/fiber"]
     implementation_status: reference_only
     use_cases: [hero glass object, brand mark, product cap]
     fit:

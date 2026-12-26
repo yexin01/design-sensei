@@ -82,7 +82,7 @@ patterns:
     tags: [design-tokens, css-variables, tailwind-v4, dark-mode, shadcn, theming]
     source_ids: [vengeance-ui]
     frameworks: [tailwind, css, react, nextjs]
-    dependencies: [tailwindcss, next-themes]
+    dependencies: [tailwindcss, next-themes, clsx, tailwind-merge]
     implementation_status: reference_only
     use_cases:
       - "give copied components one place to change colour, radius and speed"
@@ -115,7 +115,7 @@ patterns:
     tags: [cta, button, shine, glow, framer-motion, css-property, hover]
     source_ids: [vengeance-ui]
     frameworks: [react, nextjs, tailwind, css, framer-motion]
-    dependencies: [framer-motion, clsx, tailwind-merge]
+    dependencies: [framer-motion, clsx, tailwind-merge, "@radix-ui/react-slot"]
     implementation_status: recipe_available
     use_cases:
       - "hero call to action on a SaaS or portfolio page"

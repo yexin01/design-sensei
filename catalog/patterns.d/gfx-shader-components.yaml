@@ -187,7 +187,7 @@ patterns:
     tags: [postprocessing, effect-composer, bloom, vignette, r3f, passes]
     source_ids: [react-postprocessing, postprocessing]
     frameworks: [react, three, r3f, webgl]
-    dependencies: ["@react-three/postprocessing", postprocessing, three]
+    dependencies: ["@react-three/postprocessing", postprocessing, three, "@react-three/fiber"]
     implementation_status: recipe_available
     use_cases: [cinematic hero, product glow, stylised scene]
     fit:
@@ -218,7 +218,7 @@ patterns:
     tags: [bloom, selective, emissive, glow, postprocessing]
     source_ids: [react-postprocessing, postprocessing]
     frameworks: [react, three, r3f, webgl]
-    dependencies: ["@react-three/postprocessing", postprocessing, three]
+    dependencies: ["@react-three/postprocessing", postprocessing, three, "@react-three/fiber"]
     implementation_status: recipe_available
     use_cases: [highlight a product, neon sign, data point emphasis]
     fit:
@@ -248,7 +248,7 @@ patterns:
     tags: [smaa, anti-aliasing, postprocessing, r3f]
     source_ids: [react-postprocessing, postprocessing]
     frameworks: [react, three, r3f, webgl]
-    dependencies: ["@react-three/postprocessing", postprocessing, three]
+    dependencies: ["@react-three/postprocessing", postprocessing, three, "@react-three/fiber"]
     implementation_status: recipe_available
     use_cases: [sharp edges with post effects, mobile scenes]
     fit:

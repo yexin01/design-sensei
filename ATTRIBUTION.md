@@ -13,6 +13,7 @@ License fields come from heuristic inspection of each project's license files at
 the pinned commit. They are a convenience for contributors, **not legal advice**.
 Items marked *needs human review* have custom or restrictive terms: read the
 upstream license text before copying any code or assets.
+*Parts under other terms* lists files that the source's own license does not cover.
 
 | Source | Type | License | Status | Redistribution | Pinned commit |
 | --- | --- | --- | --- | --- | --- |
@@ -32,7 +33,7 @@ upstream license text before copying any code or assets.
 | [ibelick UI skills](https://github.com/ibelick/skills) | git_repository | MIT | verified | redistributable_with_notice | `301548b627b2` |
 | [Google Stitch skills](https://github.com/google-labs-code/stitch-skills) | git_repository | Apache-2.0 | verified | redistributable_with_notice | `5f0a59a4b58f` |
 | [Refero design skill](https://github.com/referodesign/refero_skill) | git_repository | MIT | verified | redistributable_with_notice | `89174b88275f` |
-| [Open Design craft references](https://github.com/nexu-io/open-design) | git_repository | Apache-2.0 | verified | redistributable_with_notice | `d135716440d3` |
+| [Open Design craft references](https://github.com/nexu-io/open-design) | git_repository | Apache-2.0 | custom_terms | license_specific | `d135716440d3` |
 | [Design Tokens Format (DTCG)](https://github.com/design-tokens/community-group) | git_repository | LicenseRef-W3C-Software-and-Document | custom_terms | license_specific | `882ebd6716ab` |
 | [Awesome DESIGN.md](https://github.com/VoltAgent/awesome-design-md) | website | MIT | unknown | reference_only | - |
 | [Figma MCP server guide](https://github.com/figma/mcp-server-guide) | website | NOASSERTION | custom_terms | reference_only | - |
@@ -175,6 +176,10 @@ upstream license text before copying any code or assets.
 - License files at the pinned commit: `LICENSE`, `NOTICE.md`
 - Copyright notice: Copyright 2025 Paul Bakaus
 - Review status: auto checked
+- Parts under other terms:
+  - `impeccable:skill/reference/ios.md` (MIT): NOTICE.md says it was distilled from the MIT-licensed platform-design-skills of ehmo.
+  - `impeccable:skill/reference/android.md` (MIT): NOTICE.md says it was distilled from the MIT-licensed platform-design-skills of ehmo.
+  - `impeccable:crates/foundation/src/fdlibm_trig.rs` (NOASSERTION): Port of fdlibm crediting Sun Microsystems (1993), carried in V8 under the V8 license.
 - Notes: A design skill with commands, isolated critique sub-agents and a rule-based slop detector (skill/ and crates/foundation). NOTICE.md says the iOS and Android reference files are distilled from ehmo platform-design-skills (MIT). Fonts in the browser extension are OFL and one extension file is MPL-2.0; neither is downloaded.
 
 ### Hallmark (`hallmark`)
@@ -199,6 +204,8 @@ upstream license text before copying any code or assets.
 - License files at the pinned commit: `skills/frontend-design/LICENSE.txt`
 - Review status: auto checked
 - Review notes: Per-skill licence at skills/frontend-design/LICENSE.txt is Apache-2.0 (read at the pinned commit). No root licence file exists and other skills in the repository carry different terms, so license_file points the tooling at the folder licence; status stays unknown and nothing is quoted until a person confirms.
+- Parts under other terms:
+  - `anthropic-frontend-design:THIRD_PARTY_NOTICES.md` (NOASSERTION): Lists BSD, FFmpeg and font terms for components of other skills in the repository.
 - Notes: Only skills/frontend-design is downloaded. The licence is per skill: skills/frontend-design/LICENSE.txt is Apache-2.0 (read at the pin; license_file points the tooling at it). The repository has no root licence file and other skills carry different terms, so status stays unknown until a maintainer confirms it. Quote nothing.
 
 ### Emil Kowalski design engineering skills (`emil-skills`)
@@ -273,13 +280,17 @@ upstream license text before copying any code or assets.
 
 - URL: https://github.com/nexu-io/open-design
 - Attribution: Open Design by nexu-io (https://github.com/nexu-io/open-design), Apache-2.0; craft/ adapted from refero_skill (MIT)
-- License: `Apache-2.0` (status: verified)
-- Redistribution: redistributable_with_notice - Permissive license: code may be copied or adapted if you keep the copyright and license notice.
+- License: `Apache-2.0` (status: custom_terms)
+- Redistribution: license_specific - License has special terms: read the license text and the review notes before copying anything.
 - Acquisition: git_sparse (sparse: craft)
 - License files at the pinned commit: `LICENSE`
 - Copyright notice: Copyright 2026 Open Design contributors
-- Review status: auto checked
-- Notes: Only craft/ is downloaded (brand-agnostic rulebooks). craft/README.md says the content is adapted from the MIT-licensed refero_skill.
+- Restriction noted: reads like Apache-2.0 but is not its standard text
+- Review status: needs human review
+- Review notes: LICENSE is headed Apache-2.0 but its terms differ: section 6 lacks "reasonable and customary use in", and section 9 reads "Accepting Warranty or Support" where the standard text speaks of additional liability. Link to the source and read the text before copying.
+- Parts under other terms:
+  - `open-design:craft` (MIT): craft/README.md says the content is adapted from the MIT-licensed refero_skill (Refero Design).
+- Notes: Only craft/ is downloaded (brand-agnostic rulebooks). craft/README.md says the content is adapted from the MIT-licensed refero_skill. LICENSE is headed Apache-2.0 but is altered: section 6 drops "reasonable and customary use in" and section 9 offers "support" where the standard text says additional liability. Read it before copying anything.
 
 ### Design Tokens Format (DTCG) (`design-tokens`)
 
@@ -355,6 +366,18 @@ upstream license text before copying any code or assets.
 - License files at the pinned commit: `LICENSE`
 - Copyright notice: Copyright (c) 2025-2026 Ashutoshx7
 - Review status: auto checked
+- Parts under other terms:
+  - `vengeance-ui:src/components/icons` (ISC): Many icon shapes are adapted from Lucide (ISC; some from Feather, MIT); see LUCIDE_LICENSE.
+  - `vengeance-ui:src/components/icons/android-logo.tsx` (CC-BY-3.0): Says the Android robot is reproduced from work shared by Google under CC BY 3.0.
+  - `vengeance-ui:src/components/icons/git-logo.tsx` (CC-BY-3.0): Says the Git logo is by Jason Long under CC BY 3.0.
+  - `vengeance-ui:src/components/ui/search-modal.tsx` (NOASSERTION): The header says it is ported from CodeGrid; no licence for the original is stated.
+  - `vengeance-ui:src/components/ui/verse-cards.tsx` (NOASSERTION): The header says it is ported from CodeGrid; no licence for the original is stated.
+  - `vengeance-ui:src/components/ui/circular-gallery.tsx` (NOASSERTION): The header says it is ported from CodeGrid; no licence for the original is stated.
+  - `vengeance-ui:src/components/ui/music-player.tsx` (NOASSERTION): The header says it is ported from CodeGrid; no licence for the original is stated.
+  - `vengeance-ui:src/components/ui/awwwards-nav.tsx` (NOASSERTION): The header says it is ported from CodeGrid; no licence for the original is stated.
+  - `vengeance-ui:src/components/ui/highlight-grid.tsx` (NOASSERTION): The header says it is ported from CodeGrid; no licence for the original is stated.
+  - `vengeance-ui:src/components/ui/animated-footer.tsx` (NOASSERTION): The header says it is ported from LukeBaffait; no licence for the original is stated.
+  - `vengeance-ui:src/components/ui/interactive-particles.tsx` (NOASSERTION): The header says it is ported from a Codrops demo by Bruno Imbrizi; no licence for the original is stated.
 - Notes: Copy-and-paste animated components for landing pages (src/components, a registry in public/r, packages/cli and packages/mcp). The MIT license covers the code; photos, avatars, sponsor logos, template images, fonts, 3D models and block kits under public/ may carry other rights, so do not reuse that media.
 
 ### Fancy Components (`fancy`)
@@ -377,6 +400,7 @@ upstream license text before copying any code or assets.
 - Redistribution: license_specific - License has special terms: read the license text and the review notes before copying anything.
 - Acquisition: git_sparse (sparse: src, scripts, skills)
 - License files at the pinned commit: `LICENSE.md`
+- License terms: https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md
 - Copyright notice: Copyright (c) 2026 David Haz
 - Restriction noted: Commons Clause: components may not be sold, sublicensed or redistributed (alone, bundled or ported)
 - Restriction noted: The React Bits tools and sounds may not be sold, sublicensed or redistributed, nor offered as a hosted service
@@ -384,6 +408,12 @@ upstream license text before copying any code or assets.
 - Restriction noted: Commons Clause: the software may not be sold, sublicensed or redistributed as such
 - Review status: needs human review
 - Review notes: LICENSE.md reads "MIT + Commons Clause License Condition v1.0": use in applications, websites and products is allowed, including commercial use, but you may not sell them, relicense them or pass them on by themselves, whether singly, bundled or ported; the same covers the tools and sounds, and tool exports may not be sold on their own. Design Sensei links to react-bits and describes it but never bundles or republishes its components, tools or sounds.
+- Parts under other terms:
+  - `react-bits:src/tools/texture-lab` (Apache-2.0): Some effects are adapted from Paper Shaders; see THIRD_PARTY_NOTICES.md.
+  - `react-bits:src/tools/texture-lab` (MIT): Other effects are adapted from Shaders.com; see THIRD_PARTY_NOTICES.md.
+  - `react-bits:src/tools/shape-magic` (Apache-2.0): Some materials are adapted from Paper Shaders; see THIRD_PARTY_NOTICES.md.
+  - `react-bits:src/tools/shape-magic` (MIT): Other materials are adapted from Shaders.com; see THIRD_PARTY_NOTICES.md.
+  - `react-bits:src/assets/fonts` (OFL-1.1): Geist fonts with their SIL Open Font License text (OFL.txt).
 - Notes: LICENSE.md is "MIT + Commons Clause License Condition v1.0": you may build with it in your own apps and sites, commercial ones included, but you may not sell, relicense or pass on the components by themselves, bundled or ported. Since the previous review that limit applies to React Bits' tools and sounds as well, and exports made with the tools may not be sold on their own. GitHub reports NOASSERTION. Never bundle or republish its components, tools or sounds; sparse checkout skips public/ and worker/.
 
 ### Animmaster Lib (`animmaster-lib`)
@@ -405,6 +435,17 @@ upstream license text before copying any code or assets.
 - License files at the pinned commit: `LICENSE`
 - Copyright notice: Copyright (c) 2026 Meta Platforms, Inc.
 - Review status: auto checked
+- Parts under other terms:
+  - `astryx:packages/themes/butter/fonts` (OFL-1.1): Theme font files ship with their own SIL Open Font License texts.
+  - `astryx:packages/themes/chocolate/fonts` (OFL-1.1): Theme font files ship with their own SIL Open Font License texts.
+  - `astryx:packages/themes/gothic/fonts` (OFL-1.1): Theme font files ship with their own SIL Open Font License texts.
+  - `astryx:packages/themes/matcha/fonts` (OFL-1.1): Theme font files ship with their own SIL Open Font License texts.
+  - `astryx:packages/themes/neutral/fonts` (OFL-1.1): Theme font files ship with their own SIL Open Font License texts.
+  - `astryx:packages/themes/stone/fonts` (OFL-1.1): Theme font files ship with their own SIL Open Font License texts.
+  - `astryx:packages/themes/y2k/fonts` (OFL-1.1): Theme font files ship with their own SIL Open Font License texts.
+  - `astryx:packages/lab/src/IconNext` (ISC): Icon geometry from Lucide; see LICENSE-lucide.
+  - `astryx:packages/lab/src/topoicon/__fixtures__` (ISC): Icon fixtures from Lucide (ISC), Heroicons and useAnimations (both MIT); see the LICENSE files.
+  - `astryx:packages/core/src/theme/syntax` (MIT): Colour palettes of third-party editor themes, MIT, other holders; see THIRD_PARTY_LICENSES.md.
 - Notes: An open source design system described by GitHub as fully customizable and agent ready. The repository is large, so only the design-relevant directories are checked out (docs, core, themes, charts, lab, richtext, the CLI, the plugin folder, the accessibility spec and the docs site source). Visual baselines, Storybook, the React Native packages and the docs site media in apps/docsite/public are skipped. The manifests now name github.com/meta/astryx; the facebook/astryx URL still resolves to it. Core is 0.7.36 at the pin and was published on npm as a canary of this commit (latest was 0.7.35 on 2026-12-24).
 
 ### shadcn/ui (`shadcn-ui`)
@@ -562,6 +603,13 @@ upstream license text before copying any code or assets.
 - Restriction noted: No LICENSE file at the repository root; MIT is declared only in the README and package.json files
 - Review status: needs human review
 - Review notes: README ends with "MIT (c) ruucm, stone-skipper"; packages/shadergradient, shadergradient-vue, ui and config packages declare "MIT" in package.json. Keep the attribution when reusing anything and ask the maintainers to add a LICENSE file.
+- Parts under other terms:
+  - `shadergradient:packages/ui/src/overrides/FigmaPlugin/lib/pnnquant2.js` (NOASSERTION): Modified PnnQuant code, copyright Mark Tyler, Dmitry Groshev and Miller Cy Chan; no licence is stated.
+  - `shadergradient:packages/ui/src/overrides/FigmaPlugin/lib/gif.js/TypedNeuQuant.js` (NOASSERTION): NeuQuant, copyright Anthony Dekker, under its own grant that requires keeping the notice.
+  - `shadergradient:packages/ui/assets/lib/NeuQuant.js` (NOASSERTION): NeuQuant, copyright Anthony Dekker, under its own grant that requires keeping the notice.
+  - `shadergradient:packages/ui/src/overrides/FigmaPlugin/lib/lzwEncode.js` (NOASSERTION): GIF encoder code listing other authors; no licence is stated.
+  - `shadergradient:packages/ui/assets/lib/LZWEncoder.js` (NOASSERTION): GIF encoder code listing other authors; no licence is stated.
+  - `shadergradient:packages/ui/assets/lib/GIFEncoder.js` (NOASSERTION): GIF encoder code listing other authors; no licence is stated.
 - Notes: Moving gradients for Framer, Figma and React (packages/shadergradient, packages/shadergradient-vue, apps/examples). There is no LICENSE file in the repository, but the README ends with "MIT (c) ruucm, stone-skipper" and the package.json files of packages/shadergradient, shadergradient-vue, ui and the config packages declare "MIT". MIT is therefore declared but its license text and copyright notice are not shipped as a file, so the status stays unknown until the maintainers add one; keep the README attribution when reusing anything.
 
 ### img2threejs (`img2threejs`)
@@ -586,6 +634,19 @@ upstream license text before copying any code or assets.
 - License files at the pinned commit: `LICENSE`
 - Copyright notice: Copyright © 2010-2026 three.js authors
 - Review status: auto checked
+- Parts under other terms:
+  - `threejs:src/nodes/materialx` (Apache-2.0): MaterialX code; DISCLAIMER.md says it is licensed under Apache 2.0.
+  - `threejs:docs/scripts/prettify` (Apache-2.0): Google Code Prettify; the folder carries the Apache License 2.0 text.
+  - `threejs:docs/scripts/highlight.min.js` (BSD-3-Clause): Highlight.js by Josh Goebel and contributors; the header says BSD-3-Clause.
+  - `threejs:src/nodes/math/Hash.js` (NOASSERTION): A comment says the hash is taken from a Shadertoy shader, originally pcg-random.org; no licence is stated.
+  - `threejs:src/renderers/shaders/ShaderChunk/dithering_pars_fragment.glsl.js` (NOASSERTION): A comment says the dithering is based on a Shadertoy shader; no licence is stated.
+  - `threejs:src/renderers/shaders/ShaderChunk/transmission_pars_fragment.glsl.js` (NOASSERTION): Bicubic filtering credited to N8 with a Shadertoy link; no licence is stated.
+  - `threejs:src/nodes/accessors/TextureBicubic.js` (NOASSERTION): Bicubic filtering credited to N8 with a Shadertoy link; no licence is stated.
+  - `threejs:src/renderers/webgpu/nodes/WGSLNodeBuilder.js` (NOASSERTION): A comment links a Shadertoy shader above the code; no licence is stated.
+  - `threejs:examples/webgpu_compute_texture.html` (NOASSERTION): A comment links a Shadertoy shader above the code; no licence is stated.
+  - `threejs:examples/webgpu_reflection_blurred.html` (NOASSERTION): A comment links a Shadertoy shader above the code; no licence is stated.
+  - `threejs:examples/webgpu_animation_retargeting.html` (NOASSERTION): A shader function says it is forked from a Shadertoy shader; no licence is stated.
+  - `threejs:examples/webgpu_shadertoy.html` (NOASSERTION): Runs two shaders credited to their Shadertoy authors; no licence is stated.
 - Notes: 0.188.0 at the pin. WebGLRenderer (default) and WebGPURenderer (WebGL 2 fallback) with TSL, compute and RenderPipeline. Sparse checkout: renderers, nodes, TSL addons, capabilities, docs.
 
 ### drei (helpers for React Three Fiber) (`drei`)
@@ -598,6 +659,10 @@ upstream license text before copying any code or assets.
 - License files at the pinned commit: `LICENSE`
 - Copyright notice: Copyright (c) 2020 react-spring
 - Review status: auto checked
+- Parts under other terms:
+  - `drei:src/core/softShadows.tsx` (NOASSERTION): The header credits two Shadertoy shaders for its disk sampling and noise; no licence is stated.
+  - `drei:.storybook/public/fonts/Inter_Bold.json` (OFL-1.1): The Inter font data names the SIL Open Font License 1.1.
+  - `drei:.storybook/public/fonts/helvetiker_regular.typeface.json` (NOASSERTION): Helvetiker font data with its own MAGENTA (MgOpen) licence text inside the file.
 - Notes: Helpers for R3F 9. Peers: @react-three/fiber ^9.0.0, React 19, three >=0.159. Some defaults fetch Draco decoders (gstatic) and HDRI presets (raw.githack).
 
 ### Paper Shaders (`paper-shaders`)
@@ -611,6 +676,9 @@ upstream license text before copying any code or assets.
 - Copyright notice: Copyright 2026 Paper
 - Review status: auto checked
 - Review notes: NOTICE must travel with distributed copies: "Powered by Paper Shaders: https://shaders.paper.design". The NOTICE files (root, packages/shaders, packages/shaders-react) carry the copyright line "Copyright 2026 Paper".
+- Parts under other terms:
+  - `paper-shaders:packages/shaders/src/shaders/perlin-noise.ts` (NOASSERTION): The header names a Shadertoy shader as the original algorithm; no licence is stated.
+  - `paper-shaders:packages/shaders/src/shaders/voronoi.ts` (NOASSERTION): The header names a Shadertoy shader as the original algorithm; no licence is stated.
 - Notes: 0.0.84; zero-dependency canvas shaders for React and vanilla. Pin exact versions (breaking changes under 0.0.x). Apache-2.0 with a NOTICE file that must travel with copies.
 
 ### Shaders (shaders.com) (`shaders-com`)
@@ -623,6 +691,8 @@ upstream license text before copying any code or assets.
 - License files at the pinned commit: `LICENSE`
 - Copyright notice: Copyright (c) 2026 Shader Effects Inc.
 - Review status: auto checked
+- Parts under other terms:
+  - `shaders-com:packages/core/src/shaders/FilmStock/stockLuts.ts` (CC-BY-SA-4.0): The header says the LUT data derives from a CC BY-SA 4.0 collection and remains under it.
 - Notes: shaders 5.2.0, WebGPU only. Telemetry to https://shaders.com/api/telemetry is on by default (about 5 percent of loads on external hosts); set disableTelemetry. Read packages/core/src/telemetry/ before use.
 
 ### postprocessing (`postprocessing`)
@@ -636,6 +706,10 @@ upstream license text before copying any code or assets.
 - Copyright notice: Copyright © 2015 Raoul van Rüschen
 - Review status: auto checked
 - Review notes: Zlib: altered source versions must be plainly marked and the notice kept in source distributions.
+- Parts under other terms:
+  - `postprocessing:src/effects/glsl/fxaa.frag` (NOASSERTION): NVIDIA FXAA 3.11: copyright NVIDIA with all rights reserved and a disclaimer; no licence grant.
+  - `postprocessing:src/effects/ScanlineEffect.js` (CC-BY-3.0): Says it is based on an implementation by Georg 'Leviathan' Steinrohder under CC BY 3.0.
+  - `postprocessing:src/effects/LUT3DEffect.js` (MIT): Manual interpolation based on Garret Johnson's MIT code; another part inspired by BSD-3 OpenColorIO.
 - Notes: 6.39.6, WebGL only; peer three >= 0.168.0 < 0.188.0, so it does not accept three 0.188. Zlib licence: mark altered source versions.
 
 ### React Postprocessing (`react-postprocessing`)
@@ -648,6 +722,8 @@ upstream license text before copying any code or assets.
 - License files at the pinned commit: `LICENSE`
 - Copyright notice: Copyright (c) 2020 react-spring
 - Review status: auto checked
+- Parts under other terms:
+  - `react-postprocessing:src/effects/LensFlare.tsx` (NOASSERTION): Says it comes from R3F-Ultimate-Lens-Flare, with shader parts based on Shadertoy; no licence is stated.
 - Notes: @react-three/postprocessing 3.2.2 on top of postprocessing ^6.36.0; needs fiber >=9.7.0, React 19, three >=0.156.
 
 ### Spark (3D Gaussian splatting for three.js) (`spark`)
@@ -734,6 +810,8 @@ upstream license text before copying any code or assets.
 - License files at the pinned commit: `LICENSE.md`
 - Copyright notice: Copyright (c) 2022 Grischa Erbe
 - Review status: auto checked
+- Parts under other terms:
+  - `threlte:packages/extras/src/lib/components/SoftShadows/SoftShadows.svelte` (NOASSERTION): The header credits two Shadertoy shaders for its disk sampling and noise; no licence is stated.
 - Notes: Svelte wrapper for three.js (@threlte/core 8.7.0, svelte >=5, three >=0.172) with a WebGPU Canvas entry.
 
 ### TresJS (three.js for Vue) (`tresjs`)
@@ -806,6 +884,8 @@ upstream license text before copying any code or assets.
 - Redistribution: license_specific - License has special terms: read the license text and the review notes before copying anything.
 - Acquisition: git_shallow
 - License files at the pinned commit: none found
+- License terms: https://gsap.com/standard-license
+- Copyright notice: Copyright (c) 2008-2026, GreenSock. All rights reserved.
 - Restriction noted: Custom license owned by Webflow; not an OSI open source license
 - Restriction noted: Prohibited use: tools that let users build visual animations without code and compete with Webflow's visual animation builder
 - Restriction noted: NOT RE-VERIFIED (recorded 2026-10-09 from the licence page; not re-readable since, host blocked): its summary then said commercial use is free as long as end users are not charged a fee, and Business membership applies otherwise. The README at the pinned commit says the entire toolset is free, including commercial use. Read https://gsap.com/standard-license before relying on either.
@@ -827,6 +907,8 @@ upstream license text before copying any code or assets.
 - Copyright notice: Copyright (c) 2018 Framer B.V.
 - Review status: auto checked
 - Review notes: packages/framer-motion/LICENSE.md is MIT with its own line, "Copyright (c) 2018 Framer B.V."; keep it with code from that package, which motion/react is built from.
+- Parts under other terms:
+  - `motion:packages/framer-motion/src/animation/animators/waapi/__tests__/polyfill.js` (Apache-2.0): Test-only polyfill with a Google Apache 2.0 header.
 - Notes: Animation library for React and plain JavaScript (formerly Framer Motion). Sparse checkout covers the framer-motion, motion-dom, motion-utils and motion packages; the dev apps and plans are skipped.
 
 ### Anime.js (`animejs`)
@@ -839,6 +921,8 @@ upstream license text before copying any code or assets.
 - License files at the pinned commit: `LICENSE.md`
 - Copyright notice: Copyright (c) 2025 Julian Garnier
 - Review status: auto checked
+- Parts under other terms:
+  - `animejs:src/easings/eases/parser.js` (NOASSERTION): A comment credits the easing functions to Robert Penner (c) 2001; no licence is stated.
 - Notes: JavaScript animation engine, version 5. Sparse checkout covers src/; dist, examples and tests are skipped. Default branch is master.
 
 ### NumberFlow (`number-flow`)
