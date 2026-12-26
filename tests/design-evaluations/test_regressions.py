@@ -11,6 +11,7 @@ from unittest import mock
 from tests import helpers
 from tests.helpers import ROOT, make_source
 import design_eval as de
+from dslib.evaluation import colors, performance
 from dslib.evaluation import project as project_module
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -620,7 +621,8 @@ class ImagesAndRenderers(Base):
     def test_the_pixel_ratio_matters_only_where_a_renderer_is_sized_by_it(self):
         quiet = ("const crisp = window.devicePixelRatio > 1;", "const c = el.getContext('2d'); c.width = w * devicePixelRatio;",
                  "renderer.setPixelRatio(Math.min(devicePixelRatio, 2));", "const s = 'renderer.setPixelRatio(devicePixelRatio)';")
-        loud = ("renderer.setPixelRatio(window.devicePixelRatio || 1);", "const dpr = window.devicePixelRatio || 1;\nrenderer.setPixelRatio(dpr);",
+        loud = ("// Math.min(devicePixelRatio, 2) would be better\nrenderer.setPixelRatio(devicePixelRatio);",
+                "renderer.setPixelRatio(window.devicePixelRatio || 1);", "const dpr = window.devicePixelRatio || 1;\nrenderer.setPixelRatio(dpr);",
                 "export default () => <Canvas dpr={window.devicePixelRatio} />;",
                 "const gl = canvas.getContext('webgl');\ncanvas.width = innerWidth * devicePixelRatio;")
         for expected, cases in ((False, quiet), (True, loud)):
@@ -633,6 +635,23 @@ class ImagesAndRenderers(Base):
         for number, (tail, expected) in enumerate((("&display=block", False), ("&display=swap", False), ("&{{ extra }}", False), ("", True))):
             with self.subTest(tail):
                 self.assertEqual("PERF-008" in self.codes_of({"a.html": link % tail}, "u%d" % number), expected)
+
+
+class MatchingWork(Base):
+    def calls(self, module, html):
+        counted = []
+        real = module.matches
+        with mock.patch.object(module, "matches", lambda *a: counted.append(1) or real(*a)):
+            self.findings(self.site({"a.html": "<!doctype html><title>t</title>" + html}, name="w%d" % len(html)))
+        return len(counted)
+
+    def test_images_times_sizing_rules_is_bounded(self):
+        rules = "<style>%s</style>" % "".join(".d%d img{height:1px}" % i for i in range(1000))
+        self.assertLess(self.calls(performance, rules + "<img src=a>" * 1000), 1000)
+
+    def test_elements_times_overlay_rules_is_bounded(self):
+        rules = "<style>%s</style>" % "".join(".a%d::before{content:'';position:absolute;inset:0;background:red}" % i for i in range(1000))
+        self.assertLess(self.calls(colors, rules + "<div>x</div>" * 1000), 1000)
 
 
 class OwnGuidance(Base):

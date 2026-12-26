@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .. import cssscan
 from ..htmlscan import Node
-from .common import Selector, element_tag, inline_decls, is_dom, matches, parse_selector, split_variants
+from .common import MAX_CANDIDATES, Selector, element_tag, inline_decls, is_dom, matches, parse_selector, split_variants
 from .context import Context
 from .jsexpr import classes_of
 from .project import SourceFile
@@ -20,7 +20,6 @@ HEAVY_LIBS = ["three", "@react-three/fiber", "gsap", "framer-motion", "motion", 
 WEBGL_PACKAGES = re.compile(r"^(?:three(?:/.*)?|@react-three/.+|ogl|pixi\.js|@pixi/.+|shadergradient|@shadergradient/.+|@splinetool/.+|regl|babylonjs|@babylonjs/.+|vanta(?:/.*)?|cobe)$")
 _WEBGL_CDN = re.compile(r"(?:^|/)(?:three|pixi|ogl|babylon|regl|vanta)(?:\.min|\.module)?\.js\b|/(?:three|ogl|pixi\.js|babylonjs|vanta|shadergradient)@|/ajax/libs/(?:three\.js|pixi\.js|babylonjs|vanta)/", re.IGNORECASE)
 _HERO = re.compile(r"(?<![a-z])(?:hero|banner|masthead|jumbotron|splash)(?![a-z])", re.IGNORECASE)
-_DPR_CAP = re.compile(r"\b(?:Math\.min|clamp)\s*\([^;{}]{0,120}devicePixelRatio|devicePixelRatio[^;{}]{0,60}\bMath\.min\b|\bdpr\s*[=:]\s*\{?\s*\[")
 _NOT_HERO = re.compile(r"logo|icon|avatar|badge|\.svg\b", re.IGNORECASE)
 _PROBE = re.compile(r"\)$|test|probe|detect|support", re.IGNORECASE)
 _TYPE_IMPORT = re.compile(r"""\bimport\s+type\b[^;'"]{0,500}?from\s*["']([^"']+)["']""")
@@ -64,7 +63,9 @@ def _held(ctx: Context, node: Node, index: Dict[str, List[Selector]]) -> bool:
     if any(_PLACED.match(split_variants(t)[1]) for t in tokens) or _reserves({d.prop: d.value.strip().lower() for d in inline_decls(node)}):
         return True
     classes = set(tokens)
-    return any(matches(node, selector, classes, ctx.tokens) for key in [node.lname, "#"] + ["." + c for c in classes] for selector in index.get(key, ()))
+    found = [s for key in [node.lname, "#"] + ["." + c for c in classes] for s in index.get(key, ())[:MAX_CANDIDATES + 1]]
+    # with more candidates than that, the benefit of the doubt: pages times rules must stay linear
+    return len(found) > MAX_CANDIDATES or any(matches(node, selector, classes, ctx.tokens) for selector in found)
 
 
 def _images(ctx: Context) -> None:
@@ -244,7 +245,7 @@ def _pixel_ratio(ctx: Context) -> None:
     """A renderer or a WebGL canvas sized at whatever the screen's pixel ratio is. Other uses of the value are fine."""
     for source in ctx.scripted():
         code = source.scan.code
-        if "devicePixelRatio" not in code or _DPR_CAP.search(source.text):
+        if "devicePixelRatio" not in code:
             continue
         names = ["devicePixelRatio"] + [m.group(1) for m in re.finditer(r"\b(\w+)\s*=\s*(?:window\.)?devicePixelRatio(?:\s*\|\|\s*1)?\s*(?:[;,\n]|$)", code)]
         ratio = r"(?:window\.)?(?:%s)\b" % "|".join(map(re.escape, names[:8]))

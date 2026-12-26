@@ -27,7 +27,7 @@ from typing import AbstractSet, Callable, Dict, List, NamedTuple, Optional, Sequ
 from .. import color as colour
 from .. import cssscan
 from ..htmlscan import Node
-from .common import InlineStyle, Selector, Compound, element_tag, expand_is, font_size_px, inline_style, matches, parse_selector, specificity, split_variants
+from .common import MAX_CANDIDATES, InlineStyle, Selector, Compound, element_tag, expand_is, font_size_px, inline_style, matches, parse_selector, specificity, split_variants
 from .context import Context, StyleEntry
 from .jsexpr import Classes, classes_of
 from .overlay import REPLACED, covered_elements, stretched_behind
@@ -445,13 +445,19 @@ def _layer_order(sources: List[SourceFile], by_source: dict) -> Dict[str, int]:
     return order
 
 
+def _key(selector: Selector) -> Tuple[str, str]:
+    """What an element must have for the selector's last part to match it."""
+    last = selector.compounds[-1]
+    return ("#", next(iter(last.ids))) if last.ids else (".", next(iter(last.classes))) if last.classes else ("t", last.tag)
+
+
 class _Cascade(object):
     """The stylesheets of one page: their rules by what the last compound targets."""
 
     def __init__(self, sources: List[SourceFile], by_source: dict):
         entries = [e for s in sources for e in by_source.get(s.rel, ())]
         self.index = {}  # type: Dict[Tuple[str, str], List[_Rule]]
-        self.overlays = []  # type: List[Selector]  # elements whose ::before or ::after is painted over their whole box
+        self.overlays = {}  # type: Dict[Tuple[str, str], List[Selector]]  # elements whose ::before or ::after is painted over their whole box
         self.classes = set()  # type: set
         self.layers = _layer_order(sources, by_source)
         for order, entry in enumerate(entries):
@@ -468,7 +474,8 @@ class _Cascade(object):
                     if selector.compounds[-1].element:
                         decls = entry.rule.decls
                         if stretched_behind(decls, ()) and background_of(decls, {})[0] is not None:
-                            self.overlays.append(_relax(selector))
+                            found = _relax(selector)
+                            self.overlays.setdefault(_key(found), []).append(found)
                         continue
                     pseudos = {_pseudo_name(p) for c in selector.compounds for p in c.pseudos}
                     if pseudos & _STATE_PSEUDOS:
@@ -476,10 +483,8 @@ class _Cascade(object):
                     certain = "+" not in selector.combinators and "~" not in selector.combinators and pseudos <= set(_EVALUATED)
                     if not certain:
                         selector = _relax(selector)
-                    last = selector.compounds[-1]
-                    key = ("#", next(iter(last.ids))) if last.ids else (".", next(iter(last.classes))) if last.classes else ("t", last.tag)
                     above = frozenset(name for compound in selector.compounds[:-1] for name in compound.classes)
-                    self.index.setdefault(key, []).append(_Rule(weight, order, selector, entry, above, certain, layer, given))
+                    self.index.setdefault(_key(selector), []).append(_Rule(weight, order, selector, entry, above, certain, layer, given))
         self.variables = root_variables(entries)
         self.entries = entries
         # Tailwind 4 puts utilities in a cascade layer, so unlayered rules beat them
@@ -587,7 +592,7 @@ def _document_pass(ctx: Context, document: SourceFile, by_source: dict, report: 
             style.scheme = scheme_of(own_scheme[-1:])
         if not style.hidden and stretched_behind([d for d, _ in ordered], classes):
             stretched.add(id(node))
-        if any(matches(node, selector, classes, class_set) for selector in cascade.overlays):
+        if any(matches(node, selector, classes, class_set) for key_ in keys for selector in cascade.overlays.get(key_, ())[:MAX_CANDIDATES]):
             overlaid.add(id(node))
         if style.hidden or id(node) in exempt or not any(re.search(r"[^\W_]", text) for text, _ in node.texts):
             continue
