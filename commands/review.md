@@ -29,7 +29,7 @@ variables, `cd` and `&&` chains are not pre-approved.
 3. **Static check.** Run `design-sensei eval <project-dir> --verbose`. Errors and warnings are findings; `SLOP` lines are advisory style tells to confirm by eye. A clean run is not a pass.
 4. **Browser evidence.** If a browser tool exists (Playwright MCP, Chrome DevTools MCP, a headless browser), start the app with the project's dev command and save everything outside the repository (your session's scratchpad folder, if there is one, can be read without asking):
    - screenshots at 375, 768, 1280 and 1920 px;
-   - at 375 and 1280, evaluate `${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/scripts/browser-audit.js` in the page and keep the JSON (overflow, contrast, tap targets, images, focus, headings, names, motion, fonts);
+   - at 375 and 1280, run the browser audit and keep the JSON (overflow, contrast, tap targets, images, focus, headings, names, motion, fonts). How: "Run the browser audit" in `${CLAUDE_PLUGIN_ROOT}/skills/design-sensei/references/critique-loop.md`; do not open the script itself, it is 40 kB;
    - console errors and non-2xx requests;
    - `prefers-reduced-motion: reduce` emulated (reload, then toggle once);
    - a keyboard walk with real Tab presses: visibility, order, traps.

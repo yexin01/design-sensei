@@ -15,6 +15,7 @@ from tests.helpers import ROOT
 HERE = Path(__file__).resolve().parent
 AUDIT = ROOT / "skills" / "design-sensei" / "scripts" / "browser-audit.js"
 PAGES = ("browser-audit", "bad-site", "good-site", "well-designed", "audit-cases", "app-shell", "many-elements", "huge-page")
+PAGES += ("audit-forms", "audit-broken", "audit-dark", "audit-rtl", "audit-findings", "audit-csp")
 OTHER_PAGES = (("svg-page", "index.svg"),)
 UNAVAILABLE = 77
 
@@ -45,6 +46,10 @@ class BrowserAuditTests(unittest.TestCase):
     def test_page_is_left_as_it_was(self):
         for name, report in self.reports.items():
             self.assertTrue(report["pageUnchanged"], name)
+            self.assertEqual(report["sheetsLeft"], 0, name)
+
+    def ids(self, items):
+        return sorted(i["selector"].rsplit(" ", 1)[-1].split("#")[-1] for i in items)
 
     def test_overflow_names_the_offender_and_not_the_scroll_container(self):
         overflow = self.report("browser-audit")["overflow"]
@@ -163,6 +168,70 @@ class BrowserAuditTests(unittest.TestCase):
         self.assertGreaterEqual(contrast["unverified"], 100)
         self.assertGreater(report["notInspected"]["elements"], 3000)
         self.assertEqual(report["summary"]["notInspected"], report["notInspected"]["elements"])
+
+    def test_a_dark_canvas_is_not_taken_for_white(self):
+        contrast = self.report("audit-dark")["contrast"]
+        self.assertEqual(self.selectors(contrast["failures"]), "p.dim")
+        self.assertNotEqual(contrast["failures"][0]["bg"], "#ffffff")
+
+    def test_form_fields_named_like_dom_properties_break_nothing(self):
+        report = self.report("audit-forms")
+        self.assertEqual([f["selector"] for f in report["contrast"]["failures"]], ["form > p.faint"])
+        self.assertEqual([h["text"] for h in report["headings"]["outline"]], ["Booking"])
+        self.assertEqual(report["names"]["controlsWithoutLabel"], [])
+        self.assertGreaterEqual(report["focus"]["checked"], 17)
+
+    def test_a_section_that_fails_says_so_and_the_others_still_report(self):
+        report = self.report("audit-forms")
+        self.assertIn("broken by the page", report["motion"]["error"])
+        self.assertIsNone(report["summary"]["movingAnimations"])
+        self.assertEqual(report["summary"]["failedSections"], ["motion"])
+        self.assertEqual(report["summary"]["lowContrast"], 1)
+        broken = self.report("audit-broken")  # the page is compared before and after by the test above
+        self.assertEqual(broken["summary"]["failedSections"], ["focus"])
+        self.assertIsNone(broken["summary"]["noFocusStyle"])
+        self.assertEqual(broken["summary"]["headingIssues"], 0)
+
+    def test_images_that_reserve_their_space_are_not_reported(self):
+        images = self.report("audit-findings")["images"]
+        self.assertEqual(self.ids(images["noReservedSpace"]), ["unsized"])
+        self.assertEqual(images["missingAlt"], [])
+
+    def test_focus_styles_of_every_kind_and_hidden_checkboxes(self):
+        focus = self.report("audit-findings")["focus"]
+        self.assertEqual(self.ids(focus["noVisibleStyle"]), ["bare", "custom-bare", "deferred"])
+
+    def test_a_transitioned_outline_is_seen_under_a_strict_policy(self):
+        report = self.report("audit-csp")
+        self.assertEqual((report["focus"]["checked"], report["focus"]["total"]), (1, 0))
+        self.assertEqual(report["contrast"]["total"], 0)  # and the dark canvas is still read
+
+    def test_what_is_hidden_is_neither_a_heading_nor_a_name(self):
+        report = self.report("audit-findings")
+        self.assertEqual([h["text"] for h in report["headings"]["outline"]], ["Reviewed cases"])
+        self.assertEqual(report["headings"]["issues"], [])
+        self.assertEqual(self.ids(report["names"]["emptyButtonsOrLinks"]), ["hidden-from-at", "hidden-text", "hidden-title"])
+
+    def test_blended_text_is_unverified_and_form_text_is_judged(self):
+        contrast = self.report("audit-findings")["contrast"]
+        self.assertEqual(self.ids(contrast["failures"])[-4:], ["pale-area", "pale-placeholder", "pale-select", "pale-value"], contrast)
+        self.assertNotIn("blended", self.ids(contrast["failures"]))
+        self.assertNotIn("fine", self.ids(contrast["failures"]))
+        self.assertEqual(contrast["reasons"].get("blend mode"), 1)
+        self.assertEqual(contrast["reasons"].get("list box highlight"), 1)  # the browser draws it in its own colours
+        self.assertNotIn("hunter2", json.dumps(self.report("audit-findings")))
+
+    def test_an_enlarged_hit_area_counts(self):
+        found = self.ids(self.report("audit-findings")["tapTargets"]["undersized"])
+        self.assertIn("decorated", found)  # an underline below the button adds no hit area
+        for name in ("by-child", "by-pseudo", "by-offset", "a.logo"):
+            self.assertNotIn(name, found)
+
+    def test_overflow_to_the_left_of_a_right_to_left_page(self):
+        overflow = self.report("audit-rtl")["overflow"]
+        self.assertTrue(overflow["overflows"])
+        self.assertEqual(self.selectors(overflow["offenders"]), "div.wide")
+        self.assertFalse(overflow["unexplained"])
 
     def test_good_sites_have_nothing_to_report(self):
         for page in ("good-site", "well-designed"):

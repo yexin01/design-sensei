@@ -29,12 +29,31 @@ Use a browser tool if the session has one. Settle fonts and animations first, th
 3. Reduced motion at 375 and 1280; dark scheme if it exists.
 4. Console and failed requests.
 
-With a browser tool, also run [browser-audit.js](../scripts/browser-audit.js) in the page at 375 and 1280 (how:
-[design QA](design-qa.md)). Its `summary` counts are measured evidence for the Floor: horizontal overflow, low contrast, small
-tap targets, missing alt, missing focus style, heading order, unnamed controls and animations that move. Stop any server you
-started once the captures are done.
+Also run the audit below at 375 and 1280. Stop any server you started once the captures are done.
 
 Without a browser, read the code for the same items and say the visual half is **not verified**. Do not describe how it looks.
+
+### Run the browser audit
+
+[scripts/browser-audit.js](../scripts/browser-audit.js) runs inside the page and returns JSON. Its `summary` counts are measured evidence
+for the Floor: horizontal overflow, low contrast, small tap targets, missing alt, missing focus style, heading order, unnamed
+controls and animations that move. A `null` count means that check failed, so it is **not verified**; so is everything under
+`unverified`. It is 40 kB of code: do not open or paste it, let the tool load it by its full path.
+
+- Playwright script: `await page.evaluate(fs.readFileSync(path, "utf8"))`.
+- Playwright MCP, the tool that runs code:
+
+```js
+async (page) => {
+  const tag = await page.addScriptTag({ path, type: "text/plain" }); // loads the text, runs nothing
+  const source = await tag.evaluate((el) => { const s = el.textContent; el.remove(); return s; });
+  return page.evaluate(source);
+}
+```
+
+- Chrome DevTools MCP: `evaluate_script` with `sourcePath` and `format: "script"`. It reads files of its workspace only: copy the
+  file into the project first and delete the copy afterwards.
+- Another tool that evaluates a file or an expression: give it the file as it is; it is one expression that yields a promise.
 
 ## Critique
 

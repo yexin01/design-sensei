@@ -167,8 +167,8 @@ background-shaders, liquid-glass, three-dimensional-scenes, product-showcases, i
    In files you changed, fix errors, warnings and dead `href="#"` links (`TECH-003`, shown by `--verbose`); list older findings
    under `Open`. Weigh the advisory `SLOP` tells (`--rules` lists all; `--select`/`--ignore A11Y,MOT-001`; `--fail-on warning`;
    `--format json|sarif|github`). Check token pairs in one call: `design-sensei contrast <fg> <bg> [<fg> <bg> ...] [--target 3]`.
-   With a browser tool, evaluate `${CLAUDE_SKILL_DIR}/scripts/browser-audit.js` in the rendered page (Playwright
-   `page.evaluate(source)`, or `() => ` plus the file where a function is wanted); start at the `summary` of its JSON.
+   With a browser tool, run the browser audit in the rendered page the way the critique loop describes (do not open its
+   file: 40 kB of code); start at the `summary` of its JSON.
 2. **Critique loop** ([references/critique-loop.md](references/critique-loop.md)): screenshot 375 and 1280 (768, 1920 at the
    end), judge against the brief before reading your own code, fix in one batch, recapture. Stop when no Floor failure or
    unexplained Reflex remains and, on a new persuade or experience page, you can name one choice a stranger could not predict
