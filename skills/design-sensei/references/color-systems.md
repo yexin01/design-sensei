@@ -97,7 +97,7 @@ Ratios are against `bg`, except `on-accent`, which is against `accent`.
 | What identifies a control or its state (a field's edge), meaningful icons, chart marks, focus indicator | 3:1 |
 
 Check every pair that actually renders: text on surface, raised, hover and selected fills, in both schemes; the focus ring against
-both the control and the page. Run `design-sensei contrast <fg> <bg>` for token pairs, then measure computed styles in the browser.
+both the control and the page. Run `design-sensei contrast <fg> <bg> [<fg> <bg> ...]` for token pairs, then measure computed styles in the browser.
 It reads hex, `rgb()`, `hsl()`, `oklch()`, `oklab()` and named colours (not `var()` or `color-mix()`); `--target 3` checks large
 text and UI parts. Exit 0 the target is met, 1 it is not (with a passing lightness suggested), 2 a colour could not be read.
 A colour outside sRGB is flagged `out of sRGB` and judged by its worse rendering (channels clipped or chroma reduced).

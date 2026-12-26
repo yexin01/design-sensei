@@ -69,7 +69,7 @@ design-sensei recommend <brief> [--explain]                   style, patterns, l
 design-sensei search <words> [filters] [--scope ...]          patterns, notes and downloaded files
 design-sensei read <target> [--toc | --section A,B | --full]  one part of a note, reference or recipe
 design-sensei eval <project-dir|file> [--fail-on ...]         static design checks (heuristic)
-design-sensei contrast <foreground> <background>              WCAG contrast with a passing suggestion
+design-sensei contrast <foreground> <background> [...]        WCAG contrast of one or more pairs, with a passing suggestion
 design-sensei doctor [--brief] [--online]                     diagnose the installation
 design-sensei config show | init                              project settings
 design-sensei tokens [--budget-check]                         estimated context cost of the skill

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WCAG contrast of two CSS colours, with a passing alternative when it fails.
+"""WCAG contrast of CSS colour pairs, with a passing alternative when one fails.
 
 ``design-sensei contrast <foreground> <background>`` accepts hex, rgb(), hsl(), oklch(),
 oklab() and named colours. It prints the WCAG 2.x contrast ratio, AA/AAA results for
@@ -7,12 +7,15 @@ normal text, large text (at least 24px, or 18.66px bold) and UI components, and,
 target is missed, the nearest foreground lightness in OKLCH (same hue and chroma) that
 reaches it. A translucent foreground is composited over the background first.
 
+More pairs may follow (``contrast '#111' '#fff' '#555' '#eee'``): one line each, all held to
+the same target. With ``--json`` they come as a list under "pairs".
+
 ``light-dark()`` colours are judged in both colour schemes and the worse one is reported.
 
 A colour outside sRGB is flagged "out of sRGB". Browsers may clip it (Chromium does) or
 gamut map it, so both renderings are measured and the lower ratio is the verdict.
 
-Exit codes: 0 the target ratio is met, 1 it is not, 2 a colour could not be read.
+Exit codes: 0 every pair meets the target ratio, 1 one does not, 2 a colour could not be read.
 """
 
 from __future__ import annotations
@@ -118,23 +121,40 @@ def render(report: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def render_pairs(reports: Sequence[Dict[str, Any]], target: float) -> str:
+    """One line per pair, as they were given."""
+    lines = []
+    for report in reports:
+        line = "%6.2f:1  %s  %s on %s" % (report["ratio"], "pass" if report["meets_target"] else "FAIL",
+                                          report["foreground"]["input"], report["background"]["input"])
+        if report["suggestion"]:
+            line += "  (try %s, %.2f:1)" % (report["suggestion"]["hex"], report["suggestion"]["ratio"])
+        lines.append(line)
+        lines.extend("          note: " + n for n in report["notes"])
+    lines.append("%d of %d pairs reach %g:1" % (sum(r["meets_target"] for r in reports), len(reports), target))
+    return "\n".join(lines)
+
+
 def cmd_contrast(args: argparse.Namespace) -> int:
     if not 1.0 <= args.target <= 21.0:
         return fail("--target must be between 1 and 21", EXIT_USAGE)
+    if len(args.colours) % 2:
+        return fail("colours come in pairs, foreground then background, each one quoted (a shell drops what follows an unquoted #)", EXIT_USAGE)
     try:
-        report = analyse(args.foreground, args.background, args.target)
+        reports = [analyse(fg, bg, args.target) for fg, bg in zip(args.colours[::2], args.colours[1::2])]
     except ValueError as exc:
         return fail(str(exc), EXIT_USAGE)
+    met = all(r["meets_target"] for r in reports)
     if args.json:
-        print_json(report)
+        print_json(reports[0] if len(reports) == 1 else {"target": args.target, "meets_target": met, "pairs": reports})
     else:
-        print(render(report))
-    return EXIT_OK if report["meets_target"] else EXIT_FAILURE
+        print(render(reports[0]) if len(reports) == 1 else render_pairs(reports, args.target))
+    return EXIT_OK if met else EXIT_FAILURE
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("foreground", metavar="FOREGROUND", help="text or icon colour, for example '#777' or 'oklch(0.55 0.2 290)'")
-    parser.add_argument("background", metavar="BACKGROUND", help="colour behind it")
+    parser.add_argument("colours", nargs="+", metavar="FOREGROUND BACKGROUND",
+                        help="text or icon colour, then the colour behind it, for example '#777' 'oklch(0.98 0.01 90)'; more pairs may follow")
     parser.add_argument("--target", type=float, default=4.5, metavar="RATIO", help="ratio to meet (default 4.5; use 3 for large text and UI components, 7 for AAA)")
     parser.add_argument("--json", action="store_true")
     add_global_options(parser)
