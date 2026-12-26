@@ -9,14 +9,14 @@ Design Sensei has two parts that you install separately on purpose:
 
 | Needed | For | Notes |
 | --- | --- | --- |
-| Claude Code | the skill | plugin commands need a version that has `claude plugin ...` (0.2.0 developed against 2.1.358) |
+| Claude Code | the skill | plugin commands need a version that has `claude plugin ...` (0.3.0 developed against 2.1.358) |
 | Python 3.9 or newer | the CLI | standard library only, no `pip install` |
 | git 2.25 or newer | downloading sources | not needed to search the catalog |
 | A browser tool (Playwright MCP, Chrome DevTools, a headless browser skill) | visual verification | optional; the skill says so when it is missing |
 
 What has actually been tested:
 
-* **0.2.0:** Linux, Python 3.9 to 3.14 (test suite), git 2.30, 2.35, 2.43 and 2.56, Claude Code 2.1.358 (`claude plugin validate . --strict`). CI also passes it on Ubuntu, macOS and Windows.
+* **0.3.0:** Linux, Python 3.9 to 3.14 (test suite), git 2.25, 2.30, 2.35, 2.43 and 2.56, Claude Code 2.1.358 (installing, updating from 0.2.0 and `claude plugin validate . --strict`). CI also runs it on Ubuntu, macOS and Windows.
 * **0.1.0:** macOS on Apple silicon with Python 3.9.6 and 3.13, and in CI on Ubuntu and macOS with Python 3.9 to 3.13. `marketplace add` and `install` were run in an isolated configuration directory with Claude Code 2.1.295.
 * **Windows:** CI runs the test suite (Python 3.9 and 3.14) and `bin\design-sensei.cmd` there; tests that need symlinks, signals or file permissions are skipped. The skill calls `scripts/design-sensei` by its `python3` shebang, and using the plugin in Claude Code on Windows has not been tried.
 
@@ -32,7 +32,7 @@ claude plugin list          # design-sensei@design-sensei  Status: enabled
 ```
 
 Inside a Claude Code session the same steps are `/plugin marketplace add ./design-sensei` and `/plugin install design-sensei@design-sensei`.
-You can also add it by GitHub name, without cloning: `claude plugin marketplace add yexin01/design-sensei` (documented by Claude Code; not exercised for this release).
+You can also add it by GitHub name, without cloning: `claude plugin marketplace add yexin01/design-sensei` (tried with Claude Code 2.1.358).
 To try it for one session without installing, Claude Code documents `claude --plugin-dir ./design-sensei`.
 
 The claude.ai web app and Cowork do not install plugins that have a `bin/` directory. There, use the portable bundle below.

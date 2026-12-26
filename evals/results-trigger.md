@@ -1,6 +1,6 @@
 # Trigger eval results
 
-## 0.2.0, measured 2026-12-25
+## 0.2.0, measured 2026-12-25 (0.3.0 has the same description)
 
 Method: the plugin loaded with `--plugin-dir` in headless Claude Code 2.1.358, one run per query, no budget cap, at most three
 turns (two for negatives). A run counts when the skill is called. "In a project" means a small web project holding the files

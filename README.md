@@ -1,22 +1,23 @@
 # Design Sensei
 
-Design intelligence for [Claude Code](https://code.claude.com): a skill, a catalog of design styles and implementation patterns, knowledge notes with recipes, and a command line that searches them and checks the result. Upstream projects (UI kits, animation engines, 3D and shader libraries, design guides) are recorded at pinned commits and downloaded only when you ask.
+Design intelligence for [Claude Code](https://code.claude.com): a skill, a catalog of 69 sources and 278 patterns, 179 knowledge notes with recipes, and a command line that searches them and checks the result. Upstream projects (UI kits, animation engines, 3D and shader libraries, design guides) are recorded at pinned commits and downloaded only when you ask.
 
 The aim is to stop interfaces that look generated. The skill has Claude look at your project, write the art direction down, prefer what the browser already does, borrow real implementations with their licences respected, and check the result in a browser or say that it could not.
 
-Version 0.2.0. Read [Limitations](#limitations) before relying on it.
+Version 0.3.0. Read [Limitations](#limitations) before relying on it.
 
-## New in 0.2
+## New in 0.3
 
-* A rewritten skill: material inventory, surface mode, two or three directions before any code, tiered gates (floor, reflex, finish) and a closing report of what was and was not verified.
-* `recommend` ranks by intent and audience, explains itself with `--explain`, and says "no confident match" instead of guessing.
-* `eval` rebuilt on parsed markup and CSS: 70 rules in 9 categories, including advisory "AI-slop" tells, with SARIF and GitHub output.
-* `contrast` for colour pairs, and a dependency-free [browser audit](skills/design-sensei/scripts/browser-audit.js) to run inside the page.
-* A [modern CSS reference](skills/design-sensei/references/modern-css.md) (what the browser does natively, with Baseline status), anti-slop guides and a UI stack decision guide.
-* New commands `/design-sensei:audit` and `/design-sensei:design-system`; the reviewer agent can now only read.
-* 69 sources, 278 patterns, 181 knowledge notes.
+Every part of the toolkit was reviewed again by trying to break it. This release is mostly corrections:
 
-Upgrading from 0.1: run `design-sensei sources sync --all` and read the upgrade notes in the [changelog](CHANGELOG.md).
+* **`recommend` says how it read the brief** in a line `understood:`. It takes a refusal for what it covers ("anything but brutalism", "no page load animation"), leaves out what the brief only mentions, and knows everyday kinds of site, from plumbers to football clubs. `--avoid` keeps out what you name, whatever the brief says.
+* **`eval` reports what it can know.** Fewer wrong findings, more real ones (focus styles that draw nothing, icon-only button components, small targets), no scores, and exit code 3 when files were left out.
+* **The browser audit** judges a focus style by what can be seen, also when React, Vue or a component library sets it, and counts what it cannot measure.
+* **Updating a source** can be stopped at any point without damage and never deletes your own files in it.
+* **Fewer questions, less access.** The skill reads its own files without asking and no longer pre-approves reading any other file.
+* A short path for small fixes, so that a button does not get an art direction.
+
+Read the upgrade notes in the [changelog](CHANGELOG.md) if you use `eval` in scripts. The pinned commits are those of 0.2.0, so downloaded sources need no update.
 
 ## Quick start
 
@@ -168,7 +169,7 @@ Contribution rules: [CONTRIBUTING.md](CONTRIBUTING.md), formats: [docs/contribut
 
 ## Limitations
 
-* **Platforms.** 0.2.0 was developed on Linux. CI passes it on Ubuntu and macOS (Python 3.9 to 3.14) and Windows (3.9 and 3.14). Windows skips the tests that need symlinks, signals or file permissions, and using the plugin in Claude Code on Windows has not been tried.
+* **Platforms.** 0.3.0 was developed on Linux. CI runs it on Ubuntu and macOS (Python 3.9 to 3.14) and Windows (3.9 and 3.14). Windows skips the tests that need symlinks, signals or file permissions, and using the plugin in Claude Code on Windows has not been tried.
 * **The skill itself.** Claude loading it on its own is not guaranteed; run `/design-sensei:design-sensei` to be sure. In one headless run per prompt it loaded for 21 of 22 design requests inside a small project and 5 of 5 plain "make me a website" requests, with no false triggers on 27 others; its description was written after seeing those prompts, so expect less on new ones. Two of the nine behavioural evals, the six commands and the reviewer agent were run headlessly. Nothing was tried in an interactive session or with competing design skills installed.
 * **Judgement.** `eval` and the browser audit are heuristics. They can show that something required is missing, never that a design is good.
 * **Recipes** were checked against the pinned source files. The native platform recipes and a selection of the animation, form, UI, 3D and shader recipes were run in headless Chromium. The Fancy-inspired recipes ran their own original code. No Magic UI, Vengeance UI or React Bits component was executed: the Magic UI, Vengeance UI wrapper and React Bits recipes ran against small stand-ins, the Vengeance install recipe ran only its import-check script, and the Vengeance gooey text hero was not run. Others were type-checked or read against source, and only some recipes record which in the file itself. Nothing was tested on real devices or in other browser engines.

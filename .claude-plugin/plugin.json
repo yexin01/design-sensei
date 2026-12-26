@@ -1,7 +1,7 @@
 {
   "name": "design-sensei",
   "displayName": "Design Sensei",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Design intelligence for Claude Code: art direction, a searchable pattern catalog, design checks and traceable open-source implementations (CSS, React, Three.js, shaders, GSAP).",
   "author": {
     "name": "Design Sensei contributors"

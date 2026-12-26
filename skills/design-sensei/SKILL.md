@@ -36,7 +36,7 @@ allowed-tools:
   - Bash(${CLAUDE_SKILL_DIR}/scripts/design-sensei contrast *)
   - Bash("${CLAUDE_SKILL_DIR}/scripts/design-sensei" contrast *)
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   repository: https://github.com/yexin01/design-sensei
 ---
 

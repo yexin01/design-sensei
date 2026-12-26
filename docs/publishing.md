@@ -26,7 +26,7 @@ Review `ATTRIBUTION.md` and the items marked `needs_human_review` in `catalog/li
 * Bump `version` in `.claude-plugin/plugin.json` (Claude Code uses it to decide whether users get an update; if it is unchanged, installed copies do not update).
 * Update `CHANGELOG.md` and `skills/design-sensei/SKILL.md` `metadata.version`, `pyproject.toml`, and `scripts/dslib/__init__.py` `__version__`. A test fails when they disagree.
 * If the skill `description:` changed, re-run the trigger evals ([evals/README.md](../evals/README.md)) or say that they were not.
-* Tag: `git tag -a v0.2.0 -m "Design Sensei 0.2.0"`.
+* Tag: `git tag -a v0.3.0 -m "Design Sensei 0.3.0"`.
 
 ## Publish
 
@@ -39,11 +39,11 @@ Review `ATTRIBUTION.md` and the items marked `needs_human_review` in `catalog/li
 Not everyone installs a plugin or clones the repository. `package-skill` builds a self-contained skill folder and a zip of it, which a maintainer attaches to the GitHub release of the same tag (what users do with it: [Option B2](installation.md#option-b2---portable-bundle-copy-it-no-clone-needed)).
 
 ```bash
-git checkout v0.2.0                                          # build from the tagged commit, with a clean work tree
+git checkout v0.3.0                                          # build from the tagged commit, with a clean work tree
 ./bin/design-sensei package-skill --out dist --zip
 # dist/design-sensei/                         the skill folder
-# dist/design-sensei-skill-0.2.0.zip          single top-level folder design-sensei/
-# dist/design-sensei-skill-0.2.0.zip.sha256   "<hash>  <file>", sha256sum format
+# dist/design-sensei-skill-0.3.0.zip          single top-level folder design-sensei/
+# dist/design-sensei-skill-0.3.0.zip.sha256   "<hash>  <file>", sha256sum format
 ```
 
 Check it before it is attached, from a plain copy and with `DESIGN_SENSEI_ROOT` unset:
@@ -58,9 +58,9 @@ env -u DESIGN_SENSEI_ROOT /tmp/ds-check/scripts/design-sensei search "liquid gla
 Attach it (a maintainer runs this deliberately; nothing is uploaded automatically):
 
 ```bash
-gh release create v0.2.0 dist/design-sensei-skill-0.2.0.zip dist/design-sensei-skill-0.2.0.zip.sha256 \
-  --title "Design Sensei 0.2.0" --notes-file <release-notes.md>
-# release already exists:  gh release upload v0.2.0 dist/design-sensei-skill-0.2.0.zip dist/design-sensei-skill-0.2.0.zip.sha256
+gh release create v0.3.0 dist/design-sensei-skill-0.3.0.zip dist/design-sensei-skill-0.3.0.zip.sha256 \
+  --title "Design Sensei 0.3.0" --notes-file <release-notes.md>
+# release already exists:  gh release upload v0.3.0 dist/design-sensei-skill-0.3.0.zip dist/design-sensei-skill-0.3.0.zip.sha256
 ```
 
 Things to know:
