@@ -35,14 +35,13 @@
       "required": ["class", "requires"],
       "properties": {
         "class": { "enum": ["permissive", "weak_copyleft", "strong_copyleft", "public_domain", "restricted"] },
-        "requires": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-        "name": { "type": "string" }
+        "requires": { "type": "array", "items": { "type": "string", "minLength": 1 } }
       }
     },
     "review": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["source_id", "license_files", "spdx_detected", "detection", "copyright", "reviewed_commit", "review_status"],
+      "required": ["source_id", "license_files", "spdx_detected", "copyright", "reviewed_commit", "review_status"],
       "properties": {
         "source_id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
         "license_files": {
@@ -60,7 +59,6 @@
         },
         "license_url": { "type": ["string", "null"], "format": "uri" },
         "spdx_detected": { "type": "string", "minLength": 1 },
-        "detection": { "enum": ["heuristic", "manual", "not_applicable"] },
         "copyright": { "type": "array", "items": { "type": "string", "minLength": 3 } },
         "package_manifest_licenses": {
           "description": "License fields declared by package manifests (package.json etc.) found while scanning.",
@@ -69,9 +67,9 @@
         },
         "reviewed_commit": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
         "review_status": { "enum": ["auto_checked", "human_reviewed", "needs_human_review", "not_applicable"] },
-        "attribution_required": { "type": "boolean" },
         "restrictions": { "type": "array", "items": { "type": "string", "minLength": 3 } },
-        "notes": { "type": "string" }
+        "notes": { "type": "string" },
+        "previous_notes": { "description": "Notes written about license material that has since changed; kept for the next reviewer.", "type": "string" }
       }
     }
   }

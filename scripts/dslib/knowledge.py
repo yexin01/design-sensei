@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
 from . import yamlite
 from .paths import Layout
@@ -14,7 +14,13 @@ SKIP_NAMES = {"README.md"}
 SKIP_DIRS = {"pattern-index"}
 
 _CITATION_RE = re.compile(r"`([a-z0-9]+(?:-[a-z0-9]+)*):([^`\s]+)`")
-_LINE_SUFFIX_RE = re.compile(r"(#L\d+(-L?\d+)?|:\d+(-\d+)?)$")
+_LINE_SUFFIX_RE = re.compile(r"(?:#L(\d+)(?:-L?(\d+))?|:(\d+)(?:-(\d+))?)$")
+
+
+class Citation(NamedTuple):
+    source_id: str
+    path: str  # without the line suffix
+    last_line: int  # the highest line it names; 0 when it names none
 
 
 class Doc(object):
@@ -66,11 +72,17 @@ def iter_docs(layout: Layout) -> List[Doc]:
     return docs
 
 
-def extract_citations(text: str, known_ids: Iterable[str]) -> List[Tuple[str, str]]:
-    """Find `source-id:path` citations for known source ids (line suffixes are stripped)."""
-    known = set(known_ids)
-    found = []  # type: List[Tuple[str, str]]
-    for sid, rel in _CITATION_RE.findall(text):
-        if sid in known:
-            found.append((sid, _LINE_SUFFIX_RE.sub("", rel).rstrip(".,;)")))
+def citations(text: str) -> List[Citation]:
+    """Every `id:path` in backticks. The id need not be a source id: the caller decides what an unknown one means."""
+    found = []  # type: List[Citation]
+    for sid, rest in _CITATION_RE.findall(text):
+        rest = rest.rstrip(".,;")
+        if rest.endswith(")") and rest.count(")") > rest.count("("):
+            rest = rest[:-1]
+        last = 0
+        match = _LINE_SUFFIX_RE.search(rest)
+        if match:
+            last = max(int(n) for n in match.groups() if n)
+            rest = rest[: match.start()]
+        found.append(Citation(sid, rest, last))
     return found

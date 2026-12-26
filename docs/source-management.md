@@ -26,9 +26,12 @@ Validated by `catalog/schemas/sources.schema.json` and by `design-sensei catalog
 | `default_branch` | branch used by `--update` |
 | `pinned_commit` | exact commit the catalog was verified against; what `sync` checks out |
 | `license`, `license_status`, `redistribution_status` | see [licensing.md](licensing.md) |
+| `license_file` | the licence file to check, when it is not at the repository root |
+| `license_exceptions` | files or folders under other terms: `path`, `license`, one-line `note` (see [licensing.md](licensing.md#parts-under-other-terms)) |
 | `attribution` | credit line used in `ATTRIBUTION.md` |
 | `local_path` | folder name inside the library |
-| `frameworks`, `tags`, `npm_packages` | search metadata, only values seen in the source |
+| `frameworks`, `tags` | listed with the source and used to tag its files in the source index; only values seen in the source |
+| `npm_packages` | package names seen in the source (shown by `sources show --json`; search does not read them) |
 | `last_checked` | date the facts above were last verified |
 | `inspection_status` | `inspected_local` (cloned and read), `inspected_remote` (HTTP or metadata only), `blocked` (reason in notes), `pending` |
 | `notes` | what was observed, caveats, why a source is reference-only |
@@ -114,7 +117,7 @@ Options: `--jobs N` (parallel downloads, default 4), `--retries N` (transient ne
 ```bash
 design-sensei sources status --check-upstream     # which upstreams moved
 design-sensei sources sync lenis --update --write-pins
-design-sensei licenses scan lenis --write          # license text may have changed
+design-sensei licenses scan lenis --write          # a changed license needs a person again
 design-sensei catalog validate --strict --require-sources   # every cited file still exists
 ```
 

@@ -11,7 +11,7 @@ python3 -m unittest discover -s tests -t .                  # repeat with the ol
 ./bin/design-sensei catalog validate --strict --require-sources
 ./bin/design-sensei index build --docs-only && ./bin/design-sensei index build --check
 ./bin/design-sensei licenses scan --write && ./bin/design-sensei licenses report
-./bin/design-sensei licenses check
+./bin/design-sensei licenses check --strict
 claude plugin validate . --strict
 claude plugin validate skills --strict      # skill front matter
 ./bin/design-sensei package-skill --out dist --zip   # portable skill bundle (see below); fails on any stray secret/ignored file

@@ -26,7 +26,7 @@ Pick the cheapest background technique that delivers the art direction (static C
 | Fallback, reduced motion and teardown for any WebGL effect | [[webgl-effect-fallback-and-reduced-motion]] | license_review_required (original guide) | Apply to everything above that uses a canvas. |
 | Ready-made canvas shader, React | [[paper-mesh-gradient-with-css-fallback]], [[paper-grain-gradient]] | copy_with_attribution (Apache-2.0, keep NOTICE) | Gate WebGL2 and reduced motion yourself. |
 | Small custom shader | [[ogl-fullscreen-triangle-shader]] | license_review_required | Under 15 kB gzipped in the recipe. |
-| WebGPU look | [[tsl-fullscreen-background]], [[shaders-com-layered-background]] | copy_with_attribution | CSS fallback first. `shaders` sends telemetry to shaders.com: set `disableTelemetry`. |
+| WebGPU look | [[tsl-fullscreen-background]], [[shaders-com-layered-background]] | copy_with_attribution | CSS fallback first. `shaders` sends telemetry to shaders.com: set `disableTelemetry`. FilmStock LUTs: CC BY-SA 4.0. |
 | Animated logo surface | [[liquid-metal-logo]] | copy_with_attribution (MIT) | One logo only; transparent PNG/SVG; `img` stays as the fallback. Logo prep: [[image-background-removal-for-logos]]. |
 
 Rule of thumb: tier 1 static CSS, tier 2 CSS/SVG motion, tier 3 WebGL. Move up a tier only when the lower one cannot deliver the look.

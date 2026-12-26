@@ -61,12 +61,14 @@ _INF_RE = re.compile(r"^[-+]?\.(?:inf|Inf|INF)$")
 _NAN_RE = re.compile(r"^\.(?:nan|NaN|NAN)$")
 # 1.5e3 is a string for YAML 1.1 and a float for YAML 1.2.
 _UNSIGNED_EXPONENT_RE = re.compile(r"^[-+]?(?:[0-9]+\.[0-9]*|\.[0-9]+)[eE][0-9]+$")
-# Forms PyYAML (YAML 1.1) would turn into numbers that are not canonical above.
-_YAML11_INT_RE = re.compile(
-    r"^(?:[-+]?0b[0-1_]+|[-+]?0[0-7_]+|[-+]?(?:0|[1-9][0-9_]*)|[-+]?0x[0-9a-fA-F_]+|[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$"
+# Forms another parser would turn into numbers (PyYAML is YAML 1.1, ``0o17`` and ``-.5`` are numbers in YAML 1.2)
+# that are not canonical above.
+_OTHER_INT_RE = re.compile(
+    r"^(?:[-+]?0b[0-1_]+|[-+]?0[0-7_]+|[-+]?0o[0-7_]+|[-+]?(?:0|[1-9][0-9_]*)|[-+]?0x[0-9a-fA-F_]+"
+    r"|[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)$"
 )
-_YAML11_FLOAT_RE = re.compile(
-    r"^(?:[-+]?(?:[0-9][0-9_]*)\.[0-9_]*(?:[eE][-+][0-9]+)?|\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?"
+_OTHER_FLOAT_RE = re.compile(
+    r"^(?:[-+]?(?:[0-9][0-9_]*)\.[0-9_]*(?:[eE][-+][0-9]+)?|[-+]?\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?"
     r"|[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$"
 )
 _EXPONENT_ONLY_RE = re.compile(r"^[-+]?[0-9]+[eE][-+]?[0-9]+$")
@@ -175,8 +177,8 @@ def _resolve_plain(s: str, line: int) -> Any:
         return float("nan")
     if (
         _UNSIGNED_EXPONENT_RE.match(s)
-        or _YAML11_INT_RE.match(s)
-        or _YAML11_FLOAT_RE.match(s)
+        or _OTHER_INT_RE.match(s)
+        or _OTHER_FLOAT_RE.match(s)
         or _EXPONENT_ONLY_RE.match(s)
         or _DATEISH_RE.match(s)
     ):

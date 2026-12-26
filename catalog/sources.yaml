@@ -188,6 +188,16 @@ sources:
     license: Apache-2.0
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
+    license_exceptions:
+      - path: skill/reference/ios.md
+        license: MIT
+        note: NOTICE.md says it was distilled from the MIT-licensed platform-design-skills of ehmo.
+      - path: skill/reference/android.md
+        license: MIT
+        note: NOTICE.md says it was distilled from the MIT-licensed platform-design-skills of ehmo.
+      - path: crates/foundation/src/fdlibm_trig.rs
+        license: NOASSERTION
+        note: Port of fdlibm crediting Sun Microsystems (1993), carried in V8 under the V8 license.
     attribution: "Impeccable by Paul Bakaus (https://github.com/pbakaus/impeccable), Apache-2.0"
     local_path: impeccable
     frameworks: []
@@ -236,6 +246,10 @@ sources:
     license: Apache-2.0
     license_status: unknown
     redistribution_status: license_specific
+    license_exceptions:
+      - path: THIRD_PARTY_NOTICES.md
+        license: NOASSERTION
+        note: Lists BSD, FFmpeg and font terms for components of other skills in the repository.
     attribution: "frontend-design skill by Anthropic (https://github.com/anthropics/skills), Apache-2.0 per its folder LICENSE.txt"
     local_path: anthropic-frontend-design
     frameworks: []
@@ -384,8 +398,12 @@ sources:
     default_branch: main
     pinned_commit: d135716440d37817a35256debba056e291543eff
     license: Apache-2.0
-    license_status: "verified"
-    redistribution_status: "redistributable_with_notice"
+    license_status: "custom_terms"
+    redistribution_status: "license_specific"
+    license_exceptions:
+      - path: craft
+        license: MIT
+        note: craft/README.md says the content is adapted from the MIT-licensed refero_skill (Refero Design).
     attribution: "Open Design by nexu-io (https://github.com/nexu-io/open-design), Apache-2.0; craft/ adapted from refero_skill (MIT)"
     local_path: open-design
     frameworks: []
@@ -395,6 +413,9 @@ sources:
     notes: >
       Only craft/ is downloaded (brand-agnostic rulebooks). craft/README.md says the content
       is adapted from the MIT-licensed refero_skill.
+      LICENSE is headed Apache-2.0 but is altered: section 6 drops "reasonable and customary use
+      in" and section 9 offers "support" where the standard text says additional liability.
+      Read it before copying anything.
 
   - id: design-tokens
     name: Design Tokens Format (DTCG)
@@ -544,6 +565,40 @@ sources:
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
+    license_exceptions:
+      - path: src/components/icons
+        license: ISC
+        note: Many icon shapes are adapted from Lucide (ISC; some from Feather, MIT); see LUCIDE_LICENSE.
+      - path: src/components/icons/android-logo.tsx
+        license: CC-BY-3.0
+        note: Says the Android robot is reproduced from work shared by Google under CC BY 3.0.
+      - path: src/components/icons/git-logo.tsx
+        license: CC-BY-3.0
+        note: Says the Git logo is by Jason Long under CC BY 3.0.
+      - path: src/components/ui/search-modal.tsx
+        license: NOASSERTION
+        note: The header says it is ported from CodeGrid; no licence for the original is stated.
+      - path: src/components/ui/verse-cards.tsx
+        license: NOASSERTION
+        note: The header says it is ported from CodeGrid; no licence for the original is stated.
+      - path: src/components/ui/circular-gallery.tsx
+        license: NOASSERTION
+        note: The header says it is ported from CodeGrid; no licence for the original is stated.
+      - path: src/components/ui/music-player.tsx
+        license: NOASSERTION
+        note: The header says it is ported from CodeGrid; no licence for the original is stated.
+      - path: src/components/ui/awwwards-nav.tsx
+        license: NOASSERTION
+        note: The header says it is ported from CodeGrid; no licence for the original is stated.
+      - path: src/components/ui/highlight-grid.tsx
+        license: NOASSERTION
+        note: The header says it is ported from CodeGrid; no licence for the original is stated.
+      - path: src/components/ui/animated-footer.tsx
+        license: NOASSERTION
+        note: The header says it is ported from LukeBaffait; no licence for the original is stated.
+      - path: src/components/ui/interactive-particles.tsx
+        license: NOASSERTION
+        note: The header says it is ported from a Codrops demo by Bruno Imbrizi; no licence for the original is stated.
     attribution: "Vengeance UI by Ashutoshx7 (https://github.com/Ashutoshx7/VengeanceUI)"
     local_path: vengeance-ui
     frameworks: [react, nextjs, tailwind, typescript]
@@ -589,6 +644,22 @@ sources:
     license: LicenseRef-MIT-Commons-Clause
     license_status: custom_terms
     redistribution_status: license_specific
+    license_exceptions:
+      - path: src/tools/texture-lab
+        license: Apache-2.0
+        note: Some effects are adapted from Paper Shaders; see THIRD_PARTY_NOTICES.md.
+      - path: src/tools/texture-lab
+        license: MIT
+        note: Other effects are adapted from Shaders.com; see THIRD_PARTY_NOTICES.md.
+      - path: src/tools/shape-magic
+        license: Apache-2.0
+        note: Some materials are adapted from Paper Shaders; see THIRD_PARTY_NOTICES.md.
+      - path: src/tools/shape-magic
+        license: MIT
+        note: Other materials are adapted from Shaders.com; see THIRD_PARTY_NOTICES.md.
+      - path: src/assets/fonts
+        license: OFL-1.1
+        note: Geist fonts with their SIL Open Font License text (OFL.txt).
     attribution: "React Bits by David Haz (https://github.com/DavidHDev/react-bits), MIT + Commons Clause"
     local_path: react-bits
     frameworks: [react, typescript, tailwind, css]
@@ -642,6 +713,37 @@ sources:
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
+    license_exceptions:
+      - path: packages/themes/butter/fonts
+        license: OFL-1.1
+        note: Theme font files ship with their own SIL Open Font License texts.
+      - path: packages/themes/chocolate/fonts
+        license: OFL-1.1
+        note: Theme font files ship with their own SIL Open Font License texts.
+      - path: packages/themes/gothic/fonts
+        license: OFL-1.1
+        note: Theme font files ship with their own SIL Open Font License texts.
+      - path: packages/themes/matcha/fonts
+        license: OFL-1.1
+        note: Theme font files ship with their own SIL Open Font License texts.
+      - path: packages/themes/neutral/fonts
+        license: OFL-1.1
+        note: Theme font files ship with their own SIL Open Font License texts.
+      - path: packages/themes/stone/fonts
+        license: OFL-1.1
+        note: Theme font files ship with their own SIL Open Font License texts.
+      - path: packages/themes/y2k/fonts
+        license: OFL-1.1
+        note: Theme font files ship with their own SIL Open Font License texts.
+      - path: packages/lab/src/IconNext
+        license: ISC
+        note: Icon geometry from Lucide; see LICENSE-lucide.
+      - path: packages/lab/src/topoicon/__fixtures__
+        license: ISC
+        note: Icon fixtures from Lucide (ISC), Heroicons and useAnimations (both MIT); see the LICENSE files.
+      - path: packages/core/src/theme/syntax
+        license: MIT
+        note: Colour palettes of third-party editor themes, MIT, other holders; see THIRD_PARTY_LICENSES.md.
     attribution: "Astryx by Meta Platforms, Inc. and affiliates (https://github.com/facebook/astryx)"
     local_path: astryx
     frameworks: [react, typescript]
@@ -966,6 +1068,25 @@ sources:
     license: "MIT"
     license_status: "unknown"
     redistribution_status: "license_specific"
+    license_exceptions:
+      - path: packages/ui/src/overrides/FigmaPlugin/lib/pnnquant2.js
+        license: NOASSERTION
+        note: Modified PnnQuant code, copyright Mark Tyler, Dmitry Groshev and Miller Cy Chan; no licence is stated.
+      - path: packages/ui/src/overrides/FigmaPlugin/lib/gif.js/TypedNeuQuant.js
+        license: NOASSERTION
+        note: NeuQuant, copyright Anthony Dekker, under its own grant that requires keeping the notice.
+      - path: packages/ui/assets/lib/NeuQuant.js
+        license: NOASSERTION
+        note: NeuQuant, copyright Anthony Dekker, under its own grant that requires keeping the notice.
+      - path: packages/ui/src/overrides/FigmaPlugin/lib/lzwEncode.js
+        license: NOASSERTION
+        note: GIF encoder code listing other authors; no licence is stated.
+      - path: packages/ui/assets/lib/LZWEncoder.js
+        license: NOASSERTION
+        note: GIF encoder code listing other authors; no licence is stated.
+      - path: packages/ui/assets/lib/GIFEncoder.js
+        license: NOASSERTION
+        note: GIF encoder code listing other authors; no licence is stated.
     attribution: "ShaderGradient by ruucm (https://github.com/ruucm/shadergradient)"
     local_path: shadergradient
     frameworks: [react, three, glsl, typescript, vue]
@@ -1016,6 +1137,43 @@ sources:
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
+    license_exceptions:
+      - path: src/nodes/materialx
+        license: Apache-2.0
+        note: MaterialX code; DISCLAIMER.md says it is licensed under Apache 2.0.
+      - path: docs/scripts/prettify
+        license: Apache-2.0
+        note: Google Code Prettify; the folder carries the Apache License 2.0 text.
+      - path: docs/scripts/highlight.min.js
+        license: BSD-3-Clause
+        note: Highlight.js by Josh Goebel and contributors; the header says BSD-3-Clause.
+      - path: src/nodes/math/Hash.js
+        license: NOASSERTION
+        note: A comment says the hash is taken from a Shadertoy shader, originally pcg-random.org; no licence is stated.
+      - path: src/renderers/shaders/ShaderChunk/dithering_pars_fragment.glsl.js
+        license: NOASSERTION
+        note: A comment says the dithering is based on a Shadertoy shader; no licence is stated.
+      - path: src/renderers/shaders/ShaderChunk/transmission_pars_fragment.glsl.js
+        license: NOASSERTION
+        note: Bicubic filtering credited to N8 with a Shadertoy link; no licence is stated.
+      - path: src/nodes/accessors/TextureBicubic.js
+        license: NOASSERTION
+        note: Bicubic filtering credited to N8 with a Shadertoy link; no licence is stated.
+      - path: src/renderers/webgpu/nodes/WGSLNodeBuilder.js
+        license: NOASSERTION
+        note: A comment links a Shadertoy shader above the code; no licence is stated.
+      - path: examples/webgpu_compute_texture.html
+        license: NOASSERTION
+        note: A comment links a Shadertoy shader above the code; no licence is stated.
+      - path: examples/webgpu_reflection_blurred.html
+        license: NOASSERTION
+        note: A comment links a Shadertoy shader above the code; no licence is stated.
+      - path: examples/webgpu_animation_retargeting.html
+        license: NOASSERTION
+        note: A shader function says it is forked from a Shadertoy shader; no licence is stated.
+      - path: examples/webgpu_shadertoy.html
+        license: NOASSERTION
+        note: Runs two shaders credited to their Shadertoy authors; no licence is stated.
     attribution: "three.js authors (https://github.com/mrdoob/three.js)"
     local_path: threejs
     frameworks: [three, javascript, webgl, webgpu]
@@ -1039,6 +1197,16 @@ sources:
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
+    license_exceptions:
+      - path: src/core/softShadows.tsx
+        license: NOASSERTION
+        note: The header credits two Shadertoy shaders for its disk sampling and noise; no licence is stated.
+      - path: .storybook/public/fonts/Inter_Bold.json
+        license: OFL-1.1
+        note: The Inter font data names the SIL Open Font License 1.1.
+      - path: .storybook/public/fonts/helvetiker_regular.typeface.json
+        license: NOASSERTION
+        note: Helvetiker font data with its own MAGENTA (MgOpen) licence text inside the file.
     attribution: "drei by the Poimandres collective (https://github.com/pmndrs/drei)"
     local_path: drei
     frameworks: [react, three, r3f, typescript]
@@ -1062,6 +1230,13 @@ sources:
     license: Apache-2.0
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
+    license_exceptions:
+      - path: packages/shaders/src/shaders/perlin-noise.ts
+        license: NOASSERTION
+        note: The header names a Shadertoy shader as the original algorithm; no licence is stated.
+      - path: packages/shaders/src/shaders/voronoi.ts
+        license: NOASSERTION
+        note: The header names a Shadertoy shader as the original algorithm; no licence is stated.
     attribution: "Paper Shaders by Paper (https://github.com/paper-design/shaders), Apache-2.0; NOTICE: Powered by Paper Shaders https://shaders.paper.design"
     local_path: paper-shaders
     frameworks: [react, javascript, webgl, glsl, typescript]
@@ -1086,6 +1261,10 @@ sources:
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
+    license_exceptions:
+      - path: packages/core/src/shaders/FilmStock/stockLuts.ts
+        license: CC-BY-SA-4.0
+        note: The header says the LUT data derives from a CC BY-SA 4.0 collection and remains under it.
     attribution: "Shaders by Shader Effects Inc. (https://github.com/shader-effects-inc/shaders)"
     local_path: shaders-com
     frameworks: [react, vue, svelte, solid, javascript, webgpu]
@@ -1110,6 +1289,16 @@ sources:
     license: Zlib
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
+    license_exceptions:
+      - path: src/effects/glsl/fxaa.frag
+        license: NOASSERTION
+        note: "NVIDIA FXAA 3.11: copyright NVIDIA with all rights reserved and a disclaimer; no licence grant."
+      - path: src/effects/ScanlineEffect.js
+        license: CC-BY-3.0
+        note: Says it is based on an implementation by Georg 'Leviathan' Steinrohder under CC BY 3.0.
+      - path: src/effects/LUT3DEffect.js
+        license: MIT
+        note: Manual interpolation based on Garret Johnson's MIT code; another part inspired by BSD-3 OpenColorIO.
     attribution: "postprocessing, Copyright (c) 2015 Raoul van Rueschen (https://github.com/pmndrs/postprocessing), Zlib"
     local_path: postprocessing
     frameworks: [three, javascript, webgl, glsl]
@@ -1132,6 +1321,10 @@ sources:
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
+    license_exceptions:
+      - path: src/effects/LensFlare.tsx
+        license: NOASSERTION
+        note: Says it comes from R3F-Ultimate-Lens-Flare, with shader parts based on Shadertoy; no licence is stated.
     attribution: "React Postprocessing by the Poimandres collective (https://github.com/pmndrs/react-postprocessing)"
     local_path: react-postprocessing
     frameworks: [react, r3f, three, typescript]
@@ -1295,6 +1488,10 @@ sources:
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
+    license_exceptions:
+      - path: packages/extras/src/lib/components/SoftShadows/SoftShadows.svelte
+        license: NOASSERTION
+        note: The header credits two Shadertoy shaders for its disk sampling and noise; no licence is stated.
     attribution: "Threlte, Copyright (c) 2022 Grischa Erbe (https://github.com/threlte/threlte)"
     local_path: threlte
     frameworks: [svelte, three, typescript]
@@ -1483,6 +1680,10 @@ sources:
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
+    license_exceptions:
+      - path: packages/framer-motion/src/animation/animators/waapi/__tests__/polyfill.js
+        license: Apache-2.0
+        note: Test-only polyfill with a Google Apache 2.0 header.
     attribution: "Motion by Matt Perry and contributors (https://github.com/motiondivision/motion)"
     local_path: motion
     frameworks: [react, javascript, typescript]
@@ -1507,6 +1708,10 @@ sources:
     license: MIT
     license_status: "verified"
     redistribution_status: "redistributable_with_notice"
+    license_exceptions:
+      - path: src/easings/eases/parser.js
+        license: NOASSERTION
+        note: A comment credits the easing functions to Robert Penner (c) 2001; no licence is stated.
     attribution: "Anime.js by Julian Garnier (https://github.com/juliangarnier/anime)"
     local_path: animejs
     frameworks: [javascript, typescript]

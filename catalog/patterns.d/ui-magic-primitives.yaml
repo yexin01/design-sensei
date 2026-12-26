@@ -197,7 +197,7 @@ patterns:
     tags: [morph, shared-element, dialog, modal, layoutid]
     source_ids: [motion-primitives]
     frameworks: [react, motion, tailwind]
-    dependencies: [motion]
+    dependencies: [motion, lucide-react]
     implementation_status: recipe_available
     use_cases: [gallery detail views, product quick view, case study cards]
     fit:
@@ -328,7 +328,7 @@ patterns:
     tags: [toolbar, dock, expandable, popover, spring]
     source_ids: [motion-primitives]
     frameworks: [react, motion, tailwind]
-    dependencies: [motion]
+    dependencies: [motion, react-use-measure, lucide-react]
     implementation_status: reference_only
     use_cases: [floating action bars, canvas or editor tools]
     fit:

@@ -146,4 +146,4 @@ Lines marked (run) behaved as written in headless Chromium 159 on 2026-12-25, wi
 
 ## Licence notes
 
-MIT (`web-interface-guidelines:LICENSE`) and Apache-2.0 (`open-design:LICENSE`); rules paraphrased, code original.
+MIT (`web-interface-guidelines:LICENSE`). `open-design:craft/README.md` says its craft notes are adapted from the MIT-licensed refero_skill; the repository's `LICENSE` is headed Apache-2.0 but is not its standard text. Rules paraphrased, code original.

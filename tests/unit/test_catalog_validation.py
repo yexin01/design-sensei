@@ -97,7 +97,7 @@ class SourceRuleTests(helpers.TempDirTest):
         self.assert_error(errors, "required upstream source missing")
 
     def test_review_for_unknown_source(self):
-        review = {"source_id": "ghost", "license_files": [], "spdx_detected": "MIT", "detection": "manual", "copyright": [],
+        review = {"source_id": "ghost", "license_files": [], "spdx_detected": "MIT", "copyright": [],
                   "reviewed_commit": None, "review_status": "auto_checked"}
         layout = helpers.make_toolkit(self.tmp, reviews=[review])
         self.assert_error(vc.run_validation(layout).errors, "review refers to an unknown source")
@@ -163,7 +163,7 @@ class PatternRuleTests(helpers.TempDirTest):
     def test_sparse_outside_checkout_is_unchecked_not_error(self):
         sparse = make_source("alpha", acquisition_method="git_sparse", sparse_paths=["src"])
         layout = helpers.make_toolkit(self.tmp, sources=[sparse], patterns=[make_pattern(source_paths=["alpha:docs/readme.md"])])
-        (layout.sources_dir / "alpha").mkdir(parents=True)
+        (layout.sources_dir / "alpha" / "src").mkdir(parents=True)
         self.assertEqual(vc.run_validation(layout).errors, [])
 
     def test_declared_license_status_must_match_derived(self):
@@ -229,7 +229,7 @@ class KnowledgeDocTests(helpers.TempDirTest):
     def test_citation_line_suffixes_and_non_source_ids_are_ignored(self):
         layout, _ = self.run_with(self.doc("Use `npm:install` and `alpha:src/real.js#L10-L20` and `alpha:src/real.js:42`."))
         (layout.sources_dir / "alpha" / "src").mkdir(parents=True)
-        (layout.sources_dir / "alpha" / "src" / "real.js").write_text("x")
+        (layout.sources_dir / "alpha" / "src" / "real.js").write_text("x\n" * 42)
         self.assertEqual(vc.run_validation(layout).errors, [])
 
     def test_readme_files_are_skipped(self):
@@ -271,7 +271,7 @@ class SkillDocTests(helpers.TempDirTest):
         self.assertEqual(errors, [])
 
     def test_unknown_pattern_id_and_broken_link_are_errors(self):
-        _, errors = self.validate("# X\n\n[[ghost-pattern]] and [gone](../../../knowledge/missing.md) and [ext](https://example.com) and [anchor](#a)\n")
+        _, errors = self.validate("# X\n\n[[ghost-pattern]] and [gone](../../../knowledge/missing.md) and [ext](https://example.com) and [anchor](#x)\n")
         self.assertTrue(any("[[ghost-pattern]]" in e for e in errors))
         self.assertTrue(any("broken relative link ../../../knowledge/missing.md" in e for e in errors))
         self.assertEqual(len(errors), 2)
@@ -284,6 +284,209 @@ class SkillDocTests(helpers.TempDirTest):
         errors = vc.run_validation(layout).errors
         self.assertEqual(len(errors), 1)
         self.assertIn("fake.js", errors[0])
+
+
+def review(sid="alpha", **overrides):
+    data = {"source_id": sid, "license_files": [], "spdx_detected": "MIT", "copyright": [], "reviewed_commit": "a" * 40, "review_status": "auto_checked"}
+    data.update(overrides)
+    return data
+
+
+class VerifiedNeedsItsLedgerTests(helpers.TempDirTest):
+    """'verified' and 'copyable' must agree with what the licence scan recorded."""
+
+    def run_with(self, src, reviews):
+        return vc.run_validation(helpers.make_toolkit(self.tmp, sources=[src], reviews=reviews))
+
+    def test_the_catalog_cannot_relabel_what_the_scan_found(self):
+        for detected in ("NONE", "LicenseRef-MIT-Commons-Clause", "Apache-2.0"):
+            with self.subTest(detected):
+                errors = self.run_with(make_source("alpha"), [review(spdx_detected=detected)]).errors
+                self.assertTrue(any("alpha" in e and detected in e for e in errors), errors)
+        self.assertEqual(self.run_with(make_source("alpha"), [review()]).errors, [])
+        errors = self.run_with(make_source("alpha"), [review(review_status="needs_human_review")]).errors
+        self.assertTrue(errors)
+
+    def test_a_person_can_accept_an_unrecognised_text_but_not_another_license(self):
+        accepted = review(spdx_detected="LicenseRef-Custom", review_status="human_reviewed")
+        self.assertEqual(self.run_with(make_source("alpha"), [accepted]).errors, [])
+        self.assertTrue(self.run_with(make_source("alpha"), [review(spdx_detected="Apache-2.0", review_status="human_reviewed")]).errors)
+
+    def test_missing_stale_and_duplicate_reviews_are_reported_for_unverified_sources_too(self):
+        src = make_source("alpha", license_status="custom_terms", redistribution_status="license_specific")
+        self.assertTrue(any("alpha" in w and "review" in w for w in self.run_with(src, []).warnings))
+        self.assertTrue(any("alpha" in w for w in self.run_with(src, [review(reviewed_commit="b" * 40)]).warnings))
+        self.assertTrue(any("alpha" in e for e in self.run_with(src, [review(), review()]).errors))
+        self.assertEqual([w for w in self.run_with(src, [review()]).warnings if "alpha" in w], [])
+
+
+class MalformedInputTests(helpers.TempDirTest):
+    """A file that fails its schema is reported completely; nothing crashes."""
+
+    def test_wrong_types_are_errors_not_tracebacks(self):
+        no_method = make_source("alpha")
+        del no_method["acquisition_method"]
+        cases = [
+            {"sources": [no_method], "patterns": [make_pattern()]},
+            {"patterns": [make_pattern(source_ids=5)]},
+            {"patterns": [make_pattern(accessibility="x", performance=3)]},
+            {"sources": [make_source("alpha", license_exceptions="all", sparse_paths=7)], "patterns": [make_pattern()]},
+            {"reviews": [5]},
+            {"reviews": [review(license_files="x")]},
+            {"docs": {"knowledge/guides/a.md": "---\ntitle: \"T\"\nkind: guide\nsummary: \"A summary that is long enough to pass.\"\n"
+                                              "source_ids: 5\npattern_ids: 5\nupdated: \"2026-10-09\"\n---\nbody\n"}},
+        ]
+        for case in cases:
+            with self.subTest(sorted(case)):
+                self.assertTrue(vc.run_validation(helpers.make_toolkit(self.tmp, **case)).errors)
+
+    def test_every_broken_entry_is_named(self):
+        bad = make_source("alpha", license_status="nonsense")
+        worse = make_source("beta", pinned_commit="zzz")
+        errors = vc.run_validation(helpers.make_toolkit(self.tmp, sources=[bad, worse])).errors
+        self.assertTrue(any("license_status" in e for e in errors) and any("pinned_commit" in e for e in errors), errors)
+
+
+class CheckoutPathTests(helpers.TempDirTest):
+    def layout(self, **overrides):
+        layout = helpers.make_toolkit(self.tmp, sources=[make_source("alpha", **overrides)], reviews=[review()])
+        root = layout.sources_dir / "alpha"
+        (root / "docs" / "[slug]").mkdir(parents=True, exist_ok=True)
+        (root / "docs" / "[slug]" / "page.tsx").write_text("x")
+        (root / "docs" / "guide.md").write_text("x")
+        return layout
+
+    def test_a_bracket_in_a_folder_name_is_taken_literally(self):
+        layout = self.layout()
+        status = vc.check_path_reference(vc.Report(), layout, {"alpha": make_source("alpha")}, "alpha", "docs/[slug]/page.tsx")
+        self.assertEqual(status[0], "ok")
+
+    def test_every_sparse_path_must_be_a_folder(self):
+        sparse = {"acquisition_method": "git_sparse"}
+        self.assertEqual(vc.run_validation(self.layout(sparse_paths=["docs"], **sparse)).errors, [])
+        for typo in ("doc", "docs/guide.md"):
+            with self.subTest(typo):
+                errors = vc.run_validation(self.layout(sparse_paths=["docs", typo], **sparse)).errors
+                self.assertTrue(any("is not a folder" in e for e in errors), errors)
+
+    def test_a_path_outside_the_sparse_set_cannot_pass_when_sources_are_required(self):
+        pattern = make_pattern(source_paths=["alpha:dcos/guide.md"])
+        layout = helpers.make_toolkit(self.tmp, sources=[make_source("alpha", acquisition_method="git_sparse", sparse_paths=["docs"])],
+                                      patterns=[pattern], reviews=[review()])
+        (layout.sources_dir / "alpha" / "docs").mkdir(parents=True)
+        self.assertEqual(vc.run_validation(layout).errors, [])
+        errors = vc.run_validation(layout, require_sources=True).errors
+        self.assertTrue(any("cannot be verified" in e for e in errors), errors)
+
+
+class LicenseExceptionTests(helpers.TempDirTest):
+    PART = {"path": "src/fonts", "license": "OFL-1.1", "note": "Fonts ship their own licence."}
+
+    def errors(self, parts, files=("src/fonts/a.ttf",), **overrides):
+        src = make_source("alpha", license_exceptions=parts, **overrides)
+        layout = helpers.make_toolkit(self.tmp, sources=[src], reviews=[review()])
+        for rel in files:
+            (layout.sources_dir / "alpha" / rel).parent.mkdir(parents=True, exist_ok=True)
+            (layout.sources_dir / "alpha" / rel).write_text("x")
+        return vc.run_validation(layout).errors
+
+    def test_a_declared_part_is_accepted(self):
+        self.assertEqual(self.errors([self.PART]), [])
+
+    def test_shape_and_paths_are_checked(self):
+        for bad in (dict(self.PART, path="../out"), dict(self.PART, path="/etc"), dict(self.PART, license="CC BY"),
+                    dict(self.PART, note="two\nlines"), dict(self.PART, note="  "), dict(self.PART, extra="x"), {"path": "src"}):
+            with self.subTest(bad):
+                self.assertTrue(self.errors([bad]))
+
+    def test_the_path_must_exist_and_be_downloaded(self):
+        for missing in ("src/font", "src/*", "."):  # a pattern or "everything" would cover nothing
+            with self.subTest(missing):
+                self.assertTrue(any("does not exist" in e for e in self.errors([dict(self.PART, path=missing)])))
+        outside = self.errors([self.PART], files=(), acquisition_method="git_sparse", sparse_paths=["docs"])
+        self.assertTrue(any("license_exceptions" in e for e in outside), outside)
+
+    def test_one_short_text_per_part(self):
+        sources = {"alpha": make_source("alpha", license_exceptions=[self.PART]), "beta": make_source("beta")}
+        self.assertEqual(catalog.license_exceptions(["beta", "alpha", "alpha", "ghost"], sources),
+                         ["`alpha:src/fonts` (OFL-1.1): Fonts ship their own licence."])
+
+    def test_the_source_index_shows_them(self):
+        import build_index
+        layout = helpers.make_toolkit(self.tmp, sources=[make_source("alpha", license_exceptions=[self.PART])])
+        self.assertIn("- Parts under other terms: `alpha:src/fonts` (OFL-1.1)", build_index.generate_docs(layout)["by-source.md"])
+
+    def test_the_committed_catalog_records_the_share_alike_data(self):
+        from dslib.paths import resolve_layout
+        sources = catalog.by_id(catalog.load_sources(resolve_layout(home=str(self.tmp / "h"))))
+        self.assertTrue(any("CC-BY-SA-4.0" in line for line in catalog.license_exceptions(["shaders-com"], sources)))
+
+
+class MostRestrictiveTests(unittest.TestCase):
+    def test_an_unknown_source_or_value_counts_as_the_most_restrictive(self):
+        sources = {"a": make_source("a"), "b": make_source("b", license_status="new-word", redistribution_status="new-word")}
+        for ids in (["a", "ghost"], ["a", "b"]):
+            with self.subTest(ids):
+                self.assertEqual(catalog.derive_license_status(ids, sources), "proprietary_terms")
+                self.assertEqual(catalog.derive_redistribution(ids, sources), "reference_only")
+        self.assertEqual(catalog.derive_license_status(["a"], sources), "verified")
+
+
+class DateTests(helpers.TempDirTest):
+    def test_a_maintainer_east_of_the_ci_machine_is_not_in_the_future(self):
+        import datetime
+        ahead = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=14)).date()
+        for day, ok in ((ahead, True), (ahead + datetime.timedelta(days=1), False)):
+            with self.subTest(day):
+                errors = vc.run_validation(helpers.make_toolkit(self.tmp, sources=[make_source("alpha", last_checked=day.isoformat())], reviews=[review()])).errors
+                self.assertEqual(not errors, ok, errors)
+
+
+class AllMarkdownTests(helpers.TempDirTest):
+    NOTE = ("---\ntitle: \"%s\"\nkind: %s\nsummary: \"A summary that is long enough to pass.\"\nsource_ids: [alpha]\npattern_ids: []\n"
+            "updated: \"2026-10-09\"\n---\n\n%s\n")
+
+    def errors(self, rel, body, extra=None, patterns=None):
+        text = self.NOTE % ("A note", "guide", body) if rel.startswith("knowledge/") else body
+        docs = dict(extra or {}, **{rel: text})
+        layout = helpers.make_toolkit(self.tmp, patterns=patterns or [make_pattern()], docs=docs, reviews=[review()])
+        root = layout.sources_dir / "alpha" / "src"
+        root.mkdir(parents=True, exist_ok=True)
+        (root / "real.js").write_text("one\ntwo\n")
+        return vc.run_validation(layout).errors
+
+    def test_links_anchors_ids_and_citations_everywhere(self):
+        body = "# Title\n\n[gone](missing.md) [nowhere](#no-such-heading) [[ghost]] `alhpa:src/real.js` `alpha:src/real.js:3`\n"
+        for rel in ("knowledge/guides/a.md", "skills/design-sensei/SKILL.md", "commands/c.md", "agents/a.md", "docs/d.md", "README.md"):
+            with self.subTest(rel):
+                errors = " | ".join(self.errors(rel, body))
+                for needle in ("missing.md", "#no-such-heading", "[[ghost]]", "alhpa", "points at line 3"):
+                    self.assertIn(needle, errors)
+
+    def test_what_only_shows_syntax_is_not_checked(self):
+        body = ("# A (b) heading\n\n## Same\n\n## Same\n\n[one](#a-b-heading) [two](#same-1) [p](<pic (1).md>) [ref][r]\n\n"
+                "[r]: #same\n\n`[x](missing.md)` `[[ghost]]` `npm:install` `alpha:src/real.js#L1-L2`\n\n```\n[y](missing.md) [[ghost]]\n```\n")
+        self.assertEqual(self.errors("docs/d.md", body, extra={"docs/pic (1).md": "x"}), [])
+
+    def test_a_recipe_link_must_point_at_a_recipe(self):
+        note = self.NOTE % ("Note", "guide", "x")
+        errors = self.errors("docs/d.md", "x", extra={"knowledge/guides/n.md": note},
+                             patterns=[make_pattern(recipe="knowledge/guides/n.md")])
+        self.assertTrue(any("recipe" in e for e in errors), errors)
+
+    def test_a_recipe_may_be_folded_into_the_patterns_own_note(self):
+        note = self.NOTE % ("Note", "animation", "x")
+        errors = self.errors("docs/d.md", "x", extra={"knowledge/animations/n.md": note},
+                             patterns=[make_pattern(recipe="knowledge/animations/n.md", knowledge_doc="knowledge/animations/n.md")])
+        self.assertEqual([e for e in errors if "recipe" in e], [])
+
+    def test_a_pattern_cannot_be_related_to_itself(self):
+        errors = self.errors("docs/d.md", "x", patterns=[make_pattern("demo-pattern", related=["demo-pattern"])])
+        self.assertTrue(any("itself" in e for e in errors), errors)
+
+    def test_an_orphan_recipe_is_a_warning(self):
+        layout = helpers.make_toolkit(self.tmp, patterns=[make_pattern()], docs={"knowledge/implementation-recipes/r.md": self.NOTE % ("R", "recipe", "x")})
+        self.assertTrue(any("no pattern names this recipe" in w for w in vc.run_validation(layout).warnings))
 
 
 class RealSkillTests(unittest.TestCase):
