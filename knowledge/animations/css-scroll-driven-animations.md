@@ -46,4 +46,4 @@ Browsers can run compositor-friendly properties off the main thread; this is eng
 
 ## Recipe and patterns
 
-`knowledge/implementation-recipes/native-scroll-reveal-and-progress.md` (tested in Chromium 159). Patterns: `css-scroll-reveal-view-timeline`, `css-scroll-progress-bar`. References: web-features ids `scroll-driven-animations`, `scroll-triggered-animations`; MDN paths `Web/CSS/CSS_scroll-driven_animations`, `Web/CSS/animation-range`.
+`knowledge/implementation-recipes/native-scroll-reveal-and-progress.md` (tested in Chromium 159). Patterns: `css-scroll-reveal-view-timeline`, `css-scroll-progress-bar`, `motion-scroll-linked-progress`. References: web-features ids `scroll-driven-animations`, `scroll-triggered-animations`; MDN paths `Web/CSS/CSS_scroll-driven_animations`, `Web/CSS/animation-range`.

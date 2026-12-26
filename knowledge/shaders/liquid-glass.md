@@ -105,6 +105,7 @@ The elements are `div`s with a `click` listener. They have no role, no `tabindex
 - Scroll mapping adds `scrollY` only; horizontal scroll is ignored.
 - `Button.measureText` hard-codes `system-ui, -apple-system, sans-serif`; a different CSS font can overflow because the text is `nowrap`.
 - Do not expect refraction of glass behind glass: glass elements are excluded from the snapshot.
+- Adding it over a CSS glass surface: decide before the first `Container` is created (there is no destroy method, and the snapshot would capture the CSS surface). Require a fine pointer, no reduced transparency, no increased contrast, no data saver and a loaded `html2canvas`; wait for `document.fonts.ready` and `load`; test `typeof Container === 'function'` (a top-level class is not a `window` property). Put your content in one inner element, because `.glass-container` lays children out in a flex row, and self-host `html2canvas` to control CSP and privacy.
 
 ## When not to use it
 

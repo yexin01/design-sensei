@@ -125,4 +125,4 @@ the npm package. Motion+ and other paid products linked from the README are not 
 Patterns `motion-presence-exit`, `motion-shared-layout-indicator`, `motion-layout-animation`, `motion-drag-reorder`,
 `motion-scroll-linked-progress`, `motion-in-view-reveal`, `motion-spring-presets`, `motion-gesture-feedback`,
 `motion-view-transition`, `motion-reduced-motion-policy`. Recipes `motion-presence-and-tab-indicator`,
-`motion-drag-reorder-accessible`, `scroll-progress-css-first`.
+`motion-drag-reorder-accessible`, `native-scroll-reveal-and-progress`.

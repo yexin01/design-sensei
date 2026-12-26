@@ -1,26 +1,25 @@
 ---
-title: "Recipe: glass UI with a CSS baseline and an optional WebGL layer"
+title: "Recipe: glass UI in plain CSS"
 kind: recipe
-summary: "Build frosted-glass cards, nav pills and buttons with plain CSS (backdrop blur, tint, scrim, lit rim, support and accessibility fallbacks), and optionally swap one hero surface for liquid-glass-js behind a capability check. Includes measured text-contrast numbers and a verification checklist."
+summary: "Build frosted-glass cards, nav pills and buttons with plain CSS: backdrop blur, tint, scrim, lit rim, support and accessibility fallbacks, measured text-contrast numbers and a verification checklist."
 source_ids: [liquid-glass-js]
 pattern_ids: [liquid-glass-css-fallback, liquid-glass-container, liquid-glass-button]
 updated: "2026-12-25"
 ---
 
-# Recipe: glass UI with a CSS baseline and an optional WebGL layer
+# Recipe: glass UI in plain CSS
 
 ## Goal
 
-Glass-looking surfaces that are readable and accessible everywhere, with the heavier WebGL refraction from liquid-glass-js available for one showcase element on capable devices. The CSS version is the product; the WebGL layer is an enhancement you can drop.
+Glass-looking surfaces that are readable and accessible everywhere, with no script. It frosts; it does not refract. For refraction and what it costs, see `knowledge/shaders/liquid-glass.md`.
 
 ## When to use it, and when not
 
-Use the CSS baseline for navigation, cards, toolbars and buttons over imagery or gradients. Add the WebGL layer only for a single hero panel on a mostly static page viewed on desktop. Do not use either where the backdrop is a flat colour (there is nothing to blur), where text must meet contrast on arbitrary imagery without a scrim, or on content that moves behind the glass if you plan to use the WebGL layer (its snapshot is static; see `knowledge/shaders/liquid-glass.md`).
+Use it for navigation, cards, toolbars and buttons over imagery or gradients. Do not use it where the backdrop is a flat colour (there is nothing to blur) or where text must meet contrast on arbitrary imagery without a scrim.
 
 ## Prerequisites
 
-- Baseline: none. Plain CSS.
-- Optional layer: three vendored files from liquid-glass-js (`container.js`, `button.js`, `glass.css`) and html2canvas. There is no npm package at the pinned commit. The README loads html2canvas 1.4.1 from jsDelivr before the library scripts; self-host it to control CSP and privacy.
+None. Plain CSS.
 
 ## Steps
 
@@ -36,7 +35,7 @@ Use real elements: `button` for actions, `a` inside `nav` for links.
 </section>
 ```
 
-### 2. CSS baseline
+### 2. CSS
 
 Order matters: the safe default comes first, the enhancement sits in `@supports`, the user-preference overrides come last.
 
@@ -152,13 +151,8 @@ function createSurface(content) {
 }
 ```
 
-Add `.glass-container { isolation: isolate; }` so the canvas (`z-index: -1`) stays inside the container instead of dropping behind an opaque ancestor (inferred from the CSS rules, not tested). Wait for `document.fonts.ready` and the `load` event before creating it, so the snapshot matches the final page.
-
-### 5. Keep the WebGL layer honest
-
-- The snapshot is taken once. After resizes or content changes you must re-capture; copy the debounced approach in `liquid-glass-js:demo.js`, or accept staleness.
-- Do not use more than a couple of containers; each owns a WebGL context and about 770 texture reads per fragment.
-- Never rely on it for text or controls without the contrast checks above, and keep real `button` elements in your markup (the library's own buttons are `div`s with no keyboard support).
+Body text needs 4.5 : 1. Blur and tint alone do not give it over bright imagery, and over white only the 0.6 scrim did.
+Keep the scrim, or use the solid style for text-heavy panels, and measure the worst frame of your own backdrop.
 
 ## Verification checklist
 
@@ -168,14 +162,11 @@ Add `.glass-container { isolation: isolate; }` so the canvas (`z-index: -1`) sta
 - Tab through the controls: visible focus ring, native button behaviour, correct names.
 - Reduced motion: no hover scaling or transitions.
 - Performance: record while scrolling on a mid-range phone; if frames drop, shrink the blurred area or lower `--glass-blur`, and avoid stacking large blurred layers.
-- Optional layer: WebGL disabled and html2canvas blocked both leave the CSS surface working; console has no errors.
-
-I rendered the CSS in headless Chrome with and without `backdrop-filter` support and measured the contrast above. The WebGL layer was not executed.
 
 ## Upstream references
 
-`liquid-glass-js:container.js` (options, shader, snapshot), `liquid-glass-js:button.js`, `liquid-glass-js:glass.css`, `liquid-glass-js:demo.js` (re-snapshot on resize), `liquid-glass-js:README.md` (script order and API tables).
+`liquid-glass-js:glass.css` and `liquid-glass-js:container.js` (the layering the CSS follows: tint gradient, rim, shadow), `liquid-glass-js:README.md`.
 
 ## Licence notes
 
-The CSS and glue code here are original. liquid-glass-js is MIT; if you vendor its files keep `liquid-glass-js:LICENSE` and attribute Liquid Glass JS by dashersw (https://github.com/dashersw/liquid-glass-js). html2canvas has its own licence, which was not reviewed here.
+The CSS here is original; nothing from liquid-glass-js (MIT) is copied.

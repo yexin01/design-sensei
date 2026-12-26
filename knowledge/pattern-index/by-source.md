@@ -328,7 +328,7 @@
 - License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
 - Acquisition: git_shallow; pinned commit: `78cb6ccb0b99`
 - Patterns (5): `glsl-background-fundamentals`, `liquid-glass-button`, `liquid-glass-container`, `liquid-glass-css-fallback`, `style-glassmorphism`
-- Notes (4): [Glassmorphism](../design-styles/glassmorphism.md), [Recipe: glass UI with a CSS baseline and an optional WebGL layer](../implementation-recipes/liquid-glass-ui-with-css-fallback.md), [GLSL UI fundamentals: fragment-shader backgrounds](../shaders/glsl-ui-fundamentals.md), [Liquid glass in 2026: DOM refraction, canvas snapshots and CSS frost](../shaders/liquid-glass.md)
+- Notes (4): [Glassmorphism](../design-styles/glassmorphism.md), [Recipe: glass UI in plain CSS](../implementation-recipes/liquid-glass-ui-with-css-fallback.md), [GLSL UI fundamentals: fragment-shader backgrounds](../shaders/glsl-ui-fundamentals.md), [Liquid glass in 2026: DOM refraction, canvas snapshots and CSS frost](../shaders/liquid-glass.md)
 
 ## ShaderGradient (`shadergradient`)
 
@@ -504,7 +504,7 @@
 - License: `LicenseRef-GSAP-Standard-No-Charge` (custom_terms); redistribution: license_specific; reuse: **license_review_required**
 - Acquisition: git_shallow; pinned commit: `5e6c35ff8eed`
 - Patterns (9): `gsap-flip-layout-transition`, `gsap-match-media-reduced-motion`, `gsap-scrolltrigger-pin-scrub`, `gsap-skills-routing`, `gsap-split-text-reveal`, `gsap-stagger-reveal`, `gsap-timeline-choreography`, `lenis-gsap-scrolltrigger-sync`, `page-transition-gsap`
-- Notes (13): [Official GSAP agent skills](../animations/gsap-skills.md), [GSAP toolkit overview](../animations/gsap.md), [Lenis smooth scroll](../animations/lenis.md), [Scroll storytelling with Lenis and ScrollTrigger](../animations/scroll-storytelling.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [React Bits component library](../components/react-bits.md), [Kinetic typography](../design-styles/kinetic-typography.md), [Motion-led storytelling](../design-styles/motion-led-storytelling.md), [Recipe: build with GSAP using the official agent skills](../implementation-recipes/gsap-official-skills-routing.md), [Recipe: GSAP pinned section sequence](../implementation-recipes/gsap-pinned-section-sequence.md), [Recipe: GSAP text reveal and stagger](../implementation-recipes/gsap-text-reveal-and-stagger.md), [Recipe: Lenis and GSAP ScrollTrigger sync](../implementation-recipes/lenis-gsap-scrolltrigger-sync.md), [Recipe: Page transition with GSAP](../implementation-recipes/page-transition-with-gsap.md)
+- Notes (12): [Official GSAP agent skills](../animations/gsap-skills.md), [GSAP toolkit overview](../animations/gsap.md), [Lenis smooth scroll](../animations/lenis.md), [Scroll storytelling with Lenis and ScrollTrigger](../animations/scroll-storytelling.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [React Bits component library](../components/react-bits.md), [Kinetic typography](../design-styles/kinetic-typography.md), [Motion-led storytelling](../design-styles/motion-led-storytelling.md), [Recipe: GSAP pinned section sequence](../implementation-recipes/gsap-pinned-section-sequence.md), [Recipe: GSAP text reveal and stagger](../implementation-recipes/gsap-text-reveal-and-stagger.md), [Recipe: Lenis and GSAP ScrollTrigger sync](../implementation-recipes/lenis-gsap-scrolltrigger-sync.md), [Recipe: Page transition with GSAP](../implementation-recipes/page-transition-with-gsap.md)
 
 ## Motion (`motion`)
 
@@ -512,7 +512,7 @@
 - License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
 - Acquisition: git_sparse; pinned commit: `95c12c662daf`
 - Patterns (10): `motion-drag-reorder`, `motion-gesture-feedback`, `motion-in-view-reveal`, `motion-layout-animation`, `motion-presence-exit`, `motion-reduced-motion-policy`, `motion-scroll-linked-progress`, `motion-shared-layout-indicator`, `motion-spring-presets`, `motion-view-transition`
-- Notes (6): [Motion (motion, framer-motion)](../animations/motion.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Recipe: accessible drag to reorder (Motion Reorder)](../implementation-recipes/motion-drag-reorder-accessible.md), [Recipe: sliding tab indicator and exit transitions (Motion)](../implementation-recipes/motion-presence-and-tab-indicator.md), [Recipe: reduced-motion paths for library effects](../implementation-recipes/reduced-motion-paths-for-library-effects.md), [Recipe: scroll progress bar, CSS first with a Motion fallback](../implementation-recipes/scroll-progress-css-first.md)
+- Notes (6): [Motion (motion, framer-motion)](../animations/motion.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Recipe: accessible drag to reorder (Motion Reorder)](../implementation-recipes/motion-drag-reorder-accessible.md), [Recipe: sliding tab indicator and exit transitions (Motion)](../implementation-recipes/motion-presence-and-tab-indicator.md), [Scroll reveal and reading progress bar with CSS scroll timelines](../implementation-recipes/native-scroll-reveal-and-progress.md), [Recipe: reduced-motion paths for library effects](../implementation-recipes/reduced-motion-paths-for-library-effects.md)
 
 ## Anime.js (`animejs`)
 
@@ -536,7 +536,7 @@
 - License: `MIT` (verified); redistribution: redistributable_with_notice; reuse: **copy_with_attribution**
 - Acquisition: git_shallow; pinned commit: `aed9cfd32777`
 - Patterns (1): `gsap-skills-routing`
-- Notes (3): [Official GSAP agent skills](../animations/gsap-skills.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md), [Recipe: build with GSAP using the official agent skills](../implementation-recipes/gsap-official-skills-routing.md)
+- Notes (2): [Official GSAP agent skills](../animations/gsap-skills.md), [Choosing a UI stack (2026)](../components/choosing-a-ui-stack-2026.md)
 
 ## dotLottie Web (`dotlottie-web`)
 

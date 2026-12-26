@@ -144,7 +144,7 @@ patterns:
       - motion:packages/framer-motion/src/value/use-scroll.ts
       - motion:packages/framer-motion/src/render/dom/scroll/index.ts
     knowledge_doc: knowledge/animations/motion.md
-    recipe: knowledge/implementation-recipes/scroll-progress-css-first.md
+    recipe: knowledge/implementation-recipes/native-scroll-reveal-and-progress.md
     related: [magicui-scroll-progress-bar, anime-scroll-observer, motion-in-view-reveal]
 
   - id: motion-in-view-reveal
@@ -618,7 +618,7 @@ patterns:
       - gsap-skills:skills/gsap-scrolltrigger/SKILL.md
       - gsap-skills:skills/gsap-react/SKILL.md
     knowledge_doc: knowledge/animations/gsap-skills.md
-    recipe: knowledge/implementation-recipes/gsap-official-skills-routing.md
+    recipe: knowledge/animations/gsap-skills.md
     related: [gsap-scrolltrigger-pin-scrub, gsap-match-media-reduced-motion]
     notes: "The skills MIT licence covers their text, not the GSAP library."
 
