@@ -303,7 +303,7 @@ The MIT-licensed shader in `liquid-logo:fragment-shader.glsl` can be vendored wi
 - Console is clean; throttle CPU 4x in DevTools and confirm the page stays responsive.
 - Try a logo with a hole and with thin strokes; adjust `blurRadius` if the bevel disappears.
 
-I ran the code above in headless Chrome on macOS with software rendering. Checked: a frame renders, animated mode advances the time uniform, reduced motion draws only still frames at the fixed time and requests no animation frames, losing and restoring the context hides and re-shows the canvas, and with WebGL disabled the image stays visible. Not checked: real GPUs, Safari, Firefox, phones, SVG logos.
+I ran the code above in headless Chromium 159 with software rendering on 2026-12-25, with `requireHardware: false`. Checked: the surface animates, reduced motion requests no animation frames, losing and restoring the context hides and re-shows the canvas, the mount, abort, mount sequence of React Strict Mode leaves one running logo, print styles show the image, and with WebGL disabled the image stays visible. Not checked: real GPUs, Safari, Firefox, phones, SVG logos.
 
 ## Upstream references
 
