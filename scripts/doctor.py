@@ -220,7 +220,15 @@ def check_sources(layout: Layout) -> Tuple[List[Check], int, int]:
     known = {str(s.get("local_path") or s["id"]).split("/")[0] for s in downloadable}
     library = catalog.library_dir(layout)
     folders = sorted(f.name for f in library.iterdir() if f.is_dir()) if library is not None and library.is_dir() else []
-    others = [name for name in folders if name not in known]
+    stopped = {}  # type: Dict[str, List[str]]
+    for name in folders:
+        temporary = sync_sources.temporary_folder(name)
+        if temporary and temporary[0] in known:
+            stopped.setdefault(temporary[0], []).append(name)
+    for name, left in stopped.items():  # the folder that was replaced may hold work of the user's: sync knows what to do with it
+        out.append(Check(WARN, "source:%s" % name, "a sync of it is under way or was stopped (%s)" % ", ".join(left),
+                         "if none is running: design-sensei sources sync %s" % name))
+    others = [name for name in folders if name not in known and not any(name in left for left in stopped.values())]
     if others:
         out.append(Check(INFO, "sources", "in %s but not in the catalog: %s (delete what you do not need)" % (layout.sources_dir, compact.capped(others, 6))))
     return out, len(infos), len(downloadable)
