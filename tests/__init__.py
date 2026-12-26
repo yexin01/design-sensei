@@ -19,6 +19,6 @@ with open(os.path.join(_HOME, ".gitconfig"), "w", encoding="utf-8") as _handle:
 os.environ["HOME"] = os.environ["USERPROFILE"] = _HOME
 os.environ["XDG_CONFIG_HOME"] = os.path.join(_HOME, ".config")
 os.environ["GIT_CONFIG_NOSYSTEM"] = "1"
-for _name in ("DESIGN_SENSEI_HOME", "DESIGN_SENSEI_ROOT", "DESIGN_SENSEI_DEBUG", "DESIGN_SENSEI_GIT_TIMEOUT",
-              "GIT_CONFIG_GLOBAL", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_ALLOW_PROTOCOL"):
+for _name in [n for n in os.environ if n.upper().startswith("DESIGN_SENSEI_")] + [
+        "GIT_CONFIG_GLOBAL", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_ALLOW_PROTOCOL"]:
     os.environ.pop(_name, None)

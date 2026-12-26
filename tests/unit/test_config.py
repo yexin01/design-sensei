@@ -55,6 +55,18 @@ class ConfigTests(helpers.TempDirTest):
         values, origins, problems = ds_config.effective_config(self.layout, project)
         self.assertEqual((problems, values["motion_intensity"], origins["motion_intensity"]), ([], 2, "project"))
 
+    def test_a_home_directory_kept_in_git_is_not_the_project(self):
+        home = self.tmp / "me"
+        project = home / "work" / "site"
+        for folder in (home / ".git", home / ".ssh", project):
+            folder.mkdir(parents=True)
+        (home / ".ssh" / "key").write_text("a: 1\nTOKEN hunter2\n")
+        self.symlink(home / ".ssh" / "key", project / ".design-sensei.yaml")
+        code, out, err = helpers.run_cli(["config", "show", "--project", str(project)], env={"HOME": str(home), "USERPROFILE": str(home)})
+        self.assertNotIn("hunter2", out + err)
+        self.assertIn("leaves the project", err)
+        self.assertEqual(code, 1)
+
     def symlink(self, target, at):
         try:
             os.symlink(str(target), str(at))

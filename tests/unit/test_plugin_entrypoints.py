@@ -30,7 +30,19 @@ AGENT_COLORS = {"blue", "cyan", "green", "yellow", "magenta", "red"}
 AGENT_MODELS = {"inherit", "sonnet", "opus", "haiku"}
 # No Bash: a plugin agent cannot narrow Bash to read-only commands, so the caller runs the checks.
 READ_ONLY_TOOLS = {"Read", "Grep", "Glob"}
-WRITE_TOOLS = {"Write", "Edit", "NotebookEdit", "MultiEdit"}
+COMMAND_LAUNCHER = "%s/%s" % (PLUGIN_ROOT_VAR, LAUNCHER_REL)
+# file: (launcher, folders that may be read, CLI commands that run without a prompt)
+PRE_APPROVED = {
+    "commands/audit.md": (COMMAND_LAUNCHER, [PLUGIN_ROOT_VAR], ["eval", "contrast", "read", "config show"]),
+    "commands/brief.md": (COMMAND_LAUNCHER, [PLUGIN_ROOT_VAR], ["recommend", "search", "read", "contrast", "doctor", "config show"]),
+    "commands/design-system.md": (COMMAND_LAUNCHER, [PLUGIN_ROOT_VAR], ["read", "search", "contrast", "config show"]),
+    "commands/review.md": (COMMAND_LAUNCHER, [PLUGIN_ROOT_VAR], ["eval", "contrast", "read", "sources show", "config show"]),
+    "commands/sources.md": (COMMAND_LAUNCHER, [PLUGIN_ROOT_VAR], ["sources list", "sources status", "sources show", "doctor", "config show"]),
+    "commands/style.md": (COMMAND_LAUNCHER, [PLUGIN_ROOT_VAR], ["recommend", "search", "read", "contrast", "config show"]),
+    # the first folder also serves an install of the skill folder alone
+    "skills/design-sensei/SKILL.md": ("${CLAUDE_SKILL_DIR}/scripts/design-sensei", ["${CLAUDE_SKILL_DIR}", PLUGIN_ROOT_VAR], [
+        "search", "recommend", "read", "doctor", "sources list", "sources show", "sources status", "config show", "eval", "contrast"]),
+}
 FORBIDDEN_AGENT_KEYS = {"hooks", "mcpServers", "permissionMode"}  # not supported for plugin agents
 PLUGIN_DIRS = ("skills", "knowledge", "catalog", "docs", "scripts", "commands", "agents", "bin")
 
@@ -133,57 +145,23 @@ class CommandTests(unittest.TestCase):
                 self.assertIsInstance(meta.get("argument-hint"), str, "%s uses $ARGUMENTS and needs a string argument-hint" % where)
             self.assertGreater(len(body.strip()), 200, where)
 
-    def test_every_launcher_rule_is_listed_quoted_and_unquoted(self):
-        launcher = "%s/%s" % (PLUGIN_ROOT_VAR, LAUNCHER_REL)
-        for path in self.files:
-            meta, _, _ = load(path)
-            tools = set(as_list(meta["allowed-tools"]))
-            for tool in tools:
-                if tool.startswith("Bash(%s " % launcher):
-                    self.assertIn(tool.replace(launcher, '"%s"' % launcher, 1), tools, path.name)
-
-    def test_allowed_tools_never_include_write_tools(self):
-        for path in self.files:
-            meta, _, _ = load(path)
-            names = {t.split("(")[0] for t in as_list(meta["allowed-tools"])}
-            self.assertFalse(names & WRITE_TOOLS, "%s grants a write tool" % path.name)
-
-    def test_reading_is_pre_approved_for_the_toolkit_only(self):
-        # A bare Read opens every file on the computer. Without a rule the toolkit's own files need a prompt, because
-        # an installed plugin lies outside the project. "/" before the variable, itself an absolute path, makes the
-        # "//" that starts an absolute rule.
-        rule = "Read(/%s/**)" % PLUGIN_ROOT_VAR
-        for path in self.files:
-            tools = as_list(load(path)[0]["allowed-tools"])
-            self.assertEqual([t for t in tools if t.split("(")[0] in READ_ONLY_TOOLS], [rule], path.name)
-        meta, _, _ = load(ROOT / "skills" / "design-sensei" / "SKILL.md")
-        reads = [t for t in as_list(meta["allowed-tools"]) if t.split("(")[0] in READ_ONLY_TOOLS]
-        self.assertEqual(reads, ["Read(/${CLAUDE_SKILL_DIR}/**)", rule])  # the first also serves a skill-only install
-
-    def test_bash_permissions_point_at_the_launcher_and_real_subcommands(self):
-        for path in self.files:
-            meta, _, _ = load(path)
-            for tool in as_list(meta["allowed-tools"]):
-                m = re.fullmatch(r"Bash\((.+)\)", tool)
-                if not m:
-                    continue
-                pattern = m.group(1)
-                launcher = "%s/%s" % (PLUGIN_ROOT_VAR, LAUNCHER_REL)
-                # both spellings are listed: a path with spaces only matches the quoted rule
-                pattern = pattern.replace('"%s"' % launcher, launcher, 1)
-                prefix = launcher + " "
-                self.assertTrue(pattern.startswith(prefix), "%s: Bash pattern %r must use %s" % (path.name, pattern, prefix.strip()))
-                words = [w for w in pattern[len(prefix):].split() if w != "*"]
-                self.assertTrue(words, "%s: %r names no sub-command" % (path.name, pattern))
-                self.assert_known_words(words, path.name)
-
-    def assert_known_words(self, words, where):
-        node = {"sub": CLI}
-        for i, word in enumerate(words):
-            if i == 0 and word in OPTIONAL_SUBCOMMANDS and word not in CLI:
-                return
-            self.assertTrue(word in node["sub"], "%s: unknown design-sensei sub-command %r in %s" % (where, word, " ".join(words)))
-            node = node["sub"][word]
+    def test_exactly_these_commands_run_without_asking(self):
+        """Everything listed runs without a prompt, so it may neither write nor download. A new entry is a security
+        decision: make it here too."""
+        for name, (launcher, reads, commands) in PRE_APPROVED.items():
+            with self.subTest(file=name):
+                # "/" before the variable, itself an absolute path, makes the "//" that starts an absolute rule. A bare
+                # Read would open every file on the computer; without a rule the toolkit's own files need a prompt.
+                expected = ["Read(/%s/**)" % folder for folder in reads]
+                for command in commands:  # both spellings: a path with spaces only matches the quoted rule
+                    expected += ["Bash(%s %s *)" % (launcher, command), 'Bash("%s" %s *)' % (launcher, command)]
+                    node = {"sub": CLI}
+                    for word in command.split():
+                        self.assertIn(word, node["sub"])
+                        node = node["sub"][word]
+                meta, _, _ = load(ROOT / name)
+                self.assertEqual(sorted(as_list(meta["allowed-tools"])), sorted(expected))
+        self.assertEqual({p.relative_to(ROOT).as_posix() for p in self.files} | {"skills/design-sensei/SKILL.md"}, set(PRE_APPROVED))
 
     def test_every_cli_mention_is_a_real_command_and_flag(self):
         seen = 0
@@ -225,8 +203,7 @@ class CommandTests(unittest.TestCase):
         self.assertRegex(body, r"(?i)approve")
 
     def test_sources_never_runs_sync_on_its_own(self):
-        meta, body, _ = load(COMMANDS / "sources.md")
-        self.assertFalse([t for t in as_list(meta["allowed-tools"]) if "sync" in t])
+        _, body, _ = load(COMMANDS / "sources.md")
         self.assertIn("never run them", body)
         self.assertIn("sources sync", body)
 
