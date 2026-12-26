@@ -37,6 +37,8 @@ _REWRITES = tuple((re.compile(pattern, re.IGNORECASE), replacement) for pattern,
     (r"\bstays?\s+out\s+of\s+(?:it|this)\b", "stays out"),
     (r"\b(?:(?:would|will|could|might)\s+)?put(?:s|ting)?\s+off\s+(?:the\s+)?(?:(?:sort|kind|type)\s+of\s+)?(?:people|customers|clients|visitors|patients|readers|members|users)(?:\s+who\s+[^.,;!?\n]{0,40})?", "is not wanted"),
     (r"\b(?:we|i|they)\s+(?:will|would)\s+not\s+(?:approve|allow)\s+(?:it|that|them|this)\b", ", get rid of it"),
+    # "no dark mode is a deal-breaker" wants it, however refused both words sound
+    (r"\b(?:no|without|not\s+having|missing|lacking)\s+(?!(?:(?:any|a)\s+)?(?:doubt|question|exception))([^.?!\n,;:]{1,40}?)(?:\s+(?:that|it|which))?(?:['\u2019]s|\s+is|\s+would\s+be|\s+will\s+be)\s+(?:a\s+)?(?:(?:total|complete|real)\s+)?(?:deal[- ]?breaker|no[- ]go)\b", r"we need \1"),
     # a deadline is no condition: "it must be removed before we go live"
     (r"\s+before\s+(?:(?:we|it|the\s+(?:site|page))\s+)?(?:go(?:es)?[- ]live|launch(?:es|ing)?|(?:the\s+|our\s+)?(?:launch|release|deadline|go[- ]live|relaunch|event|inspection|opening)|(?:next\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month))"
      r"(?=\s*(?:[.,;!?\n]|$))", ""),
@@ -51,13 +53,13 @@ _REWRITES = tuple((re.compile(pattern, re.IGNORECASE), replacement) for pattern,
     (r"\b(i|we)(?:['\u2019](?:m|re)|\s+(?:am|are))\s+(?:very\s+|totally\s+|so\s+)?all\s+for\b", r"\1 want"),
     (r"\b(?:that|it)(?:['\u2019]s|\s+is)\s+a\s+(?:(?:total|complete|real)\s+)?(?:deal[- ]?breaker|no[- ]go)\b|\b(?:is|are)\s+a\s+(?:(?:total|complete|real)\s+)?deal[- ]?breaker\b", "is not wanted"),
     (r"\bcount\s+(?:me|us)\s+out\s+(?:on|of|for|when\s+it\s+comes\s+to)\b|\b(?:a\s+)?veto\s+on\b", "no"),
-    (r"\b(?:and\s+)?(?:we|i)\s+want\s+(?:that|this)\s+to\s+stop\b", ", get rid of it"),
+    (r"\b(?:relies|leans|depends)\s+(?:(?:heavily|too\s+much|a\s+lot)\s+)?on\s+([^.?!\n,;]{1,40}?)\s+and\s+(?:we|i)\s+want\s+that\s+to\s+stop\b", r"remove \1"),
     (r"\bcan\s+stay\s+on\s+(?:other\s+people['\u2019]?s|someone\s+else['\u2019]?s|their|other)\s+(?:web\s*)?sites?(?:,?\s*not\s+(?:on\s+)?(?:mine|ours))?", "is not wanted"),
     # put off, or only wondered about
     (r"\b(?:the\s+)?jury(?:['\u2019]s|\s+is)\s+(?:still\s+)?out\s+on\b", "not sure about"),
     (r"\bwould\s+([^.?!\n]{1,30}?)\s+even\s+make\s+sense\b", r"is \1 still a thing"),
     (r"\bdo\s+(?:people|others|folks)\s+still\s+(?:go\s+in\s+for|use|do|like|bother\s+with)\s+([^.?!\n]{1,30}?)\?", r"is \1 still a thing?"),
-    (r"\b(?:can\s*not|cannot|can['\u2019]t|could\s+not|couldn['\u2019]t)\s+decide\b", "can wait"),
+    (r"\b(?:can\s*not|cannot|can['\u2019]t|could\s+not|couldn['\u2019]t)\s+decide\b(?=\s*(?:[.,;!?\n]|$))", "can wait"),
     (r"(?<=[.?!])\s+(?:undecided|tbc|tbd)(?=\s*(?:[.!]|$))", " can wait"),
     # "not you dare leave it out", "X: I have no strong feelings", "Mum says none whatsoever"
     (r"\bnot\s+(?:you\s+)?(?:ever\s+)?dare\s+(?:to\s+)?(?:leav(?:e|ing)\s+out|avoid|drop|remove|cut|skip|forget|lose|delete)\b", "keep"),

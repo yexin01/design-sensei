@@ -555,6 +555,17 @@ class ReadingTests(unittest.TestCase):
                 self.assertEqual((read(brief).wants, read(brief).ruled_out), ([wanted], []))
         self.assertEqual(read("The confetti on every button was cute for a day. Please remove it.").ruled_out, ["confetti"])
 
+    def test_what_would_be_a_deal_breaker_to_lack_is_a_wish(self):
+        for brief, wanted, refused in (("No dark mode is a deal-breaker for us.", ["dark"], []), ("Without dark mode it's a no-go.", ["dark"], []),
+                                       ("Not having video is a dealbreaker.", ["video"], []), ("No popups, that's a deal-breaker for me.", [], ["popup"]),
+                                       ("Neon is a no-go.", [], ["neon"]), ("Without any doubt neon is a no-go.", [], ["neon"])):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((intent.wants, intent.ruled_out), (wanted, refused))
+        for brief in ("The video keeps buffering and we want that to stop.", "We couldn't decide without seeing the neon first, please mock it up."):
+            with self.subTest(brief=brief):
+                self.assertEqual(read(brief).ruled_out, [])
+
     def test_guards_that_no_case_above_reaches(self):
         for brief, wants, refused, motion in (
                 ("We don't want you to add a carousel.", [], ["carousel"], None),
