@@ -43,7 +43,7 @@ class StyleEntry(NamedTuple):
             if name == "media":
                 if params.lower().replace("only ", "").strip() not in ("screen", "all"):
                     return False
-            elif name not in ("layer", "supports", "scope"):
+            elif name not in ("layer", "supports", "scope", "theme"):  # Tailwind's @theme declares root variables
                 return False
         return True
 

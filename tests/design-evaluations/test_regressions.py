@@ -735,6 +735,36 @@ class ResponsiveContext(StructureAndFrameworkSyntax):
                               ("a.html", bare % '{% include "meta.html" %}'), ("a.html", partial)], [("a.html", bare % "<meta charset=utf-8>")])
 
 
+class ContrastThatCannotBeKnown(Base):
+    def contrast(self, files, name):
+        return [f.message for f in self.findings(self.site(files, name=name)) if f.code == "A11Y-016"]
+
+    def test_quiet(self):
+        head = "<!doctype html><html lang=en><title>t</title>"
+        cases = {
+            "a page without a body tag": {"index.html": head + "<style>body{background:#101516;color:#edf2eb}button{background:#192122;color:inherit}</style><button>Play</button>"},
+            "an icon child": {"a.jsx": 'const A = () => <button className="bg-white text-gray-300">{t.icon}</button>;\n'},
+            "another package's page": {"apps/docs/package.json": "{}", "apps/docs/app.css": "body{background:#000}", "apps/web/package.json": "{}",
+                                       "apps/web/card.css": "body{margin:0}.card-title{color:#222}"},
+            "a size that cannot be worked out": {"a.css": ".a{color:#888;background:#fff;font-size:6vw}.b{color:#888;background:#fff;font-size:x-large}"
+                                                          ".c{color:#888;background:#fff;font:700 2rem/1.1 serif}.d{color:#888;background:#fff;font-size:calc(2rem + 1vw)}"},
+            "not text": {"a.css": "hr{color:#ddd;background:#fff}svg.logo{color:#ddd;background:#fff}.btn--disabled{color:#ddd;background:#fff}"
+                                  "[data-disabled]{color:#ddd;background:#fff}::-moz-placeholder{color:#ddd;background:#fff}"},
+            "a redefined palette": {"a.css": '@import "tailwindcss";\n@theme { --color-gray-400: #222222; }\n', "a.jsx": 'const A = () => <p className="bg-white text-gray-400">x</p>;\n'},
+        }
+        for number, (label, files) in enumerate(cases.items()):
+            with self.subTest(label):
+                self.assertEqual(self.contrast(files, "q%d" % number), [])
+
+    def test_still_reported(self):
+        cases = ({"index.html": "<!doctype html><title>t</title><style>body{background:#101516}p{color:#333}</style><p>x</p>"},
+                 {"a.css": ".a{color:#ccc;background:#fff;font-size:6vw}"}, {"a.jsx": 'const A = () => <p className="bg-white text-gray-400">{label}</p>;\n'},
+                 {"web/package.json": "{}", "web/app.css": "body{background:#000}", "web/card.css": ".card-title{color:#222}"})
+        for number, files in enumerate(cases):
+            with self.subTest(number):
+                self.assertEqual(len(self.contrast(files, "l%d" % number)), 1)
+
+
 class OwnGuidance(Base):
     """Snippets the skill recommends must not be reported by its own tool."""
 

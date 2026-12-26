@@ -19,6 +19,7 @@ text elements are counted and the count is reported.
 
 from __future__ import annotations
 
+import functools
 import itertools
 import posixpath
 import re
@@ -37,7 +38,23 @@ _VAR = re.compile(r"var\(\s*(--[-\w]+)\s*")
 _ROOTS = {":root", "html", "body", "*", ":host", "@theme"}
 _HEADING_SIZES = {"h1": 32.0, "h2": 24.0, "h3": 18.72, "h4": 16.0, "h5": 13.28, "h6": 10.72, "small": 13.33}
 _BOLD = {"h1", "h2", "h3", "h4", "h5", "h6", "b", "strong", "th"}
-_EXEMPT_SELECTOR = re.compile(r":disabled|\.(?:is-)?disabled|\[(?:aria-)?disabled|::?(?:placeholder|selection|-webkit-)|\.sr-only|visually-hidden")
+# inactive controls, placeholders, hidden text, and things that are drawn rather than read
+_EXEMPT_SELECTOR = re.compile(r":disabled|\.(?:is-)?disabled|--disabled|\[(?:aria-|data-)?disabled|::?(?:placeholder|selection|-webkit-|-moz-)|\.sr-only|visually-hidden"
+                              r"|(?<![\w.#-])(?:hr|svg|path)(?![\w-])")
+_NOT_TEXT = re.compile(r"<|icon|logo|svg|image|avatar|emoji", re.IGNORECASE)  # an expression child that renders no words
+_LARGE = 24.0  # assumed for a size that cannot be worked out: only what fails even large text is then reported
+_SHORTHAND_SIZE = re.compile(r"(?:^|\s)(\d*\.?\d+(?:px|rem|pt))(?=\s|/|$)")
+
+
+def _declared_size(d: cssscan.Decl, variables: Dict[str, str], parent: float) -> Optional[float]:
+    """The size a ``font-size`` or ``font`` declaration gives text; None when it keeps the parent's."""
+    value = (resolve(d.value, variables) or "?").strip()
+    if d.prop == "font":
+        m = _SHORTHAND_SIZE.search(value)
+        value = m.group(1) if m else "?"
+    if value in ("inherit", "unset"):
+        return None
+    return font_size_px(value, parent) or _LARGE
 MAX_MATCH_ATTEMPTS = 2_000_000  # per project; text left unmatched beyond this is counted as not verified
 MAX_VARIABLE_COPIES = 2_000_000  # per document, of custom properties copied from element to element
 _GRADIENT = re.compile(r"gradient\(|url\(|image-set\(|element\(", re.IGNORECASE)
@@ -307,7 +324,7 @@ def _utility_decls(tokens: Sequence[str], line: int, css_classes: AbstractSet[st
             name = utility[5:]
             size = _TEXT_SIZE.match(utility)
             if name in TAILWIND:
-                add("color", TAILWIND[name])
+                add("color", "var(--color-%s, %s)" % (name, TAILWIND[name]))  # an @theme may redefine it
             elif size:
                 add("font-size", "%gpx" % _TEXT_SIZES[size.group(1)])
             elif name in ("current", "inherit"):
@@ -326,7 +343,7 @@ def _utility_decls(tokens: Sequence[str], line: int, css_classes: AbstractSet[st
         elif utility.startswith("bg-"):
             name = utility[3:]
             if name in TAILWIND:
-                add("background-color", TAILWIND[name])
+                add("background-color", "var(--color-%s, %s)" % (name, TAILWIND[name]))
             elif name == "clip-text":
                 add("background-clip", "text")
             elif name.startswith(("gradient", "linear", "radial", "conic", "[url")):
@@ -536,6 +553,11 @@ def _document_pass(ctx: Context, document: SourceFile, by_source: dict, report: 
             found = class_sets[id(element)] = frozenset(ctx.tokens(element))
         return found
 
+    if next(document.scan.find("body"), None) is None:  # the browser makes one, and body rules apply to it
+        body = Node("body", 1, None)
+        given = _matched_decls(cascade, [(r, r.certain) for r in cascade.index.get(("t", "body"), ()) if matches(body, r.selector, frozenset(), class_set)])
+        base = _compute(body, base, [(item[4], item[5]) for item in sorted(given, key=lambda item: item[:4])], False, copies)
+
     stretched = set()  # type: set
     overlaid = set()  # type: set  # elements under their own ::before/::after
     judged = []  # type: List[Tuple[Node, _Style, tuple]]
@@ -648,9 +670,8 @@ def _compute(node: Node, parent: _Style, decls, foreign: bool, copies: List[int]
                 style.color, style.color_at = parent.color, parent.color_at
             else:
                 style.color, style.color_at = parse(d.value, style.variables), (source, d.line)
-        elif d.prop == "font-size":
-            size = font_size_px(resolve(d.value, style.variables) or "", parent.size)
-            style.size = size if size is not None else style.size
+        elif d.prop in ("font-size", "font"):
+            style.size = _declared_size(d, style.variables, parent.size) or parent.size
         elif d.prop == "font-weight":
             style.weight = _weight(value, parent.weight)
         elif d.prop == "opacity":
@@ -693,8 +714,8 @@ def _rule_metrics(entry: StyleEntry, variables: Dict[str, str]) -> Tuple[float, 
     size = _HEADING_SIZES.get(last.tag, 16.0)
     weight = 700 if last.tag in _BOLD else 400
     for d in entry.rule.decls:
-        if d.prop == "font-size":
-            size = font_size_px(resolve(d.value, variables) or "", 16.0) or size
+        if d.prop in ("font-size", "font"):
+            size = _declared_size(d, variables, 16.0) or size
         elif d.prop == "font-weight":
             weight = _weight(d.value, weight)
     return size, weight
@@ -729,7 +750,7 @@ def _unseen_styles(ctx: Context) -> bool:
     return False
 
 
-def _background_utilities(ctx: Context) -> Tuple[set, bool]:
+def _background_utilities(ctx: Context, variables: Dict[str, str]) -> Tuple[set, bool]:
     """Backgrounds elements get from somewhere the stylesheets do not list: (colours that can be read, anything else)."""
     decls = _utility_decls(sorted({split_variants(token)[1] for token in ctx.all_tokens()}), 0)
     for _, node in ctx.nodes():
@@ -739,7 +760,7 @@ def _background_utilities(ctx: Context) -> Tuple[set, bool]:
     for d in decls:
         if d.prop not in _BG_PROPS:
             continue
-        kind, value, _ = background_of([d], {})
+        kind, value, _ = background_of([d], variables)
         if kind == "color" and value.a == 1:
             colours.add(value)
         elif kind is not None:
@@ -753,8 +774,15 @@ _KEYWORDS = frozenset(["inherit", "currentcolor", "initial", "unset", "revert", 
 def _rule_pass(ctx: Context, report: _Reporter, used_entries: set, unseen: bool) -> None:
     variables = root_variables(ctx.entries)
     scheme = combined(*page_scheme(ctx.entries))
-    page = None  # type: Optional[colour.Color]
-    backgrounds, imagery = _background_utilities(ctx)
+    pages = {}  # type: Dict[str, colour.Color]  # the page background of each package
+    backgrounds, imagery = _background_utilities(ctx, variables)
+
+    @functools.lru_cache(maxsize=None)
+    def package(rel: str) -> str:
+        parts = rel.split("/")[:-1]
+        while parts and not ctx.project.base.joinpath(*parts, "package.json").is_file():
+            parts.pop()
+        return "/".join(parts)
     imagery = imagery or unseen or ctx.project.partial
     for entry in ctx.entries:
         if entry.keyframes():
@@ -766,7 +794,7 @@ def _rule_pass(ctx: Context, report: _Reporter, used_entries: set, unseen: bool)
             if entry.is_base():
                 backgrounds.add(value)
                 if any(s in ("body", "html", ":root") for s in entry.rule.selectors):
-                    page = value
+                    pages[package(entry.source.rel)] = value
     for entry in ctx.entries:
         if entry.keyframes() or not entry.is_base() or id(entry.rule) in used_entries:
             continue
@@ -796,7 +824,8 @@ def _rule_pass(ctx: Context, report: _Reporter, used_entries: set, unseen: bool)
         report.scheme = scheme_of(own_scheme) if own_scheme and not all(_plain_root(parse_selector(s)) for s in selectors) else scheme
         if kind == "color" and bg.a == 1:
             report.check(fg, bg, size, weight, entry.source, fg_decl.line, where)
-        elif kind is None and page is not None:
+        elif kind is None and package(entry.source.rel) in pages:
+            page = pages[package(entry.source.rel)]
             on_page = any(s in ("body", "html", ":root") for s in selectors)
             shown = colour.composite(fg, page) if fg.a < 1 else fg
             fails_everywhere = not imagery and all(colour.contrast_ratio(shown, b) < required_ratio(size, weight) for b in backgrounds)
@@ -918,7 +947,7 @@ def _component_pass(ctx: Context, report: _Reporter) -> None:
         paint = _painter(ctx, source, sheets)
         covered = _component_cover(ctx, source, paint, variables)
         for node in source.scan.nodes:
-            if not (node.texts or node.exprs) or _exempt(node, source.dialect):
+            if not (node.texts or any(not _NOT_TEXT.search(e) for e, _ in node.exprs)) or _exempt(node, source.dialect):
                 continue
             own = paint(node)
             fg_decl = next((d for d in reversed(own.decls) if d.prop == "color"), None)
