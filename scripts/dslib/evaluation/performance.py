@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import re
 from pathlib import Path
@@ -10,8 +11,9 @@ from urllib.parse import parse_qs, urlsplit
 
 from .. import cssscan
 from ..htmlscan import Node
-from .common import Selector, inline_decls, is_dom, matches, parse_selector, split_variants
+from .common import Selector, element_tag, inline_decls, is_dom, matches, parse_selector, split_variants
 from .context import Context
+from .jsexpr import classes_of
 from .project import SourceFile
 
 HEAVY_LIBS = ["three", "@react-three/fiber", "gsap", "framer-motion", "motion", "lenis", "@studio-freight/lenis", "ogl", "pixi.js", "@splinetool/react-spline"]
@@ -19,6 +21,7 @@ WEBGL_PACKAGES = re.compile(r"^(?:three(?:/.*)?|@react-three/.+|ogl|pixi\.js|@pi
 _WEBGL_CDN = re.compile(r"(?:^|/)(?:three|pixi|ogl|babylon|regl|vanta)(?:\.min|\.module)?\.js\b|/(?:three|ogl|pixi\.js|babylonjs|vanta|shadergradient)@|/ajax/libs/(?:three\.js|pixi\.js|babylonjs|vanta)/", re.IGNORECASE)
 _HERO = re.compile(r"(?<![a-z])(?:hero|banner|masthead|jumbotron|splash)(?![a-z])", re.IGNORECASE)
 _DPR_CAP = re.compile(r"\b(?:Math\.min|clamp)\s*\([^;{}]{0,120}devicePixelRatio|devicePixelRatio[^;{}]{0,60}\bMath\.min\b|\bdpr\s*[=:]\s*\{?\s*\[")
+_NOT_HERO = re.compile(r"logo|icon|avatar|badge|\.svg\b", re.IGNORECASE)
 _PROBE = re.compile(r"\)$|test|probe|detect|support", re.IGNORECASE)
 _TYPE_IMPORT = re.compile(r"""\bimport\s+type\b[^;'"]{0,500}?from\s*["']([^"']+)["']""")
 _FONT_URL = re.compile(r"""https?://fonts\.googleapis\.com/(?:css2?|icon)\?[^\s"'()<>]+""")
@@ -26,58 +29,60 @@ _FONT_URL = re.compile(r"""https?://fonts\.googleapis\.com/(?:css2?|icon)\?[^\s"
 
 # --- images -------------------------------------------------------------------
 
+_AUTO = ("", "auto", "inherit", "initial", "unset", "fit-content", "min-content", "max-content")
+# a utility that gives the box a height, or takes it out of the flow or off the screen
+_PLACED = re.compile(r"^(?:aspect-|size-|h-(?!auto$|fit$|min$|max$)|inset-0$|absolute$|fixed$|hidden$|sr-only$)")
+# prefixes of common utility classes: any other class that no rule mentions may be styled somewhere unseen
+_UTILITY = re.compile(r"^-?(?:object|rounded|shadow|border|ring|outline|opacity|m[xytrblse]?|p[xytrblse]?|w|h|min|max|size|aspect|block|inline|flex|grid|"
+                      r"absolute|relative|fixed|sticky|z|top|left|right|bottom|inset|transition|duration|ease|delay|scale|rotate|translate|filter|grayscale|"
+                      r"blur|brightness|contrast|saturate|mix|bg|text|cursor|pointer|select|overflow|self|justify|items|col|row|order|hidden|visible|"
+                      r"invisible|animate|will|transform|origin|drop|group|peer|shrink|grow|basis|float|clear|align|place|gap|space|backdrop|isolate|sr|not)(?:-|$)|\[")
+
+
+def _reserves(decls: Dict[str, str]) -> bool:
+    return ("aspect-ratio" in decls or decls.get("height", "") not in _AUTO or decls.get("position") in ("absolute", "fixed")
+            or decls.get("display") == "none")
+
+
 def _image_sizing_selectors(ctx: Context) -> Dict[str, List[Selector]]:
-    """Selectors of rules that reserve height, indexed once by what their last part targets."""
+    """Selectors of rules that hold a box in place, indexed once by what their last part targets."""
     index = {}  # type: Dict[str, List[Selector]]
     for entry in ctx.entries:
-        if entry.keyframes():
-            continue
-        declared = {d.prop: d.value.strip().lower() for d in entry.rule.decls}
-        if "aspect-ratio" not in declared and ("height" not in declared or declared["height"] in ("auto", "inherit", "initial", "unset")):
+        if entry.keyframes() or not _reserves({d.prop: d.value.strip().lower() for d in entry.rule.decls}):
             continue
         for text in entry.rule.selectors:
             selector = parse_selector(text)
             last = selector.compounds[-1]
-            if last.element:
-                continue
-            if last.classes:
-                key = "." + sorted(last.classes)[0]
-            elif last.ids:
-                key = "#"
-            elif last.tag == "img":
-                key = "img"
-            else:
-                continue
-            index.setdefault(key, []).append(selector)
+            if not last.element and (last.classes or last.ids or last.tag):
+                index.setdefault("." + sorted(last.classes)[0] if last.classes else "#" if last.ids else last.tag, []).append(selector)
     return index
 
 
-def _sized_by_css(ctx: Context, node: Node, index: Dict[str, List[Selector]]) -> bool:
-    classes = set(ctx.tokens(node))
-    keys = ["img", "#"] + ["." + c for c in classes]
-    return any(matches(node, selector, classes, ctx.tokens) for key in keys for selector in index.get(key, ()))
-
-
-def _sized_by_utilities(tokens: List[str]) -> bool:
-    utilities = [u for _, u in map(split_variants, tokens)]
-    if any(u.startswith(("aspect-", "size-")) or u in ("h-full", "h-screen", "inset-0") for u in utilities):
+def _held(ctx: Context, node: Node, index: Dict[str, List[Selector]]) -> bool:
+    """Does a utility, an inline style or a rule give this element a height, or take it out of the flow?"""
+    tokens = ctx.tokens(node)
+    if any(_PLACED.match(split_variants(t)[1]) for t in tokens) or _reserves({d.prop: d.value.strip().lower() for d in inline_decls(node)}):
         return True
-    return any(u.startswith("w-") and u != "w-auto" for u in utilities) and any(u.startswith("h-") and u != "h-auto" for u in utilities)
+    classes = set(tokens)
+    return any(matches(node, selector, classes, ctx.tokens) for key in [node.lname, "#"] + ["." + c for c in classes] for selector in index.get(key, ()))
 
 
 def _images(ctx: Context) -> None:
     if ctx.project.partial_styles:  # the size may be in a stylesheet that was not read
         return
     sizing = _image_sizing_selectors(ctx)
+    defined = {c for entry in ctx.entries for text in entry.rule.selectors for part in parse_selector(text).compounds for c in part.classes}
     for source, node in ctx.nodes():
-        if node.lname != "img" or not is_dom(node, source.dialect) or node.spread or node.in_svg:
+        if node.lname != "img" or not is_dom(node, source.dialect) or node.spread or node.in_svg or node.has("hidden"):
             continue
-        if node.has("width") and node.has("height"):
+        if node.has("width") and node.has("height") or {"width", "height"} <= {d.prop for d in inline_decls(node)}:
             continue
-        styled = {d.prop for d in inline_decls(node)}
-        if "aspect-ratio" in styled or {"width", "height"} <= styled:
-            continue
-        if _sized_by_utilities(ctx.tokens(node)) or _sized_by_css(ctx, node, sizing):
+        near = [node] + list(itertools.islice(node.ancestors(), 3))
+        if any(classes_of(n).opaque or element_tag(n, source.dialect) is None for n in near[:3]):
+            continue  # computed classes, or a component that may frame the image
+        if any(t not in defined and not _UTILITY.match(split_variants(t)[1]) for n in near[:2] for t in ctx.tokens(n)):
+            continue  # a class nothing here defines
+        if any(_held(ctx, n, sizing) for n in near) or any("img" in t and "[" in t for n in near[1:] for t in ctx.tokens(n)):
             continue
         ctx.add("PERF-001", source.rel, node.line)
 
@@ -90,6 +95,7 @@ def _hero_image(ctx: Context, source: SourceFile, images: List[Node]) -> Optiona
         width = node.static("width") or ""
         return width.isdigit() and int(width) < 400
 
+    images = [n for n in images if not _NOT_HERO.search(" ".join(ctx.tokens(n) + [n.static("src") or "", n.static("alt") or ""]))]
     for node in images:
         if not small(node) and (labelled(node) or _HERO.search((node.static("src") or "").rsplit("/", 1)[-1])):
             return node
@@ -151,7 +157,8 @@ def font_requests(ctx: Context) -> List[Tuple[SourceFile, int, str]]:
 def _fonts(ctx: Context) -> None:
     requests = [(source.rel, line, url.replace("&amp;", "&")) for source, line, url in font_requests(ctx)]
     for rel, line, url in requests:
-        if "/icon" not in url and not re.search(r"[?&]display=(?:swap|optional|fallback)\b", url):
+        # a URL put together at run time is not all here; display=block and auto are choices someone wrote
+        if "/icon" not in url and not re.search(r"[?&]display=|\$\{|\{\{|[=&]$", url):
             ctx.add("PERF-008", rel, line)
     for page in ctx.per_page(requests):
         families, weights = set(), set()  # type: Set[str], Set[Tuple[str, str]]
@@ -234,15 +241,23 @@ def _webgl(ctx: Context, dependencies: Set[str]) -> None:
 
 
 def _pixel_ratio(ctx: Context) -> None:
+    """A renderer or a WebGL canvas sized at whatever the screen's pixel ratio is. Other uses of the value are fine."""
     for source in ctx.scripted():
         code = source.scan.code
         if "devicePixelRatio" not in code or _DPR_CAP.search(source.text):
             continue
+        names = ["devicePixelRatio"] + [m.group(1) for m in re.finditer(r"\b(\w+)\s*=\s*(?:window\.)?devicePixelRatio(?:\s*\|\|\s*1)?\s*(?:[;,\n]|$)", code)]
+        ratio = r"(?:window\.)?(?:%s)\b" % "|".join(map(re.escape, names[:8]))
+        used = r"setPixelRatio\(\s*RATIO(?:\s*\|\|\s*1)?\s*\)|\bdpr\s*:\s*RATIO"
+        if re.search(r"""\bWebGLRenderer\b|getContext\(\s*["'](?:experimental-)?webgl""", source.text):
+            used += r"|\.(?:width|height)\s*=\s*[^;\n]{0,80}RATIO"
+        for node in source.scan.nodes:
+            if re.match(r"\s*%s(?:\s*\|\|\s*1)?\s*$" % ratio, node.attr("dpr").value or "" if node.has("dpr") else ""):
+                ctx.add("PERF-006", source.rel, node.line)
         for first, block in source.scan.code_blocks:
-            at = block.find("devicePixelRatio")
-            if at >= 0:
-                ctx.add("PERF-006", source.rel, first + block.count("\n", 0, at))
-                break
+            lines = cssscan.Lines(block, first)
+            for m in re.finditer(used.replace("RATIO", ratio), block):
+                ctx.add("PERF-006", source.rel, lines.at(m.start()))
 
 
 # --- package.json ------------------------------------------------------------------

@@ -591,6 +591,50 @@ class FocusOutlines(Base):
                     self.assertNotIn("__styled", " ".join(f.message for f in found))
 
 
+class ImagesAndRenderers(Base):
+    def codes_of(self, files, name):
+        return self.codes(self.site(files, name=name))
+
+    def test_an_image_whose_box_is_or_may_be_held_is_not_reported(self):
+        page = "const A = () => (%s)"
+        quiet = {"module class": page % "<img src=a className={styles.cover} />", "unknown class": '<img src=a class="cover">',
+                 "out of flow": page % '<div className="relative aspect-video"><img src=a className="absolute inset-0 object-cover" /></div>',
+                 "framed": page % "<figure style={{ aspectRatio: '4 / 3' }}><Suspense fallback={<img src=a />}><Scene /></Suspense></figure>",
+                 "framing component": page % "<AspectRatio ratio={2}><img src=a /></AspectRatio>",
+                 "fixed height": page % '<img src=a className="h-8" />', "from the parent": page % '<div className="[&_img]:size-10"><img src=a /></div>',
+                 "rule on the box": "<style>.tile{aspect-ratio:1}</style><div class=tile><img src=a></div>",
+                 "angular bindings": "<img [src]='u' [width]='w' [height]='h' [alt]='a'>", "server attributes": "<img src=a {{ image_attributes }}>",
+                 "hidden": "<img src=a hidden>"}
+        for number, (label, text) in enumerate(quiet.items()):
+            with self.subTest(label):
+                name = "a.jsx" if text.startswith("const") else "a.html"
+                self.assertFalse(self.codes_of({name: text}, "q%d" % number) & {"PERF-001", "A11Y-001"} - ({"A11Y-001"} if label != "angular bindings" else set()))
+        for number, text in enumerate(("<img src=a>", '<div class="rounded-lg"><img src=a class="w-full"></div>', "<style>.x{color:red}</style><p class=x><img class=x src=a></p>")):
+            with self.subTest(text):
+                self.assertIn("PERF-001", self.codes_of({"a.html": text}, "l%d" % number))
+
+    def test_a_logo_is_not_the_hero(self):
+        page = "<!doctype html><title>t</title><main><img src=/logo.svg class=hero-logo width=900 height=90 loading=lazy></main>"
+        self.assertFalse(self.codes_of({"index.html": page}, "logo") & {"PERF-009", "PERF-010"})
+
+    def test_the_pixel_ratio_matters_only_where_a_renderer_is_sized_by_it(self):
+        quiet = ("const crisp = window.devicePixelRatio > 1;", "const c = el.getContext('2d'); c.width = w * devicePixelRatio;",
+                 "renderer.setPixelRatio(Math.min(devicePixelRatio, 2));", "const s = 'renderer.setPixelRatio(devicePixelRatio)';")
+        loud = ("renderer.setPixelRatio(window.devicePixelRatio || 1);", "const dpr = window.devicePixelRatio || 1;\nrenderer.setPixelRatio(dpr);",
+                "export default () => <Canvas dpr={window.devicePixelRatio} />;",
+                "const gl = canvas.getContext('webgl');\ncanvas.width = innerWidth * devicePixelRatio;")
+        for expected, cases in ((False, quiet), (True, loud)):
+            for number, text in enumerate(cases):
+                with self.subTest(text):
+                    self.assertEqual("PERF-006" in self.codes_of({"a.jsx": text}, "p%d%d" % (expected, number)), expected)
+
+    def test_a_font_url_is_judged_only_when_all_of_it_is_written(self):
+        link = "<link rel=stylesheet href='https://fonts.googleapis.com/css2?family=Lora%s'>"
+        for number, (tail, expected) in enumerate((("&display=block", False), ("&display=swap", False), ("&{{ extra }}", False), ("", True))):
+            with self.subTest(tail):
+                self.assertEqual("PERF-008" in self.codes_of({"a.html": link % tail}, "u%d" % number), expected)
+
+
 class OwnGuidance(Base):
     """Snippets the skill recommends must not be reported by its own tool."""
 
