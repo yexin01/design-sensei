@@ -252,7 +252,7 @@ def _outlines(ctx: Context) -> None:
         if not (token or inline and not forced) or _drawn_nearby(ctx, node):
             continue
         if token:
-            ctx.add("A11Y-002", source.rel, node.line, "%s on <%s> with no focus: or focus-visible: replacement" % (token, node.name))
+            ctx.add("A11Y-002", source.rel, node.line, "%s on <%s> with no visible focus: or focus-visible: replacement" % (token, node.name))
         else:
             ctx.add("A11Y-002", source.rel, inline.line, "inline style removes the outline of <%s>; it cannot be restored from a stylesheet" % node.name)
     for source in ctx.scripted():
