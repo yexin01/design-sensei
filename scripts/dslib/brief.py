@@ -130,7 +130,7 @@ DOMAIN_SURFACES = {domain: surfaces.split() for domains, surfaces in (
 _MASKS = {("long", "form"): 1, ("art", "deco"): 0, ("pixel", "art"): 1, ("line", "art"): 1, ("clip", "art"): 1, ("old", "school"): 1, ("board", "game"): 1,
           ("sticky", "header"): 1, ("site", "header"): 1, ("weak", "hardware"): 1, ("old", "hardware"): 1, ("ai", "generated"): 0, ("ai", "looking"): 0,
           ("ai", "slop"): 0, ("table", "of"): 0, ("scroll", "jacking"): 0, ("scroll", "hijacking"): 0, ("car", "park"): 0,
-          ("framer", "motion"): 1, ("motion", "blur"): 0, ("stop", "motion"): 0, ("static", "electricity"): 0,
+          ("framer", "motion"): 1, ("motion", "blur"): 0, ("minimal", "motion"): 0, ("minimal", "animation"): 0, ("stop", "motion"): 0, ("static", "electricity"): 0,
           ("airport", "terminal"): 1, ("law", "clinic"): 1, ("developer", "friend"): 0, ("designer", "friend"): 0}
 for _index, _second, _firsts in (
         (1, "bar", "progress nav navigation side app tool search status scroll tab menu top bottom"),
@@ -222,7 +222,7 @@ _SPELLINGS = tuple((re.compile(pattern, re.IGNORECASE), replacement) for pattern
     (r"\b((?:no|without(?: an?| any)?) )(?:js|javascript) (?=framework|librar)", r"\1"),  # it refuses the framework, not JavaScript
     (r"\bvideo[ -]?game", "game"), (r"\bpop[ -]ups?\b", "popup"), (r"\baged? (?:[2-9]|1[0-2]) ?(?:-|to) ?(?:[4-9]|1[0-3])\b", "children"),
     # "no animations except a fade" asks for little motion, not for none
-    (r"\bno (?:\w+ )?(?:animations?|motion) (?:except|apart from|other than|besides)\b", "minimal motion, only"),
+    (r"\bno (?:\w+ )?(?:animations?|motion) (?:except|apart from|other than|besides)\b", "little motion,"),
     (r"\s*/\s*", " or "), (r"&", " and ")))
 _BOUNDARY_RE = re.compile(r"([.!?;]+(?=\s|$)|\n+|[,:()\[\]]|\s-+\s|[\u2013\u2014])")
 _CLAUSE_WORDS = frozenset("but however though although except".split())
@@ -654,6 +654,8 @@ def extract_intent(brief: str, names: Sequence[Phrase] = ()) -> Intent:
 
     constraints = _find(intent, "constraints", kept, kept)
     intent.motion, intent.reduced_motion, intent.health, intent.conflict = _motion(kept, reader.refused, reader.softened)
+    if intent.motion == "none":  # "motion sickness": the word is the harm, not a piece to build
+        intent.surfaces = [s for s in intent.surfaces if s != "motion"]
     refused_words = set(intent.negated)
     for applies, constraint in ((intent.motion == "none", "no-motion"), (intent.motion == "low", "low-motion"),
                                 (refused_words & WEBGL_WORDS or ("three", "js") in reader.refused, "no-webgl"),
