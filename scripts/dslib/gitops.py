@@ -28,7 +28,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from typing import Callable, Dict, Iterator, List, Optional, Sequence, Set, Tuple, TypeVar
+from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple, TypeVar
 
 from . import filelock
 
@@ -107,22 +107,19 @@ def stop_if_cancelled() -> None:
 def cancel() -> None:
     """Start no further git command and stop the running ones."""
     CANCELLED.set()
-    with _RUNNING_LOCK:
-        for proc in _RUNNING:
-            try:
-                proc.terminate()
-            except OSError:  # already gone
-                pass
+    _end_running(subprocess.Popen.terminate)
 
 
 def kill_running() -> None:
     """Kill the git processes that cancel() could only ask to stop. Safe to call from a signal handler."""
+    _end_running(subprocess.Popen.kill)
+
+
+def _end_running(how: "Callable[[subprocess.Popen[bytes]], None]") -> None:
     with _RUNNING_LOCK:
         for proc in _RUNNING:
-            try:
-                proc.kill()
-            except OSError:  # already gone
-                pass
+            with contextlib.suppress(OSError):  # already gone
+                how(proc)
 
 
 def _stop(child: "subprocess.Popen[bytes]") -> None:
@@ -143,7 +140,8 @@ class GitError(RuntimeError):
         super().__init__(message)
         self.returncode = returncode
         self.stderr = stderr
-        self.kind = kind  # network | certificate | not_found | auth | timeout | disk | git_error | missing_git | policy | interrupted
+        # network | certificate | not_found | auth | timeout | disk | in_the_way | git_error | missing_git | policy | interrupted
+        self.kind = kind
 
 
 def git_executable() -> Optional[str]:
@@ -178,6 +176,8 @@ def classify_error(stderr: str) -> str:
     low = stderr.lower()
     if "no space left on device" in low:
         return "disk"
+    if "would be overwritten by" in low or "would lose untracked files" in low:
+        return "in_the_way"
     if "certificate" in low:  # trying again will not change it
         return "certificate"
     status = _HTTP_ERROR_RE.search(low)
@@ -249,6 +249,7 @@ def _env(cwd: Optional[str], allow_local: bool) -> Dict[str, str]:
 # what may be said about a checkout without starting git in it
 # ---------------------------------------------------------------------------
 
+NO_GIT_FOLDER = ".git is not a folder"
 _MAX_GIT_FILE = 1 << 20
 # What `git init`, `remote add`, `fetch` and `sparse-checkout` write in a checkout made by sync, plus the author's
 # name. Everything else (filters, fsmonitor, ssh, proxy and credential commands, includes, url rewriting, another
@@ -358,7 +359,7 @@ def checkout_problem(path: str) -> Optional[str]:
     """Why git must not be run inside the checkout at ``path``, else None (what sync itself creates)."""
     git = _git_dir(path)
     if git is None:
-        return ".git is not a folder"
+        return NO_GIT_FOLDER
     for name in ("commondir", "gitdir"):
         if os.path.lexists(os.path.join(git, name)):
             return ".git/%s points git somewhere else" % name
@@ -554,7 +555,14 @@ def _beside(path: str, commit: str) -> Iterator[Callable[[Sequence[str]], str]]:
             "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
             "HOME": tmp, "XDG_CONFIG_HOME": tmp,  # git before 2.32 has no GIT_CONFIG_GLOBAL
         }
-        yield lambda args: run_git(args, cwd=tmp, timeout=300, isolated=isolated).stdout
+
+        def run(args: Sequence[str]) -> str:
+            try:
+                return run_git(args, cwd=tmp, timeout=300, isolated=isolated).stdout
+            except GitError as exc:  # name the checkout's file, not our copy of it
+                raise GitError(str(exc).replace(ours, git), exc.returncode, exc.stderr, exc.kind) from exc
+
+        yield run
 
 
 def has_commit(path: str, sha: str) -> bool:
@@ -587,8 +595,12 @@ def tracked_changes(path: str) -> List[str]:
 def own_commits(path: str) -> bool:
     """Whether HEAD holds commits that were made in the checkout and are on no branch: moving it would lose them.
 
-    What sync fetched is a single commit whose parents are not there, or part of a branch of the remote."""
-    found = run_git(["rev-list", "-n", "1", "--min-parents=1", "HEAD", "--not", "--branches", "--tags", "--remotes"], cwd=path, timeout=60)
+    What sync fetched is a single commit whose parents are not there, or part of a branch of the remote. An amended one
+    has no parents either, but then the last thing that moved HEAD was a commit; sync moves it with a checkout."""
+    log = (_read_git_file(os.path.join(path, ".git", "logs", "HEAD")) or "").rstrip("\n").rpartition("\n")[2]
+    committed = log.partition("\t")[2].startswith("commit")
+    only = [] if committed else ["--min-parents=1"]
+    found = run_git(["rev-list", "-n", "1"] + only + ["HEAD", "--not", "--branches", "--tags", "--remotes"], cwd=path, timeout=60)
     return bool(found.stdout.strip())
 
 
@@ -596,22 +608,21 @@ def own_commits(path: str) -> bool:
 # updates that were stopped half-way
 # ---------------------------------------------------------------------------
 
-_UPDATING = "design-sensei-updating"  # in .git: the commits between which sync is moving the checkout
+_UPDATING = "design-sensei-updating"  # in .git while sync moves the checkout from one commit to another
 
 
-def interrupted_update(path: str) -> Optional[Tuple[str, str]]:
-    """(from, to) of an update that was stopped (Ctrl-C, a timeout, a crash, a full disk), else None."""
+def update_unfinished(path: str) -> bool:
+    """Whether an update of the checkout was stopped (Ctrl-C, a timeout, a crash, a full disk) or is running now."""
     git = _git_dir(path)
-    commits = (_read_git_file(os.path.join(git, _UPDATING)) or "").split() if git else []
-    return (commits[0], commits[1]) if len(commits) == 2 and all(is_commit_id(commit) for commit in commits) else None
+    return git is not None and os.path.lexists(os.path.join(git, _UPDATING))
 
 
 @contextlib.contextmanager
-def updating(path: str, old: str, new: str) -> Iterator[None]:
-    """Leave a note in the checkout while it moves between two commits. Stopped half-way it holds files of both, and
+def updating(path: str) -> Iterator[None]:
+    """Leave a note in the checkout while it moves to another commit. Stopped half-way it holds files of both, and
     without the note the next sync could not tell those from files somebody edited."""
     note = Path(path) / ".git" / _UPDATING
-    filelock.replace_text(note, "%s %s\n" % (old, new))
+    filelock.replace_text(note, "")
     try:
         yield
     except GitError as exc:
@@ -619,45 +630,28 @@ def updating(path: str, old: str, new: str) -> Iterator[None]:
             _clean_up_after_git(path)  # it was killed
         if exc.kind != "interrupted":
             with contextlib.suppress(GitError):
-                if head_commit(path) == old and not tracked_changes(path):
+                if not tracked_changes(path):
                     note.unlink()  # git gave up before it changed anything
         raise
     note.unlink()
 
 
-def finish_interrupted(path: str, allow_local: bool = False) -> List[str]:
-    """Bring a checkout that :func:`updating` left half-way to one whole commit: the new one if it has arrived.
+def settle_update(path: str) -> bool:
+    """After an update was stopped: whether the checkout is whole, its files being those of the checked-out commit.
 
-    Returns the files somebody edited since; nothing is changed then. The caller makes sure that nobody else is at work
+    Most stops come during the download, when no file has changed yet. If not whole it stays as it is: which files git
+    wrote and which somebody edited since cannot be told for certain. The caller makes sure that nobody else is at work
     in the checkout."""
-    started = interrupted_update(path)
-    if started is None:
-        return []
-    if head_commit(path) not in started:
-        return [".git/HEAD"]
     _clean_up_after_git(path)
-    commits = [commit for commit in reversed(started) if has_commit(path, commit)]
-    edited = _edited_files(path, commits)
-    if not edited:
-        if commits:
-            run_git(["checkout", "-q", "--force", "--detach", commits[0], "--"], cwd=path, allow_local=allow_local)
-        os.unlink(os.path.join(path, ".git", _UPDATING))
-    return edited
-
-
-def _edited_files(path: str, commits: Sequence[str]) -> List[str]:
-    """Files that are tracked by one of ``commits`` but are as in none of them. Missing and empty ones do not count:
-    git was stopped before it wrote those."""
-    as_committed: Set[str] = set()
-    different: Set[str] = set()
-    for commit in commits:
-        with _beside(path, commit) as run:
-            run(["read-tree", commit])
-            tracked = {name for name in run(["ls-files", "-z"]).split("\0") if name}
-            changed = {entry[3:]: entry[1] for entry in run(_STATUS).split("\0") if entry}
-        as_committed |= tracked - set(changed)
-        different |= {name for name, code in changed.items() if code != "D" and os.lstat(os.path.join(path, name)).st_size}
-    return sorted(different - as_committed)
+    try:
+        if tracked_changes(path):
+            return False
+    except GitError as exc:
+        if exc.kind in ("interrupted", "timeout", "missing_git"):
+            raise
+        return False  # not even its index can be read
+    os.unlink(os.path.join(path, ".git", _UPDATING))
+    return True
 
 
 def _clean_up_after_git(path: str) -> None:
@@ -676,7 +670,8 @@ def sparse_list(path: str) -> List[str]:
     settings = [setting for name in ("config", "config.worktree") for setting in _config_settings(os.path.join(path, ".git"), name)]
     if [value for section, _, key, value in settings if (section, key) == ("core", "sparsecheckout")][-1:] != ["true"]:
         return []  # git before 2.35 would still list the folders of a checkout that is no longer sparse
-    return sorted(line.strip() for line in run_git(["sparse-checkout", "list"], cwd=path, timeout=60).stdout.splitlines() if line.strip())
+    listed = run_git(["sparse-checkout", "list"], cwd=path, timeout=60).stdout.splitlines()
+    return sorted(line.strip() for line in listed if line.strip()) or ["."]  # limited to the files of the top folder
 
 
 def normalize_url(url: str) -> str:

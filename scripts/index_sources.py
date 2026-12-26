@@ -295,7 +295,9 @@ def update_index(layout: Layout, ids: Sequence[str] = ()) -> Dict[str, Any]:
         previous = (load_index(layout) or {"sources": {}})["sources"]
         entries = {}
         for src in catalog.load_sources(layout):
-            entry = fresh.get(src["id"]) or (previous.get(src["id"]) if _present(layout, src) else None)
+            entry, there = fresh.get(src["id"]), previous.get(src["id"]) if _present(layout, src) else None
+            if there and (not entry or entry["commit"] != there.get("commit") == gitops.head_commit(str(layout.source_path(src)))):
+                entry = there  # not asked for, or a sync moved the source and indexed it while this run was reading
             if entry is not None:
                 entries[src["id"]] = entry
         index = {"version": INDEX_VERSION, "sources": entries}

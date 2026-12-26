@@ -111,7 +111,7 @@ class DestinationTests(SyncBase):
         other = helpers.Upstream(self.tmp, "other upstream")
         other.commit({"README.md": "# other"})
         project = self.tmp / "user project"
-        git("init", "-q", "-b", "main", str(project))
+        git("init", "-q", str(project))
         git("config", "url.%s.insteadOf" % other.url, self.up.url, cwd=str(project))
         old = os.getcwd()
         os.chdir(str(project))
@@ -172,7 +172,7 @@ class EnvironmentTests(SyncBase):
     def test_git_dir_variables_of_the_caller_are_ignored(self):
         # for example when design-sensei runs inside a git hook of the user's project
         project = self.tmp / "user project"
-        git("init", "-q", "-b", "main", str(project))
+        git("init", "-q", str(project))
         before = (project / ".git" / "config").read_bytes()
         src = self.make()
         with mock.patch.dict(os.environ, {"GIT_DIR": str(project / ".git"), "GIT_WORK_TREE": str(project), "GIT_INDEX_FILE": str(project / "idx")}):
@@ -184,7 +184,7 @@ class EnvironmentTests(SyncBase):
     def test_a_broken_checkout_never_falls_back_to_the_enclosing_repository(self):
         src = self.make()
         home = self.layout.home
-        git("init", "-q", "-b", "main", str(home))
+        git("init", "-q", str(home))
         git("remote", "add", "origin", src["url"], cwd=str(home))
         git("commit", "-q", "--allow-empty", "-m", "outer", cwd=str(home))
         outer_head = git("rev-parse", "HEAD", cwd=str(home))
@@ -596,7 +596,7 @@ class HostileCheckoutTests(SyncBase):
 
     def test_a_submodule_with_its_own_settings(self):
         inner = self.dest() / "vendor"
-        git("init", "-q", "-b", "main", str(inner))
+        git("init", "-q", str(inner))
         (inner / "f.txt").write_text("f\n", encoding="utf-8")
         git("add", "f.txt", cwd=str(inner))
         git("commit", "-q", "-m", "inner", cwd=str(inner))

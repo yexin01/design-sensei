@@ -12,13 +12,14 @@ Start with `design-sensei doctor`. It checks Python, git, the toolkit, the catal
 | `... correct it, or say --offline or --online` | a settings file has a mistake, so it is unknown whether it forbids the network | correct the file that the message names, or pass one of the two |
 | after updating the toolkit, `setup --full` or `catalog validate` report that cited files do not exist | existing checkouts are still at the previous pins | `design-sensei sources sync --all`, then run the command again |
 | `sources sync` exits 3 | some sources failed (network, disk, blocked checkout) | read the printed reasons; rerun for just those ids, one failing source never stops the others |
-| `blocked: ... locally modified file(s)` | you edited a file inside a clone | the clone is never touched; save what you need elsewhere, then discard the change (`git checkout -- FILE`) or delete the clone (it is a cache), and sync again |
+| `blocked: ... locally modified file(s)` | you edited a file inside a clone | the clone is never touched; save what you need elsewhere, then discard the change (`git checkout HEAD -- FILE`) or delete the clone (it is a cache), and sync again |
+| `blocked: ... would be overwritten by checkout` | a file of yours inside the clone has the name of one that the new commit brings | move it elsewhere, then sync again |
 | `blocked: ... has commits that are on no branch` | you committed inside a clone; moving it would leave the commit where nothing points to it | `git branch NAME` inside the clone keeps it, then sync again; or delete the clone |
-| `status` reports `interrupted` | an update was stopped half-way | `design-sensei sources sync <id>` finishes it |
+| `status` reports `interrupted` | an update was stopped half-way, or is running in another terminal | `design-sensei sources sync <id>`; if files had been replaced already, it downloads the source again and keeps the old folder as `<id>.stopped-<time>` |
 | `another design-sensei run is at work on it, waiting` | two runs want the same source | nothing: the second goes on when the first is done |
 | `... is reached through a link that leaves the library` | a source folder is a link, or `--home` names a library whose `sources` folder is one | remove the link; to keep the downloads on another disk, set `DESIGN_SENSEI_HOME` (or make `sources` in your own library a link to that disk) |
 | `status` reports `custom_config`, or sync says a checkout has its own settings | the clone's `.git` holds settings, links or other files that sync does not create, so git is not run on it | delete the clone (it is a cache) and sync again, or move it elsewhere |
-| `blocked: ... exists but is not a git checkout` | a directory with the same name is in the library | move it away or change `local_path` |
+| `blocked: ... was not made by sync` | a directory with the same name, or a clone of something else, is in the library | move it away, then sync again |
 | `pinned commit ... is not reachable` | the upstream rewrote history or deleted the commit | `design-sensei sources sync <id> --update --write-pins`, then review the diff and revalidate |
 | `only N MB free ... need 1024 MB` | the disk-space guard | free space or lower `--min-free-mb` |
 | search shows `(not downloaded)` next to files | the source is not in the library yet | `design-sensei sources sync <id>` |
