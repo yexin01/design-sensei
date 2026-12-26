@@ -43,7 +43,7 @@ metadata:
 Make interfaces that look decided, not generated: **inspect, art-direct, discover, implement, verify**.
 
 `design-sensei` means `"${CLAUDE_SKILL_DIR}/scripts/design-sensei"`: run that quoted full path, one command per call (variables, `cd` and
-chains are not pre-approved; exit codes: 0 ok, 1 failure, 2 usage, 3 partial, 4 tool or network unavailable). If the command is missing, work from `${CLAUDE_SKILL_DIR}/../../knowledge/pattern-index/by-category.md`. If
+chains are not pre-approved; exit codes: 0 ok, 1 failure, 2 usage, 3 partial, 4 tool or network unavailable, 5 bug). If the command is missing, work from `${CLAUDE_SKILL_DIR}/../../knowledge/pattern-index/by-category.md`. If
 `source_acquisition_mode` is `offline`, never run `sources sync`. Settings come from `.design-sensei.yaml` (defaults are fine;
 never quiz the user): `design_variance`, `motion_intensity`, `visual_density` (1-10), `preferred_frameworks`,
 `allowed_dependencies`, `performance_budget`, `webgl_enabled`, `reduced_motion`, `output_detail`.
