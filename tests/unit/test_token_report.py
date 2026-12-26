@@ -82,6 +82,15 @@ class BudgetCheckTests(unittest.TestCase):
         code, _, _ = helpers.call_main(tr.main, ["--root", str(layout.root), "--home", str(layout.home)])
         self.assertEqual(code, 0)  # without --budget-check the report never fails
 
+    def test_a_limit_that_cannot_be_read_fails_the_check(self):
+        layout = helpers.make_toolkit(self_tmp(), patterns=[helpers.make_pattern()])
+        for text in ("", "- 1\n", "recommend_brief: 3 000\n", "recommend_brief: true\n", "recommend_brief: 0\n"):
+            with self.subTest(text=text):
+                (layout.root / "catalog" / "token-budgets.yaml").write_text(text)
+                code, _, err = helpers.call_main(tr.main, ["--budget-check", "--root", str(layout.root), "--home", str(layout.home)])
+                self.assertEqual(code, 1)
+                self.assertIn("whole number of tokens", err)
+
     def test_missing_budget_file_fails_the_check_only(self):
         layout = helpers.make_toolkit(self_tmp(), patterns=[helpers.make_pattern()])
         code, _, err = helpers.call_main(tr.main, ["--budget-check", "--root", str(layout.root), "--home", str(layout.home)])
