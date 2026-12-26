@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What comes with the next frame</title>
+<style>
+  body { margin: 1rem; font: 16px/1.5 sans-serif; color: #111; background: #fff; }
+  button, input { min-height: 2rem; padding: .5rem 1rem; border: 1px solid #666; outline: none; color: #111; background: #fff; }
+  .lit, #yes-ring:focus { box-shadow: 0 0 0 3px #00f; }
+</style>
+</head>
+<body data-depth="0">
+<h1>What comes with the next frame</h1>
+<!-- ids: "no-" has no visible focus style, "yes-" has one. None of them has to be tried again, or for long -->
+<p><input id="opens-at-once" aria-label="Search"></p>
+<dialog id="search"><button>Close</button></dialog>
+<p><button id="yes-next-frame" class="">Save</button></p>
+<p><button id="no-style">Start</button></p>
+<p><button id="yes-ring" class="">Send</button></p>
+<script>
+  const at = (id) => document.getElementById(id);
+  const on = (id, focus, blur) => { at(id).addEventListener("focus", focus); at(id).addEventListener("blur", blur); };
+  const watch = (id, most) => { // the title tells when a control gets the focus too often or for too long
+    let times = 0, timer;
+    on(id, () => { if (++times > most) document.title = id + " was tried too often"; timer = setTimeout(() => { document.title = id + " was held too long"; }, 200); }, () => clearTimeout(timer));
+  };
+  watch("yes-next-frame", 2);
+  watch("no-style", 2);
+  watch("yes-ring", 1);
+  on("opens-at-once", () => at("search").showModal(), () => {});
+  // counted on both, in the dialog as well: one focus or blur too many would show
+  const count = (by) => () => { document.body.dataset.depth = Number(document.body.dataset.depth) + by; };
+  document.addEventListener("focus", count(1), true);
+  document.addEventListener("blur", count(-1), true);
+  // a message at the top moves everything for good
+  addEventListener("focus", () => requestAnimationFrame(() => document.querySelector("h1").animate([{ marginBottom: "3rem" }], { duration: 1, fill: "forwards" })), { capture: true, once: true });
+  on("yes-next-frame", (e) => requestAnimationFrame(() => e.target.classList.add("lit")), (e) => e.target.classList.remove("lit"));
+  // React draws what the focus has changed before it hears of the blur, and what the blur changes a moment later
+  let draw = null;
+  const change = (lit) => (e) => { draw?.(); draw = () => { e.target.classList.toggle("lit", lit); draw = null; }; Promise.resolve().then(() => draw?.()); };
+  on("yes-ring", change(true), change(false));
+</script>
+</body>
+</html>

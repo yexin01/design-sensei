@@ -11,8 +11,10 @@
   .frame.lit { box-shadow: 0 0 0 3px #00f; }
   .ring { position: absolute; inset: 0; border: 3px solid #00f; }
   .error { border-color: #b00; }
-  .marked { border-color: #00f; }
-  #blob, #bar { width: 4rem; height: 1rem; background: #8ab; }
+  .marked, #yes-beside-a-drift:focus { border-color: #00f; }
+  #drift { display: inline-block; }
+  #blob, #bar, #light { display: inline-block; width: 4rem; height: 1rem; background: #8ab; }
+  #light.on { background: #c00; }
   #box { height: 3rem; overflow: auto; }
   #box p { height: 9rem; }
 </style>
@@ -23,8 +25,8 @@
 <!-- ids: "no-" has no visible focus style, "yes-" has one -->
 <div id="blob"></div>
 <div><button id="no-beside-a-blob">Start</button><span id="clock">0</span></div>
-<div id="drift">Drifting</div>
-<div><button id="no-beside-a-drift">Stop</button></div>
+<div><button id="no-beside-a-drift">Stop</button> <i id="drift">Drifting</i> <button id="yes-beside-a-drift">Go</button></div>
+<div><button id="no-beside-a-light">Record</button><i id="light"></i></div>
 <div id="news"></div>
 <div><input id="no-turns-red" aria-label="Email"></div>
 <div><input id="yes-then-red" aria-label="Name"></div>
@@ -45,6 +47,11 @@
   let count = 0;
   setInterval(() => { at("clock").textContent = ++count; }, 30);
   (function drift(now) { at("drift").style.transform = `translateX(${Math.sin(now / 300) * 20}px)`; requestAnimationFrame(drift); })(0);
+  let times = 0; // what moves by itself is no reason to try a control again
+  on("yes-beside-a-drift", () => { if (++times > 1) document.title = "tried again by somebody"; }, () => {});
+  // a light that goes on and off by itself, and once does so together with the focus
+  let blinks = 0;
+  on("no-beside-a-light", () => { if (++blinks === 1) setTimeout(() => at("light").classList.add("on"), 60); }, () => { if (blinks === 2) at("light").classList.remove("on"); });
   const report = () => at("news").insertAdjacentHTML("beforeend", "<p>News</p>");
   for (let i = 1; i < 12; i++) setTimeout(report, 60 * i);
   // a message with a countdown that starts while the audit runs

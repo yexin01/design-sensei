@@ -13,10 +13,14 @@
 <body>
 <h1>A page that asks something in between</h1>
 <p><button id="yes-ring">Send</button> <button id="behind-one">Start</button> <button id="behind-two">Stop</button></p>
+<p><button id="gives-it-away" onfocus="this.blur()">Leave</button></p>
+<dialog id="hint" open><p>This one locks nothing</p></dialog>
 <dialog id="question"><p>Are you still there?</p><button>Yes</button></dialog>
 <script>
   const question = document.getElementById("question");
-  addEventListener("focus", () => setTimeout(() => question.showModal(), 120), { capture: true, once: true });
+  // it opens when each control has had the focus and the first of them gets it again, so none of them has opened it
+  const seen = new Set();
+  addEventListener("focus", ({ target }) => (seen.has(target) ? question.open || Promise.resolve().then(() => question.showModal()) : seen.add(target)), true);
   question.addEventListener("close", () => { document.title = "closed by somebody"; });
 </script>
 </body>

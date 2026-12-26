@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What scripts do about the focus</title>
+<style>
+  body { margin: 1rem; font: 16px/1.5 sans-serif; color: #111; background: #fff; }
+  button, input { min-height: 2rem; padding: .5rem 1rem; border: 1px solid #666; outline: none; color: #111; background: #fff; }
+  .box { position: relative; padding: 4px; }
+  .lit, #yes-price:focus, #yes-ring-and-label:focus { box-shadow: 0 0 0 3px #00f; }
+  .ring { position: absolute; inset: 0; border: 3px solid #00f; }
+</style>
+</head>
+<body data-depth="0">
+<h1>What scripts do about the focus</h1>
+<!-- ids: "no-" has no visible focus style, "yes-" has one. The audit has to leave all of it as it is here -->
+<p><input id="opens-a-search" aria-label="Search" value="Lamps"></p>
+<dialog id="search"><button>Close</button></dialog>
+<p><input id="yes-price" aria-label="Price" value="1000.00 EUR"> <output id="price">1000.00 EUR</output></p>
+<p class=""><button id="no-toggles">Menu</button></p>
+<p><button id="yes-late" class="">Late</button> <button id="no-beside-a-late-one">Start</button></p>
+<div class="box"><div><div><div><div><button id="yes-late-on-a-box">Box</button></div></div></div></div></div>
+<p class="box"><button id="yes-ring-and-label">Name</button></p>
+<p class="box"><button id="yes-late-ring-inserted">Save</button></p>
+<p class=""><button id="yes-late-in-a-group">Left</button> <button id="yes-late-in-a-group-too">Right</button></p>
+<script>
+  const at = (id) => document.getElementById(id);
+  const on = (id, focus, blur) => { at(id).addEventListener("focus", focus); at(id).addEventListener("blur", blur); };
+  // counted, formatted and switched on both: one blur too many would show
+  const count = (by) => ({ target }) => { if (target.matches?.("[id*='-']:not(#opens-a-search)")) document.body.dataset.depth = Number(document.body.dataset.depth) + by; };
+  on("yes-price", (e) => { e.target.value = e.target.value.replace(" EUR", ""); }, (e) => { at("price").value = e.target.value = Number(e.target.value).toFixed(2) + " EUR"; });
+  for (const event of ["focus", "blur"]) at("no-toggles").addEventListener(event, (e) => e.target.parentNode.classList.toggle("open"));
+  // styles that come when the focus of a first quick look has gone again
+  const late = (id, ms, node = at(id).parentNode) => on(id, () => setTimeout(() => node.classList.add("lit"), ms), () => node.classList.remove("lit"));
+  late("yes-late", 30, at("yes-late"));
+  late("yes-late-on-a-box", 90, document.querySelector("div.box"));
+  late("yes-ring-and-label", 60);
+  late("yes-late-in-a-group", 60);
+  late("yes-late-in-a-group-too", 60);
+  const ring = () => document.querySelector(".ring");
+  on("yes-late-ring-inserted", (e) => setTimeout(() => ring() || e.target.insertAdjacentHTML("afterend", '<i class="ring"></i>'), 50), () => ring()?.remove());
+  // the reader is in this field already, and has closed the dialog that it opens
+  at("opens-a-search").focus();
+  at("opens-a-search").setSelectionRange(1, 3);
+  on("opens-a-search", () => at("search").showModal(), () => {});
+  document.addEventListener("focus", count(1), true);
+  document.addEventListener("blur", count(-1), true);
+</script>
+</body>
+</html>

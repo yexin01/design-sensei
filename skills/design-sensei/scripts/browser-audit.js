@@ -7,10 +7,11 @@
  * Browser MCP tools: see "Run the browser audit" in references/critique-loop.md.
  *
  * Run it on the rendered page, at a phone width first. Scroll to the end and back before: content that fades in is not
- * there to measure until then. The audit moves focus to each control and back, so the page's own focus
- * and blur handlers run; it closes what dialogs that opens, restores focus, selection and window scroll and takes its
- * stylesheet away again. It reads open shadow roots, not frames or closed ones. "unverified" entries (their "reasons" say why) still need your eyes, as
- * does what "skipped" and "notInspected" count. A section that failed holds an "error", and its "summary" counts are null.
+ * there to measure until then. The audit moves the focus to each control and away again, so the page's own focus and blur
+ * handlers run, always in pairs; it closes the dialogs that open meanwhile and names them ("closedDialogs"), restores focus,
+ * selection and window scroll, and takes its stylesheet away again. It reads open shadow roots, not frames or closed ones.
+ * "unverified" entries (their "reasons" say why) still need your eyes, as does what "skipped" and "notInspected" count. A
+ * section that failed holds an "error", and its "summary" counts are null.
  */
 (async () => {
   "use strict";
@@ -566,7 +567,8 @@
   // Scripts cannot read how the parts of these look, such as the thumb of a slider or the day in a date.
   const DRAWN_BY_BROWSER = "input:is([type=range], [type=color], [type=file], [type=date], [type=time], [type=month], [type=week], [type=datetime-local])";
   const MAX_DEPTH = 30; // boxes around a control: a change further out does not show where the focus is
-  const SLOW_MS = 250; // what a style gets to go away in
+  const SLOW_MS = 250; // what a script gets to do something about the focus, or a style to go away in
+  const MAX_ROUND_MS = 10000; // whoever runs this may not wait for ever, and would then get none of the report
   const MAX_EFFECT_MS = 1000; // an animation that takes longer is no focus style but the page's own, such as the countdown of a message
   const sheetsOf = (scope) => (scope === document ? ofDocument("adoptedStyleSheets") : scope.adoptedStyleSheets);
   const activeIn = (scope) => (scope === document ? ofDocument("activeElement") : scope.activeElement);
@@ -586,42 +588,49 @@
     }
   });
 
-  // Moves the focus without telling the page.
-  const quietly = (step) => {
-    const names = ["focus", "focusin", "blur", "focusout"], stop = (event) => event.stopImmediatePropagation();
+  // Moves the focus without telling the page, except for what it leaves inside one of these.
+  const quietly = (step, heard = []) => {
+    const names = ["focus", "focusin", "blur", "focusout"];
+    const stop = (event) => heard.some((el) => within(el, event.composedPath()[0])) || event.stopImmediatePropagation();
     names.forEach((name) => window.addEventListener(name, stop, true));
     try { step(); } finally { names.forEach((name) => window.removeEventListener(name, stop, true)); }
   };
-  // A dialog that the focus has opened would lock the rest of the page: close it. That gives the focus back to the control
-  // which opened it, so the page must not hear of it. Any other dialog is the page's own and stays.
+  // A dialog that the focus has opened would lock the rest of the page: close it, whenever it is seen. That gives the focus
+  // back to the control which opened it, so the page must not hear of it. All of them have shown up by the end of the first
+  // round, which has tried every control: one that opens later is the page's own and stays.
   const OPENS_DIALOG = "a dialog opens when it gets the focus";
-  const shut = (others) => {
-    const opened = openDialogs().filter((dialog) => !others.includes(dialog));
+  const byFocus = new Set();
+  const spot = (others) => openDialogs().filter((dialog) => !others.includes(dialog)).forEach((dialog) => byFocus.add(dialog));
+  const shut = () => {
+    const opened = openDialogs().filter((dialog) => byFocus.has(dialog));
     if (opened.length) quietly(() => {
       opened.forEach((dialog) => native(HTMLDialogElement, "close")(dialog));
       const active = activeIn(document);
       if (active && active !== body) attempt(() => act(active, "blur"));
-    });
+    }, opened);
     return opened.length > 0;
   };
-  const shutAll = async (others) => {
-    for (let round = 0; round < 3 && shut(others); round++) await nextFrame(); // the page may answer by opening it once more
+  const shutAll = async (look = () => {}) => {
+    for (let round = 0; round < 3 && (look(), shut()); round++) await nextFrame(); // the page may answer by opening it once more
   };
 
   // One control and what may show that it has the focus.
   const UNSEEN = "not visible when focused";
-  const subject = (el) => {
-    // a hidden checkbox or radio is drawn by its label or by an element beside it
-    const standIns = matches(el, "input") ? [el, ...labelsOf(el), ...siblings(el, next, 1)] : [el];
+  // a hidden checkbox or radio is drawn by its label or by an element beside it
+  const standInsOf = (el) => (matches(el, "input") ? [el, ...labelsOf(el), ...siblings(el, next, 1)] : [el]);
+  const near = (el) => [...new Set([...standInsOf(el), ...siblings(el, previous, 1), ...siblings(el, next, 1), ...chain(el).slice(1, 4), ...descendants(el, 10)])];
+  // further away: any box around it, and what is beside one of the nearest
+  const far = (el) => {
     const around = chain(el).slice(0, MAX_DEPTH);
+    return [...new Set([...standInsOf(el), ...around, ...around.slice(0, 4).flatMap((node) => [...siblings(node, previous, 8), ...siblings(node, next, 8)]), ...descendants(el, 60)])];
+  };
+  const subject = (el) => {
+    const standIns = standInsOf(el);
     const known = new Set(animations());
     // a date field, or the page, scrolls to what has the focus all the same: that moves everything, but shows nothing
     const scrolled = chain(el).map((node) => [node, scrollLeft(node), scrollTop(node)]);
     return {
       standIns,
-      near: () => [...new Set([...standIns, ...siblings(el, previous, 1), ...siblings(el, next, 1), ...around.slice(1, 4), ...descendants(el, 10)])],
-      // further away: any box around it, and what is beside one of the nearest
-      far: () => [...new Set([...standIns, ...around, ...around.slice(0, 4).flatMap((node) => [...siblings(node, previous, 8), ...siblings(node, next, 8)]), ...descendants(el, 60)])],
       focus: () => act(el, "focus", { preventScroll: true, focusVisible: true }),
       problem: () => {
         if (activeIn(rootOf(el)) !== el || !matches(el, ":focus-visible")) return behindDialog(el) ? "behind an open dialog" : "could not be focused";
@@ -645,60 +654,83 @@
   // Each of these focuses a control and says whether something shows it: true, false, or why that cannot be told.
   // The first looks at once. Nothing else can run meanwhile, so whatever changes is due to the focus.
   const showsAtOnce = (el, dialogs) => {
-    const { standIns, near, focus, problem, settle } = subject(el);
-    const nodes = near(), rest = snapshot(nodes);
+    const { standIns, focus, problem, settle } = subject(el);
+    const nodes = near(el), rest = snapshot(nodes);
     focus();
     const wrong = problem();
     settle(nodes);
     const lit = snapshot(nodes);
-    const auto = visible(el) && css(el).outlineStyle === "auto" && px(css(el).outlineWidth) > 0;
     act(el, "blur");
-    if (wrong && wrong !== UNSEEN) return shut(dialogs) ? OPENS_DIALOG : wrong;
+    if (wrong && wrong !== UNSEEN) return spot(dialogs), shut() ? OPENS_DIALOG : wrong;
     if (!standIns.some((node) => lit.get(node)?.length)) return false; // a script may show it a moment later
-    if (auto || nodes.some((node) => differing(rest.get(node), lit.get(node)).length)) return true;
+    if (nodes.some((node) => differing(rest.get(node), lit.get(node)).length)) return true;
     return matches(el, DRAWN_BY_BROWSER) && "a part that the browser draws may show it";
   };
+  // each part of these elements that looked different in another snapshot, and what it was
+  const of = (shot, node) => shot.get(node) || [];
+  const changes = (before, now) => [...now.keys()].flatMap((node) => differing(of(before, node), of(now, node)).map((part) => ({ node, part, was: of(before, node)[part] })));
 
   // The second gives scripts the time to react, and the rest of the page as well. So a change counts only when it goes
-  // away with the focus: news that arrive stay, a clock goes on.
-  const showsLater = async (el) => {
-    const { standIns, far, focus, problem, settle } = subject(el);
-    const before = far(), rest = snapshot(before), dialogs = openDialogs();
+  // away with the focus: news that arrive stay, a clock goes on. ``left`` finds what the first round has left behind: that
+  // shows the focus too if it goes away with it. With "true" comes whether that had taken its time.
+  const showsLater = async (el, left, react) => {
+    const { standIns, focus, problem, settle } = subject(el);
+    const before = far(el), rest = snapshot(before);
     focus();
-    await nextFrame();
+    await react();
     const wrong = problem();
-    const nodes = [...new Set([...before, ...far()])]; // with what the focus has added
+    const nodes = [...new Set([...before, ...far(el)])]; // with what the focus has added
     settle(nodes);
     const lit = snapshot(nodes);
-    const opened = shut(dialogs);
+    const opened = shut();
     const leave = async () => {
       await nextFrame();
       settle(nodes);
       return snapshot(nodes);
     };
     act(el, "blur");
-    const left = await leave();
-    if (opened) await shutAll(dialogs);
-    if (opened || wrong) return opened ? OPENS_DIALOG : wrong;
-    const of = (shot, node) => shot.get(node) || [];
-    const touched = nodes.map((node) => [node, differing(of(rest, node), of(lit, node))]).filter(([, parts]) => parts.length);
-    if (!touched.length) return false;
+    const first = await leave();
+    if (opened) await shutAll();
+    if (opened || wrong) return [opened ? OPENS_DIALOG : wrong];
+    const touched = changes(rest, lit), earlier = left(lit);
+    if (!touched.length && !earlier.length) return [false];
     let gone = await leave(), unsure = false;
-    if (touched.some(([node, parts]) => parts.some((part) => part && of(gone, node)[part] === of(lit, node)[part]))) {
+    if (touched.some(({ node, part }) => part && of(gone, node)[part] === of(lit, node)[part])) {
       await pause(SLOW_MS); // a style may take its time to go
       gone = await leave();
     }
-    for (const [node, parts] of touched) {
-      for (const part of parts) {
-        const [then, now, after] = [of(rest, node)[part], of(lit, node)[part], of(gone, node)[part]];
-        if (after === then) return true;
-        const still = of(left, node)[part] === after;
-        if (part === 0 || after === now || (!still && !standIns.includes(node))) continue; // moved, changed for good, never still
-        if (still && standIns.includes(node)) return true; // it shows the focus, and something else since: "required"
-        unsure = "something around it keeps changing";
-      }
+    for (const { node, part, was, slow } of [...earlier, ...touched]) {
+      const now = of(lit, node)[part], after = of(gone, node)[part], still = of(first, node)[part] === after;
+      if (after === was) return [true, slow];
+      if (part === 0 || after === now || (!still && !standIns.includes(node))) continue; // moved, changed for good, never still
+      if (still && standIns.includes(node)) return [true, slow]; // it shows the focus, and something else since: "required"
+      unsure = "something around it keeps changing";
     }
-    return unsure;
+    return [unsure];
+  };
+
+  // What a script does a moment after the focus came when that had gone again, and so it stays. It takes the focus once more to
+  // end it, for as long as the script needs: a blur alone would be one too many for a page that counts them. This finds what
+  // has changed by now and is still, and says how long to wait for it.
+  const slowly = () => pause(SLOW_MS);
+  const aftermath = async (tried, unlit, dialogs) => {
+    const look = () => snapshot([...new Set(tried.flatMap(({ el, shows }) => (shows === false ? far : near)(el)))]);
+    const atOnce = byFocus.size;
+    await nextFrame();
+    const soon = look();
+    await slowly();
+    await shutAll(() => spot(dialogs));
+    const patient = byFocus.size > atOnce; // some dialog takes its time to open: any of the controls may be waiting for it
+    const settled = look();
+    await nextFrame();
+    const now = look(), late = new Map(); // by element
+    for (const { node, part, was } of changes(unlit, now)) {
+      const same = (then) => of(then, node)[part] === of(now, node)[part];
+      if (part && same(settled)) late.set(node, [...(late.get(node) || []), { node, part, was, slow: !same(soon) }]);
+    }
+    const known = (nodes) => nodes.flatMap((node) => late.get(node) || []);
+    const left = (shot) => known([...shot.keys()]).filter(({ node, part, was }) => of(shot, node)[part] !== was); // a neighbour may have ended it by now
+    return { known, left, patient };
   };
 
   const focusStyles = async () => {
@@ -714,7 +746,7 @@
     const x = window.scrollX, y = window.scrollY;
     const controls = query(TARGETS).filter((el) => !matches(el, ":disabled") && shown(el, false) && !chain(el).some((n) => hasAttribute(n, "inert")) &&
       (attr(el, "tabindex") !== "-1" || visible(el)));
-    const first = controls.slice(0, MAX_FOCUS), noVisibleStyle = [], undecided = [], missed = tally(), dialogs = openDialogs();
+    const noVisibleStyle = [], missed = tally(), dialogs = openDialogs();
     let checked = 0;
     const note = (el, result) => {
       if (typeof result === "string") missed.add(result);
@@ -727,23 +759,38 @@
     try {
       for (const scope of scopes) sheetsOf(scope).push(sheet);
       if (held) act(before, "blur");
-      for (const el of first) {
-        const result = showsAtOnce(el, dialogs);
-        if (result === false) undecided.push(el);
-        else note(el, result);
+      const first = controls.slice(0, MAX_FOCUS), unlit = snapshot([...new Set(first.flatMap(far))]);
+      const tried = first.map((el) => ({ el, shows: showsAtOnce(el, dialogs) }));
+      const { known, left, patient } = await aftermath(tried, unlit, dialogs), end = performance.now() + MAX_ROUND_MS;
+      for (const { el, shows } of tried) {
+        const open = shows === false; // whether a script shows the focus
+        if (!open) note(el, shows);
+        if (!chain(el).includes(doc) || performance.now() > end) {
+          if (open) note(el, chain(el).includes(doc) ? "no time was left for a second look" : "gone meanwhile");
+          continue;
+        }
+        const nodes = near(el), late = known(nodes), react = patient || late.some(({ slow }) => slow) ? slowly : nextFrame;
+        if (open) {
+          let [result, slow] = await showsLater(el, left, react);
+          // What blinks by itself may do so together with the focus once, hardly twice. And what seemed to come with the next
+          // frame can have taken longer: the first of many controls had more time.
+          if (result === true ? slow : late.length && react === nextFrame) [result] = await showsLater(el, left, slowly);
+          note(el, result);
+        } else if (left(snapshot(nodes)).length) {
+          act(el, "focus", { preventScroll: true });
+          await react();
+          act(el, "blur");
+          await shutAll();
+        }
       }
-      await nextFrame();
-      await shutAll(dialogs);
-      // What scripts do a moment after the focus came when it had gone again, so it stays: end it with one more blur.
-      for (const el of first) {
-        quietly(() => act(el, "focus", { preventScroll: true }));
-        act(el, "blur");
-      }
-      if (undecided.length) await pause(SLOW_MS); // so that nothing is left of the first look
-      for (const el of undecided) note(el, chain(el).includes(doc) ? await showsLater(el) : "gone meanwhile");
     } finally {
       // each on its own, so that whatever fails leaves the page without the audit's stylesheet
       attempt(() => (held ? act(before, "focus", held) : rewind()));
+      if (held && byFocus.size) { // this one may have opened a dialog once more
+        await slowly();
+        await shutAll();
+        attempt(() => quietly(() => act(before, "focus", held)));
+      }
       attempt(() => { // a text field brings its own selection back with the focus
         if (held && matches(before, "input, textarea")) return;
         if (!picked) selection.removeAllRanges();
@@ -758,7 +805,8 @@
       }
     }
     const skipped = Math.max(controls.length - MAX_FOCUS, 0);
-    return { checked, ...missed.report(), skipped, total: noVisibleStyle.length, noVisibleStyle: noVisibleStyle.slice(0, LIMIT) };
+    return { checked, ...missed.report(), skipped, total: noVisibleStyle.length, noVisibleStyle: noVisibleStyle.slice(0, LIMIT),
+      ...(byFocus.size && { closedDialogs: [...byFocus].slice(0, LIMIT).map(selector) }) };
   };
 
   // The next Tab goes on from where the focus was last: make that the top of the page.

@@ -26,8 +26,8 @@ try {
   const reports = {};
   const settings = { "no-preference": {}, reduce: { reducedMotion: "reduce" }, "forced-colors": { forcedColors: "active", colorScheme: "dark" } };
   for (const file of pages) {
-    for (const [name, options] of Object.entries(settings)) {
-      if (name === "forced-colors" && !/good-site|well-designed|audit-dark|audit-forced/.test(file)) continue;
+    await Promise.all(Object.entries(settings).map(async ([name, options]) => {
+      if (name === "forced-colors" && !/good-site|well-designed|audit-dark|audit-forced/.test(file)) return;
       const context = await browser.newContext({ viewport: { width: 375, height: 700 }, ...options });
       const page = await context.newPage();
       await page.route(/^https?:/, (route) => route.abort()); // fixtures must not use the network
@@ -55,7 +55,7 @@ try {
       report.nextTab = await page.evaluate(() => Object.getOwnPropertyDescriptor(Document.prototype, "activeElement").get.call(document)?.getAttribute?.("id"));
       reports[`${require("path").basename(require("path").dirname(file))}:${name}`] = report;
       await context.close();
-    }
+    }));
   }
   await browser.close();
   process.stdout.write(JSON.stringify(reports));

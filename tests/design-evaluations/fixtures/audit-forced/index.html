@@ -16,6 +16,9 @@
   #yes-thick-edge:focus { border-width: 4px; }
   #yes-system-colour:focus { background: Highlight; }
   #yes-exempt:focus { forced-color-adjust: none; background: #00f; }
+  .line { text-decoration: underline #ccc 3px; }
+  #yes-exempt-line { forced-color-adjust: none; }
+  #no-line:focus, #yes-exempt-line:focus { text-decoration-color: #00f; }
 </style>
 </head>
 <body>
@@ -29,6 +32,8 @@
   <a class="edge" id="yes-thick-edge" href="#e">Edge</a>
   <a class="edge" id="yes-system-colour" href="#f">System</a>
   <a class="edge" id="yes-exempt" href="#g">Exempt</a>
+  <a class="edge line" id="no-line" href="#h">Line</a>
+  <a class="edge line" id="yes-exempt-line" href="#i">Exempt line</a>
   <button id="no-button-without-edge">Shadow</button>
   <button class="edge" id="yes-button-with-edge">Edge</button><!-- the browser draws it in the highlight colour -->
 </p>

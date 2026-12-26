@@ -7,30 +7,46 @@
 <style>
   body { margin: 1rem; font: 16px/1.5 sans-serif; color: #111; background: #fff; }
   button, input { min-height: 2rem; padding: .5rem 1rem; border: 1px solid #666; outline: none; color: #111; background: #fff; }
-  .lit, #yes-ring-and-class:focus { box-shadow: 0 0 0 3px #00f; }
+  .lit, #yes-ring-and-class:focus, #yes-ring-and-dialog:focus { box-shadow: 0 0 0 3px #00f; }
 </style>
 </head>
 <body>
 <h1>Dialogs that the focus opens, and one that it does not</h1>
-<!-- ids: "no-" has no visible focus style, "yes-" has one -->
+<!-- ids: "no-" has no visible focus style, "yes-" has one. A dialog that stays open would lock those behind it -->
+<p><button id="no-style">Start</button></p>
 <p><input id="opens-at-once" aria-label="Search"></p>
 <p><input id="opens-again" aria-label="Go to"></p>
-<p><button id="no-style">Start</button> <button id="yes-class">Stop</button> <button id="yes-ring-and-class">Send</button></p>
+<p><button id="yes-class">Stop</button> <button id="yes-ring-and-class">Send</button></p>
+<p><input id="opens-later" aria-label="Date"></p>
+<p><button id="no-style-either">Leave</button></p>
+<p><input id="yes-ring-and-dialog" aria-label="Name"></p>
+<p><button id="no-style-at-all">Close</button></p>
 <dialog id="palette"><input class="lit" aria-label="Search everywhere"></dialog>
 <dialog id="places"><p>Places</p></dialog>
+<dialog id="days"><p>Days</p></dialog>
+<dialog id="hints"><p>First and last name</p></dialog>
 <dialog id="news"><p>Your session ends in a minute</p></dialog>
 <script>
   const at = (id) => document.getElementById(id);
   const on = (id, focus, blur) => { at(id).addEventListener("focus", focus); at(id).addEventListener("blur", blur); };
-  on("opens-at-once", () => at("palette").showModal(), () => {});
-  // each time it is closed, the page gives the field the focus back, as many libraries do, and that opens it once more
+  const open = (id) => at(id).open || at(id).showModal();
+  on("opens-at-once", () => open("palette"), () => {});
+  // the reader is in this field already, and has closed its dialog. Each second time that somebody does so, the page gives
+  // the field the focus back, as many libraries do, and that opens it once more
+  at("opens-again").focus();
   let again = false;
-  on("opens-again", () => Promise.resolve().then(() => at("places").open || at("places").showModal()), () => {});
+  on("opens-again", () => Promise.resolve().then(() => open("places")), () => {});
   at("places").addEventListener("close", () => { again = !again; if (again) at("opens-again").focus(); });
+  // these take their time; and the first of them comes back once
+  let back = true;
+  on("opens-later", () => setTimeout(open, 60, "days"), () => {});
+  at("days").addEventListener("close", () => { if (back) open("days"); back = false; });
+  on("yes-ring-and-dialog", (e) => setTimeout(() => { e.target.classList.add("lit"); open("hints"); }, 60), (e) => e.target.classList.remove("lit"));
   // a style that comes a moment after the focus and goes at once with it
   for (const id of ["yes-class", "yes-ring-and-class"]) on(id, (e) => requestAnimationFrame(() => e.target.classList.add("lit")), (e) => e.target.classList.remove("lit"));
-  // the page's own dialog, which has nothing to do with the focus: nobody but the reader closes it
-  addEventListener("focus", () => setTimeout(() => at("news").show(), 120), { capture: true, once: true });
+  // the page's own dialog opens when each control has had the focus: nobody but the reader closes it
+  let blurs = 0;
+  on("no-style", () => {}, () => { if (++blurs === 2) at("news").show(); });
   at("news").addEventListener("close", () => { document.title = "closed by somebody"; });
 </script>
 </body>

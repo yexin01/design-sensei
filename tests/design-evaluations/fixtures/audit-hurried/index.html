@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A page that takes too long</title>
+<style>
+  body { margin: 1rem; font: 16px/1.5 sans-serif; color: #111; background: #fff; }
+  button { min-height: 2rem; padding: .5rem 1rem; border: 1px solid #666; outline: none; color: #111; background: #fff; }
+  .lit, #yes-takes-long:focus, #yes-ring:focus { box-shadow: 0 0 0 3px #00f; }
+</style>
+</head>
+<body>
+<h1>A page that takes too long</h1>
+<!-- ids: "no-" has no visible focus style, "yes-" has one. The time for second looks is over after "yes-ends-it" -->
+<p><button id="no-style">Start</button></p>
+<p id="group"><button id="yes-in-a-group">Left</button> <button id="yes-in-a-group-too">Right</button></p>
+<p><button id="yes-ends-it">First</button></p>
+<p><button id="second">Second</button></p>
+<p><button id="yes-ring">Ring</button></p>
+<p><button id="third">Third</button></p>
+<p><button id="yes-takes-long">Long</button></p>
+<script>
+  const clock = performance.now.bind(performance);
+  let ahead = 0, times = 0;
+  performance.now = () => clock() + ahead;
+  const on = (el, focus, blur) => { el.addEventListener("focusin", focus); el.addEventListener("focusout", blur); };
+  const late = (el, ms) => on(el, () => setTimeout(() => el.classList.add("lit"), ms), () => el.classList.remove("lit"));
+  let timer; // nothing happens around this one that would be worth to wait for
+  on(document.getElementById("no-style"), () => { timer = setTimeout(() => { document.title = "held too long by somebody"; }, 200); }, () => clearTimeout(timer));
+  for (const id of ["yes-ends-it", "second", "third"]) late(document.getElementById(id), 60);
+  on(document.getElementById("yes-ends-it"), () => { if (++times === 2) ahead = 60000; }, () => {});
+  // this style is there soon after the first round, because that takes so long, and not in the frame after a focus
+  late(document.getElementById("group"), 30);
+  on(document.getElementById("yes-takes-long"), () => { for (const end = clock() + 60; clock() < end;); }, () => {});
+</script>
+</body>
+</html>

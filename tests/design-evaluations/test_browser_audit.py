@@ -16,8 +16,8 @@ HERE = Path(__file__).resolve().parent
 AUDIT = ROOT / "skills" / "design-sensei" / "scripts" / "browser-audit.js"
 PAGES = ("browser-audit", "bad-site", "good-site", "well-designed", "audit-cases", "app-shell", "many-elements", "huge-page")
 PAGES += ("audit-forms", "audit-broken", "audit-dark", "audit-rtl", "audit-findings", "audit-focus", "audit-csp", "audit-busy")
-PAGES += ("audit-dialogs", "audit-modal", "audit-forced")
-CHANGE_BY_THEMSELVES = ("audit-busy", "audit-dialogs", "audit-modal")
+PAGES += ("audit-dialogs", "audit-modal", "audit-forced", "audit-scripts", "audit-quick", "audit-hurried")
+CHANGE_BY_THEMSELVES = ("audit-busy", "audit-dialogs", "audit-modal", "audit-hurried")
 OTHER_PAGES = (("svg-page", "index.svg"),)
 UNAVAILABLE = 77
 
@@ -223,17 +223,29 @@ class BrowserAuditTests(unittest.TestCase):
 
     def test_dialogs_that_the_focus_opens_are_closed_and_those_of_the_page_stay(self):
         for motion in ("no-preference", "reduce"):
-            self.assert_focus("audit-dialogs", {"a dialog opens when it gets the focus": 2}, motion)
+            self.assert_focus("audit-dialogs", {"a dialog opens when it gets the focus": 3}, motion)
             report = self.report("audit-dialogs", motion)
             self.assertEqual((report["openDialogs"], report["stillLit"]), (["news"], []))
+            self.assertEqual(sorted(report["focus"]["closedDialogs"]), ["dialog#days", "dialog#hints", "dialog#palette", "dialog#places"])
             self.assertNotIn("somebody", report["title"])
 
     def test_what_a_dialog_of_the_page_locks_is_unverified(self):
         for motion in ("no-preference", "reduce"):
-            self.assert_focus("audit-modal", {"behind an open dialog": 2}, motion)
+            self.assert_focus("audit-modal", {"behind an open dialog": 2, "could not be focused": 1}, motion)
             report = self.report("audit-modal", motion)
-            self.assertEqual(report["openDialogs"], ["question"])
+            self.assertEqual(report["openDialogs"], ["hint", "question"])
             self.assertNotIn("somebody", report["title"])
+
+    def test_what_scripts_do_about_the_focus_is_seen_and_ended(self):
+        for motion in ("no-preference", "reduce"):  # that nothing of it stays is part of the first test
+            for page in ("audit-scripts", "audit-quick"):
+                self.assert_focus(page, {"a dialog opens when it gets the focus": 1}, motion)
+                self.assertEqual(self.report(page, motion)["openDialogs"], [])
+
+    def test_the_time_for_second_looks_is_limited(self):
+        for motion in ("no-preference", "reduce"):
+            self.assert_focus("audit-hurried", {"no time was left for a second look": 2}, motion)
+            self.assertNotIn("somebody", self.report("audit-hurried", motion)["title"])
 
     def test_forced_colours_draw_no_shadows_and_no_colours_of_the_page(self):
         self.assert_focus("audit-forced", {}, "forced-colors")
