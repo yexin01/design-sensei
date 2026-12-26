@@ -63,6 +63,7 @@ export function FilterSheet({ children }: { children: React.ReactNode }) {
   display: flex; flex-direction: column;
   width: 100%; max-height: calc(100dvh - 1rem); padding: 1rem;
   background: Canvas; color: CanvasText; border-radius: 1rem 1rem 0 0;
+  border: 1px solid transparent;          /* the sheet's edge in forced colours */
   padding-bottom: max(1rem, calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y)));
   transform: translateY(calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y)));
   transition: transform 450ms cubic-bezier(0.32, 0.72, 0, 1);

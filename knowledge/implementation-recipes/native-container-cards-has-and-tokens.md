@@ -4,7 +4,7 @@ kind: recipe
 summary: "A card that changes layout by its own width, reacts to a checkbox inside it through :has(), and takes its colours from light-dark() and oklch() tokens with derived hover and tint values."
 source_ids: [web-features]
 pattern_ids: [container-query-card, has-parent-state, light-dark-oklch-tokens]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Cards with container queries, :has() and colour tokens
@@ -43,6 +43,7 @@ One card component that works in a sidebar and in a wide column, shows a selecte
     --text: light-dark(oklch(22% 0.02 264), oklch(94% 0.01 264));
     --tint: color-mix(in oklch, var(--brand) 14%, var(--surface));
     --brand-hover: oklch(from var(--brand) calc(l - 0.08) c h);
+    --link: light-dark(oklch(48% 0.18 264), oklch(80% 0.11 264)); /* the brand itself is too dim on the dark tint */
   }
   body { margin: 2rem; background: var(--surface); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
   .slot { container-type: inline-size; max-inline-size: 36rem; }
@@ -51,8 +52,8 @@ One card component that works in a sidebar and in a wide column, shows a selecte
   @container (inline-size > 28rem) { .card { grid-template-columns: 10rem 1fr; } }
   .card:has(input:checked) { border-color: var(--brand); background: var(--tint); }
   .card:has(input:focus-visible) { outline: 3px solid var(--brand-hover); outline-offset: 2px; }
-  a { color: var(--brand); }
-  a:hover { color: var(--brand-hover); }
+  a { color: var(--link); }
+  a:hover { text-decoration-thickness: 2px; }
 </style>
 </head>
 <body>

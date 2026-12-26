@@ -115,6 +115,8 @@ export function ProjectTabs() {
 .indicator { position: absolute; inset: 0; border-radius: inherit; background: color-mix(in oklab, currentColor 12%, transparent); }
 .tab-label { position: relative; }
 .panel { position: relative; }  /* popLayout places the leaving element against this box */
+/* forced colours drop the tint, so the highlight needs a border */
+@media (forced-colors: active) { .indicator { border: 2px solid Highlight; } }
 ```
 
 ## Reduced motion

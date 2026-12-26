@@ -59,7 +59,8 @@ dialog.querySelector('form')!.addEventListener('submit', (event) => { event.prev
 ```
 
 ```css
-dialog { border: 0; border-radius: 1rem; padding: 1.5rem; max-width: min(32rem, calc(100vw - 2rem)); }
+/* the transparent border becomes the dialog's edge in forced colours */
+dialog { border: 1px solid transparent; border-radius: 1rem; padding: 1.5rem; max-width: min(32rem, calc(100vw - 2rem)); }
 dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 ```
 
