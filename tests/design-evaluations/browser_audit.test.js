@@ -27,7 +27,7 @@ try {
   const settings = { "no-preference": {}, reduce: { reducedMotion: "reduce" }, "forced-colors": { forcedColors: "active", colorScheme: "dark" } };
   for (const file of pages) {
     for (const [name, options] of Object.entries(settings)) {
-      if (name === "forced-colors" && !/good-site|well-designed|audit-dark/.test(file)) continue;
+      if (name === "forced-colors" && !/good-site|well-designed|audit-dark|audit-forced/.test(file)) continue;
       const context = await browser.newContext({ viewport: { width: 375, height: 700 }, ...options });
       const page = await context.newPage();
       await page.route(/^https?:/, (route) => route.abort()); // fixtures must not use the network
@@ -43,6 +43,9 @@ try {
       const report = await page.evaluate(audit).catch((error) => ({ crashed: String(error) }));
       const after = [await page.content(), await state()];
       report.pageUnchanged = before.join() === after.join();
+      report.openDialogs = await page.locator("dialog[open]").evaluateAll((list) => list.map((dialog) => dialog.id));
+      report.title = await page.title();
+      report.stillLit = await page.locator("body > p .lit").evaluateAll((list) => list.map((el) => el.id));
       report.sheetsLeft = await page.evaluate(() => {
         const read = (proto, name, of) => Object.getOwnPropertyDescriptor(proto, name).get.call(of); // past named form fields
         return [...document.querySelectorAll("*")].reduce((n, el) => n + (read(Element.prototype, "shadowRoot", el)?.adoptedStyleSheets.length || 0),

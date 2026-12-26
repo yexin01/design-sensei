@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus styles in forced colours</title>
+<style>
+  body { margin: 1rem; font: 16px/1.5 sans-serif; color: #111; background: #fff; }
+  a, button { display: inline-block; min-height: 2rem; padding: .5rem 1rem; outline: none; color: #111; background: #fff; }
+  .edge { border: 1px solid #666; }
+  button:not(.edge) { border: 0; }
+  #no-shadow:focus, #yes-button-with-edge:focus, #no-button-without-edge:focus { box-shadow: 0 0 0 3px #00f; }
+  #no-colours:focus { color: #fff; background: #00f; border-color: #00f; }
+  #no-gradient:focus { background-image: linear-gradient(#aaf, #00f); }
+  #yes-clear-outline:focus { outline: 3px solid transparent; }
+  #yes-thick-edge:focus { border-width: 4px; }
+  #yes-system-colour:focus { background: Highlight; }
+  #yes-exempt:focus { forced-color-adjust: none; background: #00f; }
+</style>
+</head>
+<body>
+<h1>Focus styles in forced colours</h1>
+<!-- ids: "no-" shows no focus in forced colours, "yes-" does -->
+<p>
+  <a class="edge" id="no-shadow" href="#a">Shadow</a>
+  <a class="edge" id="no-colours" href="#b">Colours</a>
+  <a class="edge" id="no-gradient" href="#c">Gradient</a>
+  <a class="edge" id="yes-clear-outline" href="#d">Outline</a>
+  <a class="edge" id="yes-thick-edge" href="#e">Edge</a>
+  <a class="edge" id="yes-system-colour" href="#f">System</a>
+  <a class="edge" id="yes-exempt" href="#g">Exempt</a>
+  <button id="no-button-without-edge">Shadow</button>
+  <button class="edge" id="yes-button-with-edge">Edge</button><!-- the browser draws it in the highlight colour -->
+</p>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A page that asks something in between</title>
+<style>
+  body { margin: 1rem; font: 16px/1.5 sans-serif; color: #111; background: #fff; }
+  button { min-height: 2rem; padding: .5rem 1rem; border: 1px solid #666; outline: none; color: #111; background: #fff; }
+  #yes-ring:focus { box-shadow: 0 0 0 3px #00f; }
+</style>
+</head>
+<body>
+<h1>A page that asks something in between</h1>
+<p><button id="yes-ring">Send</button> <button id="behind-one">Start</button> <button id="behind-two">Stop</button></p>
+<dialog id="question"><p>Are you still there?</p><button>Yes</button></dialog>
+<script>
+  const question = document.getElementById("question");
+  addEventListener("focus", () => setTimeout(() => question.showModal(), 120), { capture: true, once: true });
+  question.addEventListener("close", () => { document.title = "closed by somebody"; });
+</script>
+</body>
+</html>

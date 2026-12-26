@@ -16,7 +16,8 @@ HERE = Path(__file__).resolve().parent
 AUDIT = ROOT / "skills" / "design-sensei" / "scripts" / "browser-audit.js"
 PAGES = ("browser-audit", "bad-site", "good-site", "well-designed", "audit-cases", "app-shell", "many-elements", "huge-page")
 PAGES += ("audit-forms", "audit-broken", "audit-dark", "audit-rtl", "audit-findings", "audit-focus", "audit-csp", "audit-busy")
-CHANGE_BY_THEMSELVES = ("audit-busy",)
+PAGES += ("audit-dialogs", "audit-modal", "audit-forced")
+CHANGE_BY_THEMSELVES = ("audit-busy", "audit-dialogs", "audit-modal")
 OTHER_PAGES = (("svg-page", "index.svg"),)
 UNAVAILABLE = 77
 
@@ -203,20 +204,39 @@ class BrowserAuditTests(unittest.TestCase):
         focus = self.report("audit-findings")["focus"]
         self.assertEqual(self.ids(focus["noVisibleStyle"]), ["bare", "custom-bare", "deferred"])
 
+    def assert_focus(self, page, reasons, motion="no-preference"):
+        """That the audit reports the controls whose id says "no-", and has checked those with "yes-" as well."""
+        focus = self.report(page, motion)["focus"]
+        text = (HERE / "fixtures" / page / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(self.ids(focus["noVisibleStyle"]), sorted(re.findall(r' id="(no-[\w-]+)"', text)))
+        self.assertEqual(focus.get("reasons", {}), reasons)
+        self.assertEqual(focus["checked"], len(re.findall(r' id="(?:no|yes)-', text)))
+
     def test_a_focus_style_counts_only_when_it_can_be_seen(self):
-        report = self.report("audit-focus")
-        page = (HERE / "fixtures" / "audit-focus" / "index.html").read_text(encoding="utf-8")
-        self.assertEqual(self.ids(report["focus"]["noVisibleStyle"]), sorted(re.findall(r' id="(no-[\w-]+)"', page)))
-        self.assertEqual(report["focus"]["reasons"], {"a part that the browser draws may show it": 2})
-        self.assertEqual(report["nextTab"], "yes-ring")
+        self.assert_focus("audit-focus", {"a part that the browser draws may show it": 2})
+        self.assertEqual(self.report("audit-focus")["nextTab"], "yes-ring")
 
     def test_a_page_that_is_never_still_hides_no_missing_focus_style(self):
+        for motion in ("no-preference", "reduce"):  # the dialog was closed again: the rest could be checked
+            self.assert_focus("audit-busy", {"a dialog opens when it gets the focus": 1, "something around it keeps changing": 1}, motion)
+            self.assertNotIn("somebody", self.report("audit-busy", motion)["title"])
+
+    def test_dialogs_that_the_focus_opens_are_closed_and_those_of_the_page_stay(self):
         for motion in ("no-preference", "reduce"):
-            focus = self.report("audit-busy", motion)["focus"]
-            page = (HERE / "fixtures" / "audit-busy" / "index.html").read_text(encoding="utf-8")
-            self.assertEqual(self.ids(focus["noVisibleStyle"]), sorted(re.findall(r' id="(no-[\w-]+)"', page)))
-            self.assertEqual(focus["reasons"], {"a dialog opens when it gets the focus": 1})  # and it was closed again: the rest could be checked
-            self.assertEqual(focus["checked"], len(re.findall(r' id="(?:no|yes)-', page)))
+            self.assert_focus("audit-dialogs", {"a dialog opens when it gets the focus": 2}, motion)
+            report = self.report("audit-dialogs", motion)
+            self.assertEqual((report["openDialogs"], report["stillLit"]), (["news"], []))
+            self.assertNotIn("somebody", report["title"])
+
+    def test_what_a_dialog_of_the_page_locks_is_unverified(self):
+        for motion in ("no-preference", "reduce"):
+            self.assert_focus("audit-modal", {"behind an open dialog": 2}, motion)
+            report = self.report("audit-modal", motion)
+            self.assertEqual(report["openDialogs"], ["question"])
+            self.assertNotIn("somebody", report["title"])
+
+    def test_forced_colours_draw_no_shadows_and_no_colours_of_the_page(self):
+        self.assert_focus("audit-forced", {}, "forced-colors")
 
     def test_what_moves_inside_a_component_is_found(self):
         self.assertEqual([m["selector"] for m in self.report("audit-focus")["motion"]["moving"]], ["x-card >>> p"])

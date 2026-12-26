@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dialogs that the focus opens, and one that it does not</title>
+<style>
+  body { margin: 1rem; font: 16px/1.5 sans-serif; color: #111; background: #fff; }
+  button, input { min-height: 2rem; padding: .5rem 1rem; border: 1px solid #666; outline: none; color: #111; background: #fff; }
+  .lit, #yes-ring-and-class:focus { box-shadow: 0 0 0 3px #00f; }
+</style>
+</head>
+<body>
+<h1>Dialogs that the focus opens, and one that it does not</h1>
+<!-- ids: "no-" has no visible focus style, "yes-" has one -->
+<p><input id="opens-at-once" aria-label="Search"></p>
+<p><input id="opens-again" aria-label="Go to"></p>
+<p><button id="no-style">Start</button> <button id="yes-class">Stop</button> <button id="yes-ring-and-class">Send</button></p>
+<dialog id="palette"><input class="lit" aria-label="Search everywhere"></dialog>
+<dialog id="places"><p>Places</p></dialog>
+<dialog id="news"><p>Your session ends in a minute</p></dialog>
+<script>
+  const at = (id) => document.getElementById(id);
+  const on = (id, focus, blur) => { at(id).addEventListener("focus", focus); at(id).addEventListener("blur", blur); };
+  on("opens-at-once", () => at("palette").showModal(), () => {});
+  // each time it is closed, the page gives the field the focus back, as many libraries do, and that opens it once more
+  let again = false;
+  on("opens-again", () => Promise.resolve().then(() => at("places").open || at("places").showModal()), () => {});
+  at("places").addEventListener("close", () => { again = !again; if (again) at("opens-again").focus(); });
+  // a style that comes a moment after the focus and goes at once with it
+  for (const id of ["yes-class", "yes-ring-and-class"]) on(id, (e) => requestAnimationFrame(() => e.target.classList.add("lit")), (e) => e.target.classList.remove("lit"));
+  // the page's own dialog, which has nothing to do with the focus: nobody but the reader closes it
+  addEventListener("focus", () => setTimeout(() => at("news").show(), 120), { capture: true, once: true });
+  at("news").addEventListener("close", () => { document.title = "closed by somebody"; });
+</script>
+</body>
+</html>
