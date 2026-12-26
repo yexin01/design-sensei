@@ -31,7 +31,8 @@ A slow organic gradient behind a hero with a CSS gradient that looks right witho
 import { useEffect, useState } from 'react';
 import { MeshGradient } from '@paper-design/shaders-react';
 
-const colors = ['#0b1020', '#3b5bdb', '#7950f2', '#a5d8ff'];
+// White text is at least 4.5:1 on each of these; a pale stop would break that where the text sits over it.
+const colors = ['#0b1020', '#3b5bdb', '#7950f2', '#4263eb'];
 const fallback = `linear-gradient(135deg, ${colors[0]}, ${colors[1]} 40%, ${colors[2]} 70%, ${colors[3]})`;
 
 function useCanUseWebGL2() {
@@ -98,7 +99,7 @@ createRoot(document.getElementById('root')).render(
 - [ ] With WebGL2 disabled the CSS gradient shows and no error is logged.
 - [ ] Reduced motion shows a still frame.
 - [ ] `maxPixelCount` keeps the drawing buffer bounded on large screens.
-- [ ] Heading contrast passes against the lightest colour.
+- [ ] Text contrast is at least 4.5:1 against the lightest colour.
 - [ ] The NOTICE credit is in your third-party notices.
 
 ## Upstream references

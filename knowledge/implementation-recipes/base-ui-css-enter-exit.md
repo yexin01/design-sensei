@@ -51,6 +51,7 @@ export function ArchiveDialog({ onConfirm }: { onConfirm: () => void }) {
   position: fixed; top: 50%; left: 50%; translate: -50% -50%;
   box-sizing: border-box; width: min(28rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto;
   padding: 1.5rem; border-radius: 0.75rem; background: Canvas; color: CanvasText;
+  border: 1px solid transparent; /* the popup's edge in forced colours */
   transition: opacity 150ms ease, scale 150ms ease;
 }
 .backdrop[data-starting-style], .backdrop[data-ending-style],

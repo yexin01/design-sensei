@@ -214,7 +214,7 @@ export function startGradientBackground(canvas, opts = {}) {
 
 ### A4. Choose colours for the text on top
 
-One text colour has to work across the whole animation. I rendered two palettes and measured white text against every sampled pixel of a frame: the dark palette above never fell below 7.2 : 1, whereas a palette ending in a light peach (`#f4b6a6`) fell to 1.7 : 1. If you want a light end, put the text on a card or use dark text on an all-light palette. Also avoid mixing complementary hues directly (navy into orange gave a muddy grey in my first test); add a mid-tone or pick analogous colours.
+One text colour has to work across the whole animation. I rendered two palettes and measured white text against every sampled pixel of a frame: the dark palette above never fell below 7.1 : 1, whereas a palette ending in a light peach (`#f4b6a6`) fell to 1.7 : 1. If you want a light end, put the text on a card or use dark text on an all-light palette. Also avoid mixing complementary hues directly (navy into orange gave a muddy grey in my first test); add a mid-tone or pick analogous colours.
 
 ### A5. Tune
 
