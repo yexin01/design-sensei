@@ -81,8 +81,9 @@ def _gradient_values(entry: StyleEntry):
 def _purple_gradients(ctx: Context, variables: Dict[str, str]) -> None:
     for entry in ctx.entries:
         for d in _gradient_values(entry):
-            stops = _stops(d.value, variables)
-            if any(map(_is_purple, stops)) and sum(1 for s in stops if _is_purple(s) or _is_companion(s)) >= 2:
+            # one gradient of only these hues: a rainbow or a mesh of single colours is something else
+            layers = (_stops(layer, variables) for layer in cssscan.split_list(d.value))
+            if any(len(stops) >= 2 and any(map(_is_purple, stops)) and all(_is_purple(s) or _is_companion(s) for s in stops) for stops in layers):
                 ctx.add("SLOP-001", entry.source.rel, d.line, _heuristic("indigo/violet/purple gradient on %s" % entry.rule.selectors[0]))
     for source, node in ctx.nodes():
         utilities = [u for _, u in map(split_variants, ctx.tokens(node))]
@@ -201,10 +202,11 @@ def _hero_and_three_cards(ctx: Context) -> None:
 def _card_like(ctx: Context, node: Node) -> bool:
     if node.name == "Card":
         return True
-    tokens = ctx.tokens(node)
-    if any(_CARD_CLASS.search(t) and "__" not in t for t in tokens):
+    if node.lname in ("button", "input", "select", "textarea"):
+        return False
+    utilities = {u for v, u in map(split_variants, ctx.tokens(node)) if not v}
+    if any(_CARD_CLASS.search(u) and "__" not in u for u in utilities):
         return True
-    utilities = {u for v, u in map(split_variants, tokens) if not v}
     return (any(u.startswith("rounded") for u in utilities) and any(u == "shadow" or u.startswith("shadow-") and u != "shadow-none" for u in utilities)
             and "border" in utilities)
 

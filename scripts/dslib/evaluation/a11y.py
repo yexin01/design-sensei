@@ -39,7 +39,7 @@ def _indicators(entry: StyleEntry) -> List[cssscan.Decl]:
         if value in ("none", "0", "transparent", "inherit", "initial", "unset"):
             continue
         if d.prop == "outline":
-            if not removes_outline(d) and "transparent" not in value:
+            if not removes_outline(d) and "transparent" not in cssscan.tokens(value):  # color-mix(..., transparent) draws
                 out.append(d)
         elif d.prop in ("box-shadow", "text-decoration", "text-decoration-line", "background", "background-color") or d.prop.startswith("border") and "radius" not in d.prop:
             out.append(d)
@@ -76,7 +76,7 @@ def _focus_heads(candidate: str) -> List[Tuple[List[str], bool]]:
     heads = []  # type: List[Tuple[List[str], bool]]
     for i in range(0, len(pieces), 2):
         if _FOCUS_PSEUDO.search(pieces[i]):
-            stripped = _FOCUS_PSEUDO.sub("", "".join(pieces[:i + 1]))
+            stripped = re.sub(r"::?(?:before|after)(?![-\w])", "", _FOCUS_PSEUDO.sub("", "".join(pieces[:i + 1])))  # drawn on the element
             stripped = re.sub(r":where\(\s*\)|:is\(\s*\)", "", stripped).strip()
             if not stripped or stripped.endswith((">", "+", "~")):
                 stripped += "*"
@@ -222,7 +222,8 @@ def _outlines(ctx: Context) -> None:
         if not line:
             continue
         for selector in entry.rule.selectors:
-            if ":not(:focus-visible)" in selector.replace(" ", "") or re.search(r"""tabindex=["']?-1""", selector) or not _focusable(selector):
+            if (":not(:focus-visible)" in selector.replace(" ", "") or re.search(r"""tabindex=["']?-1""", selector)
+                    or not any(map(_focusable, expand_is(selector)))):
                 continue
             if not _replaced(candidates, entry, selector):
                 shown = re.sub(r"[\w-]*\.__styled_\d+", "a styled component", selector)

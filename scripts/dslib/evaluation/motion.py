@@ -15,7 +15,7 @@ from __future__ import annotations
 import itertools
 import posixpath
 import re
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Callable, Dict, List, Optional, Set, Tuple
 
 from .. import cssscan
 from .common import (MAX_CANDIDATES, SelectorIndex, class_tokens, closing, covers, inline_decls, last_value, parse_selector, seconds, specificity,
@@ -49,7 +49,7 @@ def _animation_parts(value: str) -> List[Tuple[str, Optional[float], bool]]:
                 continue
             else:
                 name = token.strip("\"'")
-        if name:
+        if name and "paused" not in item.lower().split():  # a paused animation waits for whatever starts it
             out.append((name, duration, infinite))
     return out
 
@@ -189,9 +189,11 @@ class _Motion(object):
                 continue
             count = last_value(entry.rule.decls, "animation-iteration-count")
             infinite_count = bool(count and "infinite" in count.value.lower())
+            state = last_value(entry.rule.decls, "animation-play-state")
+            paused = bool(state and state.value.strip().lower() == "paused")
             for d in entry.rule.decls:
                 value = d.value.lower()
-                if d.prop in ("animation", "animation-name"):
+                if d.prop in ("animation", "animation-name") and not paused:
                     parts = _animation_parts(d.value) if d.prop == "animation" else [(n, None, False) for n in cssscan.split_list(d.value) if n.lower() != "none"]
                     for name, duration, infinite in parts:
                         infinite = infinite or infinite_count
@@ -226,6 +228,9 @@ class _Motion(object):
         ctx, rel = self.ctx, entry.source.rel
         if d.prop == "transition":
             parts = _transition_parts(d.value)
+            named = last_value(entry.rule.decls, "transition-property")
+            if named and entry.rule.decls.index(named) > entry.rule.decls.index(d):  # it replaces the "all"
+                parts = [part for part in parts if part[0] != "all"]
         else:
             durations = [seconds(v) for v in cssscan.split_list(last_value(entry.rule.decls, "transition-duration").value)] if last_value(entry.rule.decls, "transition-duration") else [None]
             parts = [(p.lower(), durations[0]) for p in cssscan.split_list(d.value) if p.lower() not in ("none", "initial", "inherit", "unset")]
@@ -233,7 +238,7 @@ class _Motion(object):
         for prop, duration in parts:
             if prop == "all":
                 ctx.add("MOT-005", rel, d.line, "transition on all properties (%s)" % entry.rule.selectors[0])
-            elif LAYOUT_PROP.match(prop):
+            elif LAYOUT_PROP.match(prop) and duration != 0:  # 0s is a delayed switch, not an animation
                 layout.append(prop)
             if duration and duration > 0.4:
                 slow.append(duration)
@@ -284,10 +289,10 @@ class _Motion(object):
             for d in decls:
                 value = d.value.lower()
                 if d.prop == "transition":
-                    for prop, _ in _transition_parts(value):
+                    for prop, duration in _transition_parts(value):
                         if prop == "all":
                             self.ctx.add("MOT-005", source.rel, d.line, "transition on all properties (inline style)")
-                        elif LAYOUT_PROP.match(prop):
+                        elif LAYOUT_PROP.match(prop) and duration != 0:
                             self.ctx.add("MOT-004", source.rel, d.line, "transition on a layout property (%s)" % prop)
                 elif d.prop == "animation" and any(self.keyframes_move(n) for n, t, _ in _animation_parts(d.value) if t != 0):
                     if not (self.universal["animation"] or self.ctx.project.partial_styles or _handles(source)):
@@ -312,12 +317,12 @@ _JS_EVIDENCE = (
 _RAF = re.compile(r"\brequestAnimationFrame\s*\(\s*([A-Za-z_$][\w$]*)?")
 
 
-def raf_loop_line(code: str) -> int:
-    """Line of a self-rescheduling requestAnimationFrame loop in masked code, or 0."""
+def raf_loop_line(code: str, inside: Callable[[int], bool] = lambda at: True) -> int:
+    """Line of a self-rescheduling requestAnimationFrame loop in masked code that is started ``inside``, or 0."""
     tried = set()  # type: set
     for call in _RAF.finditer(code):
         name = call.group(1)
-        if not name or name in ("function", "async") or name in tried or len(tried) >= MAX_CANDIDATES:
+        if not name or name in ("function", "async") or name in tried or len(tried) >= MAX_CANDIDATES or not inside(call.start()):
             continue
         tried.add(name)  # each definition is searched for once
         definition = re.search(r"\bfunction\s+%s\b|\b(?:const|let|var)\s+%s\s*=\s*(?:async\s*)?(?:function|\()|\b%s\s*=\s*(?:\([^()]*\)|\w+)\s*=>" % ((re.escape(name),) * 3), code)
@@ -445,11 +450,14 @@ def _javascript(ctx: Context, motion: _Motion) -> None:
 def _cleanup(ctx: Context, source: SourceFile) -> None:
     for first, block in source.scan.code_blocks:
         effects = [(m.end(), closing(block, m.end() - 1, "()")) for m in itertools.islice(
-            re.finditer(r"\b(?:useEffect|useLayoutEffect|useIsomorphicLayoutEffect|onMounted|onMount)\s*\(", block), MAX_CANDIDATES)]
+            re.finditer(r"(?:\b(?:useEffect|useLayoutEffect|useIsomorphicLayoutEffect|onMounted|onMount)|\$effect)\s*\(", block), MAX_CANDIDATES)]
 
-        def line_of(pattern: str, first: int = first, block: str = block, effects: list = effects) -> int:
+        def inside(at: int, effects: list = effects) -> bool:
+            return any(a <= at < b for a, b in effects)
+
+        def line_of(pattern: str, first: int = first, block: str = block, inside: Callable = inside) -> int:
             """The line of the first match inside an effect body; 0 when none is."""
-            m = next((m for m in re.finditer(pattern, block) if any(a <= m.start() < b for a, b in effects)), None)
+            m = next((m for m in re.finditer(pattern, block) if inside(m.start())), None)
             return first + block.count("\n", 0, m.start()) if m else 0
 
         code = source.scan.code
@@ -459,7 +467,7 @@ def _cleanup(ctx: Context, source: SourceFile) -> None:
         line = line_of(r"\bgsap\s*\.\s*(?:to|from|fromTo|timeline)\s*\(")
         if line and not re.search(r"\.revert\s*\(|\bgsap\s*\.\s*context\b|\buseGSAP\b|\bkill(?:TweensOf)?\s*\(", code):
             ctx.add("MOT-006", source.rel, line, "GSAP animation created in an effect without revert/kill cleanup", "wrap in gsap.context() or useGSAP and revert on unmount")
-        loop = raf_loop_line(block)
+        loop = raf_loop_line(block, inside)  # a page script has no teardown, only an effect does
         if loop and "cancelAnimationFrame" not in code:
             ctx.add("MOT-006", source.rel, first + loop - 1, "requestAnimationFrame loop without cancelAnimationFrame", "keep the id and cancel it on teardown")
 

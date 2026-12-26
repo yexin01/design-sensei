@@ -77,7 +77,7 @@ CASES = {
     "MOT-001": (css(SPIN), css(SPIN + "@media (prefers-reduced-motion: reduce) { .a { animation: none; } }"), {}),
     "MOT-004": (css(".a { transition: width 0.2s; }"), css(".a { transition: transform 0.2s, opacity 0.2s; }"), {}),
     "MOT-005": (css(".a { transition: all 0.2s; }"), css(".a { transition: color 0.2s; }"), {}),
-    "MOT-006": (js(LOOP), js("let id = 0;\nfunction frame() {\n  id = requestAnimationFrame(frame);\n}\nframe();\nexport const stop = () => cancelAnimationFrame(id);\n"), {}),
+    "MOT-006": (js("useEffect(() => {\n%s}, []);\n" % LOOP), js("let id = 0;\nfunction frame() {\n  id = requestAnimationFrame(frame);\n}\nframe();\nexport const stop = () => cancelAnimationFrame(id);\n"), {}),
     "MOT-007": (css("html { scroll-behavior: smooth; }"), css("@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }"), {}),
     "MOT-008": (css(SPIN), css(".a { transition: color 0.2s; }"), {"motion_intensity": 2}),
     "PERF-001": (page('<img src="a.png" alt="">'), page('<img src="a.png" alt="" width="10" height="10">'), {}),
