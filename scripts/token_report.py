@@ -143,11 +143,14 @@ def measured(report: Dict[str, Any]) -> Dict[str, int]:
 
 
 def load_budgets(layout: Layout) -> Tuple[Dict[str, int], Optional[str]]:
+    """The limits, or why there are none: a limit that cannot be read must fail the check, not drop out of it."""
     path = layout.catalog_dir / BUDGETS_FILE
     if not path.is_file():
         return {}, "no budgets file at %s" % path
-    data = yamlite.load(path) or {}
-    return {k: int(v) for k, v in data.items() if isinstance(v, int)}, None
+    data = yamlite.load(path)
+    if not isinstance(data, dict) or not data or not all(type(v) is int and v > 0 for v in data.values()):
+        return {}, "%s must give each measurement a whole number of tokens" % path
+    return data, None
 
 
 def check_budgets(values: Dict[str, int], budgets: Dict[str, int]) -> List[str]:
@@ -166,7 +169,7 @@ def check_budgets(values: Dict[str, int], budgets: Dict[str, int]) -> List[str]:
 def render_text(report: Dict[str, Any], values: Dict[str, int], budgets: Dict[str, int]) -> str:
     lines = ["Estimated tokens (characters / 4; an estimate, not a tokenizer count)", ""]
     skill = report["skill"]
-    lines.append("SKILL.md: %d total (%d frontmatter, always loaded + %d body, loads on trigger)" % (skill["total"], skill["frontmatter"], skill["body"]))
+    lines.append("SKILL.md: %d total (%d frontmatter, its description is always loaded + %d body, loads on trigger)" % (skill["total"], skill["frontmatter"], skill["body"]))
     for title, group in (("references", "references"), ("playbooks (patterns/)", "playbooks"), ("commands", "commands"), ("agents", "agents")):
         items = report[group]
         lines.append("%s: %d file(s), %d total" % (title, len(items), sum(i["tokens"] for i in items)))

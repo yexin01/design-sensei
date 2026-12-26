@@ -1,9 +1,7 @@
 # Token budgets enforced by `design-sensei tokens --budget-check` (and tests/unit/test_token_report.py).
 # Values are ESTIMATED tokens (characters / 4). Lower a budget when you trim; raise one only on purpose.
 #
-# TARGETS still to reach by trimming (budget stays at today's level until then):
-#   skill_md_body     3000   (SKILL.md body that loads when the skill triggers)
-#   recommend_normal   700   (largest of the four canned briefs)
+# Still to reach by trimming: recommend_normal 700 (the largest of the four canned briefs).
 skill_md_body: 3000
 recommend_normal: 1000
 recommend_brief: 350
