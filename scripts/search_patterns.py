@@ -142,8 +142,19 @@ def _license_info(source_ids: Sequence[str], sources: Mapping[str, Mapping[str, 
     }
 
 
+def _file_license_info(info: Dict[str, Any], source: Mapping[str, Any], parts: Sequence[catalog.Part]) -> Dict[str, Any]:
+    """The licence facts of one file: those of its source, unless it is recorded as being under other terms."""
+    if not parts:
+        return dict(info, license=source["license"])
+    own = catalog.combined_terms(parts)
+    reuse = catalog.reuse_for(own.redistribution_status)
+    status = "pending_verification" if own.redistribution_status == "pending_verification" else "verified"
+    return dict(info, license=own.license, license_note=own.note, license_status=status, redistribution_status=own.redistribution_status, reuse=reuse[0], reuse_guidance=reuse[1])
+
+
 def pattern_entries(layout: Layout, sources: Mapping[str, Mapping[str, Any]]) -> List[Entry]:
     entries = []
+    parts_of = catalog.part_finder(layout, sources)
     for p in catalog.load_patterns(layout):
         sids = list(p.get("source_ids") or [])
         fields = {
@@ -157,6 +168,7 @@ def pattern_entries(layout: Layout, sources: Mapping[str, Mapping[str, Any]]) ->
         info = _license_info(sids, sources)
         payload = dict(p)
         payload.update(info)
+        payload["stricter_files"] = catalog.stricter_files(p, payload["redistribution_status"], parts_of)
         payload["type"] = "pattern"
         phrase = " ".join([p["title"], p.get("summary", ""), " ".join(p.get("use_cases", [])), " ".join(p.get("tags", []))])
         entries.append(Entry("pattern", p["id"], fields, payload, phrase))
@@ -184,6 +196,7 @@ def doc_entries(layout: Layout, sources: Mapping[str, Mapping[str, Any]]) -> Lis
 def file_entries(layout: Layout, sources: Mapping[str, Mapping[str, Any]], index: Mapping[str, Any], behind: Sequence[str] = ()) -> List[Entry]:
     """Entries for indexed files; for a source whose index is ``behind`` its download only those that are still there."""
     entries = []
+    parts_of = catalog.part_finder(layout, sources)
     for sid, sdata in sorted(index.get("sources", {}).items()):
         if sid not in sources:
             continue
@@ -198,7 +211,7 @@ def file_entries(layout: Layout, sources: Mapping[str, Mapping[str, Any]], index
             }
             payload = {"type": "file", "id": "%s:%s" % (sid, f["path"]), "source_id": sid, "path": str(base / f["path"]), "kind": f["kind"],
                        "title": f.get("title"), "tags": f.get("tags", []), "size": f.get("size")}
-            payload.update(info)
+            payload.update(_file_license_info(info, sources[sid], parts_of(sid, f["path"])))
             entries.append(Entry("file", payload["id"], fields, payload, f["path"]))
     return entries
 
@@ -327,7 +340,7 @@ def _format_compact(rank: int, r: Dict[str, Any], detail: str, root: Path, seen:
         lines = [head, "   " + compact.clip(r.get("summary", ""), compact.RESULT_SUMMARY_LIMIT)]
         src = ", ".join("%s %s" % (s["id"], s["license"]) for s in r["sources"]) or "original"
         status = "" if r.get("license_status") == "verified" else " | license %s" % r.get("license_status")
-        lines.append("   %s | reuse: %s%s | %s" % (src, r["reuse"], status, _deps_gpu_line(r)))
+        lines.append("   %s | reuse: %s%s%s | %s" % (src, r["reuse"], " except files with stricter terms (`sources show`)" if r["stricter_files"] else "", status, _deps_gpu_line(r)))
         docs = []  # type: List[str]
         for field, label in (("knowledge_doc_path", "doc"), ("recipe_path", "recipe")):
             if r.get(field):
@@ -354,7 +367,8 @@ def _format_compact(rank: int, r: Dict[str, Any], detail: str, root: Path, seen:
     head = "%d. [file] %s (%s, %s)" % (rank, r["id"], r["kind"], _hit_or_score(r))
     if brief:
         return head
-    return "%s\n   %s | licence status %s | reuse %s" % (head, rel(r["path"]), r["license_status"], r["reuse"])
+    own = "%s, this file only: %s" % (r["license"], r["license_note"]) if r.get("license_note") else "status %s" % r["license_status"]
+    return "%s\n   %s | licence %s | reuse %s" % (head, rel(r["path"]), own, r["reuse"])
 
 
 def _next_hint(results: Sequence[Dict[str, Any]], root: Path) -> str:
@@ -404,6 +418,7 @@ def _format_full(rank: int, r: Dict[str, Any]) -> str:
         lines.append("   " + truncate(r.get("summary", ""), 220))
         src = ", ".join("%s (%s, %s)" % (s["id"], s["license"], s["license_status"]) for s in r["sources"]) or "none (original guidance)"
         lines.append("   sources: %s | reuse: %s" % (src, r["reuse"]))
+        lines += ["   stricter terms: %s" % line for line in r["stricter_files"]]
         perf = r.get("performance") or {}
         acc = r.get("accessibility") or {}
         lines.append("   frameworks: %s | deps: %s | gpu: %s | motion: %s (reduced-motion alt: %s) | status: %s" % (
@@ -423,9 +438,11 @@ def _format_full(rank: int, r: Dict[str, Any]) -> str:
         if r.get("pattern_ids"):
             lines.append("   patterns: %s" % ", ".join(r["pattern_ids"][:8]))
     else:
-        lines.append("%d. [file] %s  (%s, %s)  %s" % (rank, r["id"], r["kind"], r["license"] if "license" in r else "-", _hit_or_score(r)))
+        lines.append("%d. [file] %s  (%s, %s)  %s" % (rank, r["id"], r["kind"], r["license"], _hit_or_score(r)))
         lines.append("   path: %s" % r["path"])
         lines.append("   source: %s | licence status: %s | reuse: %s" % (r["source_id"], r["license_status"], r["reuse"]))
+        if r.get("license_note"):
+            lines.append("   other terms, this file only: %s" % r["license_note"])
     return "\n".join(lines)
 
 
@@ -533,6 +550,7 @@ def _content_hits(layout: Layout, sources: Mapping[str, Mapping[str, Any]], args
     needle = args.query.strip().lower()
     per_source = []  # type: List[List[Dict[str, Any]]]
     linked = []  # type: List[str]
+    parts_of = catalog.part_finder(layout, sources)
     for sid, src in sorted(sources.items()):
         if args.source and sid not in args.source:
             continue
@@ -562,10 +580,12 @@ def _content_hits(layout: Layout, sources: Mapping[str, Mapping[str, Any]], args
                 if idx < 0:
                     continue
                 line_no = text.count("\n", 0, idx) + 1
-                item = {"type": "file", "id": "%s:%s" % (sid, full.relative_to(root).as_posix()), "source_id": sid, "path": str(full), "kind": "content-match",
+                rel = full.relative_to(root).as_posix()
+                item = {"type": "file", "id": "%s:%s" % (sid, rel), "source_id": sid, "path": str(full), "kind": "content-match",
                         "title": "line %d" % line_no, "tags": [], "score": 0.0, "size": None}
-                item.update(info)
-                hits.append(item)
+                item.update(_file_license_info(info, src, parts_of(sid, rel)))
+                if passes_filters(item, args):
+                    hits.append(item)
                 if len(hits) >= CONTENT_PER_SOURCE:
                     break
             if len(hits) >= CONTENT_PER_SOURCE:

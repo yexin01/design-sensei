@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 import pickle
+import posixpath
 import re
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Mapping, NamedTuple, Optional, Sequence, Tuple
 
 from . import filelock, gitops, yamlite
 from .paths import SOURCES_DIRNAME, Layout
@@ -22,6 +23,8 @@ REUSE_GUIDANCE = {
     "unresolved": ("reimplement_only", "No license granted: study the idea, do not copy code or assets; reimplement independently."),
     "reference_only": ("reference_only", "Link and describe only: do not copy or redistribute any of its content."),
 }
+
+FREE_LICENSE_CLASSES = ("permissive", "public_domain")  # classes in the policy table of licenses.yaml that allow copying with the notice
 
 SOURCE_TYPES_WITHOUT_CLONE = ("website", "article", "documentation_site")
 
@@ -164,6 +167,55 @@ def license_exceptions(source_ids: Iterable[str], sources: Mapping[str, Mapping[
             if isinstance(item, dict):
                 out.append("`%s:%s` (%s): %s" % (sid, item.get("path"), item.get("license"), item.get("note")))
     return out
+
+
+class Part(NamedTuple):
+    """A file or folder of a source that is not under the source's own licence."""
+
+    path: str
+    license: str
+    note: str
+    redistribution_status: str
+
+
+def part_finder(layout: Layout, sources: Mapping[str, Mapping[str, Any]]) -> Callable[[str, str], List[Part]]:
+    """A function (source id, path in the source) -> the parts under other terms that the path belongs to or holds. Of a
+    folder and a file in it, the closer one speaks for the file."""
+    try:
+        policy = load_licenses(layout)["policy"]["spdx"]
+    except (CatalogError, KeyError, TypeError):
+        policy = {}  # then no part reads as copyable
+    recorded = {}  # type: Dict[str, List[Part]]
+    for sid, src in sources.items():
+        for item in src.get("license_exceptions") or []:
+            if isinstance(item, dict):
+                kind = (policy.get(item.get("license")) or {}).get("class")
+                status = "pending_verification" if kind is None else "redistributable_with_notice" if kind in FREE_LICENSE_CLASSES else "license_specific"
+                recorded.setdefault(sid, []).append(Part(posixpath.normpath(str(item.get("path"))), str(item.get("license")), str(item.get("note")), status))
+
+    def find(sid: str, rel: str) -> List[Part]:
+        here = posixpath.normpath(rel) + "/"
+        parts = recorded.get(sid, [])
+        around = [p for p in parts if here.startswith(p.path + "/")]
+        closest = max((len(p.path) for p in around), default=0)
+        return [p for p in around if len(p.path) == closest] + [p for p in parts if p.path.startswith(here)]
+
+    return find
+
+
+def combined_terms(parts: Sequence[Part]) -> Part:
+    """What holds for one file that all these parts cover: every licence and note, and the strictest status."""
+    return Part(parts[0].path, " and ".join(dict.fromkeys(p.license for p in parts)), " ".join(p.note for p in parts),
+                max((p.redistribution_status for p in parts), key=REDISTRIBUTION_ORDER.index))
+
+
+def stricter_files(pattern: Mapping[str, Any], status: str, parts_of: Callable[[str, str], List[Part]]) -> List[str]:
+    """The files a pattern points to whose own terms allow less than ``status``, the pattern's; one line each."""
+    order = REDISTRIBUTION_ORDER.index
+    allowed = order(status) if status in REDISTRIBUTION_ORDER else 0
+    return list(dict.fromkeys("%s:%s (%s): %s" % (sid, part.path, part.license, part.note)
+                              for sid, rel in map(split_source_path, pattern.get("source_paths") or [])
+                              for part in parts_of(sid, rel) if order(part.redistribution_status) > allowed))
 
 
 def stale_checkout(root: Path, src: Mapping[str, Any]) -> Optional[Tuple[str, str]]:

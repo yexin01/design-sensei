@@ -25,7 +25,7 @@ Choose and build card collections, bento layouts, pointer-lit cards and stacked 
 | Reorder, filter or expand cards with animation | [[gsap-flip-layout-transition]] | license_review_required | No recipe yet. Under reduce apply the change immediately; keep focus on the same logical element. |
 | KPI tiles above a chart | [[astryx-kpi-stat-row]] | copy_with_attribution | See [data visualization](data-visualization.md). |
 | Idea: stepped feature card with timed cross-fades | [[skiper-ui-stepped-feature-card]] | reimplement_only | No licence granted. Read the note for the idea, write your own code and assets. |
-| 3D or ring image carousel | [[vengeance-ui-3d-image-carousels]] | copy_with_attribution | See [product showcases](product-showcases.md). |
+| 3D or ring image carousel | [[vengeance-ui-3d-image-carousels]] | copy_with_attribution; circular-gallery: verify_first | See [product showcases](product-showcases.md). |
 
 Dials: `visual_density` 1-3 means two or three large cards per row with generous gaps; 8-10 allows dense tiles with 14 px minimum text. `design_variance` low means a regular grid; high allows a bento with a clear lead tile. `motion_intensity` at most hover lift and one once-only entrance below level 5.
 

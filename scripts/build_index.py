@@ -42,6 +42,7 @@ def _pattern_link(p: Dict[str, Any]) -> str:
 
 def _enrich(layout: Layout) -> List[Dict[str, Any]]:
     sources = catalog.by_id(catalog.load_sources(layout))
+    parts_of = catalog.part_finder(layout, sources)
     out = []
     for p in sorted(catalog.load_patterns(layout), key=lambda x: x["id"]):
         sids = list(p.get("source_ids") or [])
@@ -50,6 +51,7 @@ def _enrich(layout: Layout) -> List[Dict[str, Any]]:
         item["license_status"] = catalog.derive_license_status(sids, sources) if sids else "verified"
         item["redistribution_status"] = redis
         item["reuse"] = catalog.reuse_for(redis)[0] if sids else "original"
+        item["stricter_files"] = catalog.stricter_files(p, redis, parts_of)
         out.append(item)
     return out
 
@@ -71,7 +73,7 @@ def generate_docs(layout: Layout) -> Dict[str, str]:
         lines.append(_row(["---"] * 7))
         for p in group:
             lines.append(_row([_pattern_link(p), p["title"], truncate(p["summary"], 140), ", ".join(p.get("source_ids") or []) or "original",
-                               p["license_status"], p["reuse"], p["implementation_status"]]))
+                               p["license_status"], p["reuse"] + (" (stricter for some files)" if p["stricter_files"] else ""), p["implementation_status"]]))
         lines.append("")
     files["by-category.md"] = "\n".join(lines)
 
@@ -123,6 +125,7 @@ def generate_docs(layout: Layout) -> Dict[str, str]:
             "id": p["id"], "title": p["title"], "category": p["category"], "summary": p["summary"], "tags": p.get("tags", []),
             "frameworks": p.get("frameworks", []), "dependencies": p.get("dependencies", []), "source_ids": p.get("source_ids", []),
             "license_status": p["license_status"], "redistribution_status": p["redistribution_status"], "reuse": p["reuse"],
+            "stricter_files": p["stricter_files"],
             "implementation_status": p["implementation_status"], "gpu_intensity": (p.get("performance") or {}).get("gpu_intensity"),
             "motion": (p.get("accessibility") or {}).get("motion"), "reduced_motion_alternative": (p.get("accessibility") or {}).get("reduced_motion_alternative"),
             "knowledge_doc": p.get("knowledge_doc"), "recipe": p.get("recipe"), "source_paths": p.get("source_paths", []),

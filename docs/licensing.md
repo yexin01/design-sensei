@@ -38,7 +38,7 @@ A pattern's reuse class is the most restrictive class among its sources. Pattern
 
 ### Parts under other terms
 
-A source's licence rarely covers every file in it: fonts, icons, vendored libraries and shader snippets often bring their own. `license_exceptions` lists the parts that were found, each with a `path` (a file or folder, relative to the source), a `license` (an SPDX identifier, or `NOASSERTION` when the file states no standard licence) and a one-line `note` saying what the file itself says. They appear in `ATTRIBUTION.md`, in `knowledge/pattern-index/by-source.md` and in the output of `design-sensei licenses check --verbose` and `licenses scan`. The list is what was noticed, not a full audit: read the header of any file before copying it.
+A source's licence rarely covers every file in it: fonts, icons, vendored libraries and shader snippets often bring their own. `license_exceptions` lists the parts that were found, each with a `path` (a file or folder, relative to the source), a `license` (an SPDX identifier, or `NOASSERTION` when the file states no standard licence) and a one-line `note` saying what the file itself says. They appear in `ATTRIBUTION.md`, in `knowledge/pattern-index/by-source.md` and in the output of `sources show`, `licenses check --verbose` and `licenses scan`. `read` and `search` state such a file's own licence and reuse class instead of its source's. A pattern keeps the class of its sources; `search` and `recommend` add which of its files have stricter terms. The list is what was noticed, not a full audit: read the header of any file before copying it.
 
 ## Source-by-source status (2026-12-25)
 

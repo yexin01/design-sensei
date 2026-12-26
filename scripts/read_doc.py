@@ -739,12 +739,18 @@ def resolve_target(layout: Layout, target: str, want_recipe: bool = False) -> Re
 # licence header
 # ---------------------------------------------------------------------------
 
-def licence_header(layout: Layout, source_id: Optional[str]) -> str:
+def licence_header(layout: Layout, source_id: Optional[str], path: Path) -> str:
     if not source_id:
         return ""
     src = _sources(layout).get(source_id)
     if not src:
         return ""
+    file, base = path.resolve(), layout.source_path(src).resolve()
+    parts = catalog.part_finder(layout, {source_id: src})(source_id, file.relative_to(base).as_posix()) if _within(file, [base]) else []
+    if parts:  # a catalog entry has no file of its own, so it cannot have any
+        own = catalog.combined_terms(parts)
+        return "licence of this file: %s (the rest of %s: %s) | %s | reuse: %s | %s" % (
+            (own.license, source_id, src.get("license"), own.note) + catalog.reuse_for(own.redistribution_status))
     reuse = catalog.reuse_for(str(src.get("redistribution_status")))
     return "licence: %s (%s) | reuse: %s | %s" % (src.get("license"), src.get("license_status"), reuse[0], reuse[1])
 
@@ -798,7 +804,7 @@ def read_target(layout: Layout, args: argparse.Namespace) -> str:
 
 
 def _render(layout: Layout, args: argparse.Namespace, res: Resolved, text: str, source_id: Optional[str]) -> str:
-    lic = licence_header(layout, source_id)
+    lic = licence_header(layout, source_id, res.path)
     is_md = res.path.suffix.lower() == ".md"
     if is_md and res.text is None and source_id is None:  # the toolkit's own documents, never upstream files
         text = expand_skill_dir(text, layout.skill_dir)

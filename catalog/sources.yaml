@@ -599,6 +599,36 @@ sources:
       - path: src/components/ui/interactive-particles.tsx
         license: NOASSERTION
         note: The header says it is ported from a Codrops demo by Bruno Imbrizi; no licence for the original is stated.
+      - path: src/components/ui/wave-grid-background.tsx
+        license: NOASSERTION
+        note: The header says it is ported from a vanilla "3D Wave Grid"; neither its author nor a licence is stated.
+      - path: public/r/search-modal.json
+        license: NOASSERTION
+        note: Registry copy of the component whose header says it is ported from CodeGrid; no licence for the original is stated.
+      - path: public/r/verse-cards.json
+        license: NOASSERTION
+        note: Registry copy of the component whose header says it is ported from CodeGrid; no licence for the original is stated.
+      - path: public/r/circular-gallery.json
+        license: NOASSERTION
+        note: Registry copy of the component whose header says it is ported from CodeGrid; no licence for the original is stated.
+      - path: public/r/music-player.json
+        license: NOASSERTION
+        note: Registry copy of the component whose header says it is ported from CodeGrid; no licence for the original is stated.
+      - path: public/r/awwwards-nav.json
+        license: NOASSERTION
+        note: Registry copy of the component whose header says it is ported from CodeGrid; no licence for the original is stated.
+      - path: public/r/highlight-grid.json
+        license: NOASSERTION
+        note: Registry copy of the component whose header says it is ported from CodeGrid; no licence for the original is stated.
+      - path: public/r/animated-footer.json
+        license: NOASSERTION
+        note: Registry copy of the component whose header says it is ported from LukeBaffait; no licence for the original is stated.
+      - path: public/r/interactive-particles.json
+        license: NOASSERTION
+        note: Registry copy of the component whose header says it is ported from a Codrops demo by Bruno Imbrizi; no licence for the original is stated.
+      - path: public/r/wave-grid-background.json
+        license: NOASSERTION
+        note: Registry copy of the component whose header says it is ported from a vanilla "3D Wave Grid"; neither its author nor a licence is stated.
     attribution: "Vengeance UI by Ashutoshx7 (https://github.com/Ashutoshx7/VengeanceUI)"
     local_path: vengeance-ui
     frameworks: [react, nextjs, tailwind, typescript]
@@ -610,6 +640,7 @@ sources:
       registry in public/r, packages/cli and packages/mcp). The MIT license covers
       the code; photos, avatars, sponsor logos, template images, fonts, 3D models and
       block kits under public/ may carry other rights, so do not reuse that media.
+      A registry file holds a copy of its component and is under the same terms.
 
   - id: fancy
     name: Fancy Components

@@ -378,7 +378,17 @@ upstream license text before copying any code or assets.
   - `vengeance-ui:src/components/ui/highlight-grid.tsx` (NOASSERTION): The header says it is ported from CodeGrid; no licence for the original is stated.
   - `vengeance-ui:src/components/ui/animated-footer.tsx` (NOASSERTION): The header says it is ported from LukeBaffait; no licence for the original is stated.
   - `vengeance-ui:src/components/ui/interactive-particles.tsx` (NOASSERTION): The header says it is ported from a Codrops demo by Bruno Imbrizi; no licence for the original is stated.
-- Notes: Copy-and-paste animated components for landing pages (src/components, a registry in public/r, packages/cli and packages/mcp). The MIT license covers the code; photos, avatars, sponsor logos, template images, fonts, 3D models and block kits under public/ may carry other rights, so do not reuse that media.
+  - `vengeance-ui:src/components/ui/wave-grid-background.tsx` (NOASSERTION): The header says it is ported from a vanilla "3D Wave Grid"; neither its author nor a licence is stated.
+  - `vengeance-ui:public/r/search-modal.json` (NOASSERTION): Registry copy of the component whose header says it is ported from CodeGrid; no licence for the original is stated.
+  - `vengeance-ui:public/r/verse-cards.json` (NOASSERTION): Registry copy of the component whose header says it is ported from CodeGrid; no licence for the original is stated.
+  - `vengeance-ui:public/r/circular-gallery.json` (NOASSERTION): Registry copy of the component whose header says it is ported from CodeGrid; no licence for the original is stated.
+  - `vengeance-ui:public/r/music-player.json` (NOASSERTION): Registry copy of the component whose header says it is ported from CodeGrid; no licence for the original is stated.
+  - `vengeance-ui:public/r/awwwards-nav.json` (NOASSERTION): Registry copy of the component whose header says it is ported from CodeGrid; no licence for the original is stated.
+  - `vengeance-ui:public/r/highlight-grid.json` (NOASSERTION): Registry copy of the component whose header says it is ported from CodeGrid; no licence for the original is stated.
+  - `vengeance-ui:public/r/animated-footer.json` (NOASSERTION): Registry copy of the component whose header says it is ported from LukeBaffait; no licence for the original is stated.
+  - `vengeance-ui:public/r/interactive-particles.json` (NOASSERTION): Registry copy of the component whose header says it is ported from a Codrops demo by Bruno Imbrizi; no licence for the original is stated.
+  - `vengeance-ui:public/r/wave-grid-background.json` (NOASSERTION): Registry copy of the component whose header says it is ported from a vanilla "3D Wave Grid"; neither its author nor a licence is stated.
+- Notes: Copy-and-paste animated components for landing pages (src/components, a registry in public/r, packages/cli and packages/mcp). The MIT license covers the code; photos, avatars, sponsor logos, template images, fonts, 3D models and block kits under public/ may carry other rights, so do not reuse that media. A registry file holds a copy of its component and is under the same terms.
 
 ### Fancy Components (`fancy`)
 
