@@ -46,7 +46,7 @@ def check(ctx: Context) -> None:
         scan = source.scan
         for first, block in scan.code_blocks:
             lines = cssscan.Lines(block, first)
-            for m in re.finditer(r"(?:^|(?<=[;{}]))[ \t]*(debugger)\b[ \t]*(?=;|$|\})", block, re.MULTILINE):
+            for m in re.finditer(r"(?:^|(?<=[;{})]))[ \t]*(debugger)\b[ \t]*(?=;|$|\})", block, re.MULTILINE):
                 ctx.add("TECH-001", source.rel, lines.at(m.start(1)))
         hits = [line + text[:m.start()].count("\n") for _, text, line in visible_text_nodes(source) for m in [_LOREM.search(text)] if m]
         hits += [line for _, line, value in scan.strings if _LOREM.search(value)]

@@ -654,6 +654,47 @@ class MatchingWork(Base):
         self.assertLess(self.calls(colors, rules + "<div>x</div>" * 1000), 1000)
 
 
+class StructureAndFrameworkSyntax(Base):
+    PAGE = "<!doctype html><html lang=en><head><title>t</title><meta name=viewport content='width=device-width%s'></head><body>%s</body></html>"
+
+    def check(self, rule, quiet, loud):
+        for expected, cases in ((False, quiet), (True, loud)):
+            for number, (name, text) in enumerate(cases):
+                with self.subTest(rule=rule, text=text):
+                    self.assertEqual(rule in self.codes(self.site({name: text}, name="%s%d%d" % (rule, expected, number))), expected)
+
+    def page(self, body, viewport=""):
+        return ("index.html", self.PAGE % (viewport, body))
+
+    def test_documents(self):
+        shell = "<!doctype html><html lang=en><head><title>t</title></head><body><noscript>You need JavaScript to run this app.</noscript><div id=root></div></body></html>"
+        self.check("A11Y-009", [("index.html", shell)], [self.page("<p>one two three four</p>")])
+        self.check("A11Y-008", [self.page("<h1 class='md:hidden'>a</h1><h1 class='hidden md:block'>a</h1>"), self.page("<h1 v-if=x>a</h1><h1 v-else>b</h1>"),
+                                self.page("<h1>a</h1><noscript><h1>b</h1></noscript>")], [self.page("<h1>a</h1><h1>b</h1>")])
+        self.check("A11Y-005", [self.page("<h1>t</h1>", ", maximum-scale=5"),
+                                ("layout.tsx", "export const viewport = { width: 'device-width' };\nconst map = { maximumScale: 1 };\n")],
+                   [self.page("<h1>t</h1>", ", maximum-scale=1.5"), ("layout.tsx", "export const viewport = { maximumScale: 1 };\n")])
+        self.check("A11Y-010", [("a.jsx", "const A = () => <><h1>a</h1><h2>b</h2></>;\nconst B = () => <div><h3>c</h3></div>;\n")],
+                   [("a.jsx", "const A = () => <div><h1>a</h1><h3>b</h3></div>;\n")])
+
+    def test_controls_and_media(self):
+        self.check("A11Y-011", [self.page("<input type=file class=hidden>"), self.page("<input type=file style='display:none'>"),
+                                self.page("<input type=text name=website tabindex=-1 autocomplete=off>")], [self.page("<input type=file>")])
+        self.check("A11Y-007", [self.page("<audio autoplay muted src=a></audio>")], [self.page("<audio autoplay src=a></audio>")])
+        video = "<video autoplay muted loop src=a></video>"
+        self.check("A11Y-017", [self.page(video + "<button aria-label='Pause video'></button>")], [self.page(video + "<button>Share</button>")])
+        self.check("TECH-001", [("a.js", "const debuggerOn = 1; foo(debugger_);\n")], [("a.js", "if (x) debugger;\n")])
+
+    def test_framework_syntax(self):
+        self.check("A11Y-001", [("a.jsx", "const A = () => <img src={a} aria-hidden />;\n"), ("b.jsx", "const A = () => <img src={a} aria-hidden={true} />;\n")],
+                   [("a.jsx", "const A = () => <img src={a} aria-hidden={false} />;\n")])
+        self.check("A11Y-004", [("a.html", '<div role=button tabindex=0 x-on:click="go()" x-on:keydown.enter="go()">x</div>'),
+                                ("b.html", '<div role=button tabindex=0 (click)="go()" (keydown.enter)="go()">x</div>'),
+                                ("a.jsx", "const A = () => <mesh onClick={go}><group onClick={go} /></mesh>;\n")],
+                   [("a.html", '<div (click)="go()">x</div>'), ("a.jsx", "const A = () => <span onClick={go}>x</span>;\n")])
+        self.check("A11Y-013", [("a.jsx", 'const A = () => <Item render={<a href="/x" />}>Title</Item>;\n')], [("a.jsx", 'const A = () => <p><a href="/x" /></p>;\n')])
+
+
 class OwnGuidance(Base):
     """Snippets the skill recommends must not be reported by its own tool."""
 

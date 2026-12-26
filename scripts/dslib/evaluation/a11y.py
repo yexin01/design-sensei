@@ -9,8 +9,8 @@ from typing import Dict, Iterator, List, NamedTuple, Optional, Tuple
 
 from .. import cssscan
 from ..htmlscan import Node
-from .common import (MAX_CANDIDATES, SelectorIndex, covers, element_tag, expand_is, has_accessible_name, has_naming_attribute, icon_imports, inline_decls, is_dom,
-                     parse_selector, specificity, split_variants)
+from .common import (MAX_CANDIDATES, SelectorIndex, class_tokens, covers, element_tag, expand_is, has_accessible_name, has_naming_attribute, icon_imports,
+                     inline_decls, is_dom, parse_selector, specificity, split_variants)
 from .jsexpr import CLASS_ATTRS
 from .context import Context, StyleEntry
 from .project import SourceFile
@@ -275,13 +275,28 @@ def _variant_definitions(ctx: Context, source: SourceFile) -> None:
 
 _IMAGE_COMPONENT_IMPORT = re.compile(r"""import\s+(?:(\w+)|\{([^{}]*)\})[^;'"]{0,500}?from\s*["'](?:next/image|next/legacy/image|gatsby-plugin-image|astro:assets|@unpic/\w+)["']""")
 _INTERACTIVE = {"a", "button", "input", "select", "textarea", "summary", "option", "label", "details", "audio", "video", "area", "dialog", "menu"}
-_KEY_HANDLER = re.compile(r"^(?:onkey(?:down|up|press)(?:capture)?|@key(?:down|up|press)\b.*|v-on:key(?:down|up|press)\b.*|on:key(?:down|up|press)\b.*)$", re.IGNORECASE)
-_CLICK = re.compile(r"^(?:onclick(?:capture)?|@click(?:\..*)?|v-on:click(?:\..*)?|on:click(?:\|.*)?|x-on:click(?:\..*)?)$", re.IGNORECASE)
+_KEY_HANDLER = re.compile(r"^(?:onkey(?:down|up|press)(?:capture)?|(?:@|v-on:|x-on:|on:|\()key(?:down|up|press)\b.*)$", re.IGNORECASE)
+_CLICK = re.compile(r"^(?:onclick(?:capture)?|\(click\)|@click(?:\..*)?|v-on:click(?:\..*)?|on:click(?:\|.*)?|x-on:click(?:\..*)?)$", re.IGNORECASE)
+# elements that do nothing when pressed; other lower-case tags may be a canvas library's (<mesh>, <group>)
+_PLAIN = frozenset("div span p li ul ol dl dt dd section article aside header footer main nav figure figcaption img svg table thead tbody tr td th "
+                   "h1 h2 h3 h4 h5 h6 i b em strong small blockquote pre code time address form fieldset legend picture".split())
 _STOP_ONLY = re.compile(r"^\s*(?:\(?\s*(\w+)\s*\)?\s*=>\s*\{?\s*\1\.(?:stopPropagation|preventDefault)\(\)\s*;?\s*\}?|\$event\.stopPropagation\(\))?\s*$")
 
 
 def _hidden(node: Node) -> bool:
-    return any((n.static("aria-hidden") or "") == "true" for n in [node] + list(node.ancestors()))
+    attrs = (n.attr("aria-hidden") for n in itertools.chain((node,), node.ancestors()))
+    return any(a is not None and (a.kind == "bool" or (a.value or "").strip() in ("true", "{true}")) for a in attrs)
+
+
+def _sometimes_shown(node: Node) -> bool:
+    """Hidden, hidden at some widths, or behind a condition."""
+    return any(n.lname in ("noscript", "template") or n.has("hidden", "v-if", "v-else", "v-else-if", "v-show", "*ngif", "x-if", "x-show")
+               or any(split_variants(t)[1] == "hidden" for t in class_tokens(n)) for n in itertools.chain((node,), node.ancestors()))
+
+
+def _handed_over(node: Node) -> bool:
+    """Written inside an attribute, as in render={<a href="/x"/>}: the component supplies the content."""
+    return node.parent is not None and any(a.kind == "expr" and "<" + node.name in (a.value or "") for a in node.parent.attrs)
 
 
 def _images(ctx: Context) -> None:
@@ -304,7 +319,7 @@ def _images(ctx: Context) -> None:
 
 def _clicks(ctx: Context) -> None:
     for source, node in ctx.nodes():
-        if not is_dom(node, source.dialect) or node.lname in _INTERACTIVE:
+        if not is_dom(node, source.dialect) or node.lname not in _PLAIN:
             continue
         handlers = [a for a in node.attrs if _CLICK.match(a.name)]
         if not handlers or node.spread or node.has("contenteditable") or _hidden(node) or (node.static("role") or "") in ("presentation", "none"):
@@ -344,14 +359,15 @@ def _names(ctx: Context) -> None:
     for source in ctx.scripted():
         icons = icon_imports(source)
         for node in source.scan.nodes:
-            if not is_dom(node, source.dialect) or node.has("hidden") or _hidden(node):
+            if not is_dom(node, source.dialect) or node.has("hidden") or _hidden(node) or _handed_over(node):
                 continue
             low = node.lname
             role = (node.static("role") or "").lower()
             kind = node.static("type")
             kind = None if kind is None and node.has("type") else (kind or "text").lower()
             if low in ("select", "textarea") or (low == "input" and kind not in (None, "hidden", "submit", "button", "reset", "image")):
-                if has_naming_attribute(node) or node.spread:
+                unreachable = node.static("tabindex", "tabIndex") == "-1" or "hidden" in class_tokens(node)  # a honeypot, a styled file input
+                if has_naming_attribute(node) or node.spread or unreachable or any(d.prop == "display" and d.value == "none" for d in inline_decls(node)):
                     continue
                 if any(a.lname == "label" or re.search(r"(?:Label|Field|FormItem|FormControl)$", a.name) for a in node.ancestors()):
                     continue
@@ -386,6 +402,9 @@ def _names(ctx: Context) -> None:
                 ctx.add("A11Y-015", source.rel, node.line, "tabindex=%s" % tab.strip())
 
 
+_PAUSE = re.compile(r"pause|play", re.IGNORECASE)
+
+
 def _media(ctx: Context) -> None:
     def on(node: Node, name: str) -> bool:
         attr = node.attr(name)
@@ -394,12 +413,11 @@ def _media(ctx: Context) -> None:
     for source, node in ctx.nodes():
         if node.lname not in ("video", "audio") or not is_dom(node, source.dialect) or node.spread or not on(node, "autoplay"):
             continue
-        if node.lname == "audio":
-            ctx.add("A11Y-007", source.rel, node.line, "autoplaying audio")
-        elif not on(node, "muted"):
-            ctx.add("A11Y-007", source.rel, node.line, "autoplay video that is not muted")
-        elif on(node, "loop") and not on(node, "controls"):
-            ctx.add("A11Y-017", source.rel, node.line)
+        if not on(node, "muted"):
+            ctx.add("A11Y-007", source.rel, node.line, "autoplaying audio" if node.lname == "audio" else "autoplay video that is not muted")
+        elif node.lname == "video" and on(node, "loop") and not on(node, "controls"):
+            if not any(n.lname == "button" and _PAUSE.search(n.text() + " " + (n.static("aria-label") or "")) for n in source.scan.nodes):
+                ctx.add("A11Y-017", source.rel, node.line)
 
 
 # --- documents --------------------------------------------------------------
@@ -427,9 +445,26 @@ def _is_shell(source: SourceFile) -> bool:
     body = next(source.scan.find("body"), None)
     if body is None:
         return False
-    words = len(body.text().split())
+    below = list(body.descendants())
+    words = len(body.text().split()) - sum(len(n.text().split()) for n in below if n.lname == "noscript")
     scripted = next(source.scan.find("script"), None) is not None
-    return words < 3 and len(list(body.descendants())) < 6 and (scripted or not words)
+    mount = any(n.static("id") in ("root", "app", "__next", "__nuxt") and not n.children and not n.text() for n in below)
+    return words < 3 and len(below) < 6 and (scripted or mount or not words)
+
+
+# a viewport setting that keeps people from doubling the text size
+_NO_ZOOM = re.compile(r"(?:user-scalable\s*=\s*|userScalable\s*:\s*)(?:no|false|0)\b|(?:maximum-scale\s*=\s*|maximumScale\s*:\s*)(?:0?\.\d+|1(?:\.\d+)?)(?![\d.])",
+                      re.IGNORECASE)
+
+
+def _object_end(code: str, start: int) -> int:
+    """Where the braces that open after ``start`` close."""
+    depth = 0
+    for m in re.compile(r"[{}]").finditer(code, start):
+        depth += 1 if m.group() == "{" else -1
+        if depth <= 0:
+            return m.end()
+    return len(code)
 
 
 def _documents(ctx: Context) -> None:
@@ -437,28 +472,32 @@ def _documents(ctx: Context) -> None:
         rel = source.rel
         headings = _headings(source)
         h1 = [node for level, node in headings if level == 1]
+        shown = [node for node in h1 if not _sometimes_shown(node)]
         for node in source.scan.nodes:
             if node.name == "html" and not node.has("lang") and not node.spread:
                 ctx.add("A11Y-003", rel, node.line)
             elif node.lname == "meta" and (node.static("name") or "").lower() == "viewport":
-                if re.search(r"user-scalable\s*=\s*(?:no|0)\b|maximum-scale\s*=\s*1(?:\.0+)?(?![\d.])", node.static("content") or "", re.IGNORECASE):
+                if _NO_ZOOM.search(node.static("content") or ""):
                     ctx.add("A11Y-005", rel, node.line)
         m = re.search(r"\bexport\s+(?:const\s+viewport\b|async\s+function\s+generateViewport\b)", source.scan.code)
         if m:
-            zoom = re.search(r"\buserScalable\s*:\s*false\b|\bmaximumScale\s*:\s*1(?![\d.])", source.scan.code[m.end():])
+            zoom = _NO_ZOOM.search(source.scan.code, m.end(), _object_end(source.scan.code, m.end()))
             if zoom:
-                ctx.add("A11Y-005", rel, source.scan.code.count("\n", 0, m.end() + zoom.start()) + 1)
+                ctx.add("A11Y-005", rel, source.scan.code.count("\n", 0, zoom.start()) + 1)
         is_doc = source.is_document
         if is_doc:
             if not any(n.lname == "title" and not n.in_svg and (n.text() or n.exprs) for n in source.scan.nodes) and not _TEMPLATED.search(source.text):
                 ctx.add("A11Y-006", rel, 1)
-            if len(h1) > 1:
-                ctx.add("A11Y-008", rel, h1[1].line, "%d <h1> elements in one document" % len(h1))
+            if len(shown) > 1:
+                ctx.add("A11Y-008", rel, shown[1].line, "%d <h1> elements in one document" % len(shown))
             elif not h1 and not _is_shell(source):
                 ctx.add("A11Y-009", rel, 1)
         if is_doc or (h1 and source.dialect != "html"):
-            previous = 0
+            previous, tree = 0, None
             for level, node in headings:
+                if source.dialect != "html":  # each component in a file has its own outline
+                    root = next((a for a in reversed(list(node.ancestors()))), node)
+                    previous, tree = previous if root is tree else 0, root
                 if previous and level > previous + 1:
                     ctx.add("A11Y-010", rel, node.line, "h%d follows h%d" % (level, previous))
                 previous = level
