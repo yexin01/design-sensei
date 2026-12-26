@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, NamedTuple, Optional, Sequence, Tuple
 
 from .. import catalog, frameworks as fw, retrieval
 from ..brief import Intent
@@ -276,183 +276,234 @@ def possible(layout: Layout, entries: Sequence[retrieval.Entry], sources: Mappin
             for e in entries if retrieval.within_gpu(e.payload, max_gpu) and (retrieval.motion_safe(e.payload) or not settings["reduced_motion_safe"])]
 
 
-def rank_patterns(layout: Layout, catalog_entries: Sequence[retrieval.Entry], sources: Mapping[str, Mapping[str, Any]], intent: Intent,
-                  settings: Mapping[str, Any], styles: Mapping[str, Any], limit: int, held_back: Optional[List[str]] = None,
-                  held_generic: Optional[List[str]] = None) -> List[Dict[str, Any]]:
-    """Implementation patterns for the brief, best first (enough to fill ``limit``, plus candidates for the fallback).
+class Ranked(NamedTuple):
+    patterns: List[Dict[str, Any]]  # best first: enough to fill the limit, plus candidates for the fallback
+    held_back: List[str]  # ids that only the configured dials removed
+    vague: bool  # the brief names nothing but "a landing page"
+    generic_only: List[str]  # ids that matched nothing but "hero" in a brief that is mostly outside the vocabulary
+
+
+class _Reason(NamedTuple):
+    """Why a pattern may be shown."""
+
+    words: List[str]  # words of the brief to score it with
+    strong: List[str]  # those of them that are a reason by themselves
+    named: List[str]  # surfaces the brief names
+    typical: List[str]  # surfaces typical for the domain of the brief
+    specific: List[str]  # strong words that describe this pattern in particular, not just the surface ("form") or a constraint
+    guide: bool  # a process guide
+    checks: bool  # the brief asks for accessibility and the pattern is about that
+
+
+class _Evidence(object):
+    """What a brief says that can be a reason to show a pattern."""
+
+    def __init__(self, intent: Intent, entries: Sequence[retrieval.Entry]):
+        framework_words = FRAMEWORK_WORDS | {t for name in intent.frameworks for t in tokenize(name)}
+        self.intent = intent
+        self.entries = {e.key: e for e in entries}
+        self.idf = retrieval.build_idf(list(self.entries.values()))
+        self.constraints = intent.matched("constraints")
+        self.tokens = [t for t in unique(intent.tokens)
+                       if t not in PATTERN_GENERIC_TOKENS | UNMATCHED_TOKENS and t not in self.constraints and t not in framework_words]
+        self.expansions = {t: [x for syn in retrieval.SYNONYMS.get(t, []) for x in tokenize(syn) if x not in self.tokens] for t in self.tokens}
+        self.typical = intent.domain_surfaces()
+        self.surface_words = {}  # type: Dict[str, List[str]]
+        for surface in intent.surfaces:
+            for phrase in intent.words.get(surface, []):
+                for token in phrase.split():
+                    self.surface_words.setdefault(token, []).append(surface)
+        self.context = intent.matched("domains", "moods", "audiences")
+        self.qualifiers = {word for word, described in zip(intent.stream, intent.stream[1:]) if described in self.context}  # "family dentist"
+        self.ordered, self.modifiers = intent.surface_order()
+        if "hero" in self.ordered and set(intent.words["hero"]) <= PAGE_TYPES and not EXPRESSIVE_MOODS & set(intent.moods):
+            self.ordered.remove("hero")  # "a landing page for a bakery" needs what a bakery needs, not a moving headline
+        self.known, self.unknown = split_words(intent, framework_words)
+        self.understood = len(self.unknown) <= max(MAX_UNKNOWN_WORDS, len(self.known))
+        self.generic_only = []  # type: List[str]
+
+    @property
+    def vague(self) -> bool:
+        """"A landing page" says nothing about which pieces to use."""
+        surfaces = set(self.intent.surfaces)
+        return bool(surfaces and surfaces <= GENERIC_SURFACES | {"motion"} and not self.intent.domains
+                    and set(self.unknown) <= set(self.surface_words) | MOTION_WORDS)
+
+    def _words_for(self, r: Mapping[str, Any], surfaces: Sequence[str], named: Sequence[str], guide: bool) -> Tuple[List[str], List[str]]:
+        """(words of the brief to score the pattern with, those that are a reason to show it)."""
+        words = list(self.tokens)
+        if guide:  # "accessibility" is a constraint on what to build, but the very subject of a guide that checks it
+            words += sorted(self.constraints & headline_words(r, self.intent.tokens))
+        if retrieval.gpu_of(r) != "none":  # a visual treatment: "glass vases" asks for no liquid glass and no blur
+            words = [w for w in words if w not in self.intent.ordinary or w in self.surface_words]
+        title_words = headline_words(r, words)
+        # a word that names a surface counts only for patterns serving that surface ("scroll" in a modal scroll-lock is not a story);
+        # a word that only says the domain, mood or audience is not evidence for a piece of implementation
+        strong = [t for t in words if t in title_words and t not in self.context and all(s in surfaces for s in self.surface_words.get(t, ()))]
+        # "hero" the word is the hero surface again, not a second reason
+        strong = [t for t in strong if not GENERIC_SURFACES & set(self.surface_words.get(t, ()))]
+        # in a brief about more than one thing, one word of a title or compound tag is a collision ("family dentist" and a
+        # button family, "reading" of "reading progress"): the pattern's subject is in its tags, category or library
+        if len(strong) == 1 and len(self.known) + len(self.unknown) > 1 and strong[0] not in self.surface_words:
+            if strong[0] not in tag_words(r, self.intent.tokens) | set(tokenize(r["category"])) | library_names(r):
+                if not named or strong[0] in self.qualifiers:  # the collision must not lift it either
+                    words = [w for w in words if w != strong[0]]
+                strong = []
+        return words, strong
+
+    def reason(self, r: Mapping[str, Any]) -> Optional[_Reason]:
+        """What in the brief speaks for the pattern; None when nothing does."""
+        intent, category, surfaces = self.intent, r["category"], pattern_surfaces(r)
+        named = [s for s in self.ordered if s in surfaces]
+        typical = [s for s in self.typical if s in surfaces]
+        guide = category == "workflow" and "review" in surfaces
+        checks = "accessible" in intent.words and "accessibility" in r.get("tags", [])  # asked for, not just implied
+        words, strong = self._words_for(r, surfaces, named, guide)
+        specific = [t for t in strong if t not in self.surface_words and t not in self.constraints]
+        if (r.get("fit") or {}).get("on_request") and not specific:
+            return None  # a niche technique: only when the brief asks for it
+        if retrieval.uses_webgl(r) and not (strong or set(named) & set(WEBGL_SURFACES)):
+            return None  # a canvas is not implied by "product page" or "settings"
+        if guide:  # process guides only when the brief is about process (or asks for accessibility)
+            title_words = headline_words(r, words)
+            if "review" not in intent.surfaces and len([t for t in self.tokens if t in title_words]) < 2 and not checks:
+                return None
+            if checks and not strong:
+                typical = ["review"]
+        elif category in OPT_IN_CATEGORIES:
+            named = [s for s in named if s in OPT_IN_CATEGORIES[category]]
+            # a single shared word is too weak for a decorative effect ("portal" is also a React technique)
+            if not (named or len(strong) >= (2 if OPT_IN_CATEGORIES[category] else 1)):
+                return None
+            typical = []
+        if not strong and named and set(named) <= GENERIC_SURFACES and not self.understood:
+            named = []  # "hero" alone does not answer a brief that is mostly about something else
+            self.generic_only.append(r["id"])
+        if not (strong or named or guide and typical == ["review"] or self._is_plain_default(r)):
+            typical = []
+        return _Reason(words, strong, named, typical, specific, guide, checks) if strong or named or typical else None
+
+    @staticmethod
+    def _is_plain_default(r: Mapping[str, Any]) -> bool:
+        """Fit to be offered unasked, only because the kind of site usually needs it: plain, light, structural and free."""
+        return (r["category"] in STRUCTURAL_CATEGORIES and r["category"] != "workflow" and retrieval.gpu_of(r) == "none"
+                and (r.get("accessibility") or {}).get("motion", "none") in ("none", "subtle")
+                and len(r.get("dependencies") or []) <= DEFAULT_MAX_DEPENDENCIES and r.get("reuse") in FREE_REUSE)
+
+    def score(self, r: Mapping[str, Any], reason: _Reason) -> Tuple[float, List[str]]:
+        """(points, what they are for)."""
+        intent, named, strong = self.intent, reason.named, reason.strong
+        score = retrieval.score_entry(self.entries[r["id"]], reason.words, self.expansions, self.idf, PATTERN_LEXICAL_WEIGHTS, " ".join(reason.words)) if reason.words else 0.0
+        why = []  # type: List[str]
+        if not (strong or named):
+            score *= 0.5
+        if strong:
+            why.append("words:%s" % ",".join(strong))
+        if named:
+            if named[0] in self.modifiers:
+                score += MODIFIER_SURFACE_POINTS
+            else:
+                score += FIRST_SURFACE_POINTS if named[0] == self.ordered[0] else SURFACE_PATTERN_POINTS
+            score += EXTRA_SURFACE_POINTS * (len(named) - 1)
+            why.append("surface:%s" % ",".join(named))
+        elif strong and r["category"] in OPT_IN_CATEGORIES:
+            score += SURFACE_PATTERN_POINTS  # an effect asked for by its own word ranks like a piece asked for
+        elif reason.typical:
+            score += DOMAIN_SURFACE_POINTS
+            why.append("typical surface:%s" % ",".join(reason.typical))
+        if not reason.guide:
+            if intent.process and not strong:
+                score *= PROCESS_BRIEF_FACTOR
+                why.append("review brief")
+            return score, why
+        subjects = set(pattern_surfaces(r)) - {"review"}
+        other_subject = subjects and not subjects & set(intent.surfaces) and not reason.specific
+        not_a_redesign = "redesign" in r.get("tags", []) and not REDESIGN_WORDS & set(intent.tokens)
+        if other_subject or not_a_redesign:
+            score *= SCOPED_GUIDE_FACTOR
+            why.append("narrower subject")
+        elif reason.checks:
+            score *= ACCESSIBILITY_GUIDE_BOOST
+            why.append("accessibility check")
+        return score, why
+
+
+def _usable(r: Mapping[str, Any], intent: Intent, settings: Mapping[str, Any]) -> bool:
+    """Whether nothing the brief or the options say rules the pattern out."""
+    if r["category"] in NON_IMPLEMENTATION_CATEGORIES or ruled_out_by(r, intent):
+        return False
+    if settings["no_webgl"] and retrieval.uses_webgl(r):
+        return False
+    if "no-js" in intent.constraints and (set(r.get("frameworks") or []) - fw.SCRIPT_FREE or r.get("dependencies")):
+        return False
+    return not settings["frameworks"] or fw.fit(r.get("frameworks") or [], settings["frameworks"])[0]
+
+
+def _style_boosts(styles: Mapping[str, Any]) -> Dict[str, float]:
+    """What the chosen styles list as related counts a little more, the primary's list first."""
+    boost = {}  # type: Dict[str, float]
+    for role, factor in (("primary", STYLE_RELATED_BOOST), ("supporting", SUPPORTING_RELATED_BOOST)):
+        for rid in (styles.get(role) or {}).get("related_patterns", []):
+            boost.setdefault(rid, factor)
+    return boost
+
+
+def _preference(r: Mapping[str, Any], settings: Mapping[str, Any], policy: DependencyPolicy, boost: Mapping[str, float]) -> Tuple[float, List[str]]:
+    """(factor, reasons) from the packages allowed, the chosen styles and the framework."""
+    wanted, preferred, frameworks = settings["frameworks"], settings["preferred_frameworks"], r.get("frameworks") or []
+    factor, why = 1.0, []  # type: float, List[str]
+    if policy.allowed != "minimal" and policy.outside(r.get("dependencies") or []):
+        factor *= DISALLOWED_DEPENDENCY_FACTOR if policy.allowed != "none" else NO_DEPENDENCY_FACTOR
+    if r["id"] in boost:
+        factor *= boost[r["id"]]
+        why.append("listed by the chosen style")
+    if not wanted and preferred and fw.fit(frameworks, preferred)[1]:
+        factor *= PREFERRED_FRAMEWORK_BOOST
+        why.append("preferred framework")
+    if wanted and not fw.REACT_FAMILY & set(wanted) and fw.fit(frameworks, wanted)[1]:
+        factor *= SCARCE_FRAMEWORK_BOOST
+        why.append("made for the framework")
+    return factor, why
+
+
+def rank_patterns(layout: Layout, entries: Sequence[retrieval.Entry], sources: Mapping[str, Mapping[str, Any]], intent: Intent,
+                  settings: Mapping[str, Any], styles: Mapping[str, Any], limit: int) -> Ranked:
+    """Implementation patterns for the brief.
 
     A pattern needs a reason: a surface the brief names, a word in its id/title/tags, or a surface typical for the brief's
     domain (``match: domain``). Decorative effects need one of the first two, and ``fit.on_request`` techniques need a word.
     Constraints and configured dials remove or demote; patterns listed in the chosen styles' ``related`` and
     ``preferred_frameworks`` get a small boost; fewer packages, lighter GPU load and freer licences decide close calls.
-    Fewer than ``limit`` come back when no more have a reason. ``held_back`` (when given) receives the ids that only the
-    configured dials removed; ``held_generic`` the ids that matched nothing but a generic surface in a brief that is mostly
-    outside the vocabulary.
+    Fewer than ``limit`` come back when no more have a reason.
     """
-    wanted, preferred = settings["frameworks"], settings["preferred_frameworks"]
+    evidence = _Evidence(intent, entries)
+    if evidence.vague:
+        return Ranked([], [], True, [])
     policy = DependencyPolicy(settings["allowed_dependencies"], settings["project_dependencies"])
-    primary, supporting = styles.get("primary"), styles.get("supporting")
-    related = [(rid, STYLE_RELATED_BOOST) for rid in (primary or {}).get("related_patterns", [])]
-    related += [(rid, SUPPORTING_RELATED_BOOST) for rid in (supporting or {}).get("related_patterns", [])]
-    boost = {}  # type: Dict[str, float]
-    for rid, factor in related:
-        boost.setdefault(rid, factor)
-
-    def usable(r: Mapping[str, Any]) -> bool:
-        if r["category"] in NON_IMPLEMENTATION_CATEGORIES or ruled_out_by(r, intent):
-            return False
-        if settings["no_webgl"] and retrieval.uses_webgl(r):
-            return False
-        if "no-js" in intent.constraints and (set(r.get("frameworks") or []) - fw.SCRIPT_FREE or r.get("dependencies")):
-            return False
-        return not wanted or fw.fit(r.get("frameworks") or [], wanted)[0]
-
-    universe = [r for r in possible(layout, catalog_entries, sources, settings, settings["max_gpu"]) if usable(r)]
-    order = {r["id"]: i for i, r in enumerate(universe)}
-    entries = {e.key: e for e in catalog_entries}
-    idf = retrieval.build_idf(list(entries.values()))
-    framework_words = FRAMEWORK_WORDS | {t for name in intent.frameworks for t in tokenize(name)}
-    tokens = [t for t in unique(intent.tokens)
-              if t not in PATTERN_GENERIC_TOKENS | UNMATCHED_TOKENS and t not in intent.matched("constraints") and t not in framework_words]
-    expansions = {t: [x for syn in retrieval.SYNONYMS.get(t, []) for x in tokenize(syn) if x not in tokens] for t in tokens}
-    domain_surfaces = intent.domain_surfaces()
-    surface_words = {}  # type: Dict[str, List[str]]
-    for surface in intent.surfaces:
-        for phrase in intent.words.get(surface, []):
-            for token in phrase.split():
-                surface_words.setdefault(token, []).append(surface)
-    context_words = intent.matched("domains", "moods", "audiences")
-    qualifiers = {word for word, described in zip(intent.stream, intent.stream[1:]) if described in context_words}  # "family dentist"
-    ordered, modifiers = intent.surface_order()
-    if "hero" in ordered and set(intent.words["hero"]) <= PAGE_TYPES and not EXPRESSIVE_MOODS & set(intent.moods):
-        ordered.remove("hero")  # "a landing page for a bakery" needs what a bakery needs, not a moving headline
-    known_words, unknown_words = split_words(intent, framework_words)
-    understood = len(unknown_words) <= max(MAX_UNKNOWN_WORDS, len(known_words))
-    # "a landing page" says nothing about which pieces to use
-    if intent.surfaces and set(intent.surfaces) <= GENERIC_SURFACES | {"motion"} and not intent.domains and set(unknown_words) <= set(surface_words) | MOTION_WORDS:
-        if held_generic is not None:
-            held_generic.append("")
-        return []
-
-    def evaluate(r: Mapping[str, Any]) -> Tuple[float, str, List[str]]:
-        """(score, match, reasons); score 0 means the brief gives no reason to show the pattern."""
-        entry = entries[r["id"]]
-        surfaces = pattern_surfaces(r)
-        named = [s for s in ordered if s in surfaces]
-        typical = [s for s in domain_surfaces if s in surfaces]
-        guide = r["category"] == "workflow" and "review" in surfaces
-        words = list(tokens)
-        if guide:  # "accessibility" is a constraint on what to build, but the very subject of a guide that checks it
-            words += sorted(intent.matched("constraints") & headline_words(r, intent.tokens))
-        if retrieval.gpu_of(r) != "none":  # a visual treatment: "glass vases" asks for no liquid glass and no blur
-            words = [w for w in words if w not in intent.ordinary or w in surface_words]
-        title_words = headline_words(r, words)
-        # a word that names a surface counts only for patterns serving that surface ("scroll" in a modal scroll-lock is not a story);
-        # a word that only says the domain, mood or audience is not evidence for a piece of implementation
-        strong = [t for t in words if t in title_words and t not in context_words and all(s in surfaces for s in surface_words.get(t, ()))]
-        accessibility_check = "accessible" in intent.words and "accessibility" in r.get("tags", [])  # asked for, not just implied
-        # "hero" the word is the hero surface again, not a second reason
-        strong = [t for t in strong if not GENERIC_SURFACES & set(surface_words.get(t, ()))]
-        # in a brief about more than one thing, one word of a title or compound tag is a collision ("family dentist" and a
-        # button family, "reading" of "reading progress"): the pattern's subject is in its tags, category or library
-        if len(strong) == 1 and len(known_words) + len(unknown_words) > 1 and strong[0] not in surface_words:
-            subject = tag_words(r, intent.tokens) | set(tokenize(r["category"])) | library_names(r)
-            if strong[0] not in subject:
-                if not named or strong[0] in qualifiers:  # the collision must not lift it either
-                    words = [w for w in words if w != strong[0]]
-                strong = []
-        # words that describe this pattern in particular, not just the surface ("form", "3d") or a constraint ("accessibility")
-        specific = [t for t in strong if t not in surface_words and t not in intent.matched("constraints")]
-        if (r.get("fit") or {}).get("on_request") and not specific:
-            return 0.0, "", []  # a niche technique: only when the brief asks for it
-        if retrieval.uses_webgl(r) and not (strong or set(named) & set(WEBGL_SURFACES)):
-            return 0.0, "", []  # a canvas is not implied by "product page" or "settings"
-        if guide:  # process guides only when the brief is about process (or asks for accessibility)
-            if "review" not in intent.surfaces and len([t for t in tokens if t in title_words]) < 2 and not accessibility_check:
-                return 0.0, "", []
-            if accessibility_check and not strong:
-                typical = ["review"]
-        elif r["category"] in OPT_IN_CATEGORIES:
-            named = [s for s in named if s in OPT_IN_CATEGORIES[r["category"]]]
-            # a single shared word is too weak for a decorative effect ("portal" is also a React technique)
-            if not (named or len(strong) >= (2 if OPT_IN_CATEGORIES[r["category"]] else 1)):
-                return 0.0, "", []
-            typical = []
-        plain = retrieval.gpu_of(r) == "none" and (r.get("accessibility") or {}).get("motion", "none") in ("none", "subtle")
-        asked_for_checks = guide and typical == ["review"]
-        light = len(r.get("dependencies") or []) <= DEFAULT_MAX_DEPENDENCIES and r.get("reuse") in FREE_REUSE
-        if not strong and named and set(named) <= GENERIC_SURFACES and not understood:
-            named = []  # "hero" alone does not answer a brief that is mostly about something else
-            if held_generic is not None:
-                held_generic.append(r["id"])
-        if not (strong or named or asked_for_checks) and not (plain and light and r["category"] in STRUCTURAL_CATEGORIES and r["category"] != "workflow"):
-            typical = []  # unasked-for defaults are the plain, structural patterns only
-        if not (strong or named or typical):
-            return 0.0, "", []
-        lexical = retrieval.score_entry(entry, words, expansions, idf, PATTERN_LEXICAL_WEIGHTS, " ".join(words)) if words else 0.0
-        why = []  # type: List[str]
-        score = lexical if strong or named else 0.5 * lexical
-        if strong:
-            why.append("words:%s" % ",".join(strong))
-        if named:
-            if named[0] in modifiers:
-                score += MODIFIER_SURFACE_POINTS
-            else:
-                score += FIRST_SURFACE_POINTS if named[0] == ordered[0] else SURFACE_PATTERN_POINTS
-            score += EXTRA_SURFACE_POINTS * (len(named) - 1)
-            why.append("surface:%s" % ",".join(named))
-        elif strong and r["category"] in OPT_IN_CATEGORIES:
-            score += SURFACE_PATTERN_POINTS  # an effect asked for by its own word ranks like a piece asked for
-        elif typical:
-            score += DOMAIN_SURFACE_POINTS
-            why.append("typical surface:%s" % ",".join(typical))
-        if intent.process and not guide and not strong:
-            score *= PROCESS_BRIEF_FACTOR
-            why.append("review brief")
-        subjects = set(surfaces) - {"review"}
-        other_subject = subjects and not subjects & set(intent.surfaces) and not specific
-        not_a_redesign = "redesign" in r.get("tags", []) and not REDESIGN_WORDS & set(intent.tokens)
-        if guide and (other_subject or not_a_redesign):
-            score *= SCOPED_GUIDE_FACTOR
-            why.append("narrower subject")
-        elif guide and accessibility_check:
-            score *= ACCESSIBILITY_GUIDE_BOOST
-            why.append("accessibility check")
-        return score, "query" if strong or named else "domain", why
-
-    def adjust(r: Mapping[str, Any]) -> Tuple[float, List[str]]:
-        surfaces = pattern_surfaces(r)
-        factor, why = _restraint(r, intent, surfaces)
-        dial, dial_why = _dial_factor(r, settings, surfaces)
-        return factor * dial, why + dial_why
-
-    pool = []  # type: List[Dict[str, Any]]
+    boost = _style_boosts(styles)
+    universe = [r for r in possible(layout, entries, sources, settings, settings["max_gpu"]) if _usable(r, intent, settings)]
+    pool, held_back = [], []  # type: List[Dict[str, Any]], List[str]
     for r in universe:
-        score, match, why = evaluate(r)
-        if score <= 0:
+        reason = evidence.reason(r)
+        if reason is None:
             continue
-        factor, adjustments = adjust(r)
-        if factor <= 0:
-            if held_back is not None and _restraint(r, intent, pattern_surfaces(r))[0] > 0:
+        surfaces = pattern_surfaces(r)
+        restraint, restraint_why = _restraint(r, intent, surfaces)
+        dial, dial_why = _dial_factor(r, settings, surfaces)
+        if restraint * dial <= 0:
+            if restraint > 0:
                 held_back.append(r["id"])
             continue
-        if policy.allowed != "minimal" and policy.outside(r.get("dependencies") or []):
-            factor *= DISALLOWED_DEPENDENCY_FACTOR if policy.allowed != "none" else NO_DEPENDENCY_FACTOR
-        if r["id"] in boost:
-            factor *= boost[r["id"]]
-            why.append("listed by the chosen style")
-        if not wanted and preferred and fw.fit(r.get("frameworks") or [], preferred)[1]:
-            factor *= PREFERRED_FRAMEWORK_BOOST
-            why.append("preferred framework")
-        if wanted and not fw.REACT_FAMILY & set(wanted) and fw.fit(r.get("frameworks") or [], wanted)[1]:
-            factor *= SCARCE_FRAMEWORK_BOOST
-            why.append("made for the framework")
+        score, why = evidence.score(r, reason)
+        preference, preference_why = _preference(r, settings, policy, boost)
         cost, cost_why = cost_factor(r)
-        words = {t for t in tokens if t in headline_words(r, tokens)}
-        pool.append(dict(r, match=match, score=round(score * factor * cost, 3), why=why + adjustments + cost_why, words=words,
+        headline = headline_words(r, evidence.tokens)
+        pool.append(dict(r, match="query" if reason.strong or reason.named else "domain", score=round(score * restraint * dial * preference * cost, 3),
+                         why=why + preference_why + restraint_why + dial_why + cost_why, words={t for t in evidence.tokens if t in headline},
                          library=library_of(r, sources)))
-    pool = _drop_outdescribed_effects(pool, set(surface_words))
+    order = {r["id"]: i for i, r in enumerate(universe)}
+    pool = _drop_outdescribed_effects(pool, set(evidence.surface_words))
     pool.sort(key=lambda r: _pattern_key(r, order))
-    pool = _drop_weak(pool, set(intent.surfaces) - set(modifiers))
-    pool = _select(pool, [s for s in ordered if s not in modifiers], limit, domain_surfaces)
-    return pool
+    pool = _drop_weak(pool, set(intent.surfaces) - set(evidence.modifiers))
+    pool = _select(pool, [s for s in evidence.ordered if s not in evidence.modifiers], limit, evidence.typical)
+    return Ranked(pool, held_back, False, evidence.generic_only)
