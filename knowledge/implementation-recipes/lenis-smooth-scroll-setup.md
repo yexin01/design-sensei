@@ -278,7 +278,7 @@ export function useScrollLock(locked: boolean) {
 }
 ```
 
-Style the bar with `transform: scaleX(var(--progress, 0))` and `transform-origin: left`; writing a CSS variable keeps React from re-rendering on every frame. Function-valued options (`easing`, `prevent`) do not trigger instance recreation when they
+Style the bar with `transform: scaleX(var(--progress, 0))` and `transform-origin: left` (`.progress:dir(rtl) { transform-origin: right }` mirrors it); writing a CSS variable keeps React from re-rendering on every frame. Function-valued options (`easing`, `prevent`) do not trigger instance recreation when they
 change, because the wrapper compares options through JSON (`lenis:packages/react/src/provider.tsx`); define them once.
 
 ### 6. Optional: section snap

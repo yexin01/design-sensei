@@ -61,7 +61,8 @@ export function ProjectTabs() {
 
   function onKeyDown(event: KeyboardEvent) {
     const i = tabs.findIndex((t) => t.id === active)
-    const keys: Record<string, number> = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }
+    const step = getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1 // arrows follow what is seen
+    const keys: Record<string, number> = { ArrowRight: i + step, ArrowLeft: i - step, Home: 0, End: tabs.length - 1 }
     if (!(event.key in keys)) return
     event.preventDefault()
     const next = tabs[(keys[event.key] + tabs.length) % tabs.length]
@@ -129,7 +130,8 @@ OS setting. It reaches an element only when that element mounts, so the panel of
 Lines marked (run) behaved as written in headless Chromium 159 with `motion` 15.0.3 and React 19.3 (Strict Mode) on
 2026-12-25.
 
-- [ ] Selection and focus follow the arrow, Home and End keys; Tab reaches only the selected one (run).
+- [ ] Selection and focus follow the arrow, Home and End keys, also right to left; Tab reaches only the selected one (run).
+- [ ] With forced colours the selected tab is still marked (run, emulated).
 - [ ] With reduced motion, also switched on while the page is open, nothing slides (run).
 - [ ] Two instances on one page keep separate indicators (the `LayoutGroup` id) (run).
 - [ ] The panel height change does not move content the user is reading. The code does not fix the height: a taller

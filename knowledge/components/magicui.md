@@ -40,6 +40,8 @@ formatted number instead of `number-ticker`; hide the decorative `scroll-progres
 
 - Every infinite effect keeps the compositor or GPU busy, and the globe keeps rendering off screen. Pause or unmount with
   `IntersectionObserver` and add a static fallback.
+- `scroll-progress` sets `origin-left`, so on a right-to-left page the bar grows against the reading direction: pass
+  `className="rtl:origin-right"`.
 - Marquee copies are `aria-hidden` but not `inert`, so links or buttons inside them stay in the tab order. Keep marquee
   content non-interactive, or set `inert` on the copies.
 - `number-ticker` starts from 0: the server-rendered text and what a screen reader meets before the animation is the start
