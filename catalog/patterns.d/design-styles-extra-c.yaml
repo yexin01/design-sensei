@@ -52,7 +52,7 @@ patterns:
     implementation_status: reference_only
     use_cases: ["icon systems and onboarding illustration", "architecture, design and craft brands", "diagrams and documentation", "editorial and portfolio pages"]
     fit:
-      domains: [architecture, craft, docs, portfolio]
+      domains: [architecture, docs, craft, portfolio]
       moods: [minimal, elegant]
       surfaces: [docs]
       avoid_for: [dashboard, bold, older-adults]
@@ -86,7 +86,7 @@ patterns:
     implementation_status: reference_only
     use_cases: ["music and event posters", "editorial features and campaigns with mixed photography", "single-brand dashboards and reports", "mood imagery on product pages"]
     fit:
-      domains: [music, events, publishing, portfolio, nonprofit]
+      domains: [music, events, publishing, sports, portfolio, nonprofit]
       moods: [artistic, minimal, bold]
       avoid_for: [fashion, food, chart, healthcare]
       names: [duotone, monochrome]
@@ -122,7 +122,7 @@ patterns:
     implementation_status: reference_only
     use_cases: ["ceramics, tea, stationery and craft brands", "ryokan, spa and hospitality", "architecture, interiors and cultural institutions", "photographers and essay sites"]
     fit:
-      domains: [craft, hospitality, architecture, wellness, culture, photography]
+      domains: [wellness, craft, architecture, photography, culture, hospitality]
       moods: [calm, elegant, minimal, warm, handmade]
       avoid_for: [dashboard, youth, bold, developer]
       names: [wabi-sabi]

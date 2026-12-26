@@ -381,6 +381,8 @@ def understood(intent: Intent, settings: Mapping[str, Any]) -> List[str]:
     about = intent.main_domains + intent.audiences
     if about:
         out.append("for %s (brief)" % ", ".join(about))
+    if intent.moods:
+        out.append("mood %s (brief)" % compact.capped(intent.moods, 4))
     if intent.styles:
         out.append("style %s, named in the brief" % " and ".join(sorted(set(intent.styles.values()))))
     if intent.motion:
@@ -669,7 +671,8 @@ def _block_reason(cand: Candidate, intent: Intent, settings: Mapping[str, Any]) 
         return "needs WebGL/3D"
     if "low-power" in intent.constraints and _gpu(style) == "high" and not cand.named:
         return "high GPU load"
-    if is_3d_bound_style(style) and not (cand.named or cand.tag_hit or "3d" in intent.surfaces or "immersive" in intent.moods):
+    asked = {"immersive"} | set((fit.get("moods") or [])[:1])  # "futuristic" asks for what futurism is about
+    if is_3d_bound_style(style) and not (cand.named or cand.tag_hit or "3d" in intent.surfaces or asked & set(intent.moods)):
         return "a 3D-first style, and the brief asks for neither 3D nor immersion"
     ruled_out = [t for t in intent.negated_terms if t not in intent.domains  # "no food photography" on a restaurant site is not "no food"
                  and (t in (fit.get("moods") or []) or t in (fit.get("domains") or []))]

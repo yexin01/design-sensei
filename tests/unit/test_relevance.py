@@ -393,8 +393,10 @@ class BehaviourTests(RealCatalog):
 
     def test_one_word_out_of_a_title_is_not_a_reason_to_show_a_pattern(self):
         # "weekly readings" is not a reading progress bar, and a list of services is not a list animation
-        for brief in ("bookshop weekly readings", "plumber website with opening hours and a list of services", "a page listing our team members"):
+        for brief in ("kennel weekly readings", "kennel website with opening hours and a list of services", "a page listing our team members"):
             self.assertEqual(self.ids(self.recommend(brief)), [], brief)
+        for brief in ("bookshop weekly readings", "plumber website with opening hours and a list of services"):  # only what such a site usually needs
+            self.assertEqual({p["match"] for p in self.recommend(brief)["patterns"]}, {"domain"}, brief)
         # the same word beside what it describes, or a word that is one of the pattern's own keywords, still counts
         self.assertEqual(self.ids(self.recommend("reading progress bar for long blog articles"))[0], "css-scroll-progress-bar")
         self.assertIn("accordion-interpolate-size", self.ids(self.recommend("accordion")))

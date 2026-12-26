@@ -19,65 +19,67 @@ Phrase = Tuple[str, ...]
 # of a pattern (catalog/schemas/patterns.schema.json); tests keep the two lists in step.
 DOMAIN_WORDS = {
     "law": "law|lawyer|legal|attorney|solicitor|barrister|notary|litigation|paralegal",
-    "healthcare": "health|healthcare|medical|medicine|clinic|clinical|doctor|physician|hospital|patient|dental|dentist|pharmacy|therapist|therapy|nurse|veterinary|vet|optometrist|optician|physiotherapy|physiotherapist|chiropractor|midwife|orthodontist",
-    "wellness": "wellness|wellbeing|yoga|meditation|mindfulness|spa|massage",
+    "healthcare": "health|healthcare|medical|medicine|clinic|clinical|doctor|physician|hospital|patient|dental|dentist|pharmacy|therapist|therapy|nurse|veterinary|vet|optometrist|optician|physiotherapy|physiotherapist|chiropractor|midwife|orthodontist|psychologist|psychology|psychiatrist|psychotherapist|psychotherapy|counsellor|counselor|counselling|counseling|care home|nursing home|hospice|surgeon|surgery|podiatrist|osteopath|paediatrician|pediatrician|rehabilitation",
+    "wellness": "wellness|wellbeing|yoga|meditation|mindfulness|spa|massage|life coach|sauna|pilates|sleep|retreat",
     "finance": "finance|financial|fintech|bank|banking|insurance|insurer|investment|investing|investor|wealth|accounting|accountant|tax|mortgage|loan|payment|wallet|budgeting|trading|trader|stock market|brokerage",
     "crypto": "crypto|cryptocurrency|blockchain|bitcoin|ethereum|web3|defi|nft|dao",
     "government": "government|gov|civic|municipal|city council|council|public service|public sector|ministry|citizen|election",
-    "education": "education|educational|school|university|college|learning|course|lesson|classroom|teacher|tutoring|academy|elearning|training|edtech",
-    "food": "food|restaurant|cafe|coffee|bakery|bar|pub|bistro|diner|dining|recipe|brewery|winery|catering|chef|tea|roaster|farmer|farmers market",
-    "hospitality": "hospitality|hotel|resort|inn|ryokan|hostel|travel|tourism|vacation|holiday|guesthouse",
-    "events": "event|conference|summit|festival|concert|exhibition|expo|meetup|gala|poster",
-    "music": "music|musician|band|album|dj|jazz|record label|record store|record shop|vinyl|nightclub|club|nightlife|concert|festival|synth|audio",
-    "culture": "art|artist|museum|gallery|culture|cultural|theatre|theater|film|cinema|library|heritage",
-    "craft": "craft|handmade|handcrafted|ceramic|pottery|artisan|woodworking|maker|stationery|weaving|leatherwork|florist|barber|barbershop|tailor|studio pottery",
+    "education": "education|educational|school|university|college|learning|course|lesson|classroom|teacher|tutoring|academy|elearning|training|edtech|tutor|nursery school|preschool|kindergarten|daycare|childcare|summer camp|coaching|exam|quiz|flashcard",
+    "food": "food|restaurant|cafe|coffee|bakery|bar|pub|bistro|diner|dining|recipe|brewery|winery|catering|chef|tea|roaster|farmer|farmers market|pizza|pizzeria|butcher|greengrocer|grocer|grocery|deli|delicatessen|ice cream|gelato|hot dog|patisserie|chocolatier|fishmonger|sushi|ramen|brunch|cocktail|vineyard|wine bar|wine shop|winemaker",
+    "hospitality": "hospitality|hotel|resort|inn|ryokan|hostel|travel|tourism|vacation|holiday|guesthouse|bed and breakfast|motel|lodge|chalet|cruise|sightseeing|tour guide|tour operator|walking tour|city tour|boat trip|itinerary|trip",
+    "events": "event|conference|summit|festival|concert|exhibition|expo|meetup|gala|poster|escape room|theme park|amusement park|carnival|trade show|hackathon|birthday|bowling",
+    "music": "music|musician|band|album|dj|jazz|record label|record store|record shop|vinyl|nightclub|club|nightlife|concert|festival|synth|audio|choir|orchestra|ensemble|philharmonic|opera|singer|songwriter|karaoke",
+    "culture": "art|artist|museum|gallery|culture|cultural|theatre|theater|film|cinema|library|heritage|ballet|dance|dancer|circus|comedy|comedian|sculptor|sculpture",
+    "craft": "craft|handmade|handcrafted|ceramic|pottery|artisan|woodworking|maker|stationery|weaving|leatherwork|florist|barber|barbershop|tailor|studio pottery|carpenter|carpentry|joiner|joinery|cabinet maker|furniture maker|boat builder|woodworker|upholsterer|upholstery|goldsmith|silversmith|blacksmith|shoemaker|cobbler|bookbinder|restorer|restoration|tattoo|salon|hairdresser|knitting|sewing|embroidery",
     "fashion": "fashion|apparel|clothing|clothes|streetwear|couture|runway|lookbook|sneaker|boutique|skincare|cosmetics|beauty",
     "luxury": "luxury|jewellery|jewelry|watchmaker|watches|fragrance|perfume|yacht|private jet",
     "wedding": "wedding|bride|bridal|engagement|rsvp",
     "gaming": "game|gaming|gamer|esports|arcade|game jam",
     "developer": "developer|devtool|dev tool|developer tool|api|sdk|cli|infrastructure|observability|devops|terminal|coding|programming|open source|database",
-    "software": "saas|software|startup|b2b|platform|crm",
+    "software": "saas|software|startup|b2b|platform|crm|chat app|messaging app|messenger|social network|social app|dating|video call|forum",
     "ai": "ai|artificial intelligence|machine learning|ml|llm|chatbot|copilot",
-    "ecommerce": "ecommerce|commerce|shop|store|retail|marketplace|product page|cart|checkout|merch",
-    "portfolio": "portfolio|resume|cv|freelancer|personal site|personal website",
+    "ecommerce": "ecommerce|commerce|shop|store|retail|marketplace|product page|cart|checkout|merch|supermarket|webshop|thrift|second hand|auction|classified",
+    "portfolio": "portfolio|resume|cv|freelancer|personal site|personal website|freelance|videographer|illustrator|animator",
     "photography": "photography|photographer|photo",
     "agency": "agency|creative studio|design studio",
-    "publishing": "editorial|magazine|blog|podcast|news|newspaper|publication|publisher|journalism|journal|newsletter|long form|longform|essay",
-    "docs": "documentation|docs|doc site|knowledge base|manual|handbook",
-    "architecture": "architecture|architect|interior|real estate|property|realtor|furniture",
-    "science": "science|scientific|research|laboratory|lab|biotech",
+    "publishing": "editorial|magazine|blog|podcast|news|newspaper|publication|publisher|journalism|journal|newsletter|long form|longform|essay|bookshop|bookstore|novelist|author|writer|copywriter|translator|poet|poetry|comic book|webcomic|zine|radio station",
+    "docs": "documentation|docs|doc site|knowledge base|manual|handbook|wiki|help center|help centre|user guide|api reference",
+    "architecture": "architecture|architect|interior|real estate|property|realtor|furniture|construction|building company|home builder|house builder|renovation|estate agent|letting agent|landlord|apartment|housing",
+    "science": "science|scientific|research|laboratory|lab|biotech|weather|astronomy|chemistry|biology|planetarium|observatory",
     "security": "security|cybersecurity|cyber|hacker|infosec",
-    "hardware": "hardware|robotics|robot|aerospace|automotive|car|vehicle|ebike|bike|iot|drone|smart home|device",
-    "nonprofit": "nonprofit|non profit|charity|ngo|donation|donate|fundraising|fundraiser|animal shelter|animal rescue|volunteer|community|foundation",
-    "nature": "eco|sustainable|sustainability|nature|farm|garden|environmental|botanical",
-    "productivity": "productivity|admin|internal tool|back office|internal admin",
+    "hardware": "hardware|robotics|robot|aerospace|automotive|car|vehicle|ebike|iot|drone|smart home|device|electronics|wearable|smartwatch|headphone",
+    "nonprofit": "nonprofit|non profit|charity|ngo|donation|donate|fundraising|fundraiser|animal shelter|animal rescue|volunteer|community|foundation|church|mosque|synagogue|temple|parish|congregation|trade union|labour union|labor union|political party|activist|activism|neighbourhood association|neighborhood association|residents association|food bank|refugee|human rights",
+    "nature": "eco|sustainable|sustainability|nature|farm|garden|environmental|botanical|gardener|gardening|landscaping|landscaper|plant nursery|plant shop|houseplant|recycling|climate|conservation|national park|wildlife|zoo|aquarium|campsite|camping|glamping|hiking|beekeeper|beekeeping|pet|dog|cat|animal|horse",
+    "productivity": "productivity|admin|internal tool|back office|internal admin|todo|to do list|to do app|task list|task manager|task management|project management|kanban|note taking|notes app|note app|invoicing|invoice|time tracking|timesheet|habit|file manager|inbox|email client|email app|spreadsheet|scheduling|scheduler|calculator|calendar app|password manager|intranet",
+    "sports": "sport|gym|fitness|workout|football|soccer|basketball|rugby|hockey|tennis|golf|swimming|boxing|martial art|climbing|skateboard|skateboarding|surf|surfing|marathon|triathlon|athlete|athletic|personal trainer|crossfit",
+    "services": "plumber|plumbing|electrician|locksmith|handyman|roofer|roofing|cleaning company|cleaning service|cleaning business|house cleaning|office cleaning|window cleaning|moving company|removal company|courier|delivery service|taxi|airline|airport|flight|ferry|railway|train operator|bus|public transport|mechanic|garage|car dealer|car dealership|car repair|car rental|car wash|motorcycle|motorbike|scooter|bike|bicycle|repair shop|repair service|repair business|pest control|heating|hvac|laundry|dry cleaning|dry cleaner|tradesman|tradesperson|tradespeople|local business|small business|family business|logistics|freight|warehouse|wholesale|wholesaler|supplier|manufacturer|manufacturing|factory|machinery|recruiter|recruitment|recruiting|staffing|job board|consultant|consultancy|consulting|coworking|printing company|print shop|solar|energy company|contractor",
 }
 
 MOOD_WORDS = {
-    "calm": "calm|serene|serenity|peaceful|relaxed|relaxing|soothing|quiet|gentle|tranquil|zen|mindful",
-    "trustworthy": "trustworthy|trust|reliable|credible|credibility|professional|serious|conservative|corporate|formal|authoritative|reassuring|dependable|established|sober",
-    "friendly": "friendly|approachable|welcoming|inviting",
-    "playful": "playful|fun|cheerful|whimsical|quirky|cute|joyful|silly|lighthearted",
-    "warm": "warm|cozy|cosy|homely|earthy|rustic",
-    "elegant": "elegant|sophisticated|refined|classy|graceful|chic|tasteful",
+    "calm": "calm|serene|serenity|peaceful|relaxed|relaxing|soothing|quiet|gentle|tranquil|zen|mindful|funeral|cemetery|memorial|bereavement|grief|mourning|hospice",
+    "trustworthy": "trustworthy|trust|reliable|credible|credibility|professional|serious|conservative|corporate|formal|authoritative|reassuring|dependable|established|sober|honest|authentic|sincere|traditional|academic|scholarly",
+    "friendly": "friendly|approachable|welcoming|inviting|down to earth|optimistic|uplifting|hopeful|upbeat",
+    "playful": "playful|fun|cheerful|whimsical|quirky|cute|joyful|silly|lighthearted|youthful|witty|humorous|funny|irreverent",
+    "warm": "warm|cozy|cosy|homely|earthy|rustic|hygge",
+    "elegant": "elegant|sophisticated|refined|classy|graceful|chic|tasteful|timeless|classic|delicate|feminine",
     "luxurious": "luxury|luxurious|premium|opulent|exclusive|high end|upscale|lavish",
     "romantic": "romantic|romance|dreamy|intimate",
-    "bold": "bold|loud|striking|vibrant|energetic|expressive|punchy|colourful|colorful|vivid|psychedelic|trippy|eclectic|neon|adventurous|adventure|daring|athletic|sport|gym|fitness|workout",
-    "edgy": "edgy|rebellious|raw|punk|gritty|underground|provocative|dystopian",
+    "bold": "bold|loud|striking|vibrant|energetic|expressive|punchy|colourful|colorful|vivid|psychedelic|trippy|eclectic|neon|adventurous|adventure|daring|athletic|sport|gym|fitness|workout|football|soccer|basketball|rugby|boxing|martial art|climbing|skateboard|skateboarding|surf|surfing|marathon|triathlon|athlete|crossfit",
+    "edgy": "edgy|rebellious|raw|punk|gritty|underground|provocative|dystopian|gothic|spooky|eerie|sinister",
     "futuristic": "futuristic|futurism|sci fi|scifi|cutting edge|innovative|high tech|next gen|neon",
     "technical": "technical|technological|engineering|precise|nerdy",
     "retro": "retro|vintage|nostalgic|nostalgia|old school|70s|80s|90s|mid century",
-    "minimal": "minimal|minimalist|minimalism|clean|simple|simplicity|uncluttered|understated|whitespace",
+    "minimal": "minimal|minimalist|minimalism|clean|simple|simplicity|uncluttered|understated|whitespace|sleek|airy|spacious|scandinavian|nordic",
     "artistic": "artistic|creative|experimental|avant garde|unconventional|unusual|distinctive|surreal|psychedelic",
-    "handmade": "handmade|handcrafted|hand crafted|artisan|artisanal|crafted|organic|tactile|homemade",
-    "immersive": "immersive|cinematic|atmospheric|story driven",
+    "handmade": "handmade|handcrafted|hand crafted|artisan|artisanal|crafted|organic|tactile|homemade|natural",
+    "immersive": "immersive|cinematic|atmospheric|story driven|moody|mysterious|dramatic",
 }
 
 AUDIENCE_WORDS = {
     "children": "kid|child|children|childrens|toddler|preschool|kindergarten",
     "youth": "teen|teenager|youth|young|gen z|student",
     "developers": "developer|engineer|programmer|devops",
-    "older-adults": "senior|elderly|older adult|older people|older user|older patient|retiree|pensioner|retirement|dementia",
+    "older-adults": "senior|elderly|older adult|older people|older user|older patient|retiree|pensioner|retirement|dementia|older person|older visitor|older customer|older client|older guest|older reader|older audience|older resident|older parent|older man|older woman|older men|older women|older generation|mostly older|grandparent|care home|nursing home",
     "enterprise": "enterprise|b2b|corporate",
     "creators": "creator|designer|maker|artist",
 }
@@ -118,7 +120,7 @@ PROCESS_PHRASES = frozenset(SURFACE_WORDS["review"].split("|")) - {"workflow", "
 
 # What a site in this domain usually needs, when the brief names no surface itself.
 DOMAIN_SURFACES = {domain: surfaces.split() for domains, surfaces in (
-    ("law", "typography layout form"), ("healthcare government", "form layout"), ("wellness", "form typography"), ("finance productivity", "dashboard form"),
+    ("law", "typography layout form"), ("healthcare government", "form layout"), ("wellness", "form typography"), ("finance productivity", "dashboard form"), ("services", "form layout"), ("sports", "form cards"),
     ("crypto", "chart dashboard"), ("education", "cards button"), ("food hospitality", "form gallery"), ("events", "hero typography"), ("music", "hero gallery"),
     ("culture craft", "gallery typography"), ("fashion luxury", "gallery product"), ("wedding", "typography gallery form"), ("gaming ai", "hero"),
     ("developer", "theming layout"), ("software", "hero cards"), ("ecommerce", "product cards"), ("portfolio agency", "gallery typography"), ("photography", "gallery"),
@@ -131,13 +133,16 @@ _MASKS = {("long", "form"): 1, ("art", "deco"): 0, ("pixel", "art"): 1, ("line",
           ("sticky", "header"): 1, ("site", "header"): 1, ("weak", "hardware"): 1, ("old", "hardware"): 1, ("ai", "generated"): 0, ("ai", "looking"): 0,
           ("ai", "slop"): 0, ("table", "of"): 0, ("scroll", "jacking"): 0, ("scroll", "hijacking"): 0, ("car", "park"): 0,
           ("framer", "motion"): 1, ("motion", "blur"): 0, ("minimal", "motion"): 0, ("minimal", "animation"): 0, ("stop", "motion"): 0, ("static", "electricity"): 0,
-          ("airport", "terminal"): 1, ("law", "clinic"): 1, ("developer", "friend"): 0, ("designer", "friend"): 0}
+          ("airport", "terminal"): 1, ("law", "clinic"): 1, ("under", "construction"): 1, ("hot", "dog"): 1, ("pet", "project"): 0, ("natural", "language"): 0, ("natural", "history"): 0, ("natural", "gas"): 0,
+          ("memorial", "day"): 0, ("solar", "system"): 0, ("developer", "friend"): 0, ("designer", "friend"): 0}
 for _index, _second, _firsts in (
         (1, "bar", "progress nav navigation side app tool search status scroll tab menu top bottom"),
+        (1, "club", "football soccer tennis golf rugby hockey boxing sport running rowing sailing swimming surf book chess youth fan country"),
         (1, "library", "javascript js positioning component ui animation motion chart icon source"),
         (1, "review", "customer user restaurant movie book hotel star product wine game verified")):
     _MASKS.update({(first, _second): _index for first in _firsts.split()})
 _MASKS.update({("review", w): 0 for w in "site app section platform card widget carousel score rating wall".split()})
+_MASKS.update({("car", w): 0 for w in "dealer dealership repair rental wash".split()})
 _MASKS.update({("senior", w): 0 for w in "developer engineer designer manager consultant analyst partner role position staff".split()})
 _MASKS.update({("retirement", w): 0 for w in "plan planning saving fund calculator account party".split()})
 _WIDGET_MENUS = frozenset("navigation nav dropdown mobile hamburger side popover context command mega slide drawer".split())
@@ -489,7 +494,7 @@ def _frameworks(reader: _Reader) -> List[str]:
 
 # A web catalog cannot serve these.
 _OUT_OF_SCOPE = tuple((label, re.compile(pattern)) for label, pattern in (
-    ("an email", r"\b(?:e ?mail|newsletter) (?:template|campaign|signature|blast)\b|\bhtml e ?mail\b|\be ?mail client\b|\b(?:in|for) outlook\b|\bmjml\b"),
+    ("an email", r"\b(?:e ?mail|newsletter) (?:template|campaign|signature|blast)\b|\bhtml e ?mail\b|\b(?:in|across|by) (?:\w+ )?e ?mail client\b|\b(?:in|for) outlook\b|\bmjml\b"),
     ("print", r"\bfor print\b|\bpdf template\b|\bprint(?:ed)? (?:design|layout|brochure|flyer|poster|card|material|ready)\b|(?<!digital )(?<!online )(?<!virtual )\bbusiness card\b"
               r"|(?<!frequent )\b(?:flyer|leaflet|billboard|letterpress)\b"),
     ("Flutter", r"\bflutter (?:app|mobile|widget|project|screen|ui)\b|\b(?:in|with|using) flutter\b|^flutter\b"),
