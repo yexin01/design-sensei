@@ -25,7 +25,7 @@ Values that change on user action or every few seconds. Not for fast tickers or 
 
 ```tsx
 'use client'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import NumberFlow, { NumberFlowGroup } from '@number-flow/react'
 
 const money = { style: 'currency', currency: 'USD', maximumFractionDigits: 0 } as const
@@ -33,14 +33,15 @@ const money = { style: 'currency', currency: 'USD', maximumFractionDigits: 0 } a
 export function Pricing() {
   const [yearly, setYearly] = useState(false)
   const price = yearly ? 16 : 20
+  const id = useId() // two copies on a page must not share ids, or one radio group
 
   return (
-    <section aria-labelledby="pricing-title">
-      <h2 id="pricing-title">Pro plan</h2>
+    <section aria-labelledby={`${id}title`}>
+      <h2 id={`${id}title`}>Pro plan</h2>
       <fieldset>
         <legend>Billing period</legend>
-        <label><input type="radio" name="period" checked={!yearly} onChange={() => setYearly(false)} /> Monthly</label>
-        <label><input type="radio" name="period" checked={yearly} onChange={() => setYearly(true)} /> Yearly</label>
+        <label><input type="radio" name={`${id}period`} checked={!yearly} onChange={() => setYearly(false)} /> Monthly</label>
+        <label><input type="radio" name={`${id}period`} checked={yearly} onChange={() => setYearly(true)} /> Yearly</label>
       </fieldset>
       <NumberFlowGroup>
         <p style={{ fontVariantNumeric: 'tabular-nums' }}>

@@ -179,24 +179,26 @@ there is no motion at all.
 ```tsx
 // React
 'use client'
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { initStory } from '@/lib/story'
 
-export function Story({ children }: { children: React.ReactNode }) {
+export function Story({ title, children }: { title: string; children: React.ReactNode }) {
   const ref = useRef<HTMLElement>(null)
+  const titleId = useId() // two stories on one page need two ids
   useEffect(() => {
     const mm = ref.current ? initStory(ref.current) : null
     return () => mm?.revert()
   }, [])
   return (
-    <section ref={ref} className="story" data-story aria-labelledby="story-title">
+    <section ref={ref} className="story" data-story aria-labelledby={titleId}>
+      <h2 id={titleId}>{title}</h2>
       {children}
     </section>
   )
 }
 ```
 
-In plain JavaScript call `initStory(document.querySelector('[data-story]'))` after load and `mm.revert()` on teardown.
+`children` is the `data-stage` block from the markup above. In plain JavaScript call `initStory(document.querySelector('[data-story]'))` after load and `mm.revert()` on teardown.
 `revert()` restores inline styles, kills the ScrollTriggers, removes the pin spacer and calls the returned cleanup, so the
 `is-pinned` class disappears too. The cleanups above also clear the transform and opacity properties on the beats, so do
 not put those two in a beat's own `style` attribute.
