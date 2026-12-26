@@ -4149,7 +4149,8 @@
    ],
    "frameworks": [
     "html",
-    "javascript"
+    "javascript",
+    "webgl"
    ],
    "gpu_intensity": "low",
    "id": "model-viewer-lazy-poster",
@@ -7172,7 +7173,8 @@
    "frameworks": [
     "react",
     "vue",
-    "typescript"
+    "typescript",
+    "webgl"
    ],
    "gpu_intensity": "medium",
    "id": "shader-gradient-url-config",

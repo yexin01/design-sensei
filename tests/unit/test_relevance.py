@@ -7,6 +7,7 @@ from pathlib import Path
 
 from tests import helpers
 import recommend as rc
+from dslib import brief as reading
 from dslib import catalog, textutil
 from dslib.paths import Layout
 
@@ -165,19 +166,19 @@ class MetadataTests(RealCatalog):
     def test_schema_terms_and_vocabulary_are_the_same_lists(self):
         schema = json.loads((ROOT / "catalog" / "schemas" / "patterns.schema.json").read_text(encoding="utf-8"))["definitions"]
         terms = lambda name: set(schema[name]["items"]["enum"])  # noqa: E731
-        self.assertEqual(terms("domain_terms"), set(textutil.DOMAIN_WORDS))
-        self.assertEqual(terms("mood_terms"), set(textutil.MOOD_WORDS))
-        self.assertEqual(terms("audience_terms"), set(textutil.AUDIENCE_WORDS))
-        self.assertEqual(terms("surface_terms"), set(textutil.SURFACE_WORDS))
-        self.assertEqual(terms("avoid_terms"), set(textutil.DOMAIN_WORDS) | set(textutil.MOOD_WORDS) | set(textutil.AUDIENCE_WORDS) | set(textutil.SURFACE_WORDS) | {"accessible"})
-        for surfaces in textutil.DOMAIN_SURFACES.values():
-            self.assertTrue(set(surfaces) <= set(textutil.SURFACE_WORDS))
-        self.assertEqual(set(textutil.DOMAIN_SURFACES), set(textutil.DOMAIN_WORDS))
+        self.assertEqual(terms("domain_terms"), set(reading.DOMAIN_WORDS))
+        self.assertEqual(terms("mood_terms"), set(reading.MOOD_WORDS))
+        self.assertEqual(terms("audience_terms"), set(reading.AUDIENCE_WORDS))
+        self.assertEqual(terms("surface_terms"), set(reading.SURFACE_WORDS))
+        self.assertEqual(terms("avoid_terms"), set(reading.DOMAIN_WORDS) | set(reading.MOOD_WORDS) | set(reading.AUDIENCE_WORDS) | set(reading.SURFACE_WORDS) | {"accessible"})
+        for surfaces in reading.DOMAIN_SURFACES.values():
+            self.assertTrue(set(surfaces) <= set(reading.SURFACE_WORDS))
+        self.assertEqual(set(reading.DOMAIN_SURFACES), set(reading.DOMAIN_WORDS))
 
 
 class IntentTests(unittest.TestCase):
     def test_industry_audience_and_mood_words(self):
-        intent = textutil.extract_intent("Attorneys wanting a serene, trustworthy website for senior clients")
+        intent = reading.extract_intent("Attorneys wanting a serene, trustworthy website for senior clients")
         self.assertEqual(intent.domains, ["law"])
         self.assertEqual(intent.moods, ["calm", "trustworthy"])
         self.assertEqual(intent.audiences, ["older-adults"])
@@ -185,12 +186,12 @@ class IntentTests(unittest.TestCase):
         self.assertTrue(intent.restrained)
 
     def test_phrases_and_compounds(self):
-        self.assertEqual(textutil.extract_intent("long-form reading").surfaces, [])  # not a form
-        self.assertNotIn("culture", textutil.extract_intent("art deco bar").domains)
-        self.assertEqual(textutil.extract_intent("public sector e-commerce").domains, ["government", "ecommerce"])
+        self.assertEqual(reading.extract_intent("long-form reading").surfaces, [])  # not a form
+        self.assertNotIn("culture", reading.extract_intent("art deco bar").domains)
+        self.assertEqual(reading.extract_intent("public sector e-commerce").domains, ["government", "ecommerce"])
 
     def test_negation(self):
-        intent = textutil.extract_intent("minimal shop, no 3d or animation, not playful")
+        intent = reading.extract_intent("minimal shop, no 3d or animation, not playful")
         self.assertNotIn("3d", intent.surfaces)
         self.assertNotIn("motion", intent.surfaces)
         self.assertNotIn("playful", intent.moods)
@@ -203,19 +204,19 @@ class IntentTests(unittest.TestCase):
                             ("it doesnt need any 3d", "3d"), ("we do not want to add parallax", "parallax"), ("a site that isn't playful", "playful"),
                             ("never include gradients", "gradient"), ("you shouldn't be using a cursor effect", "cursor")):
             with self.subTest(brief=brief):
-                intent = textutil.extract_intent(brief)
+                intent = reading.extract_intent(brief)
                 self.assertIn(word, intent.negated)
                 self.assertNotIn(word, intent.tokens)
-        self.assertIn("no-motion", textutil.extract_intent("we don't want animation on our law firm site").constraints)
-        self.assertEqual(textutil.frameworks_in("don't use react"), ["javascript"])
-        self.assertIn("software", textutil.extract_intent("no-code saas").domains)
-        self.assertIn("code", textutil.extract_intent("no-code saas").tokens)
+        self.assertIn("no-motion", reading.extract_intent("we don't want animation on our law firm site").constraints)
+        self.assertEqual(reading.frameworks_in("don't use react"), ["javascript"])
+        self.assertIn("software", reading.extract_intent("no-code saas").domains)
+        self.assertIn("code", reading.extract_intent("no-code saas").tokens)
 
     def test_a_negated_phrase_is_negated_whole(self):
         for brief, words in (("portfolio without liquid glass", ("liquid", "glass")), ("no scroll jacking", ("scroll", "jacking")),
                              ("don't want dark mode", ("dark", "mode"))):
             with self.subTest(brief=brief):
-                intent = textutil.extract_intent(brief)
+                intent = reading.extract_intent(brief)
                 self.assertIn(words, intent.negated_phrases)
                 self.assertFalse(set(words) & set(intent.tokens))
 
@@ -227,26 +228,26 @@ class IntentTests(unittest.TestCase):
                               ("my page transition won't fire", "transition"), ("why is there no animation on my cards", "animation"),
                               ("the logo won't animate", "animate")):
             with self.subTest(brief=brief):
-                intent = textutil.extract_intent(brief)
+                intent = reading.extract_intent(brief)
                 self.assertEqual((intent.negated, intent.constraints), ([], []))
                 self.assertIn(wanted, intent.tokens)
         for brief in ("why isn't react rendering my drawer", "why can't react animate this list", "can't react handle this?"):
             with self.subTest(brief=brief):
-                self.assertEqual(textutil.frameworks_in(brief), ["react"])
+                self.assertEqual(reading.frameworks_in(brief), ["react"])
 
     def test_something_missing_that_is_asked_for_is_not_ruled_out(self):
         for brief, wanted in (("we don't have a dark mode yet, add one", "dark"), ("our app doesn't have page transitions, add them", "transition"),
                               ("there's no loading skeleton, add it", "skeleton"), ("the site does not have a command palette and users want it", "palette"),
                               ("our docs have no search, we need one", "search")):
             with self.subTest(brief=brief):
-                intent = textutil.extract_intent(brief)
+                intent = reading.extract_intent(brief)
                 self.assertEqual(intent.negated, [])
                 self.assertIn(wanted, intent.tokens)
 
     def test_contractions_leave_no_stray_words(self):
         for brief in ("can't the toast stay longer?", "why won't the drawer open", "cant the toast stay longer", "isnt the drawer supposed to close?"):
             with self.subTest(brief=brief):
-                intent = textutil.extract_intent(brief)
+                intent = reading.extract_intent(brief)
                 self.assertFalse({"ca", "wo", "not", "cant", "isnt"} & set(intent.tokens))
                 self.assertEqual(intent.negated, [])
 
@@ -259,16 +260,16 @@ class IntentTests(unittest.TestCase):
 
                             ("do not add a modal, we want a page", "modal"), ("we do not use 3d", "3d")):
             with self.subTest(brief=brief):
-                self.assertIn(word, textutil.extract_intent(brief).negated)
+                self.assertIn(word, reading.extract_intent(brief).negated)
 
     def test_stopwords_only_means_nothing(self):
-        intent = textutil.extract_intent("the a of")
+        intent = reading.extract_intent("the a of")
         self.assertEqual((intent.tokens, intent.domains, intent.moods, intent.surfaces), ([], [], [], []))
 
     def test_a_fixed_phrase_does_not_hide_the_mood_it_names(self):
-        intent = textutil.extract_intent("old school barbershop")
+        intent = reading.extract_intent("old school barbershop")
         self.assertEqual((intent.moods, intent.domains), (["retro"], ["craft"]))
-        self.assertIn("publishing", textutil.extract_intent("long-form essays").domains)
+        self.assertIn("publishing", reading.extract_intent("long-form essays").domains)
 
     def test_eight_bit_and_accents(self):
         self.assertIn("8bit", textutil.tokenize("8-bit sprites"))
@@ -278,7 +279,7 @@ class IntentTests(unittest.TestCase):
     def test_a_long_repetitive_brief_is_read_in_linear_time(self):
         brief = "why " * 25000 + "we have no " * 10000
         start = time.perf_counter()
-        textutil.ruling_text(brief)
+        reading.ruling_text(brief)
         self.assertLess(time.perf_counter() - start, 5)
 
 
@@ -299,7 +300,14 @@ class BehaviourTests(RealCatalog):
     def test_asking_for_a_style_by_name_overrides_poor_fit_with_a_warning(self):
         rec = self.recommend("brutalist law firm")
         self.assertEqual(rec["style"]["primary"]["slug"], "brutalism")
-        self.assertTrue(any("poor fit for law" in n for n in rec["notes"]), rec["notes"])
+        self.assertIn("style-brutalism was asked for by name, but it is a poor fit for law: read its cautions first", rec["notes"])
+
+    def test_a_named_style_that_cannot_be_used_is_left_out_and_named(self):
+        rec = self.recommend("memphis style music festival, no animation")
+        self.assertNotIn("memphis", [s["slug"] for s in (rec["style"]["primary"], rec["style"]["supporting"]) if s])
+        self.assertIn("style-memphis was asked for by name but is left out (the brief asks for no motion)", rec["notes"])
+        rec = self.recommend("experimental 3d product viewer, no webgl")
+        self.assertIn("style-experimental-3d was asked for by name but is left out (the brief rules out webgl)", rec["notes"])
 
     def test_longest_style_name_wins(self):
         self.assertEqual(self.primary("neo brutalism tool"), "neo-brutalism")
@@ -335,7 +343,7 @@ class BehaviourTests(RealCatalog):
 
     def test_what_was_ruled_out_is_said(self):
         rec = self.recommend("saas landing, don't use glassmorphism")
-        self.assertTrue([n for n in rec["notes"] if "rules out" in n and "glassmorphism" in n], rec["notes"])
+        self.assertIn("not glassmorphism (brief)", rec["understood"])
 
     def test_an_empty_answer_says_why(self):
         for brief, why in (("zzz hello world", "zzz"), ("no animation", "animation"), ("!!!", "no words")):
@@ -354,13 +362,13 @@ class BehaviourTests(RealCatalog):
         self.assertFalse([i for i in food if self.patterns[i]["category"] == "navigation"], food)
         game = self.ids(self.recommend("video game studio teaser site with WebGL"))
         self.assertNotIn("logo-video-export", game)  # nothing is being exported, and "video" is the game's
-        self.assertIn("3d", textutil.extract_intent("teaser with WebGL").surfaces)
+        self.assertIn("3d", reading.extract_intent("teaser with WebGL").surfaces)
         dating = self.recommend("dating app for seniors")
         self.assertFalse([i for i in self.ids(dating) if self.patterns[i]["category"] == "workflow"], self.ids(dating))
         # the words still count where they mean what the pattern means, and a brief of one word is a request for it
         self.assertIn("has-parent-state", self.ids(self.recommend("parent")))
         self.assertIn("popover-menu-starting-style", self.ids(self.recommend("dropdown menu for a restaurant site")))
-        self.assertEqual(textutil.extract_intent("restaurant site with a mobile navigation menu").surfaces[0], "navigation")
+        self.assertEqual(reading.extract_intent("restaurant site with a mobile navigation menu").surfaces[0], "navigation")
 
     def test_cursor_effects_appear_only_when_asked_for(self):
         self.assertTrue(any(self.patterns[i]["category"] == "cursor" for i in self.ids(self.recommend("cursor trail for a playful portfolio"))))

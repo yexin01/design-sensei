@@ -242,7 +242,7 @@ patterns:
     provenance: mixed
     tags: [model-viewer, product-viewer, glb, gltf, poster, lazy-loading, performance, lcp]
     source_ids: [model-viewer]
-    frameworks: [html, javascript]
+    frameworks: [html, javascript, webgl]
     dependencies: ["@google/model-viewer"]
     implementation_status: recipe_available
     use_cases: [below-the-fold viewer, many products on a page]

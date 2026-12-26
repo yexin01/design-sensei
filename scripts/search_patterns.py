@@ -38,7 +38,7 @@ from dslib import EXIT_OK, EXIT_USAGE
 from dslib import catalog, compact, knowledge
 from dslib.cli import add_global_options, fail, print_json, printable, run_with_layout
 from dslib.paths import Layout
-from dslib.textutil import content_tokens, fold, has_non_ascii_word, normalize_framework, tokenize, truncate
+from dslib.textutil import content_tokens, fold, has_non_ascii_word, normalize_framework, tokenize, truncate, unique
 
 GPU_ORDER = {"none": 0, "low": 1, "medium": 2, "unknown": 2, "high": 3}
 PATTERN_WEIGHTS = {"id": 4.0, "title": 5.0, "tags": 4.0, "category": 3.0, "use_cases": 3.0, "summary": 2.0, "frameworks": 2.0, "dependencies": 1.5, "source_ids": 1.0, "notes": 1.0, "fit": 2.0}
@@ -46,8 +46,15 @@ DOC_WEIGHTS = {"title": 5.0, "summary": 3.0, "headings": 2.0, "body": 0.5, "kind
 FILE_WEIGHTS = {"path": 2.0, "title": 3.0, "exports": 2.5, "tags": 3.0, "kind": 1.5, "source": 1.0}
 SYNONYM_WEIGHT = 0.5
 LITERAL_SCORE = 1.0  # a literal (non-English) match; there is nothing to rank by
-FIT_SEARCH_KEYS = ("domains", "moods", "audiences", "names")  # never `avoid_for`: it lists what a style is wrong for
+FIT_SEARCH_KEYS = ("domains", "moods", "audiences", "names", "context_names")  # never `avoid_for`: it lists what a style is wrong for
 CONTENT_PER_SOURCE = 8
+MAX_QUERY_WORDS = 32  # distinct words ranked; a pasted page of text is not a better query
+# What needs a WebGL or WebGPU canvas (`--no-webgl` here and in `recommend`); CSS, SVG and canvas 2D do not.
+WEBGL_FRAMEWORKS = frozenset(["webgl", "webgpu", "glsl", "three", "r3f", "tresjs"])
+WEBGL_TAGS = frozenset(["webgl", "glsl", "r3f", "ogl", "shader", "fragment-shader"])
+# filters that only patterns have: notes and source files carry no such field
+PATTERN_ONLY_FILTERS = (("category", "--category"), ("tag", "--tag"), ("framework", "--framework"), ("dependency", "--dependency"), ("use_case", "--use-case"),
+                        ("status", "--status"), ("max_gpu", "--max-gpu"), ("reduced_motion_safe", "--reduced-motion-safe"), ("webgl", "--webgl/--no-webgl"))
 
 SYNONYMS = {
     "glass": ["glassmorphism", "frosted", "blur", "backdrop"], "frosted": ["glass", "blur"], "liquid": ["fluid", "metal", "chrome", "morph"],
@@ -209,16 +216,14 @@ def passes_filters(p: Mapping[str, Any], args: argparse.Namespace) -> bool:
         if args.redistribution and p.get("redistribution_status") not in args.redistribution:
             return False
         return True
-    if args.category and p["category"] not in args.category:
+    def none_of(wanted: Sequence[str], have: Sequence[Any]) -> bool:
+        return bool(wanted) and not {w.lower() for w in wanted} & {str(h).lower() for h in have}
+
+    if none_of(args.category, [p["category"]]) or any(none_of([tag], p.get("tags", [])) for tag in args.tag):
         return False
-    for tag in args.tag:
-        if tag not in p.get("tags", []):
-            return False
     if args.framework and not {normalize_framework(f) for f in args.framework} & {normalize_framework(f) for f in p.get("frameworks") or []}:
         return False
-    if args.source and not any(s in p.get("source_ids", []) for s in args.source):
-        return False
-    if args.dependency and not any(d in p.get("dependencies", []) for d in args.dependency):
+    if none_of(args.source, p.get("source_ids", [])) or none_of(args.dependency, p.get("dependencies", [])):
         return False
     if args.license_status and p.get("license_status") not in args.license_status:
         return False
@@ -226,7 +231,7 @@ def passes_filters(p: Mapping[str, Any], args: argparse.Namespace) -> bool:
         return False
     if args.use_case and not any(args.use_case.lower() in u.lower() for u in p.get("use_cases", [])):
         return False
-    if args.status and p.get("implementation_status") not in args.status:
+    if none_of(args.status, [p.get("implementation_status")]):
         return False
     gpu = (p.get("performance") or {}).get("gpu_intensity", "unknown")
     if args.max_gpu and GPU_ORDER.get(gpu, 2) > GPU_ORDER[args.max_gpu]:
@@ -235,11 +240,31 @@ def passes_filters(p: Mapping[str, Any], args: argparse.Namespace) -> bool:
         acc = p.get("accessibility") or {}
         if acc.get("motion", "none") != "none" and not acc.get("reduced_motion_alternative"):
             return False
-    if args.webgl is False and (gpu != "none" or any(f in ("webgl", "glsl", "three", "r3f") for f in p.get("frameworks", []))):
-        return False
-    if args.webgl is True and not (any(f in ("webgl", "glsl", "three", "r3f") for f in p.get("frameworks", [])) or gpu in ("medium", "high")):
-        return False
-    return True
+    return args.webgl is None or uses_webgl(p) == args.webgl
+
+
+def uses_webgl(p: Mapping[str, Any]) -> bool:
+    return bool(set(p.get("frameworks") or []) & WEBGL_FRAMEWORKS or set(p.get("tags") or []) & WEBGL_TAGS
+                or (p.get("performance") or {}).get("gpu_intensity") == "high")
+
+
+def _filter_notes(args: argparse.Namespace, patterns: Sequence[Mapping[str, Any]], scopes: Sequence[str]) -> List[str]:
+    """Why a filter did less than it looks: it does not reach notes or files, or no pattern has that value."""
+    notes = []  # type: List[str]
+    skipped = [flag for name, flag in PATTERN_ONLY_FILTERS if getattr(args, name) not in (None, False, [], "")]
+    if skipped and (set(scopes) - {"patterns"} or args.content):
+        notes.append("%s filter%s patterns only; notes and source files are not filtered by %s" % (
+            ", ".join(skipped), "s" if len(skipped) == 1 else "", "it" if len(skipped) == 1 else "them"))
+    for flag, wanted, field in (("--category", args.category, "category"), ("--tag", args.tag, "tags"), ("--source", args.source, "source_ids"),
+                                ("--dependency", args.dependency, "dependencies"), ("--status", args.status, "implementation_status")):
+        have = set()  # type: set
+        for p in patterns if wanted else ():
+            value = p.get(field) or []
+            have.update(str(v).lower() for v in (value if isinstance(value, list) else [value]))
+        unknown = [w for w in wanted if w.lower() not in have]
+        if unknown:
+            notes.append("no pattern has %s %s (see --facets)" % (flag, ", ".join(unknown)))
+    return notes
 
 
 def decorate(layout: Layout, sources: Mapping[str, Mapping[str, Any]], p: Dict[str, Any], check_files: bool = True) -> Dict[str, Any]:
@@ -332,7 +357,7 @@ def _format_compact(rank: int, r: Dict[str, Any], detail: str, root: Path, seen:
     return "%s\n   %s | licence status %s | reuse %s" % (head, rel(r["path"]), r["license_status"], r["reuse"])
 
 
-def _next_hint(results: Sequence[Dict[str, Any]]) -> str:
+def _next_hint(results: Sequence[Dict[str, Any]], root: Path) -> str:
     styles = [r for r in results if r["type"] == "pattern" and r.get("category") == "design-style"]
     others = [r for r in results if r["type"] == "pattern" and r.get("category") != "design-style"]
     parts = []  # type: List[str]
@@ -342,7 +367,8 @@ def _next_hint(results: Sequence[Dict[str, Any]]) -> str:
         parts.append(compact.read_pattern(others[0]["id"]))
     if not parts:  # only notes or files matched: name one of those
         first = results[0]
-        parts.append("`design-sensei read %s`" % ("%s --toc" % Path(first["path"]).stem if first["type"] == "doc" else "%s --lines 1:80" % shlex.quote(first["id"])))
+        parts.append("`design-sensei read %s`" % ("%s --toc" % shlex.quote(compact.rel_path(first["path"], root)) if first["type"] == "doc"
+                                                   else "%s --lines 1:80" % shlex.quote(first["id"])))
     return "NEXT: read cheaply: " + " | ".join(parts)
 
 
@@ -365,7 +391,7 @@ def render_results(results: Sequence[Dict[str, Any]], notes: Sequence[str], deta
         if missing and detail == "normal":
             out.append("download: design-sensei sources sync %s" % " ".join(missing))
         if results:
-            out.append(_next_hint(results))
+            out.append(_next_hint(results, root))
     out.extend("note: %s" % n for n in notes)
     return "\n".join(out) + "\n"
 
@@ -430,13 +456,13 @@ def run_search(layout: Layout, args: argparse.Namespace) -> Tuple[List[Dict[str,
             entries.extend(file_entries(layout, sources, index, behind))
     query = args.query or ""
     words = query.strip()
-    qtokens = content_tokens(query)
+    qtokens = unique(content_tokens(query))[:MAX_QUERY_WORDS]
     literal = []  # type: List[str]
     if words and has_non_ascii_word(words):
         if qtokens:
             notes.append("only the English words were searched; the catalog is written in English")
         else:
-            literal = fold(words).casefold().split()
+            literal = unique(fold(words).casefold().split())[:MAX_QUERY_WORDS]
     expansions = {}  # type: Dict[str, List[str]]
     for t in qtokens:
         for syn in SYNONYMS.get(t, []):
@@ -461,7 +487,9 @@ def run_search(layout: Layout, args: argparse.Namespace) -> Tuple[List[Dict[str,
         item = decorate(layout, sources, e.payload)
         item["score"] = round(s, 3)
         results.append(item)
-    results.sort(key=lambda r: (-r["score"], r["id"]))
+    exact = words.casefold()
+    results.sort(key=lambda r: (exact not in (r["id"].casefold(), str(r.get("title")).casefold()), -r["score"], r["id"]))
+    notes.extend(_filter_notes(args, [e.payload for e in entries if e.kind == "pattern"], scopes))
     if words and not qtokens and not results:
         if has_non_ascii_word(words):
             notes.append("no literal match; the catalog is written in English, so try English words (for example premium, calm, playful)")
@@ -492,7 +520,7 @@ def _merge_content_hits(results: List[Dict[str, Any]], hits: List[Dict[str, Any]
     hits = [h for h in hits if h["id"] not in have]
     if not hits:
         return results
-    reserved = min(len(hits), max(1, limit // 2))
+    reserved = min(len(hits), limit // 2)  # with room for one result only, the ranked one wins
     kept = results[: max(limit - reserved, 0)]
     shown = hits[: limit - len(kept)]
     if len(hits) > len(shown):
@@ -552,8 +580,11 @@ def _content_hits(layout: Layout, sources: Mapping[str, Mapping[str, Any]], args
     return out
 
 
-def facets(layout: Layout) -> Dict[str, Any]:
+def facets(layout: Layout, args: Optional[argparse.Namespace] = None) -> Dict[str, Any]:
     patterns = catalog.load_patterns(layout)
+    if args is not None:
+        sources = catalog.by_id(catalog.load_sources(layout))
+        patterns = [e.payload for e in pattern_entries(layout, sources) if passes_filters(e.payload, args)]
     out = {"categories": {}, "tags": {}, "frameworks": {}, "sources": {}}  # type: Dict[str, Dict[str, int]]
     for p in patterns:
         out["categories"][p["category"]] = out["categories"].get(p["category"], 0) + 1
@@ -564,16 +595,16 @@ def facets(layout: Layout) -> Dict[str, Any]:
 
 
 def cmd_search(layout: Layout, args: argparse.Namespace) -> int:
-    args.query = query_text(args.query)
+    args.query = query_text(args.query).strip()
     if args.limit < 1:
         return fail("--limit must be at least 1", EXIT_USAGE)
     if args.facets:
-        data = facets(layout)
+        data = facets(layout, args)
         if args.json:
             print_json(data)
         else:
             for name, values in data.items():
-                print("%s (%d): %s" % (name, len(values), ", ".join("%s(%d)" % kv for kv in list(values.items())[:60])))
+                print("%s (%d): %s" % (name, len(values), compact.capped(["%s(%d)" % kv for kv in values.items()], 60)))
         return EXIT_OK
     has_filter = any([args.category, args.tag, args.framework, args.source, args.dependency, args.use_case, args.status, args.license_status,
                       args.redistribution, args.max_gpu, args.reduced_motion_safe, args.webgl is not None])
@@ -584,10 +615,7 @@ def cmd_search(layout: Layout, args: argparse.Namespace) -> int:
         print_json({"query": args.query, "count": len(results), "results": results, "notes": notes})
         return EXIT_OK
     detail = compact.resolve_detail(args.detail, layout)
-    if detail == "full":
-        sys.stdout.write(printable(render_results(results, notes, "full", layout.root, layout.home)))
-    else:
-        sys.stdout.write(printable(render_results(results, notes, detail, layout.root, layout.home)))
+    sys.stdout.write(printable(render_results(results, notes, detail, layout.root, layout.home)))
     return EXIT_OK
 
 

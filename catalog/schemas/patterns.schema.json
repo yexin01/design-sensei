@@ -37,6 +37,7 @@
         "avoid_for": { "$ref": "#/definitions/avoid_terms" },
         "on_request": { "description": "A niche technique: offered only when a brief word points at it, never as a default for a surface.", "type": "boolean" },
         "names": { "description": "Words that mean the brief asks for this style by name.", "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/tag" } },
+        "context_names": { "description": "Everyday words that name this style only next to style, design, look, aesthetic, theme, ui, vibe or feel.", "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/tag" } },
         "variance": { "$ref": "#/definitions/dial_range" },
         "density": { "$ref": "#/definitions/dial_range" },
         "motion": { "$ref": "#/definitions/dial_range" }
