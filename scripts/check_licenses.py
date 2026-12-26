@@ -528,11 +528,17 @@ def render_attribution(layout: Layout) -> str:
 # commands
 # ---------------------------------------------------------------------------
 
+def _unknown(sources: Sequence[Dict[str, Any]], ids: Sequence[str]) -> Optional[int]:
+    """The exit code when ``ids`` holds one that is not in the catalog."""
+    known = {s["id"] for s in sources}
+    unknown = [i for i in ids if i not in known]
+    return fail("unknown source id(s): %s (see: design-sensei sources list)" % ", ".join(unknown), EXIT_USAGE) if unknown else None
+
+
 def cmd_check(layout: Layout, args: argparse.Namespace) -> int:
-    known = {s["id"] for s in catalog.load_sources(layout)}
-    unknown = [i for i in args.ids if i not in known]
-    if unknown:
-        return fail("unknown source id(s): %s" % ", ".join(unknown), EXIT_USAGE)
+    wrong = _unknown(catalog.load_sources(layout), args.ids)
+    if wrong is not None:
+        return wrong
     findings, scans = run_check(layout, args.ids)
     errors = [f for f in findings if f.level == "error"]
     warnings = [f for f in findings if f.level == "warning"]
@@ -558,12 +564,16 @@ def cmd_check(layout: Layout, args: argparse.Namespace) -> int:
 
 def cmd_scan(layout: Layout, args: argparse.Namespace) -> int:
     sources = catalog.load_sources(layout)
+    wrong = _unknown(sources, args.ids)
+    if wrong is not None:
+        return wrong
     selected = [s for s in sources if not args.ids or s["id"] in args.ids]
     scans = {s["id"]: scan_source(layout, s) for s in selected}
     if args.write:
-        for src in selected:  # the ledger records what is at the pin, never an older download
-            if scans[src["id"]] and catalog.stale_checkout(layout.source_path(src), src):
-                eprint("%s: not recorded, the checkout is not at the pinned commit (run: design-sensei sources sync %s)" % (src["id"], src["id"]))
+        for src in selected:  # the ledger records what the catalog names, never an older download
+            stale = catalog.stale_checkout(layout.source_path(src), src) if scans[src["id"]] else None
+            if stale:
+                eprint("%s: not recorded, %s (run: design-sensei sources sync %s)" % (src["id"], stale, src["id"]))
                 scans[src["id"]] = None
         try:
             touched = write_ledger(layout, scans, sources)

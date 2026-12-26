@@ -81,7 +81,8 @@ _CONDITION_RE = re.compile(
     r"\b(not|no|never|may|must|shall|only|except|unless|however|provided|subject|commercial\w*|non|prohibit\w*|require\w*|restrict\w*"
     r"|permi\w*|licen[cs]\w*|personal|evaluation|paid|pay|fees?|purchase\w*|sell\w*|sale|resale|redistribut\w*|terms|conditions"
     r"|use|used|using|agreement|forbid\w*|disallow\w*|allow\w*|cannot|should|would|if|your|buy\w*|charge\w*|price\w*|revok\w*"
-    r"|please|consent|void|be|liable|damages|warrant\w*|free\s+(?:for|to))\b"
+    r"|please|consent|void|be|liable|damages|warrant\w*|free\s+(?:for|to)|noncommercial\w*|nonprofit\w*|unlicen[cs]\w*|exclud\w*|exclusiv\w*"
+    r"|[al]?gpl\w*|eula|cc\W?by)\b"
 )
 _TITLES = frozenset((
     "license", "licence", "mit", "mit license", "the mit license", "the mit license mit", "mit license mit", "expat license",

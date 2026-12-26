@@ -61,20 +61,24 @@ def locked(path: Path, check: Optional[Callable[[], None]] = None) -> Iterator[b
                 _unlock(handle)
 
 
+def patiently(rename: Callable[[], None]) -> None:
+    """Run ``rename``, again for up to 2.5 seconds while it is not permitted: on Windows a reader, the search index or a
+    virus scanner can have a file open for a moment."""
+    for _ in range(49):
+        try:
+            return rename()
+        except PermissionError:
+            time.sleep(0.05)
+    return rename()
+
+
 def replace_text(path: Path, text: str) -> None:
     """Write ``text`` to ``path`` in one step; the temporary file is this writer's own."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name("%s.%d.%d.tmp" % (path.name, os.getpid(), threading.get_ident()))
     try:
         tmp.write_text(text, encoding="utf-8")
-        for attempt in range(50):
-            try:
-                os.replace(str(tmp), str(path))
-                return
-            except PermissionError:  # Windows: a reader has the target open for a moment
-                if attempt == 49:
-                    raise
-                time.sleep(0.05)
+        patiently(lambda: os.replace(str(tmp), str(path)))
     finally:
         with contextlib.suppress(OSError):
             tmp.unlink()

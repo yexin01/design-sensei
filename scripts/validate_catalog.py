@@ -142,14 +142,14 @@ def _entry_checker(layout: Layout, schema_name: str, definition: str) -> Callabl
 
 
 def stale_checkouts(layout: Layout, sources: Dict[str, Dict[str, Any]]) -> Dict[str, str]:
-    """Downloaded sources whose checkout is not at the pinned commit, with what to do about each."""
+    """Downloaded sources that are not what the catalog asks for (any more), with what to do about each."""
     out = {}  # type: Dict[str, str]
     for sid, src in sources.items():
         if catalog.unsafe_relative_path(str(src.get("local_path", sid))) or "acquisition_method" not in src:
             continue  # reported by the structural checks
         found = catalog.stale_checkout(layout.source_path(src), src)
         if found:
-            out[sid] = "stale checkout: checkout is at %s but pin is %s - run `design-sensei sources sync %s`" % (found[0][:7], found[1][:7], sid)
+            out[sid] = "stale checkout: %s - run `design-sensei sources sync %s`" % (found, sid)
     return out
 
 

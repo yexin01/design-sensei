@@ -32,7 +32,7 @@ Every part of 0.1.0 and 0.2.0 was reviewed again by trying to break it. This rel
 - **`eval` reports what it can know.** What caused wrong findings in a sample of real projects is fixed: focus styles drawn by a wrapper, a pseudo-element or a component library; images that reserve their space by CSS; motion that is paused or covered by a rule elsewhere; colours, sizes and pages it cannot resolve; budgets summed over a whole site instead of per page; framework bindings read as missing attributes. `design-sensei-ignore` counts only inside a comment. Options that would check nothing or contradict each other are refused.
 - **The browser audit** measures the text of form fields, sees every kind of focus style, knows dark colour schemes, right-to-left pages and enlarged hit areas, leaves hidden content out, and counts what it cannot measure. A page that breaks one check no longer hides the others.
 - **The skill** has a short path for small fixes, asks for a surprising direction only where one is wanted (not in dashboards, documents or an existing design system), and fixes findings in the files it changed instead of in the whole project.
-- **`sources sync`** prints each result when it is there and exits `4` when nothing could be downloaded because of the network. `sync` and `setup` create the file index themselves. `sources status` and `doctor` know the states `interrupted` and `other_folders` and give the reason for the others.
+- **`sources sync`** prints each result when it is there and exits `4` when nothing could be downloaded because of the network. `sync` and `setup` create the file index themselves. `sources status` and `doctor` know the state `other_folders` and give the reason for the others.
 - `package-skill` puts the new bundle in place in one step, only from committed files with `--zip`, and refuses when the folder holds a file that no bundle put there. It used to delete the folder first.
 - open-design is `license_review_required`: its licence file is not the standard text it is named after.
 
@@ -43,10 +43,10 @@ Every part of 0.1.0 and 0.2.0 was reviewed again by trying to break it. This rel
 
 ### Fixed
 
-- **An update that was stopped half-way** left the source "locally modified" or locked for good. The next sync carries on when no file had been changed yet. Otherwise it downloads the source again and keeps the old folder, with everything in it, as `<id>.stopped-<time>`.
-- **`sync` could lose your own work in a checkout:** commits that were on no branch, an amended commit, and files that the source's `.gitignore` names. It leaves such checkouts alone now and says how to keep the work.
+- **An update that was stopped half-way** left the source "locally modified" or locked for good. An update is a new download now that takes the place of the old folder once it is complete, so a stop at any point changes nothing. It also checks the free disk space, and starts again when the connection is lost.
+- **`sync` could lose your own work in a checkout:** commits that were on no branch, an amended commit, and files that the source's `.gitignore` names. It leaves checkouts with such commits alone. Whatever else you added stays in the old folder, which is kept as `<id>.old-<time>`; in 0.2.0 added files stayed where they were.
 - Git settings of the user (split index, shared repositories, template folder, attributes, SHA-256 or reftable by default) broke downloads or made them look modified; so did checkouts of 0.1.0 made with `core.autocrlf=true`, the default of Git for Windows.
-- Sources limited to some folders: updated on every sync when the folders were listed with a slash, twice or inside each other; reported as updated when they could not be completed; not downloadable with git 2.25 and 2.26.
+- Sources limited to some folders: updated on every sync when the folders were listed with a slash, twice or inside each other; reported as updated when they could not be completed; not downloadable with git 2.25 and 2.26, or with a folder called `[slug]`. After a change of the list, the file index and `catalog validate` went by the old one.
 - A source whose default branch is gone took the remote's present default branch without saying so.
 - Ctrl-C, a closed terminal, `timeout` or a closed pipe during downloads lost the record of what had arrived or left temporary folders behind.
 - The file index: two runs at the same time lost each other's entries, and a damaged index or a file name that is not UTF-8 stopped it. With a full library `sources list` and `index build` are several times faster.

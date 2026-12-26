@@ -212,13 +212,23 @@ def stricter_files(pattern: Mapping[str, Any], status: str, parts_of: Callable[[
                               for part in parts_of(sid, rel) if order(part.redistribution_status) > allowed))
 
 
-def stale_checkout(root: Path, src: Mapping[str, Any]) -> Optional[Tuple[str, str]]:
-    """(checked-out commit, pinned commit) when a downloaded source is not at its pin (old download), else None."""
+def sparse_folders(src: Mapping[str, Any]) -> List[str]:
+    """The folders to download of a source the way git names them: plain, and none inside another; empty for all."""
+    if src.get("acquisition_method") != "git_sparse":
+        return []
+    paths = sorted({posixpath.normpath(rel) for rel in src.get("sparse_paths") or []})
+    return [rel for rel in paths if not any(rel.startswith(other + "/") for other in paths)]
+
+
+def stale_checkout(root: Path, src: Mapping[str, Any]) -> Optional[str]:
+    """In what a download differs from the catalog, which has another pin or other folders by now; else None."""
     pin = src.get("pinned_commit")
     if not pin or src.get("acquisition_method") == "reference_only" or not gitops.is_repo(str(root)):
         return None
     head = gitops.head_commit(str(root))
-    return (head, str(pin)) if head and head != str(pin) else None
+    if head and head != str(pin):
+        return "checkout is at %s but pin is %s" % (head[:7], str(pin)[:7])
+    return "the catalog lists other folders of it now" if head and gitops.sparse_list(str(root)) != sparse_folders(src) else None
 
 
 def reuse_for(redistribution_status: str) -> Tuple[str, str]:
