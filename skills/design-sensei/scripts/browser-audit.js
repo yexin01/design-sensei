@@ -164,7 +164,8 @@
   };
 
   // ---- contrast ------------------------------------------------------------
-  const canvas = ofDocument("createElementNS", "http://www.w3.org/1999/xhtml", "canvas");
+  const make = (tag) => ofDocument("createElementNS", "http://www.w3.org/1999/xhtml", tag);
+  const canvas = make("canvas");
   canvas.width = canvas.height = 1;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   const cache = new Map();
@@ -198,6 +199,16 @@
   };
   const hex = (c) => "#" + [0, 1, 2].map((i) => Math.round(c[i]).toString(16).padStart(2, "0")).join("");
 
+  // The canvas under everything: white, or dark in a dark colour scheme.
+  const canvasColour = () => {
+    const probe = make("span");
+    probe.style.cssText = "display: none !important; color-scheme: inherit !important; background-color: Canvas !important";
+    append(doc, probe);
+    const colour = rgba(css(probe).backgroundColor);
+    probe.remove();
+    return colour;
+  };
+
   // Read once per element during the contrast pass, which changes nothing on the page.
   const remember = (read) => {
     const known = new Map();
@@ -230,7 +241,7 @@
 
   // The colour of a letter and of the background beside it, composited ancestor by ancestor so that the
   // opacity of a group fades its background as well as its text. null over a background image.
-  const paint = (el, ink) => {
+  const paint = (el, ink, under) => {
     let text = ink, behind = [0, 0, 0, 0];
     for (let node = el; node && node.nodeType === 1; node = up(node)) {
       const b = box(node);
@@ -241,8 +252,7 @@
       text = [text[0], text[1], text[2], text[3] * b.opacity];
       behind = [behind[0], behind[1], behind[2], behind[3] * b.opacity];
     }
-    const white = [255, 255, 255, 1];
-    return { fg: composite(text, white), bg: composite(behind, white) };
+    return { fg: composite(text, under), bg: composite(behind, under) };
   };
 
   // ---- what else is drawn where the text is ---------------------------------
@@ -286,7 +296,8 @@
       own.add(node);
     }
     for (const node of own) {
-      if (node === body || node === doc) break;
+      // the background of <html>, or else of <body>, covers the whole canvas
+      if (node === doc || (node === body && !box(doc).image && !box(doc).colour[3])) break;
       const b = box(node);
       if (b.contents) continue;
       if (b.covered) return true;
@@ -331,6 +342,7 @@
       if (!textsOf.has(el)) textsOf.set(el, []);
       textsOf.get(el).push(node);
     }
+    const under = canvasColour();
     const failures = [];
     let checked = 0, total = 0, unverified = frames() + unseen.size;
     for (const [el, nodes] of textsOf) {
@@ -343,7 +355,7 @@
       }).filter((r) => r.width > 1 && r.height > 1);
       if (!rects.some(onPage) || !shown(el) || chain(el).some((n) => matches(n, ":disabled, [aria-disabled='true'], [inert]"))) continue;
       const ink = checked < MAX_TEXTS && inkOf(el, s); // past the limit: counted, not judged
-      const colours = ink && paint(el, ink);
+      const colours = ink && paint(el, ink, under);
       if (!colours || overlapped(el, rects, painters)) {
         unverified++;
         continue;

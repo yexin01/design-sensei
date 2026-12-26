@@ -15,7 +15,7 @@ from tests.helpers import ROOT
 HERE = Path(__file__).resolve().parent
 AUDIT = ROOT / "skills" / "design-sensei" / "scripts" / "browser-audit.js"
 PAGES = ("browser-audit", "bad-site", "good-site", "well-designed", "audit-cases", "app-shell", "many-elements", "huge-page")
-PAGES += ("audit-forms", "audit-broken")
+PAGES += ("audit-forms", "audit-broken", "audit-dark")
 OTHER_PAGES = (("svg-page", "index.svg"),)
 UNAVAILABLE = 77
 
@@ -165,6 +165,11 @@ class BrowserAuditTests(unittest.TestCase):
         self.assertGreaterEqual(contrast["unverified"], 100)
         self.assertGreater(report["notInspected"]["elements"], 3000)
         self.assertEqual(report["summary"]["notInspected"], report["notInspected"]["elements"])
+
+    def test_a_dark_canvas_is_not_taken_for_white(self):
+        contrast = self.report("audit-dark")["contrast"]
+        self.assertEqual(self.selectors(contrast["failures"]), "p.dim")
+        self.assertNotEqual(contrast["failures"][0]["bg"], "#ffffff")
 
     def test_form_fields_named_like_dom_properties_break_nothing(self):
         report = self.report("audit-forms")
