@@ -192,6 +192,11 @@ class BrowserAuditTests(unittest.TestCase):
         self.assertIsNone(broken["summary"]["noFocusStyle"])
         self.assertEqual(broken["summary"]["headingIssues"], 0)
 
+    def test_images_that_reserve_their_space_are_not_reported(self):
+        images = self.report("audit-findings")["images"]
+        self.assertEqual(self.ids(images["noReservedSpace"]), ["unsized"])
+        self.assertEqual(images["missingAlt"], [])
+
     def test_blended_text_is_unverified_and_form_text_is_judged(self):
         contrast = self.report("audit-findings")["contrast"]
         self.assertEqual(self.ids(contrast["failures"])[-4:], ["pale-area", "pale-placeholder", "pale-select", "pale-value"], contrast)

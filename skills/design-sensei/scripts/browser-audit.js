@@ -448,19 +448,39 @@
   };
 
   // ---- images and layout shift ----------------------------------------------
+  // Whether the box is known before the file arrives: true, false, or null where that cannot be told.
+  const reserves = (img, s) => {
+    const both = hasAttribute(img, "width") && hasAttribute(img, "height");
+    const shaped = /\d/.test(s.aspectRatio); // "16 / 9" or "auto 4 / 3"; width and height attributes give one too
+    // a broken image is restyled as its alt text, and without computedStyleMap the author's sizes cannot be read
+    if (!img.computedStyleMap || (img.complete && !img.naturalWidth && attr(img, "alt"))) {
+      return both || (img.style.width && img.style.height) || (shaped && (img.style.width || img.style.height)) ? true : null;
+    }
+    const map = img.computedStyleMap(), parent = parentElement(img) && css(parentElement(img));
+    const given = (name) => !/^(auto|content|min-content|max-content|fit-content)$/.test(String(map.get(name)));
+    const basis = parent && /flex/.test(parent.display) && given("flex-basis") && (parent.flexDirection.startsWith("column") ? "height" : "width");
+    const width = basis === "width" || given("width"), height = basis === "height" || given("height");
+    return (width && height) || (shaped && (width || height));
+  };
+
   const images = () => {
     const list = query("img");
-    const missingAlt = [], noReservedSpace = [], lazyAboveFold = [];
+    const missingAlt = [], noReservedSpace = [], lazyAboveFold = [], missed = tally();
     for (const img of list) {
       const name = { selector: selector(img), src: (attr(img, "src") || "").slice(0, 80) };
-      if (!hasAttribute(img, "alt") && attr(img, "role") !== "presentation" && !chain(img).some((n) => attr(n, "aria-hidden") === "true")) missingAlt.push(name);
-      if (css(img).display === "none") continue;
-      const attributes = hasAttribute(img, "width") && hasAttribute(img, "height");
-      const styled = css(img).aspectRatio !== "auto" && !css(img).aspectRatio.startsWith("auto ") || (img.style.width && img.style.height);
-      if (!attributes && !styled && css(img).position !== "absolute") noReservedSpace.push(name);
-      if (img.loading === "lazy" && visible(img) && rectOf(img).top < vh) lazyAboveFold.push(name);
+      const decorative = /^\s*(presentation|none)\b/.test(attr(img, "role")) || chain(img).some((n) => attr(n, "aria-hidden") === "true");
+      if (!hasAttribute(img, "alt") && !decorative && !named(img)) missingAlt.push(name);
+      const r = rectOf(img);
+      if (img.loading === "lazy" && visible(img) && r.top + window.scrollY < vh && r.left < vw && r.right > 0) lazyAboveFold.push(name);
+      // nothing moves when an image that is not rendered, or is out of the flow, arrives
+      const s = css(img);
+      if (/absolute|fixed/.test(s.position) || chain(img).some((n) => css(n).display === "none")) continue;
+      const known = reserves(img, s);
+      if (known === false) noReservedSpace.push(name);
+      if (known === null) missed.add("cannot tell whether CSS sizes it");
     }
-    return { total: list.length, missingAlt: missingAlt.slice(0, LIMIT), noReservedSpace: noReservedSpace.slice(0, LIMIT), lazyAboveFold: lazyAboveFold.slice(0, LIMIT) };
+    const unknown = missed.report();
+    return { total: list.length, missingAlt: missingAlt.slice(0, LIMIT), noReservedSpace: noReservedSpace.slice(0, LIMIT), lazyAboveFold: lazyAboveFold.slice(0, LIMIT), ...(unknown.unverified && unknown) };
   };
 
   const layoutShift = () => new Promise((resolve) => {
