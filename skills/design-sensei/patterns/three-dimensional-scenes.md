@@ -6,8 +6,8 @@ Add a real-time 3D scene only where it carries information, and ship it lazy-loa
 
 ## When to use / when not
 
-- Use where shape, finish or scale matters (hero object, product detail); immersive portfolios, explainers, data landscapes.
-- Do not use for content-heavy or SEO-critical pages, forms and checkout, low-power-first audiences without a lite mode, or a spinning shape with no tie to the message. A CSS or video background, a photo or a turntable video often does the job.
+- Use where shape, finish or scale matters (hero object, product detail), or for portfolios, explainers, data landscapes.
+- Do not use for content-heavy or SEO-critical pages, forms and checkout, low-power-first audiences without a lite mode, or a spinning shape with no tie to the message. A photo or a turntable video often does the job.
 - Gate by dials: `webgl_enabled: false` rules it out (poster, video or CSS only). `allowed_dependencies` none/existing: no `three`/R3F unless installed. `motion_intensity` <= 4: static pose with manual drag only ([budgets](../references/motion-design.md)). `performance_budget` (initial JS, LCP, CLS, `max_webgl_canvases`) outranks the effect; default allows one canvas.
 - Avoid the reflex: a rotating wireframe torus knot or glass blob with `OrbitControls`, a stock environment preset and bloom, whatever the product.
 

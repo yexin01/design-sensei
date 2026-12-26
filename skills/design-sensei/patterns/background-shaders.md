@@ -7,7 +7,7 @@ Pick the cheapest background technique that delivers the art direction (static C
 ## When to use / when not
 
 - Use for hero or section backdrops, ambient gradients, aurora and mesh looks, an animated brand logo surface, generative texture.
-- Do not use behind dense reading text, behind data visualisation, on pages that already run another live canvas, or when the audience is mostly low-power devices. In those cases use a CSS gradient, a pre-rendered image, or a short muted video with a poster.
+- Do not use behind dense reading text, behind data visualisation, on pages that already run another live canvas, or when the audience is mostly low-power devices. There, use a CSS gradient, a pre-rendered image or a short muted video.
 - Aurora and mesh gradients are the most overused effect on generic sites. Start from the brand hue, not the default indigo-violet-pink sweep; see [aurora note](../../../knowledge/design-styles/aurora-gradient-mesh.md).
 - Dials ([budgets](../references/motion-design.md)): `motion_intensity` <= 4 static; 5-6 at most one slow ambient loop or shader; 7+ one hero shader plus one support. `webgl_enabled: false` means tiers 1-2 only. `allowed_dependencies: none` means route A (own shader) or CSS; no `ogl`, `three` or ShaderGradient. `reduced_motion: static_first`: the fallback is the design, the shader enhances it.
 

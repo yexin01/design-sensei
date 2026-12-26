@@ -1,6 +1,6 @@
 # Product showcases playbook
 
-Choose how to present a product or a set of images: real interface, image carousel with depth, scroll walkthrough, or a 3D viewer, and build it with a static fallback.
+Present a product or a set of images as a real interface, a carousel with depth, a scroll walkthrough or a 3D viewer, with a static fallback.
 
 `design-sensei` here is the launcher in SKILL.md: `${CLAUDE_SKILL_DIR}/scripts/design-sensei`.
 

@@ -43,7 +43,7 @@ jobs:
         run: python -m unittest discover -s tests -t . -v
       - name: Cross-check the YAML parser against PyYAML
         run: |
-          python -m pip install pyyaml
+          python -m pip install pyyaml==6.0.3
           python -m unittest tests.unit.test_yamlite -v
 
   windows:
@@ -71,6 +71,32 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           bin\design-sensei.cmd search "liquid glass" > $null
           if ($LASTEXITCODE) { exit 1 }
+
+  browser:
+    name: browser audit in Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install Playwright outside the checkout
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" playwright@1.63.0
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+      # The other jobs skip these tests because they have no browser. Here a skipped test is a failure.
+      - name: Tests that need a browser
+        shell: bash
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          python -m unittest -v tests.design-evaluations.test_browser_audit tests.design-evaluations.test_color_rendering 2>&1 | tee "$RUNNER_TEMP/browser.log"
+          ! grep -i "skipped" "$RUNNER_TEMP/browser.log"
 
   catalog:
     name: catalog and generated files

@@ -29,7 +29,8 @@ in the repository are never modified. Every relative Markdown link in the skill 
 
 Never included: upstream clones (sources/), local state (.state/), git data, secrets, caches, tests
 and anything the repository's .gitignore matches. A stray file of that kind inside an included
-folder stops the build instead of being skipped silently. Output is deterministic: sorted entries,
+folder stops the build instead of being skipped silently, and so does an uncommitted file when a zip is
+built, because a zip is meant to be published. Output is deterministic: sorted entries,
 fixed timestamps, normalised permissions (so the zip is byte-identical for the same input, Python
 and zlib).
 """
@@ -43,8 +44,9 @@ import json
 import os
 import posixpath
 import re
-import shutil
+import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 from typing import Dict, Iterator, List, NamedTuple, Optional, Sequence, Tuple
@@ -52,7 +54,7 @@ from typing import Dict, Iterator, List, NamedTuple, Optional, Sequence, Tuple
 if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from dslib import EXIT_OK, __version__
+from dslib import EXIT_OK, __version__, gitops
 from dslib.cli import add_global_options, eprint, fail, run_with_layout
 from dslib.paths import BUNDLE_MARKER, Layout, expand
 
@@ -201,6 +203,11 @@ class IgnoreRules(object):
         return None
 
 
+def _ignore_rules(root: Path) -> IgnoreRules:
+    gitignore = root / ".gitignore"
+    return IgnoreRules(gitignore.read_text(encoding="utf-8") if gitignore.is_file() else "")
+
+
 class Policy(object):
     """Decides for every path below the repository root: include, skip as noise, or refuse."""
 
@@ -311,8 +318,7 @@ def collect(root: Path) -> Tuple[Dict[str, Entry], List[str]]:
     skill_src = root / "skills" / SKILL_NAME
     if not (skill_src / "SKILL.md").is_file():
         raise BuildError("%s is not a Design Sensei checkout (no skills/%s/SKILL.md); package-skill must run from a repository or plugin checkout, not from a bundle" % (root, SKILL_NAME))
-    gitignore = root / ".gitignore"
-    policy = Policy(IgnoreRules(gitignore.read_text(encoding="utf-8") if gitignore.is_file() else ""))
+    policy = Policy(_ignore_rules(root))
     entries = {}  # type: Dict[str, Entry]
 
     def add(arcname: str, data: bytes, mode: int) -> None:
@@ -345,6 +351,7 @@ def collect(root: Path) -> Tuple[Dict[str, Entry], List[str]]:
         add(TOOLKIT_DIRNAME + "/" + name, path.read_bytes(), 0o644)
 
     add(TOOLKIT_DIRNAME + "/NOTICE", (NOTICE_TEXT % {"version": __version__}).encode("utf-8"), 0o644)
+    marker = TOOLKIT_DIRNAME + "/" + BUNDLE_MARKER
     info = {
         "format": 1,
         "kind": "portable-skill",
@@ -353,8 +360,9 @@ def collect(root: Path) -> Tuple[Dict[str, Entry], List[str]]:
         "library_home_default": "~/.design-sensei",
         "link_rewrites": "paths leaving the skill folder for the repository (../../../knowledge/..., ${CLAUDE_SKILL_DIR}/../../catalog/...) now point into toolkit/",
         "excluded": ["sources/", ".state/", ".git", "tests/", ".claude-plugin/", "bin/", "docs/publishing.md", "everything matched by .gitignore"],
+        "files": sorted([*entries, marker]),  # what a rebuild may replace
     }
-    add(TOOLKIT_DIRNAME + "/" + BUNDLE_MARKER, (json.dumps(info, indent=2, sort_keys=True) + "\n").encode("utf-8"), 0o644)
+    add(marker, (json.dumps(info, indent=2, sort_keys=True) + "\n").encode("utf-8"), 0o644)
 
     missing = [name for name in REQUIRED if name not in entries]
     if missing:
@@ -375,20 +383,44 @@ def _inside(child: Path, parent: Path) -> bool:
         return False
 
 
+def _check_replaceable(dest: Path, entries: Dict[str, Entry]) -> None:
+    """Raise BuildError unless ``dest`` is missing, empty or a previous bundle without files someone else put there."""
+    if dest.is_symlink() or dest.exists() and not dest.is_dir():
+        raise BuildError("%s exists and is not a folder; remove it or choose another --out" % dest)
+    if not dest.exists() or not any(dest.iterdir()):
+        return
+    try:
+        listed = json.loads((dest / TOOLKIT_DIRNAME / BUNDLE_MARKER).read_text(encoding="utf-8")).get("files", [])
+    except (OSError, ValueError, AttributeError):
+        raise BuildError("%s exists and is not a previous bundle; remove it or choose another --out" % dest) from None
+    noise = Policy(IgnoreRules())
+    known = set(entries).union(listed)
+    present = (p.relative_to(dest).as_posix() for p in sorted(dest.rglob("*")) if p.is_symlink() or not p.is_dir())
+    strange = [rel for rel in present if rel not in known and noise.classify(rel, False)[0] != "skip"]
+    if strange:
+        raise BuildError("%s holds %d file(s) this build does not know and would delete: %s. Move them away, or remove the folder, and build again"
+                         % (dest, len(strange), _some(strange)))
+
+
 def write_directory(entries: Dict[str, Entry], dest: Path) -> None:
-    if dest.exists():
-        if (dest / TOOLKIT_DIRNAME / BUNDLE_MARKER).is_file():
-            shutil.rmtree(str(dest))
-        elif dest.is_dir() and not any(dest.iterdir()):
-            pass
-        else:
-            raise BuildError("%s exists and is not a previous bundle; remove it or choose another --out" % dest)
-    for arc, entry in entries.items():
-        target = dest.joinpath(*arc.split("/"))
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(entry.data)
-        os.chmod(str(target), entry.mode)
-        os.utime(str(target), (FIXED_EPOCH, FIXED_EPOCH))
+    """Write the bundle to ``dest``. A previous bundle stays in place until the new one is complete."""
+    _check_replaceable(dest, entries)
+    with tempfile.TemporaryDirectory(prefix=".%s-" % SKILL_NAME, dir=str(dest.parent)) as tmp:
+        new, old = Path(tmp) / "new", Path(tmp) / "old"
+        for arc, entry in entries.items():
+            target = new.joinpath(*arc.split("/"))
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(entry.data)
+            os.chmod(str(target), entry.mode)
+            os.utime(str(target), (FIXED_EPOCH, FIXED_EPOCH))
+        if dest.exists():
+            os.rename(str(dest), str(old))
+        try:
+            os.rename(str(new), str(dest))
+        except OSError:
+            if old.exists():
+                os.rename(str(old), str(dest))
+            raise
 
 
 def write_zip(entries: Dict[str, Entry], zip_path: Path) -> str:
@@ -409,9 +441,8 @@ def write_zip(entries: Dict[str, Entry], zip_path: Path) -> str:
 
 def build(root: Path, out: Path, make_zip: bool = False) -> BuildResult:
     root, out = Path(root).resolve(), Path(out).resolve()
-    for part in ("skills", "catalog", "knowledge", "scripts", "docs", "examples"):
-        if _inside(out, root / part):
-            raise BuildError("--out %s is inside %s/, which is bundled; choose a folder outside it (default: dist/)" % (out, part))
+    if _inside(out, root) and not _ignore_rules(root).matching_rule(out.relative_to(root).as_posix(), True):
+        raise BuildError("--out %s is part of the checkout; choose dist/, another git-ignored folder or one outside the checkout" % out)
     entries, warnings = collect(root)
     out.mkdir(parents=True, exist_ok=True)
     dest = out / SKILL_NAME
@@ -424,7 +455,24 @@ def build(root: Path, out: Path, make_zip: bool = False) -> BuildResult:
     return BuildResult(dest, zip_path, digest, len(entries), sum(len(e.data) for e in entries.values()), zip_size, warnings)
 
 
+def uncommitted(root: Path) -> List[str]:
+    """Bundled files that differ from the last commit; [] where git cannot tell (a plugin install, no git)."""
+    git = gitops.git_executable()
+    if not git or not (root / ".git").exists():
+        return []
+    command = [git, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", "skills/" + SKILL_NAME, *TOOLKIT_DIRS, *TOOLKIT_FILES]
+    try:
+        done = subprocess.run(command, cwd=str(root), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [os.fsdecode(line[3:]) for line in done.stdout.split(b"\0") if line]  # each line: two letters, a space, the path
+
+
 # --- command line -----------------------------------------------------------------------------------------
+
+def _some(names: Sequence[str], limit: int = 5) -> str:
+    return ", ".join(names[:limit]) + (" and %d more" % (len(names) - limit) if len(names) > limit else "")
+
 
 def _kb(n: int) -> str:
     return "%.1f MB" % (n / 1048576.0) if n >= 1048576 else "%d KB" % ((n + 1023) // 1024)
@@ -434,6 +482,11 @@ def cmd_package_skill(layout: Layout, args: argparse.Namespace) -> int:
     if layout.is_bundle():
         return fail("this is already a portable bundle; run package-skill from a repository or plugin checkout")
     out = expand(args.out) if args.out else layout.root / "dist"
+    changed = uncommitted(layout.root)
+    if changed and args.zip:
+        return fail("a zip is meant to be published, and %d bundled file(s) are not committed: %s. Commit them, or build without --zip" % (len(changed), _some(changed)))
+    if changed:
+        eprint("warning: the bundle includes %d uncommitted file(s): %s" % (len(changed), _some(changed)))
     try:
         result = build(layout.root, out, make_zip=args.zip)
     except BuildError as exc:
@@ -446,7 +499,7 @@ def cmd_package_skill(layout: Layout, args: argparse.Namespace) -> int:
     if result.zip_path:
         print("zip:            %s  (%s)" % (result.zip_path, _kb(result.zip_bytes)))
         print("sha256:         %s" % result.zip_sha256)
-    print("install:        cp -R '%s' ~/.claude/skills/        (or unzip the archive there)" % result.directory)
+    print("install:        mkdir -p ~/.claude/skills; cp -R '%s' ~/.claude/skills/        (or unzip the archive there)" % result.directory)
     print("check:          ~/.claude/skills/%s/scripts/%s doctor --brief" % (SKILL_NAME, SKILL_NAME))
     return EXIT_OK
 

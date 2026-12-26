@@ -74,7 +74,7 @@ cp -R dist/design-sensei ~/.claude/skills/               # personal skill, all p
 ~/.claude/skills/design-sensei/scripts/design-sensei doctor --brief      # toolkit: .../design-sensei/toolkit
 ```
 
-`package-skill [--out DIR] [--zip]` writes `DIR/design-sensei/` (default `DIR` is `dist/` in the checkout, which is git-ignored) and, with `--zip`, `DIR/design-sensei-skill-<version>.zip` plus its `.sha256`. It is also available as `python3 scripts/build_portable_skill.py`. Run it from a clone or plugin checkout, not from a bundle.
+`package-skill [--out DIR] [--zip]` writes `DIR/design-sensei/` (default `DIR` is `dist/` in the checkout, which is git-ignored) and, with `--zip`, `DIR/design-sensei-skill-<version>.zip` plus its `.sha256`. A zip is meant to be passed on, so it is built from committed files only. It is also available as `python3 scripts/build_portable_skill.py`. Run it from a clone or plugin checkout, not from a bundle.
 
 What the folder contains (about 320 files, 3.5 MB; the zip is about 1.3 MB):
 
