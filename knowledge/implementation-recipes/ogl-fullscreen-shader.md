@@ -4,7 +4,7 @@ kind: recipe
 summary: "Draw one full-screen triangle with OGL for a custom shader background at a fraction of three.js size, with DPR cap, resize handling, offscreen pause, context-loss fallback and a frozen frame for reduced motion."
 source_ids: [ogl]
 pattern_ids: [ogl-fullscreen-triangle-shader, ogl-flowmap-cursor]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Full-screen shader with OGL
@@ -35,12 +35,15 @@ A custom fragment shader as a section background without a full 3D engine.
 // file: main.js
 import { Renderer, Program, Mesh, Triangle } from 'ogl';
 
-const host = document.getElementById('fx');
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-// OGL's Renderer throws when no context can be created, so probe first.
-const probe = document.createElement('canvas');
+// Returns a teardown, for a single-page app that removes the section.
+export function mountFx(host) {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  // OGL's Renderer throws when no context can be created, so probe first.
+  const probe = document.createElement('canvas');
+  const test = probe.getContext('webgl2') ?? probe.getContext('webgl');
+  if (!test) return () => {};
+  test.getExtension('WEBGL_lose_context')?.loseContext(); // browsers cap live contexts
 
-if (probe.getContext('webgl2') || probe.getContext('webgl')) {
   const renderer = new Renderer({ dpr: Math.min(devicePixelRatio, 1.5), alpha: true, powerPreference: 'low-power' });
   const gl = renderer.gl;
   Object.assign(gl.canvas.style, { position: 'absolute', inset: '0' });
@@ -70,20 +73,39 @@ if (probe.getContext('webgl2') || probe.getContext('webgl')) {
 
   let raf = 0;
   let visible = true;
+  let lost = false;
   const draw = (seconds) => { program.uniforms.uTime.value = seconds; renderer.render({ scene: mesh }); };
   const loop = (t) => { draw(t / 1000); raf = requestAnimationFrame(loop); };
   const start = () => {
     cancelAnimationFrame(raf);
+    if (lost) return; // a resize or tab switch must not restart the loop on a dead context
     if (reduce.matches) draw(3);
     else if (visible && !document.hidden) raf = requestAnimationFrame(loop);
   };
-  new ResizeObserver(() => { renderer.setSize(host.clientWidth, host.clientHeight); start(); }).observe(host);
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : cancelAnimationFrame(raf); }).observe(host);
-  document.addEventListener('visibilitychange', () => (document.hidden ? cancelAnimationFrame(raf) : start()));
+  const ro = new ResizeObserver(() => { renderer.setSize(host.clientWidth, host.clientHeight); start(); });
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : cancelAnimationFrame(raf); });
+  const onVisibility = () => (document.hidden ? cancelAnimationFrame(raf) : start());
+  const onLost = (e) => { e.preventDefault(); lost = true; cancelAnimationFrame(raf); gl.canvas.remove(); };
+  ro.observe(host);
+  io.observe(host);
+  document.addEventListener('visibilitychange', onVisibility);
   reduce.addEventListener('change', start);
-  gl.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(raf); gl.canvas.remove(); });
+  gl.canvas.addEventListener('webglcontextlost', onLost);
   host.dataset.renderer = 'webgl';
+
+  return function destroy() {
+    cancelAnimationFrame(raf);
+    ro.disconnect();
+    io.disconnect();
+    document.removeEventListener('visibilitychange', onVisibility);
+    reduce.removeEventListener('change', start);
+    gl.canvas.removeEventListener('webglcontextlost', onLost);
+    gl.canvas.remove();
+    gl.getExtension('WEBGL_lose_context')?.loseContext(); // this canvas is never used again
+  };
 }
+
+mountFx(document.getElementById('fx'));
 ```
 
 OGL's `Renderer` throws when no context exists and has no context-loss handling of its own (both visible in `ogl:src/core/Renderer.js`, the latter as a TODO), so the recipe probes first and removes the canvas on loss, leaving the CSS gradient. For a pointer trail, `Flowmap` keeps a small ping-pong texture you sample in the fragment shader (`ogl:src/extras/Flowmap.js`, `ogl:examples/mouse-flowmap.html`); it adds render passes, so enable it only on fine pointers.
@@ -97,6 +119,7 @@ One frame at a fixed time, no loop.
 - [ ] The bundle of `main.js` with `ogl` is under 15 kB gzipped (this recipe measured it with esbuild).
 - [ ] Without WebGL the gradient remains and nothing throws.
 - [ ] Offscreen and hidden tabs stop the loop.
+- [ ] After a lost context a resize or tab switch draws nothing; after teardown no frames are requested.
 - [ ] Contrast is checked over the brightest part of the wave.
 
 ## Upstream references

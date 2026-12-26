@@ -57,7 +57,10 @@ function applyMotion() {
 applyMotion();
 reduce.addEventListener('change', applyMotion);
 
-viewer.addEventListener('error', () => viewer.replaceWith(Object.assign(new Image(), { src: 'poster.svg', alt: viewer.alt })));
+viewer.addEventListener('error', (event) => { // other errors (a lost context, an environment map) keep the viewer
+  if (event.detail?.type !== 'loadfailure') return;
+  viewer.replaceWith(Object.assign(new Image(), { src: 'poster.svg', alt: viewer.alt }));
+});
 viewer.addEventListener('load', () => { viewer.dataset.loaded = 'true'; });
 ```
 

@@ -160,7 +160,7 @@ function compile(gl, type, src) {
 }
 
 export async function mountLiquidLogo(root, opts = {}) {
-  const { mapSize = 512, blurRadius = 9, bevel = 1.6, maxDpr = 2, maxBuffer = 1024, requireHardware = true } = opts;
+  const { mapSize = 512, blurRadius = 9, bevel = 1.6, maxDpr = 2, maxBuffer = 1024, requireHardware = true, signal } = opts;
   const img = root.querySelector('img');
   const canvas = root.querySelector('canvas');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -174,6 +174,7 @@ export async function mountLiquidLogo(root, opts = {}) {
 
   let map;
   try { map = await buildMap(img, mapSize, blurRadius); } catch (err) { console.warn('liquid logo disabled:', err); return noop; }
+  if (signal?.aborted) return noop; // unmounted while the image was decoding
 
   let loc = {}, raf = 0, inView = true, dead = false;
   const started = performance.now();
@@ -218,7 +219,7 @@ export async function mountLiquidLogo(root, opts = {}) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  const shouldAnimate = () => !dead && inView && !document.hidden && !motion.matches;
+  const shouldAnimate = () => !dead && !gl.isContextLost() && inView && !document.hidden && !motion.matches;
   function tick(now) {
     raf = 0;
     if (!shouldAnimate()) return;
@@ -256,7 +257,8 @@ export async function mountLiquidLogo(root, opts = {}) {
     motion.removeEventListener('change', sync);
     canvas.removeEventListener('webglcontextlost', onLost);
     canvas.removeEventListener('webglcontextrestored', onRestored);
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    // Only for a canvas that has left the page: a canvas mounted again would get this dead context back.
+    if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext();
     root.classList.remove('is-live');
   };
 }
@@ -268,11 +270,11 @@ export async function mountLiquidLogo(root, opts = {}) {
 <script type="module">
   import { mountLiquidLogo } from '/js/liquid-logo-embed.js';
   const dispose = await mountLiquidLogo(document.getElementById('logo-hero'));
-  // call dispose() when the element is removed (route change in a single-page app)
+  // call dispose() after the element is removed (route change in a single-page app)
 </script>
 ```
 
-In a framework, call it in an effect or `mounted` hook and return the disposer as cleanup. Never call it during server rendering.
+In React: `useEffect(() => { const abort = new AbortController(); const mounted = mountLiquidLogo(ref.current, { signal: abort.signal }); return () => { abort.abort(); mounted.then((dispose) => dispose()) } }, [])`. Elsewhere call it in the `mounted` hook and `dispose()` on unmount. Never call it during server rendering.
 
 ### 5. Tune
 
