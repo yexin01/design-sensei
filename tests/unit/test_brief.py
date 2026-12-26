@@ -32,6 +32,26 @@ class NegationTests(unittest.TestCase):
                 self.assertEqual(intent.ruled_out, [])
                 self.assertEqual(intent.negated_terms, [])
 
+    def test_everyday_ways_of_refusing(self):
+        cases = {
+            "carousel": ("anything but a carousel, wedding photos", "everything except carousels", "please avoid: carousels, popups", "not allowed: carousels",
+                         "tired of carousels", "sick of the carousel", "carousels are overdone, use a grid", "the carousel looks dated", "get rid of the carousel",
+                         "move away from carousels to a grid", "carousels are not what we want"),
+            "webgl": ("Do we need WebGL? no: just css", "webgl: no"),
+        }
+        for thing, briefs in cases.items():
+            for brief in briefs:
+                with self.subTest(brief=brief):
+                    self.assertIn(thing, read(brief).negated)
+        self.assertEqual(read("less minimal, more colourful").moods, ["bold"])
+
+    def test_the_same_words_elsewhere_refuse_no_part_of_the_page(self):
+        for brief in ("can we have less boring cards", "our dashboard looks dated", "dated entries in a table", "less is more, a gallery", "everything but the kitchen sink store"):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((intent.negated_terms, intent.ruled_out), ([], []))
+                self.assertTrue(intent.surfaces or intent.domains)
+
     def test_a_word_of_a_fixed_expression_refuses_nothing(self):
         intent = read("stop-motion animation studio")
         self.assertEqual((intent.constraints, intent.negated), ([], []))

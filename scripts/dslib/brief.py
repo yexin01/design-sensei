@@ -156,7 +156,8 @@ _FRAMEWORKS = {tuple(spelling.split()): name for name, spellings in (
 _NAMED_THINGS = tuple(tuple(n.split()) for n in "liquid glass|glass morphism|scroll jacking|scroll hijacking|smooth scroll|neo brutalism|art deco|dark mode|stock photo|three js".split("|"))
 
 _CUES = frozenset("no not never without nothing none nor neither avoid skip hate dislike zero ban disable forbid disallow".split())
-_PAIR_CUES = frozenset([("turn", "off"), ("switch", "off"), ("rather", "than"), ("instead", "of")])
+_PAIR_CUES = frozenset([("turn", "off"), ("switch", "off"), ("rather", "than"), ("instead", "of"), ("away", "from"), ("rid", "of"),
+                        ("tired", "of"), ("sick", "of"), ("bored", "of"), ("bored", "with"), ("enough", "of")])
 _NOT_A_REFUSAL = {"not": frozenset("only just necessarily sure least yet".split()), "no": frozenset("matter idea problem worry doubt code".split())}
 _NOT_A_REFUSAL_PAIRS = frozenset([("more", "than"), ("less", "than"), ("fewer", "than"), ("have", "to")])
 _FILLERS = frozenset("any a an the so very of at use using used want wanting need needing include including add adding have having do doing make making "
@@ -170,12 +171,13 @@ _RESUMES = frozenset("on for in at by from with into over under about per via du
 _NEW_ITEM = frozenset("a an our my their some lot".split())  # "and a gallery" is not part of the list
 _TAIL = frozenset("effect scene graphic content stuff thing element please whatsoever anywhere anymore vibe at all".split())
 _DEFECT_NOUNS = frozenset("problem issue error bug shift jank flash flicker delay lag clutter confusion friction regression failure violation "
-                          "warning overlap overflow sickness seizure epilepsy risk".split())
+                          "warning overlap overlapping overflow overflowing sickness seizure epilepsy risk".split())
 _DEFECT_VERBS = frozenset("lose losing sacrifice sacrificing compromise compromising break breaking broken hurt hurting affect affecting block blocking "
                           "clear reset crash jump overlap disappear freeze reload cover hide shift slow forget".split())
 _AFTER_CUES = tuple(tuple(c.split()) for c in "not allowed|not wanted|not needed|not required|not permitted|not welcome|is out|are out|ruled out|turned off|"
-                                              "switched off|forbidden|banned|prohibited|disallowed|disabled|unwanted|off".split("|"))
-_LINKS = frozenset("is are be been being stay remain keep kept should must will to strictly completely entirely totally also".split())
+                                              "switched off|forbidden|banned|prohibited|disallowed|disabled|unwanted|off|overdone|overused|outdated|dated|"
+                                              "not what we want".split("|"))
+_LINKS = frozenset("is are be been being stay remain keep kept should must will to strictly completely entirely totally also look feel really so very bit a".split())
 _BARE = frozenset("no none off not never nope absolutely definitely please thank way".split())  # "WebGL: no", "neo-brutalism? absolutely not"
 
 # A "not" or "no" that rules nothing out: in a question or a complaint about what happens, or about something missing
@@ -218,6 +220,9 @@ _SPELLINGS = tuple((re.compile(pattern, re.IGNORECASE), replacement) for pattern
     (r"\b(?:over|aged?)[ -]?[6-9]\d'?s\b|\b[6-9]\d\+(?=\s+(?:users?|patients?|customers?|people|adults?))", "seniors"),
     (r"\bnot[ -]for[ -]profit\b", "nonprofit"),
     (r"\b(no|zero|never|skip|nothing)-([a-z0-9]+(?:-[a-z0-9]+)*)", r"\1 \2; "),  # "zero-waste shop" refuses "waste" at most, never the shop
+    (r"\b(?:any|every)thing (?:but|except|other than|apart from|besides)\b", "no"),  # "anything but brutalism"
+    # "please avoid: gradients, glass", "not allowed: video"; a bare "no:" answers what stands before it
+    (r"\b((?:avoid|skip|without)(?: [a-z]+){0,2}|(?:never|no|not|nothing)(?: [a-z]+){1,2})\s*:\s", r"\1 "),
     (r"\bnon[ -](?!profit)[a-z]+", ""),  # "non-technical" says nothing technical
     (r"\b((?:no|without(?: an?| any)?) )(?:js|javascript) (?=framework|librar)", r"\1"),  # it refuses the framework, not JavaScript
     (r"\bvideo[ -]?game", "game"), (r"\bpop[ -]ups?\b", "popup"), (r"\baged? (?:[2-9]|1[0-2]) ?(?:-|to) ?(?:[4-9]|1[0-3])\b", "children"),
@@ -270,6 +275,7 @@ class _Reader(object):
         self.things = WEBGL_WORDS | MOTION_WORDS | _EFFECT_WORDS | {w for k in _FRAMEWORKS for w in k} | {"js", "javascript"}
         self.things |= {n[0] for n in self.names if len(n) == 1}
         self.subjects = {p[0] for _, p in _COMPILED["domains"] if len(p) == 1}  # what a site is about
+        self.looks = self.names | {p for _, p in _COMPILED["moods"]}
 
     def at(self, i: int) -> str:
         return self.stream[i] if 0 <= i < len(self.stream) else "."
@@ -336,6 +342,8 @@ class _Reader(object):
             return 0
         if (word, following) in _PAIR_CUES:
             return 2
+        if word == "less" and tuple(self.stream[i + 1:i + 1 + self.size(i + 1)]) in self.looks:  # "less corporate", but not "less boring cards"
+            return 1
         if word not in _CUES or following in _NOT_A_REFUSAL.get(word, ()) or (following, self.at(i + 2)) in _NOT_A_REFUSAL_PAIRS:
             return 0
         return 0 if self.at(i - 1) in ("a", "an") and not self.is_thing(i + 1) else 1  # "a zero trust dashboard" names a kind of thing
@@ -526,6 +534,7 @@ class Intent(object):
         self.negated_phrases = []  # type: List[Phrase]  # what was ruled out, a multi-word name kept together
         self.ruled_out = []  # type: List[str]  # the ones worth saying back: known things that no other line states
         self.tokens = []  # type: List[str]
+        self.styles = {}  # type: Dict[str, str]  # style id -> the name the brief used; both fields are filled in by recommend, which has the catalog
         self.ordinary = frozenset()  # type: frozenset  # words the catalog knows as style names, used here as everyday words
         self.stream = []  # type: List[str]  # the words with their boundaries, refused ones blanked
         self.words = {}  # type: Dict[str, List[str]]  # canonical term -> the words of the brief that meant it
