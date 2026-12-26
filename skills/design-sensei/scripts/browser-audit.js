@@ -366,6 +366,7 @@
       const style = pseudo ? getComputedStyle(el, pseudo) : s;
       const ink = inkOf(el, style, pseudo);
       let colours = ink ? paint(el, ink, under, moving) : "text colour cannot be read";
+      if (localName(el) === "select" && (el.multiple || el.size > 1)) colours = "list box highlight";
       if (typeof colours !== "string" && overlapped(el, rects, painters)) colours = "something else is drawn there";
       if (typeof colours === "string") { missed.add(colours); continue; }
       const { fg, bg } = colours;

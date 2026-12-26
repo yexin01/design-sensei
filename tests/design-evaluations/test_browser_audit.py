@@ -218,6 +218,7 @@ class BrowserAuditTests(unittest.TestCase):
         self.assertNotIn("blended", self.ids(contrast["failures"]))
         self.assertNotIn("fine", self.ids(contrast["failures"]))
         self.assertEqual(contrast["reasons"].get("blend mode"), 1)
+        self.assertEqual(contrast["reasons"].get("list box highlight"), 1)  # the browser draws it in its own colours
         self.assertNotIn("hunter2", json.dumps(self.report("audit-findings")))
 
     def test_an_enlarged_hit_area_counts(self):
