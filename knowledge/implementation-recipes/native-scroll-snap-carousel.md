@@ -4,7 +4,7 @@ kind: recipe
 summary: "A horizontally scrolling carousel built on scroll-snap and scrollBy, with keyboard access, visible controls and no autoplay."
 source_ids: [web-features]
 pattern_ids: [css-carousel-scroll-snap]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # Scroll-snap carousel
@@ -49,7 +49,8 @@ Swipeable, keyboard-scrollable cards with previous and next buttons, using nativ
   <button id="next" aria-controls="track">Next</button>
   <script>
     const track = document.getElementById('track');
-    const step = () => track.firstElementChild.getBoundingClientRect().width + 16;
+    const forward = () => (getComputedStyle(track).direction === 'rtl' ? -1 : 1); // right to left scrolls negative
+    const step = () => forward() * (track.firstElementChild.getBoundingClientRect().width + 16);
     const behavior = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
     document.getElementById('next').addEventListener('click', () => track.scrollBy({ left: step(), behavior: behavior() }));
     document.getElementById('prev').addEventListener('click', () => track.scrollBy({ left: -step(), behavior: behavior() }));
@@ -67,7 +68,7 @@ The buttons jump instead of gliding.
 - [ ] Swiping snaps to an item; the keyboard can scroll the track after focusing it.
 - [ ] Buttons advance by one item.
 - [ ] No autoplay.
-- [ ] Right-to-left pages need the sign of `left` flipped.
+- [ ] With `dir="rtl"` Next still moves to the following item.
 
 ## Upstream references
 

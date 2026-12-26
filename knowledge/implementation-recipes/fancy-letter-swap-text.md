@@ -63,8 +63,12 @@ function useReducedMotion() {
   return useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED).matches, () => false)
 }
 
-// Keep emoji and combined characters in one piece.
+// Joined scripts lose their letter shapes when each letter gets its own box, so such text stays whole.
+const JOINED = /[\p{Script=Arabic}\p{Script=Syriac}\p{Script=Nko}\p{Script=Adlam}\p{Script=Mongolian}]/u
+
+// Otherwise split by grapheme, so emoji and combined characters stay in one piece.
 function toGraphemes(text: string): string[] {
+  if (JOINED.test(text)) return [text]
   if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
     const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" })
     return Array.from(segmenter.segment(text), (part) => part.segment)
@@ -131,7 +135,7 @@ export function LetterSwap({ label, step = 0.03, className }: LetterSwapProps) {
     .join(" ")
 
   return (
-    <span ref={scope} data-active="false" className={rootClass}>
+    <span ref={scope} dir="auto" data-active="false" className={rootClass}>
       <span className="sr-only">{label}</span>
       {letters.map((letter, index) => {
         const glyph = letter === " " ? "\u00A0" : letter
@@ -169,6 +173,7 @@ export function LetterSwap({ label, step = 0.03, className }: LetterSwapProps) {
 - `stagger(step)` delays each glyph to make the wave. Leaving or blurring animates the same value back to 0.
 - The component finds the closest link or button and listens there with `pointerenter`, `pointerleave`, `focusin` and `focusout`. If there is none it listens on itself. Focus counts only when it matches `:focus-visible`.
 - `data-active` mirrors the state on the root. Under `prefers-reduced-motion: reduce` nothing moves; the CSS variant only dims the label slightly while it is hovered or focused.
+- Text in a joined script (Arabic, Syriac, N'Ko, Adlam, Mongolian) is not split and moves as one piece, because a box per letter would break the letter shapes. `dir="auto"` keeps the boxes of other right-to-left text, such as Hebrew, in reading order on a left-to-right page.
 - Screen readers get one `sr-only` label and the glyph layers are `aria-hidden`, the same approach Fancy uses. `select-none` stops users selecting the doubled glyphs.
 - Cleanup: the effect removes all four listeners and stops the running animation.
 

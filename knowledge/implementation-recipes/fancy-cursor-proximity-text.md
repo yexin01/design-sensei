@@ -55,7 +55,12 @@ const falloffs: Record<Falloff, (distance: number, radius: number) => number> = 
   sharp: (d, r) => Math.max(0, 1 - d / r) ** 2,
 }
 
+// Joined scripts lose their letter shapes when each letter gets its own box, so such text stays whole.
+const JOINED = /[\p{Script=Arabic}\p{Script=Syriac}\p{Script=Nko}\p{Script=Adlam}\p{Script=Mongolian}]/u
+
+// Otherwise split by grapheme, so emoji and combined characters stay in one piece.
 function toGraphemes(text: string): string[] {
+  if (JOINED.test(text)) return [text]
   if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
     const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" })
     return Array.from(segmenter.segment(text), (part) => part.segment)
@@ -168,7 +173,7 @@ export function ProximityText({
 
   let index = 0
   return (
-    <span ref={rootRef} className={["relative inline-block", className].filter(Boolean).join(" ")}>
+    <span ref={rootRef} dir="auto" className={["relative inline-block", className].filter(Boolean).join(" ")}>
       <span className="sr-only">{text}</span>
       <span aria-hidden="true">
         {words.map((word, wordIndex) => (
@@ -232,6 +237,7 @@ const card = useRef<HTMLDivElement>(null)
 - `relative` on the root makes it the offset parent of every letter, so `offsetLeft` and `offsetWidth` give the centres without being affected by the transform the effect applies.
 - `pointermove` stores the pointer and schedules one animation frame. The frame reads one rectangle (the root), computes distance and falloff per letter and writes `--prox`. `pointerleave` cancels the frame and resets every letter to 0.
 - A `ResizeObserver` and `document.fonts.ready` re-measure when the layout or the web font changes. Cleanup removes the listeners, the observer and any pending frame.
+- Words in a joined script (Arabic, Syriac, N'Ko, Adlam, Mongolian) are not split, because a box per letter would break the letter shapes: the word responds as one piece. `dir="auto"` keeps the boxes of other right-to-left text, such as Hebrew, in reading order on a left-to-right page.
 - Words sit in `nowrap` boxes so lines break between words. An `sr-only` copy carries the text for screen readers and the letter layer is `aria-hidden`.
 
 ## Verification checklist
