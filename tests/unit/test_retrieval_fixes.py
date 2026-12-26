@@ -11,6 +11,7 @@ from tests.unit.test_relevance import ROOT, RealCatalog
 import read_doc as rd
 import recommend as rc
 import search_patterns as sp
+from dslib import retrieval
 
 
 class Briefs(RealCatalog):
@@ -18,7 +19,7 @@ class Briefs(RealCatalog):
         return [s["slug"] for s in (rec["style"]["primary"], rec["style"]["supporting"]) if s]
 
     def webgl(self, rec):
-        return [i for i in self.ids(rec) if sp.uses_webgl(self.patterns[i])]
+        return [i for i in self.ids(rec) if retrieval.uses_webgl(self.patterns[i])]
 
 
 class StyleNameTests(Briefs):
@@ -179,7 +180,7 @@ class OptionTests(Briefs):
                      "@tresjs/core", "@threlte/core"}
         for pid, p in self.patterns.items():
             if renderers & set(p.get("dependencies") or []):
-                self.assertTrue(sp.uses_webgl(p), pid)
+                self.assertTrue(retrieval.uses_webgl(p), pid)
         rec = self.recommend("3d product viewer", no_webgl=True)
         self.assertEqual(self.webgl(rec), [])
         self.assertIn("no WebGL (flag)", rec["understood"])

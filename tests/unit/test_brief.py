@@ -5,13 +5,14 @@ import time
 import unittest
 
 from tests import helpers
-import recommend
 from dslib import brief as reading
 from dslib import catalog, textutil
 from dslib.paths import Layout
+from dslib.recommendation import MAX_BRIEF_CHARS
+from dslib.recommendation.styles import named_styles, style_names
 
 STYLES = [p for p in catalog.load_patterns(Layout(helpers.ROOT, helpers.ROOT, "test")) if p["category"] == "design-style"]
-STYLE_NAMES = {name: everyday for style in STYLES for name, everyday in recommend._style_names(style)}
+STYLE_NAMES = {name: everyday for style in STYLES for name, everyday in style_names(style)}
 PHRASINGS = json.loads((helpers.ROOT / "tests" / "fixtures" / "brief_phrasings.json").read_text(encoding="utf-8"))
 
 
@@ -20,7 +21,7 @@ def read(brief, avoid=()):
 
 
 def styles_in(intent):
-    return sorted(style_id[len("style-"):] for style_id in recommend.named_styles(STYLES, intent.stream))
+    return sorted(style_id[len("style-"):] for style_id in named_styles(STYLES, intent.stream))
 
 
 class PhrasingTests(unittest.TestCase):
@@ -335,7 +336,7 @@ class ReadingTests(unittest.TestCase):
         for unit in ("no x or ", "hate it ", "is ", "not have ", "the last thing we want ", "For Bold Accounting ", "an email ", "gradients and glass and "):
             with self.subTest(unit=unit):
                 start = time.perf_counter()
-                read((unit * recommend.MAX_BRIEF_CHARS)[:recommend.MAX_BRIEF_CHARS])
+                read((unit * MAX_BRIEF_CHARS)[:MAX_BRIEF_CHARS])
                 self.assertLess(time.perf_counter() - start, 5)
 
     def test_web_work_about_flutter_is_in_scope(self):

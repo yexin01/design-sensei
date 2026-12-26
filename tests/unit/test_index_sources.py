@@ -8,8 +8,7 @@ from tests import helpers
 from tests.helpers import make_source
 import build_index
 import index_sources as ix
-import search_patterns
-from dslib import catalog, gitops
+from dslib import catalog, gitops, retrieval
 
 
 class IndexTests(helpers.TempDirTest):
@@ -136,7 +135,7 @@ class IndexTests(helpers.TempDirTest):
         sources = {s["id"]: s for s in catalog.load_sources(self.layout)}
         with mock.patch.object(gitops, "head_commit", return_value="1" * 40):
             self.assertEqual(ix.out_of_step(self.layout, sources.values(), self.index), ["alpha"])
-        paths = [e.payload["id"] for e in search_patterns.file_entries(self.layout, sources, self.index, ["alpha"])]
+        paths = [e.payload["id"] for e in retrieval.file_entries(self.layout, sources, self.index, ["alpha"])]
         self.assertNotIn("alpha:src/Hero Banner.tsx", paths)
         self.assertIn("alpha:src/styles.css", paths)
 
