@@ -23,9 +23,9 @@ class ChromiumColourTests(unittest.TestCase):
         node = shutil.which("node")
         if node is None:
             raise unittest.SkipTest("node is not installed")
-        result = subprocess.run([node, str(HERE / "color_pixels.test.js"), json.dumps(COLOURS)], capture_output=True, text=True, timeout=120)
+        result = subprocess.run([node, str(HERE / "color_pixels.test.js"), json.dumps(COLOURS)], capture_output=True, encoding="utf-8", errors="replace", timeout=120)
         if result.returncode == UNAVAILABLE:
-            raise unittest.SkipTest("playwright or its browser is not available")
+            raise unittest.SkipTest("playwright or its browser is not available: " + " ".join(result.stderr.split())[:300])
         self.assertEqual(result.returncode, 0, result.stderr)
         outside = 0
         for text, pixel in zip(COLOURS, json.loads(result.stdout)):

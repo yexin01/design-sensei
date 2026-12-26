@@ -8,6 +8,7 @@ variables that would point the toolkit or git somewhere else.
 import atexit
 import os
 import shutil
+import sys
 import tempfile
 
 _HOME = tempfile.mkdtemp(prefix="ds-test-home-")
@@ -16,6 +17,9 @@ atexit.register(shutil.rmtree, _HOME, ignore_errors=True)
 with open(os.path.join(_HOME, ".gitconfig"), "w", encoding="utf-8") as _handle:
     _handle.write("[safe]\n\tdirectory = *\n")
 
+if os.name != "nt":  # Playwright looks for its browsers below the home directory, except on Windows
+    _CACHE = "~/Library/Caches" if sys.platform == "darwin" else os.environ.get("XDG_CACHE_HOME") or "~/.cache"
+    os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", os.path.join(os.path.expanduser(_CACHE), "ms-playwright"))
 os.environ["HOME"] = os.environ["USERPROFILE"] = _HOME
 os.environ["XDG_CONFIG_HOME"] = os.path.join(_HOME, ".config")
 os.environ["GIT_CONFIG_NOSYSTEM"] = "1"
