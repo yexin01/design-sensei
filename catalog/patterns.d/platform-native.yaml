@@ -12,7 +12,7 @@ patterns:
     provenance: mixed
     tags: [scroll-driven-animations, scroll-driven, view-timeline, reveal, css, no-js, no-javascript, progressive-enhancement]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [content page reveals, marketing sections, case study pages]
@@ -40,7 +40,7 @@ patterns:
     provenance: mixed
     tags: [scroll-driven-animations, progress, css, no-js, reading-progress]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [article pages, documentation, long landing pages]
@@ -67,7 +67,7 @@ patterns:
     provenance: mixed
     tags: [sticky-header, scroll-state, container-query, css, fallback]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [site header, table toolbar, docs navigation]
@@ -149,7 +149,7 @@ patterns:
     provenance: mixed
     tags: [view-transitions, mpa, static-site, page-transition, no-js]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [static site navigation, server rendered app, documentation site]
@@ -176,7 +176,7 @@ patterns:
     provenance: mixed
     tags: [popover, anchor-positioning, tooltip, hint, css]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [tooltip, info hint, context label]
@@ -206,7 +206,7 @@ patterns:
     provenance: mixed
     tags: [popover, menu, dropdown, starting-style, anchor-positioning, light-dismiss]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [account menu, row actions, filter picker]
@@ -237,7 +237,7 @@ patterns:
     provenance: mixed
     tags: [dialog, modal, starting-style, allow-discrete, backdrop]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [confirmation, short form, media lightbox]
@@ -267,7 +267,7 @@ patterns:
     provenance: mixed
     tags: [invoker-commands, commandfor, dialog, popover, declarative]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [dialog triggers, popover toggles, no-framework controls]
@@ -296,7 +296,7 @@ patterns:
     provenance: mixed
     tags: [accordion, details, interpolate-size, disclosure, grid-template-rows]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [FAQ, settings groups, filter panels]
@@ -326,7 +326,7 @@ patterns:
     provenance: mixed
     tags: [easing, linear-easing, spring, micro-interaction, css]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [toggle knob, chip selection, small popups]
@@ -352,7 +352,7 @@ patterns:
     provenance: mixed
     tags: [stagger, sibling-index, entrance, css, custom-properties]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [menu items, feature list, result cards]
@@ -378,7 +378,7 @@ patterns:
     provenance: mixed
     tags: [container-queries, card, responsive, component, css]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [dashboard cards, sidebar widgets, design system card]
@@ -404,7 +404,7 @@ patterns:
     provenance: mixed
     tags: [has-selector, state, form, css, no-js]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [selectable card, form validation row, empty state]
@@ -431,7 +431,7 @@ patterns:
     provenance: mixed
     tags: [design-tokens, light-dark, oklch, color-mix, dark-mode]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [theming, dark mode, brand palette]
@@ -460,7 +460,7 @@ patterns:
     provenance: mixed
     tags: [textarea, field-sizing, form, autosize, css]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [comment box, chat input, note field]
@@ -486,7 +486,7 @@ patterns:
     provenance: mixed
     tags: [text-wrap, balance, pretty, typography, headings]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [hero headings, pull quotes, card titles]
@@ -512,7 +512,7 @@ patterns:
     provenance: mixed
     tags: [carousel, scroll-snap, slider, keyboard, no-autoplay]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: recipe_available
     use_cases: [project row, testimonials, image strip]
@@ -540,7 +540,7 @@ patterns:
     provenance: mixed
     tags: [content-visibility, performance, long-pages, rendering]
     source_ids: [web-features]
-    frameworks: [html, css, javascript]
+    frameworks: [html, css]
     dependencies: []
     implementation_status: reference_only
     use_cases: [long documentation, feeds, report pages]

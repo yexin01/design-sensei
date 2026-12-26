@@ -23,22 +23,23 @@ Examples
 from __future__ import annotations
 
 import argparse
-import shlex
+import difflib
 import math
 import os
 import re
+import shlex
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from dslib import EXIT_OK, EXIT_USAGE
-from dslib import catalog, compact, knowledge
+from dslib import catalog, compact, frameworks, knowledge
 from dslib.cli import add_global_options, fail, print_json, printable, run_with_layout
 from dslib.paths import Layout
-from dslib.textutil import content_tokens, fold, has_non_ascii_word, normalize_framework, tokenize, truncate, unique
+from dslib.textutil import content_tokens, fold, has_non_ascii_word, tokenize, truncate, unique
 
 GPU_ORDER = {"none": 0, "low": 1, "medium": 2, "unknown": 2, "high": 3}
 PATTERN_WEIGHTS = {"id": 4.0, "title": 5.0, "tags": 4.0, "category": 3.0, "use_cases": 3.0, "summary": 2.0, "frameworks": 2.0, "dependencies": 1.5, "source_ids": 1.0, "notes": 1.0, "fit": 2.0}
@@ -52,6 +53,7 @@ MAX_QUERY_WORDS = 32  # distinct words ranked; a pasted page of text is not a be
 # What needs a WebGL or WebGPU canvas (`--no-webgl` here and in `recommend`); CSS, SVG and canvas 2D do not.
 WEBGL_FRAMEWORKS = frozenset(["webgl", "webgpu", "glsl", "three", "r3f", "tresjs"])
 WEBGL_TAGS = frozenset(["webgl", "glsl", "r3f", "ogl", "shader", "fragment-shader"])
+IMPLEMENTATION_STATUSES = ("reference_only", "recipe_available", "verified_example")  # the schema's values; a test keeps them in step
 # filters that only patterns have: notes and source files carry no such field
 PATTERN_ONLY_FILTERS = (("category", "--category"), ("tag", "--tag"), ("framework", "--framework"), ("dependency", "--dependency"), ("use_case", "--use-case"),
                         ("status", "--status"), ("max_gpu", "--max-gpu"), ("reduced_motion_safe", "--reduced-motion-safe"), ("webgl", "--webgl/--no-webgl"))
@@ -234,7 +236,7 @@ def passes_filters(p: Mapping[str, Any], args: argparse.Namespace) -> bool:
 
     if none_of(args.category, [p["category"]]) or any(none_of([tag], p.get("tags", [])) for tag in args.tag):
         return False
-    if args.framework and not {normalize_framework(f) for f in args.framework} & {normalize_framework(f) for f in p.get("frameworks") or []}:
+    if args.framework and not frameworks.usable_with(p.get("frameworks") or [], args.framework):
         return False
     if none_of(args.source, p.get("source_ids", [])) or none_of(args.dependency, p.get("dependencies", [])):
         return False
@@ -269,14 +271,16 @@ def _filter_notes(args: argparse.Namespace, patterns: Sequence[Mapping[str, Any]
         notes.append("%s filter%s patterns only; notes and source files are not filtered by %s" % (
             ", ".join(skipped), "s" if len(skipped) == 1 else "", "it" if len(skipped) == 1 else "them"))
     for flag, wanted, field in (("--category", args.category, "category"), ("--tag", args.tag, "tags"), ("--source", args.source, "source_ids"),
-                                ("--dependency", args.dependency, "dependencies"), ("--status", args.status, "implementation_status")):
+                                ("--dependency", args.dependency, "dependencies")):
         have = set()  # type: set
         for p in patterns if wanted else ():
             value = p.get(field) or []
             have.update(str(v).lower() for v in (value if isinstance(value, list) else [value]))
         unknown = [w for w in wanted if w.lower() not in have]
         if unknown:
-            notes.append("no pattern has %s %s (see --facets)" % (flag, ", ".join(unknown)))
+            close = [match for w in unknown for match in difflib.get_close_matches(w.lower(), sorted(have), 1, 0.7)]
+            notes.append("no pattern has %s %s (%s)" % (flag, ", ".join(unknown), "did you mean %s?" % ", ".join(close) if close else "see --facets"))
+    notes += ["unknown --framework %s" % name for name in frameworks.unknown(args.framework, [f for p in patterns for f in p.get("frameworks") or []])]
     return notes
 
 
@@ -327,6 +331,11 @@ def _deps_gpu_line(r: Dict[str, Any]) -> str:
         r.get("implementation_status"))
 
 
+def reuse_text(r: Mapping[str, Any]) -> str:
+    """The reuse class of a pattern, never without the files it does not cover."""
+    return r["reuse"] + (" except files with stricter terms" if r["stricter_files"] else "")
+
+
 def _format_compact(rank: int, r: Dict[str, Any], detail: str, root: Path, seen: Optional[Dict[str, int]] = None, home: Optional[Path] = None) -> str:
     seen = {} if seen is None else seen
     rel = lambda path: compact.rel_path(path, root, home)  # noqa: E731
@@ -336,11 +345,11 @@ def _format_compact(rank: int, r: Dict[str, Any], detail: str, root: Path, seen:
         perf = r.get("performance") or {}
         if brief:
             deps = ", ".join(r.get("dependencies", [])) or "-"
-            return "%s | reuse %s | gpu %s | deps %s" % (head, r["reuse"], perf.get("gpu_intensity", "?"), deps)
+            return "%s | reuse %s | gpu %s | deps %s" % (head, reuse_text(r), perf.get("gpu_intensity", "?"), deps)
         lines = [head, "   " + compact.clip(r.get("summary", ""), compact.RESULT_SUMMARY_LIMIT)]
         src = ", ".join("%s %s" % (s["id"], s["license"]) for s in r["sources"]) or "original"
         status = "" if r.get("license_status") == "verified" else " | license %s" % r.get("license_status")
-        lines.append("   %s | reuse: %s%s%s | %s" % (src, r["reuse"], " except files with stricter terms (`sources show`)" if r["stricter_files"] else "", status, _deps_gpu_line(r)))
+        lines.append("   %s | reuse: %s%s%s | %s" % (src, reuse_text(r), " (`sources show`)" if r["stricter_files"] else "", status, _deps_gpu_line(r)))
         docs = []  # type: List[str]
         for field, label in (("knowledge_doc_path", "doc"), ("recipe_path", "recipe")):
             if r.get(field):
@@ -505,7 +514,9 @@ def run_search(layout: Layout, args: argparse.Namespace) -> Tuple[List[Dict[str,
         item["score"] = round(s, 3)
         results.append(item)
     exact = words.casefold()
-    results.sort(key=lambda r: (exact not in (r["id"].casefold(), str(r.get("title")).casefold()), -r["score"], r["id"]))
+    # among equals, and in a list without a query, what is made for the wanted framework stands before what merely works with it
+    results.sort(key=lambda r: (exact not in (r["id"].casefold(), str(r.get("title")).casefold()), -r["score"],
+                                bool(args.framework) and not frameworks.fit(r.get("frameworks") or [], args.framework)[1], r["id"]))
     notes.extend(_filter_notes(args, [e.payload for e in entries if e.kind == "pattern"], scopes))
     if words and not qtokens and not results:
         if has_non_ascii_word(words):
@@ -641,18 +652,29 @@ def csv(value: str) -> List[str]:
     return [v.strip() for v in value.split(",") if v.strip()]
 
 
+def csv_of(allowed: Sequence[str]) -> Callable[[str], List[str]]:
+    """Like ``csv``, for an option with a fixed set of values: anything else is a mistake to report, not a filter that matches nothing."""
+    def parse(value: str) -> List[str]:
+        wrong = [v for v in csv(value) if v not in allowed]
+        if wrong:
+            raise argparse.ArgumentTypeError("invalid choice: %s (choose from %s)" % (", ".join(wrong), ", ".join(allowed)))
+        return csv(value)
+    return parse
+
+
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("query", nargs="*", default=[], help="words to search for (natural language is fine; quotes are optional)")
     parser.add_argument("--scope", choices=["patterns", "docs", "files", "all"], default="patterns", help="what to search (default: patterns)")
     parser.add_argument("--category", type=csv, default=[], metavar="LIST", help="comma-separated pattern categories")
     parser.add_argument("--tag", action="append", default=[], metavar="TAG", help="require this tag (repeatable)")
-    parser.add_argument("--framework", type=csv, default=[], metavar="LIST", help="any of these frameworks")
+    parser.add_argument("--framework", type=csv, default=[], metavar="LIST",
+                        help="patterns that work with any of these; framework-free ones (css, gsap, three ...) work with every UI framework")
     parser.add_argument("--source", type=csv, default=[], metavar="LIST", help="restrict to these source ids")
     parser.add_argument("--dependency", type=csv, default=[], metavar="LIST", help="patterns that depend on any of these packages")
     parser.add_argument("--use-case", metavar="TEXT", help="substring of a use case")
-    parser.add_argument("--status", type=csv, default=[], metavar="LIST", help="implementation_status values (reference_only, recipe_available, verified_example)")
-    parser.add_argument("--license-status", type=csv, default=[], metavar="LIST", help="verified, custom_terms, proprietary_terms, not_found, pending_verification, unknown")
-    parser.add_argument("--redistribution", type=csv, default=[], metavar="LIST", help="redistributable_with_notice, license_specific, reference_only, unresolved, pending_verification")
+    for flag, values, what in (("--status", IMPLEMENTATION_STATUSES, "implementation status"), ("--license-status", catalog.LICENSE_STATUS_ORDER, "licence status"),
+                               ("--redistribution", catalog.REDISTRIBUTION_ORDER, "redistribution status")):
+        parser.add_argument(flag, type=csv_of(values), default=[], metavar="LIST", help="%s: any of %s" % (what, ", ".join(values)))
     parser.add_argument("--max-gpu", choices=["none", "low", "medium", "high"], help="exclude patterns above this GPU intensity (unknown counts as medium)")
     parser.add_argument("--reduced-motion-safe", action="store_true", help="only patterns without motion or with a defined reduced-motion alternative")
     webgl = parser.add_mutually_exclusive_group()

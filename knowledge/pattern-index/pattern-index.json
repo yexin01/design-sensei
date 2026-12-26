@@ -5,8 +5,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "low",
    "id": "accordion-interpolate-size",
@@ -908,8 +907,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "none",
    "id": "auto-growing-textarea-field-sizing",
@@ -1319,8 +1317,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "none",
    "id": "container-query-card",
@@ -1354,8 +1351,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "none",
    "id": "content-visibility-long-pages",
@@ -1388,8 +1384,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "low",
    "id": "cross-document-view-transition-mpa",
@@ -1423,8 +1418,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "low",
    "id": "css-carousel-scroll-snap",
@@ -1460,8 +1454,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "low",
    "id": "css-scroll-progress-bar",
@@ -1495,8 +1488,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "low",
    "id": "css-scroll-reveal-view-timeline",
@@ -1533,8 +1525,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "low",
    "id": "css-spring-linear-easing",
@@ -1759,8 +1750,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "low",
    "id": "dialog-enter-exit-discrete",
@@ -3078,8 +3068,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "none",
    "id": "has-parent-state",
@@ -3287,8 +3276,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "none",
    "id": "invoker-commands-declarative-controls",
@@ -3599,8 +3587,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "none",
    "id": "light-dark-oklch-tokens",
@@ -5175,8 +5162,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "none",
    "id": "popover-anchor-tooltip",
@@ -5212,8 +5198,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "low",
    "id": "popover-menu-starting-style",
@@ -7884,8 +7869,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "low",
    "id": "stagger-sibling-index",
@@ -7919,8 +7903,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "low",
    "id": "sticky-header-scroll-state",
@@ -9793,8 +9776,7 @@
    "dependencies": [],
    "frameworks": [
     "html",
-    "css",
-    "javascript"
+    "css"
    ],
    "gpu_intensity": "none",
    "id": "text-wrap-balance-headings",

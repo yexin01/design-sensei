@@ -10,6 +10,7 @@ from unittest import mock
 from tests import helpers
 from tests.helpers import make_pattern, make_source, run_cli
 import recommend as rc
+import search_patterns
 from dslib import catalog
 
 NOTE = '---\ntitle: "%(title)s"\nkind: design-style\nsummary: "Fixture style note for %(title)s."\nsource_ids: []\npattern_ids: ["style-%(slug)s"]\nupdated: "2026-10-09"\n---\n\n# %(title)s\n\n## When it fits\n- Fits: fixtures.\n- %(line)s\n'
@@ -132,7 +133,7 @@ class OutputTests(RecommendBase):
 
     def test_json_schema(self):
         d = self.data("glass hero button")
-        self.assertEqual({"brief", "query", "intent", "understood", "count", "policy", "filters", "style", "patterns", "license_gate", "fallback", "notes",
+        self.assertEqual({"brief", "intent", "understood", "count", "policy", "filters", "style", "patterns", "license_gate", "fallback", "notes",
                           "next_steps"}, set(d))
         self.assertEqual(d["count"], len(d["patterns"]))
         self.assertEqual({"primary", "supporting", "conflicts", "confidence", "closest"}, set(d["style"]))
@@ -172,11 +173,22 @@ class OutputTests(RecommendBase):
         self.assertLessEqual(len(self.ids("glass")), 3)
         self.assertEqual(self.run_cmd("glass hero"), self.run_cmd("glass hero"))
 
-    def test_stopwords_are_dropped_from_the_query(self):
-        self.assertEqual(rc.clean_query("liquid glass hero for a fintech"), "liquid glass hero fintech")
-        self.assertEqual(rc.clean_query("the for"), "")  # nothing meaningful left
-        self.assertEqual(rc.clean_query("a page for the"), "")
-        self.assertEqual(self.data("a glass hero for the page")["query"], "glass hero")
+    def test_a_library_name_counts_only_when_it_can_mean_nothing_else(self):
+        for sources, names in ((["number-flow"], set()), (["fancy"], set()), (["model-viewer", "shadcn-ui"], {"shadcn"}), (["gsap", "motion"], {"gsap"}), ([], set())):
+            with self.subTest(sources=sources):
+                self.assertEqual(rc.library_names({"source_ids": sources}), names)
+
+    def test_every_layout_names_files_under_stricter_terms(self):
+        self.assertEqual(search_patterns.reuse_text({"reuse": "copy_with_attribution", "stricter_files": []}), "copy_with_attribution")
+        strict = search_patterns.reuse_text({"reuse": "copy_with_attribution", "stricter_files": ["a.js: NOASSERTION"]})
+        self.assertEqual(strict, "copy_with_attribution except files with stricter terms")
+        rec = rc.recommend(self.layout, "frosted glass cards")
+        rec["patterns"][0]["stricter_files"] = ["a.js: NOASSERTION"]
+        self.assertIn(strict.split(" ", 1)[1], rc.render_text(rec, "brief", self.layout.root))
+
+    def test_an_unknown_framework_is_named(self):
+        self.assertIn("unknown framework reactt (did you mean react?)", self.data("scroll", "--framework", "reactt")["notes"])
+        self.assertFalse([n for n in self.data("scroll", "--framework", "svelte")["notes"] if "unknown" in n])
 
     def test_results_can_be_listed_by_the_chosen_style(self):
         # no implementation pattern contains the word "glassmorphism"; the style's `related` patterns fill the slots
@@ -367,9 +379,13 @@ class FallbackTests(RecommendBase):
         self.assertIn("gpu high", d["fallback"]["line"])
 
     def test_workflow_patterns_are_never_offered_as_a_fallback(self):
-        d = self.data("shader gallery inspiration", "--allowed-deps", "none", "--limit", "5")
-        if d["fallback"] and d["fallback"]["alternative"]:
-            self.assertNotEqual(d["fallback"]["alternative"]["id"], "reference-gallery")
+        def entry(pid, category, gpu):
+            return {"id": pid, "title": pid, "category": category, "score": 9.0, "words": {"glass"}, "performance": {"gpu_intensity": gpu}, "gpu_intensity": gpu,
+                    "fit": {"surfaces": ["hero"]}, "dependencies": [], "dependencies_outside_policy": [], "reuse": "original"}
+        heavy, guide, light = entry("heavy", "hero", "high"), entry("a-guide", "workflow", "none"), entry("css-version", "hero", "low")
+        policy = rc.DependencyPolicy("any", [])
+        self.assertEqual(rc.fallback_for(heavy, [heavy, guide, light], policy)["alternative"]["id"], "css-version")  # the guide is cheaper and just as close
+        self.assertIsNone(rc.fallback_for(heavy, [heavy, guide], policy)["alternative"])
 
     def test_installed_packages_count_as_allowed(self):
         (self.project / "package.json").write_text(json.dumps({"dependencies": {"lenis": "^1.0.0"}}))
