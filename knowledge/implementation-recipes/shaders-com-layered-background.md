@@ -27,14 +27,22 @@ Designer-style layered effects (gradient plus grain plus cursor trail) over a CS
 
 ```jsx
 // file: ShaderHero.jsx
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Shader, FlowingGradient, FilmGrain, isWebGPUSupported } from 'shaders/react';
 
 const fallback = 'linear-gradient(135deg, #0a0015, #6b17e6 55%, #ff4d6a)';
 
 export function ShaderHero({ children }) {
   const [unavailable, setUnavailable] = useState(null);
-  const [still] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Reduced until the browser answers: the server has no matchMedia and the first client render must match it.
+  const [still, setStill] = useState(true);
+  useEffect(() => {
+    const list = matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setStill(list.matches);
+    update();
+    list.addEventListener('change', update);
+    return () => list.removeEventListener('change', update);
+  }, []);
   const run = !still && unavailable === null && isWebGPUSupported();
 
   return (
@@ -70,7 +78,7 @@ createRoot(document.getElementById('root')).render(
 
 ## Reduced-motion path
 
-Under reduced motion the shader is not mounted and the gradient is shown.
+Under reduced motion the shader is not mounted and the gradient is shown, also when the setting changes on an open page.
 
 ## Verification checklist
 

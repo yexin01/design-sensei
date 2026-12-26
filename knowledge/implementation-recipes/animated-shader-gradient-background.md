@@ -235,10 +235,11 @@ import { useEffect, useState } from 'react'
 import { ShaderGradientCanvas, ShaderGradient } from '@shadergradient/react'
 
 function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [reduced, setReduced] = useState<boolean | null>(null) // unknown on the server and in the first render
   useEffect(() => {
     const mq = matchMedia('(prefers-reduced-motion: reduce)')
     const update = () => setReduced(mq.matches)
+    update()
     mq.addEventListener('change', update)
     return () => mq.removeEventListener('change', update)
   }, [])
@@ -247,6 +248,7 @@ function usePrefersReducedMotion() {
 
 export default function HeroGradient() {
   const reduced = usePrefersReducedMotion()
+  if (reduced === null) return null // the parent's CSS gradient shows until the setting is known
   return (
     <div aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: -1 }}>
       <ShaderGradientCanvas pixelDensity={1} pointerEvents="none" style={{ position: 'absolute', inset: 0 }}>
@@ -275,7 +277,7 @@ export default function HeroGradient() {
 
 Notes:
 
-- The first `useState` initialiser reads `matchMedia` on render, so load this component on the client only. In Next.js import it from a client component with `dynamic(() => import('./HeroGradient'), { ssr: false })`, as the package's starter does (`shadergradient:apps/examples/example-nextjs/app/page.tsx`); the Vite starter needs nothing special (`shadergradient:apps/examples/example-vite-react/src/App.tsx`).
+- The canvas draws on the client only. In Next.js the package's starter imports its scene with `dynamic(..., { ssr: false })` (`shadergradient:apps/examples/example-nextjs/app/page.tsx`); the Vite starter needs nothing special (`shadergradient:apps/examples/example-vite-react/src/App.tsx`).
 - Give the parent a real size and put a CSS gradient behind it. `lazyLoad` defaults to on and leaves the wrapper empty until it is scrolled to.
 - `animate="off"` plus a fixed `uTime` gives a still frame, but the render loop keeps running (see `knowledge/shaders/shadergradient.md`). Changing these props at runtime rebuilds the material, so expect a brief hitch when the preference flips.
 - `grain="off"` skips the halftone post-pass, which is on by default. `pixelDensity` 1 is the cheap setting; `lightType="env"` would download three HDR files, so avoid it for backgrounds.

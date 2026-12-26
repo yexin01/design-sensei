@@ -57,14 +57,25 @@ export function Scene({ still, small }) {
 
 ```jsx
 // file: main.jsx
+import { useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Scene } from './Effects.jsx';
 
-createRoot(document.getElementById('root')).render(
-  <div style={{ height: '60vh' }}>
-    <Scene still={matchMedia('(prefers-reduced-motion: reduce)').matches} small={matchMedia('(pointer: coarse)').matches} />
-  </div>,
-);
+function useMedia(query) { // follows changes on an open page
+  return useSyncExternalStore((notify) => {
+    const list = matchMedia(query);
+    list.addEventListener('change', notify);
+    return () => list.removeEventListener('change', notify);
+  }, () => matchMedia(query).matches);
+}
+
+function App() {
+  const still = useMedia('(prefers-reduced-motion: reduce)');
+  const small = useMedia('(pointer: coarse)');
+  return <div style={{ height: '60vh' }}><Scene still={still} small={small} /></div>;
+}
+
+createRoot(document.getElementById('root')).render(<App />);
 ```
 
 `Bloom` above 1.0 threshold with emissive intensity above 1 gives selective glow without a second scene. For object lists use `SelectiveBloom` with a `selection` (`react-postprocessing:src/effects/SelectiveBloom.tsx`), which costs an extra pass.

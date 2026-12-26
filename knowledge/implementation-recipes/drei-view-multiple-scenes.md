@@ -71,16 +71,26 @@ export function Gallery({ items, still }) {
 
 ```jsx
 // file: main.jsx
+import { useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Gallery } from './Gallery.jsx';
 
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const subscribe = (notify) => {
+  reduce.addEventListener('change', notify);
+  return () => reduce.removeEventListener('change', notify);
+};
 const items = [
   { id: 'a', title: 'Plan', color: '#3b5bdb' },
   { id: 'b', title: 'Build', color: '#2f9e44' },
   { id: 'c', title: 'Ship', color: '#e8590c' },
 ];
-createRoot(document.getElementById('root')).render(<Gallery items={items} still={still} />);
+function App() {
+  const still = useSyncExternalStore(subscribe, () => reduce.matches); // follows changes on an open page
+  return <Gallery items={items} still={still} />;
+}
+
+createRoot(document.getElementById('root')).render(<App />);
 ```
 
 Each view needs its own camera and lights: they are separate scenes. `eventSource` points at the parent that holds both the HTML and the canvas, so pointer events reach the views (`drei:docs/portals/view.mdx`).

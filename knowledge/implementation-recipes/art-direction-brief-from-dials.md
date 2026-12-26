@@ -170,6 +170,7 @@ export const reducedMotionCss = `@media (prefers-reduced-motion: reduce) {
 }`;
 
 // JS-driven motion (scroll scenes, canvas, WebGL) must check this itself; CSS variables do not reach it.
+// Call it in effects and event handlers, not while rendering: on the server it can only answer false.
 export const prefersReducedMotion = (): boolean =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 ```
