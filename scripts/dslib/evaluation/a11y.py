@@ -164,6 +164,9 @@ def _replaced(replacements: Replacements, entry: StyleEntry, selector: str) -> b
             continue
         if applied or any(d.prop != "outline" for d in indicators) or any(d.important for d in indicators):
             return True
+        drawn_on = _COMBINATOR.split(candidate.strip())[-1]
+        if not _FOCUS_PSEUDO.search(drawn_on) or "::" in drawn_on or ":focus-within" in drawn_on:
+            return True  # drawn on another box than the one stripped, so the cascade does not set them against each other
         weight = specificity(parse_selector(candidate))
         later = other.sheet is not entry.sheet or other.rule.order > entry.rule.order
         if weight > removal_weight or (weight == removal_weight and later):

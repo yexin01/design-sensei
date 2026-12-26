@@ -806,7 +806,8 @@ class SampledFalsePositives(Cases):
                    [("a.css", removed + ".tab:focus-visible { outline: 2px solid transparent }"), ("a.css", ":where(button) { outline: none }")])
         self.check("A11Y-002", [("a.css", ".row { outline: none }\n.row[data-active] { background: #eee }"), ("a.css", ".MenuPopup { outline: 0 }"),
                                ("a.css", ".switch button:focus-visible { outline: 0; outline: 2px solid gray }"),
-                               ("a.tsx", 'const v = cva("cn-button outline-none");\n')],
+                               ("a.tsx", 'const v = cva("cn-button outline-none");\n'),
+                               ("a.css", ".box:focus-within { outline: 2px solid blue }\n.box input:focus { outline: none }")],
                    [("a.css", ".popover-trigger { outline: none }"), ("a.css", ".a-button { outline: 2px solid red; outline: 0 }"),
                     ("a.tsx", 'const v = cva("inline-flex outline-none");\n')])
 
