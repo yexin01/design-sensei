@@ -483,6 +483,18 @@ class StrictDetectorTests(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(cl.detect_spdx(text)[0], "LicenseRef-Custom", cl.detect_spdx(text))
 
+    def test_a_holder_line_is_who_and_when_and_nothing_else(self):
+        holder = "Copyright (c) 2024 Jane Doe"
+        for more in ("Don't resell this.", "for academic research purposes", "Keep the backlink in every page", "KEEP THE FOOTER LINK", "Leave our logo in place",
+                     "nur f\u00fcr private Projekte", "pour un usage interne", "\u4ec5\u4f9b\u4e2a\u4eba\u5b66\u4e60", "\u7981\u6b62\u5546\u7528"):
+            with self.subTest(more):
+                self.assertEqual(cl.detect_spdx(MIT_TEXT.replace(holder, "%s %s" % (holder, more)))[0], "LicenseRef-Custom")
+        for line in ("Copyright (c) 2023 shadcn", "Copyright 2010-2024 three.js authors", "Copyright (c) 2022-present, (someone) Some One and Tres contributors",
+                     "Copyright (c) Facebook, Inc. and its affiliates.", "Copyright (c) 2020-present The virtualenv developers (see AUTHORS file)", "\u00a9 2024 \u5f35\u4e09",
+                     "Copyright (c) 2013 Ludwig van der Berg <ludwig+open+source+code@example.com> (https://example.com)", "Copyright (c) npm, Inc. and Contributors. All rights reserved."):
+            with self.subTest(line):
+                self.assertEqual(cl.detect_spdx(MIT_TEXT.replace(holder, line)), ("MIT", []))
+
     def test_what_does_not_change_the_meaning_is_ignored(self):
         for name, spdx, text in (("rewrapped", "MIT", " ".join(MIT_TEXT.split("\n\n", 2)[2].split())),
                                  ("another holder", "BSD-3-Clause", BSD3.replace("name of the copyright holder", "name of Example Corp")),

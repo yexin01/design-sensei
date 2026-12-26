@@ -122,7 +122,13 @@ class GitOpsTests(unittest.TestCase):
 
     def test_classify_error(self):
         self.assertEqual(gitops.classify_error("fatal: unable to access 'x': Could not resolve host: github.com"), "network")
+        self.assertEqual(gitops.classify_error("fatal: unable to access 'https://github.com/a/b/': OpenSSL SSL_connect: SSL_ERROR_SYSCALL"), "network")
+        self.assertEqual(gitops.classify_error("error: RPC failed; curl 56 GnuTLS recv error (-54): Error in the pull function."), "network")
+        self.assertEqual(gitops.classify_error("ssh: connect to host github.com port 22: Connection refused\nfatal: Could not read from remote repository."), "network")
+        self.assertEqual(gitops.classify_error("fatal: unable to access '/etc/gitconfig': Permission denied"), "git_error")  # nothing to wait for
         self.assertEqual(gitops.classify_error("fatal: repository 'x' not found"), "not_found")
+        for name in ("tls-demo", "ssl-ui", "certificates", "timed out", "early eof"):  # a name says nothing about what went wrong
+            self.assertEqual(gitops.classify_error("remote: Repository not found.\nfatal: repository 'https://github.com/a/%s/' not found" % name), "not_found", name)
         self.assertEqual(gitops.classify_error("fatal: could not read Username for 'https://github.com': terminal prompts disabled"), "auth")
         self.assertEqual(gitops.classify_error("error: something odd"), "git_error")
         self.assertEqual(gitops.classify_error("fatal: unable to access 'x': SSL certificate problem: unable to get local issuer certificate"), "certificate")
@@ -130,7 +136,7 @@ class GitOpsTests(unittest.TestCase):
         self.assertEqual(gitops.classify_error("fetch-pack: unexpected disconnect while reading sideband packet"), "network")
         self.assertEqual(gitops.classify_error("fatal: remote error: upload-pack: not our ref " + "f" * 40), "not_found")
         for status, kind in (("403", "auth"), ("404", "not_found"), ("429", "network"), ("500", "network"), ("503", "network")):
-            self.assertEqual(gitops.classify_error("fatal: unable to access 'x': The requested URL returned error: " + status), kind, status)
+            self.assertEqual(gitops.classify_error("fatal: unable to access 'https://github.com/a/b/': The requested URL returned error: " + status), kind, status)
 
     def test_an_error_message_is_the_line_that_says_what_went_wrong(self):
         self.assertEqual(gitops._reason("fatal: '/x' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\n"

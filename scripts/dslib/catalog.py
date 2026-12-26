@@ -131,6 +131,8 @@ def unsafe_relative_path(rel: str) -> Optional[str]:
     parts = rel.split("/")
     if any(p == ".." for p in parts):
         return "must not contain '..'"
+    if any(p != p.strip(" ") for p in parts):  # Windows and git's own lists of folders drop them
+        return "must not have a space at the beginning or end of a name"
     return None
 
 

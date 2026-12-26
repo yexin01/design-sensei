@@ -144,8 +144,8 @@ def technology_tags(text: str) -> "set[str]":
     return tags
 
 
-def analyse_file(path: Path, rel: str, kind: str) -> Dict[str, Any]:
-    entry = {"path": rel, "kind": kind, "size": path.stat().st_size}  # type: Dict[str, Any]
+def analyse_file(path: Path, rel: str, kind: str, size: int) -> Dict[str, Any]:
+    entry = {"path": rel, "kind": kind, "size": size}  # type: Dict[str, Any]
     try:
         with open(str(path), "rb") as handle:
             head = handle.read(HEAD_BYTES).decode("utf-8", errors="replace")
@@ -249,7 +249,7 @@ def index_source(layout: Layout, src: Dict[str, Any]) -> Optional[Dict[str, Any]
             if len(files) >= MAX_FILES_PER_SOURCE:
                 truncated = True
                 break
-            entry = analyse_file(full, rel, kind)
+            entry = analyse_file(full, rel, kind, size)
             files.append(entry)
             kinds[entry["kind"]] = kinds.get(entry["kind"], 0) + 1
             if kind == "package" and len(packages) < 60:

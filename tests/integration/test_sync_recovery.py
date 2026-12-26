@@ -5,6 +5,7 @@ import os
 import shlex
 import signal
 import subprocess
+import sys
 import threading
 import time
 import unittest
@@ -106,23 +107,62 @@ class UpdateTests(Base):
             (path / "README.md").write_text("mine", encoding="utf-8")
             git("stash", "-q", cwd=str(path))
 
+        def commit_on_no_branch(path):
+            (path / "README.md").write_text("mine", encoding="utf-8")
+            git("commit", "-qam", "mine", cwd=str(path))
+
+        def commit_without_a_log(path):
+            git("-c", "core.logAllRefUpdates=false", "commit", "-q", "--allow-empty", "-m", "mine", cwd=str(path))
+            os.unlink(str(path / ".git" / "logs" / "HEAD"))
+
+        def amended_commit(path):  # as shallow as what sync fetched, it has no parents
+            git("commit", "-q", "--amend", "-m", "mine", cwd=str(path))
+
         def commit_left_behind(path):
             git("commit", "-q", "--allow-empty", "-m", "mine", cwd=str(path))
             git("checkout", "-q", "--detach", self.c1, cwd=str(path))
 
+        def commit_left_behind_with_a_message_in_latin_1(path):
+            commit_left_behind(path)
+            log = path / ".git" / "logs" / "HEAD"
+            log.write_bytes(log.read_bytes().replace(b"mine", b"m\xefne") + b"\t\tcheckout: filler\n" * 60000)  # more than 1 MiB
+
+        def linked_worktree(path):
+            git("worktree", "add", "-q", "--detach", str(self.tmp / "linked"), cwd=str(path))
+            git("commit", "-q", "--allow-empty", "-m", "mine", cwd=str(self.tmp / "linked"))
+
+        def repository_in_a_folder_of_upstream(path):
+            git("init", "-q", str(path / "src"))
+
+        def change_that_git_was_told_to_overlook(path):
+            git("update-index", "--assume-unchanged", "README.md", cwd=str(path))
+            (path / "README.md").write_text("mine", encoding="utf-8")
+
+        def hook(path):
+            (path / ".git" / "hooks").mkdir()
+            (path / ".git" / "hooks" / "pre-commit").write_text("#!/bin/sh\n", encoding="utf-8")
+
+        def script_among_compiled_ones(path):
+            (path / "src" / "__pycache__").mkdir()
+            (path / "src" / "__pycache__" / "mine.py").write_text("mine", encoding="utf-8")
+
         named = {new_file: "my notes.txt", ignored_folder: "node_modules/", file_the_new_commit_brings_too: "extra.txt",
-                 branch: "refs/heads/keep", stash: "refs/stash", commit_left_behind: "commits"}
+                 branch: "refs/heads/keep", stash: "refs/stash", commit_on_no_branch: "commits", commit_without_a_log: "commits",
+                 amended_commit: "commits", commit_left_behind: "commits", commit_left_behind_with_a_message_in_latin_1: "commits",
+                 linked_worktree: ".git/worktrees", repository_in_a_folder_of_upstream: "src/.git/",
+                 change_that_git_was_told_to_overlook: "README.md", hook: "hooks", script_among_compiled_ones: "src/__pycache__/"}
         for change, name in named.items():
             with self.subTest(change.__name__):
                 src = self.make()
                 self.sync(src)
+                self.assertEqual(gitops.additions(str(self.dest())), [])
                 change(self.dest())
-                before = self.files()
+                before, head = self.files(), gitops.head_commit(str(self.dest()))
                 res = self.sync(dict(src, pinned_commit=self.c2))
                 self.assertEqual((res.status, res.commit), (ss.UPDATED, self.c2), res.message)
                 self.assert_whole(self.c2)
                 old = self.old_folder()
-                self.assertEqual(self.files(old), before)
+                self.assertEqual((self.files(old), gitops.head_commit(str(old))), (before, head))
                 self.assertIn("the old folder holds more than upstream's files", res.message)
                 self.assertIn(name, res.message)
                 self.assertIn("is now %s: delete it if you do not need it" % old, res.message)
@@ -145,7 +185,7 @@ class UpdateTests(Base):
         self.sync(src)
         (self.dest() / "docs").mkdir()
         (self.dest() / "docs" / "guide.md").write_text("mine", encoding="utf-8")
-        self.assertIn("(docs/guide.md)", self.sync(dict(src, pinned_commit=self.c2)).message)
+        self.assertIn("(docs/)", self.sync(dict(src, pinned_commit=self.c2)).message)
         self.assertEqual((self.old_folder() / "docs" / "guide.md").read_text(encoding="utf-8"), "mine")
 
     def test_so_are_files_in_the_empty_folder_of_a_submodule(self):
@@ -157,7 +197,55 @@ class UpdateTests(Base):
         older = dict(src, pinned_commit=self.c1)
         self.assertEqual(gitops.additions(str(self.dest())), [])
         (self.dest() / "vendor" / "lib" / "mine.js").write_text("mine", encoding="utf-8")
-        self.assertIn("(vendor/lib)", self.sync(older).message)
+        self.assertIn("(vendor/)", self.sync(older).message)
+
+    @unittest.skipUnless(os.name == "posix" and os.geteuid(), "root may read everything")
+    def test_a_folder_that_cannot_be_looked_into_is_kept(self):
+        src = self.make()
+        self.sync(src)
+        (self.dest() / "private").mkdir()
+        (self.dest() / "private" / "mine.txt").write_text("mine", encoding="utf-8")
+        os.chmod(str(self.dest() / "private"), 0)
+        self.addCleanup(lambda: [os.chmod(str(p / "private"), 0o700) for p in self.dest().parent.iterdir() if (p / "private").exists()])
+        self.assertIn("(private)", self.sync(dict(src, pinned_commit=self.c2)).message)
+        os.chmod(str(self.old_folder() / "private"), 0o700)
+        self.assertEqual((self.old_folder() / "private" / "mine.txt").read_text(encoding="utf-8"), "mine")
+
+    def test_so_is_one_that_git_cannot_read(self):
+        src = self.make()
+        self.sync(src)
+        with mock.patch.object(gitops, "additions", side_effect=PermissionError(13, "Permission denied")):
+            res = self.sync(dict(src, pinned_commit=self.c2))
+        self.assertEqual(res.status, ss.UPDATED)
+        self.assertIn("the old folder cannot be read ([Errno 13] Permission denied) and is now %s" % self.old_folder(), res.message)
+
+    def test_names_with_other_letters_are_upstreams_too(self):
+        names = ["Über uns.txt", "e\u0301t\u00e9/a.txt", "\u30c6\u30b9\u30c8/\U0001f3a8.txt"]
+        src = dict(self.make(), pinned_commit=self.up.commit({name: "x" for name in names}))
+        self.sync(src)
+        self.assertEqual(gitops.additions(str(self.dest())), [])
+
+    @unittest.skipIf(os.name == "nt" or sys.platform == "darwin", "file names are Unicode there")
+    def test_so_are_names_that_are_no_text(self):
+        os.makedirs(os.fsencode(str(self.up.path)) + b"/caf\xe9")
+        with open(os.fsencode(str(self.up.path)) + b"/caf\xe9/men\xfc.txt", "wb") as handle:
+            handle.write(b"x")
+        src = dict(self.make(), pinned_commit=self.up.commit({}))
+        self.sync(src)
+        self.assertEqual(gitops.additions(str(self.dest())), [])
+        with open(os.fsencode(str(self.dest())) + b"/caf\xe9/mine\xfc.txt", "wb") as handle:
+            handle.write(b"x")
+        self.assertEqual(gitops.additions(str(self.dest())), ["caf\ufffd/mine\ufffd.txt"])
+
+    def test_the_same_name_in_the_file_systems_spelling_is_upstreams(self):  # as on Windows and macOS
+        self.sync(self.make())
+        os.rename(str(self.dest() / "docs"), str(self.dest() / "other"))
+        os.rename(str(self.dest() / "other"), str(self.dest() / "Docs"))
+        with mock.patch.object(gitops, "_status", return_value=[]):
+            expected = [] if gitops._core_settings(str(self.dest() / ".git")).get("ignorecase") == "true" else ["Docs/"]
+            self.assertEqual(gitops.additions(str(self.dest())), expected)
+            git("config", "core.ignorecase", "true", cwd=str(self.dest()))
+            self.assertEqual(gitops.additions(str(self.dest())), [])
 
     def test_a_folder_with_nothing_but_upstreams_files_goes(self):
         src = self.make()
@@ -165,6 +253,12 @@ class UpdateTests(Base):
         (self.dest() / ".DS_Store").write_bytes(b"somebody looked into it")
         (self.dest() / "src" / "__pycache__").mkdir()
         (self.dest() / "src" / "__pycache__" / "x.pyc").write_bytes(b"")
+        (self.dest() / "docs" / "empty").mkdir()
+        git("fetch", "-q", "origin", cwd=str(self.dest()))  # as editors do by themselves
+        git("status", cwd=str(self.dest()))
+        (self.dest() / "src" / "a.js").unlink()  # nothing is lost with it
+        self.assertEqual(gitops.additions(str(self.dest())), [])
+        git("checkout", "-q", "HEAD", "--", "src/a.js", cwd=str(self.dest()))
         self.assertEqual(self.sync(dict(src, pinned_commit=self.c2)).message, "%s -> %s" % (self.c1[:7], self.c2[:7]))
         self.assertEqual(self.folders(), ["alpha"])
 
@@ -223,11 +317,72 @@ class UpdateTests(Base):
         self.assert_whole(self.c2)
         self.assertEqual(self.folders(), [".alpha.partial-1", "alpha"])
 
+    def test_a_stop_between_the_two_renames_is_undone_by_the_next_sync(self):
+        src = self.make()
+        self.sync(src)
+        os.rename(str(self.dest()), str(self.dest().with_name(".alpha.partial-7-old")))
+        self.dest().with_name(".alpha.partial-7").mkdir()
+        helpers.rmtree(self.up.path)  # nothing can be downloaded
+        self.assertEqual(self.sync(dict(src, pinned_commit=self.c2)).status, ss.FAILED)
+        self.assertEqual((self.state(src), self.folders()), ("at_pin", ["alpha"]))
+
+    def test_a_stop_after_them_loses_nothing(self):
+        src = self.make()
+        for mine in (False, True):
+            with self.subTest(mine=mine):
+                self.sync(src)
+                if mine:
+                    (self.dest() / "mine.txt").write_text("mine", encoding="utf-8")
+                with mock.patch.object(ss, "_retire", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+                    self.sync(dict(src, pinned_commit=self.c2))
+                self.assertEqual(self.folders(), [".alpha.partial-%d-old" % os.getpid(), "alpha"])
+                self.assert_whole(self.c2)
+                with mock.patch.object(ss, "eprint") as said:
+                    self.assertEqual(self.sync(dict(src, pinned_commit=self.c2)).status, ss.UP_TO_DATE)
+                if mine:
+                    self.assertIn("(mine.txt) and is now %s" % self.old_folder(), said.call_args[0][0])
+                    self.assertEqual((self.old_folder() / "mine.txt").read_text(encoding="utf-8"), "mine")
+                else:
+                    self.assertEqual((self.folders(), said.called), (["alpha"], False))
+                    helpers.rmtree(self.dest())
+
+    def test_an_old_folder_that_is_still_in_use_goes_with_the_next_sync(self):
+        src = self.make()
+        self.sync(src)
+        rename = os.rename
+
+        def in_use(old, new):
+            if old.endswith("-old"):
+                raise PermissionError(13, "Access is denied")
+            rename(old, new)
+
+        with mock.patch.object(ss.os, "rename", in_use), mock.patch.object(filelock.time, "sleep"):
+            res = self.sync(dict(src, pinned_commit=self.c2))
+        self.assertEqual(res.status, ss.UPDATED)
+        self.assertIn("the old folder is still there as %s" % self.dest().with_name(".alpha.partial-%d-old" % os.getpid()), res.message)
+        self.assertEqual(self.sync(dict(src, pinned_commit=self.c2)).status, ss.UP_TO_DATE)
+        self.assertEqual(self.folders(), ["alpha"])
+
+    @unittest.skipUnless(os.name == "posix", "folders have permissions")
+    def test_what_is_deleted_goes_whole_and_nothing_that_a_link_leads_to_is_touched(self):
+        precious = self.tmp / "precious"
+        precious.write_text("x", encoding="utf-8")
+        os.chmod(str(precious), 0o400)
+        garbage = self.tmp / "garbage"
+        (garbage / "closed" / "deeper").mkdir(parents=True)
+        (garbage / "closed" / "deeper" / "file").write_text("x", encoding="utf-8")
+        os.symlink(str(precious), str(garbage / "closed" / "link"))
+        for folder in ("closed/deeper", "closed", ""):
+            os.chmod(str(garbage / folder), 0o500 if folder else 0)
+        ss._remove(str(garbage))
+        self.assertFalse(garbage.exists())
+        self.assertEqual(precious.stat().st_mode & 0o777, 0o400)
+
     def test_leftovers_of_killed_syncs_are_removed(self):
         src = self.make()
         parent = self.dest().parent
         parent.mkdir(parents=True)
-        for name in (".alpha.partial-1/.git", ".alpha.partial-3-old/.git", ".alphabet.partial-1"):
+        for name in (".alpha.partial-1/.git", ".alpha.partial-3/.git", ".alphabet.partial-1"):
             (parent / name).mkdir(parents=True)
         precious = self.tmp / "precious"
         precious.mkdir()
@@ -360,6 +515,19 @@ class GitSettingsTests(Base):
                 self.assertEqual(self.sync(src).status, ss.UPDATED)
                 self.assertEqual(self.state(src), "at_pin")
 
+    def test_a_filter_of_the_user_under_a_name_that_upstream_uses_changes_nothing(self):
+        config = '[filter "upper"]\n\tsmudge = tr a-z A-Z\n\tclean = tr A-Z a-z\n\trequired = true\n'
+        pin = self.up.commit({".gitattributes": "*.md filter=upper\n[attr]big filter=upper\n*.bin big\n", "a.bin": "small"})
+        for overrides in ({}, {"acquisition_method": "git_sparse", "sparse_paths": ["docs"]}):
+            with self.subTest(overrides), self.with_config(config):
+                src = dict(self.make(**overrides), pinned_commit=pin)
+                self.assertEqual(self.sync(src).status, ss.ACQUIRED)
+                self.assertEqual((self.files()["docs/guide.md"], self.files()["a.bin"]), (b"g", b"small"))
+                self.assertEqual((self.state(src), gitops.additions(str(self.dest()))), ("at_pin", []))
+                self.assertEqual(git("status", "--porcelain", cwd=str(self.dest())), "")  # the user's git says the same
+                self.assertEqual(self.sync(dict(src, pinned_commit=self.c2)).message.count("old folder"), 0)
+                helpers.rmtree(self.dest())
+
     def test_a_download_of_version_010_with_converted_line_ends_can_be_updated(self):
         # that version cloned with the user's settings; Git for Windows installs with core.autocrlf=true
         src = self.make()
@@ -375,29 +543,6 @@ class GitSettingsTests(Base):
 
 
 class RefusalTests(Base):
-    def test_commits_on_no_branch_are_never_left_behind(self):
-        src = self.make()
-        self.sync(src)
-        (self.dest() / "README.md").write_text("mine", encoding="utf-8")
-        git("commit", "-qam", "mine", cwd=str(self.dest()))
-        mine = gitops.head_commit(str(self.dest()))
-        res = self.sync(src)
-        self.assertEqual(res.status, ss.BLOCKED)
-        self.assertIn("git branch NAME", res.message)
-        self.assertEqual(gitops.head_commit(str(self.dest())), mine)
-        git("branch", "keep", cwd=str(self.dest()))
-        self.assertEqual(self.sync(src).status, ss.UPDATED)
-        old, = [p for p in self.dest().parent.iterdir() if p.name.startswith("alpha.old-")]
-        self.assertEqual(git("rev-parse", "keep", cwd=str(old)), mine)
-
-    def test_neither_is_an_amended_commit(self):  # as shallow as what sync fetched, it has no parents
-        src = self.make()
-        self.sync(src)
-        git("commit", "-q", "--amend", "-m", "mine", cwd=str(self.dest()))
-        self.assertEqual(self.sync(dict(src, pinned_commit=self.c2)).status, ss.BLOCKED)
-        git("checkout", "-q", "--detach", self.c1, cwd=str(self.dest()))  # left behind by the user, not by sync
-        self.assertEqual(self.sync(dict(src, pinned_commit=self.c2)).status, ss.UPDATED)
-
     def test_the_message_names_the_files_that_were_changed(self):
         src = self.make()
         self.sync(src)
@@ -418,10 +563,31 @@ class RefusalTests(Base):
         (self.dest() / ".git" / "index").write_bytes(b"not an index")
         self.assertEqual(self.state(src), "unreadable")
         problem = ss.source_status(self.layout, src)["problem"]
-        self.assertIn(str(self.dest() / ".git" / "index"), problem)  # not a temporary copy
+        self.assertIn((self.dest() / ".git" / "index").as_posix(), problem.replace("\\", "/"))  # not a temporary copy
         res = self.sync(src)
         self.assertEqual(res.status, ss.FAILED)
-        self.assertIn("delete %s (it is a cache) and sync again" % self.dest(), res.message)
+        self.assertIn("move %s away and sync again" % self.dest(), res.message)  # it may hold something of the user's
+
+    def test_status_looks_again_when_a_sync_replaces_what_it_reads(self):
+        src = self.make()
+        self.sync(src)
+        look = ss._local_state
+        moments = {"unreadable": lambda: None,  # no sync at all
+                   "missing": lambda: helpers.rmtree(self.dest()),
+                   "off_pin": lambda: self.sync(dict(src, pinned_commit=self.c2))}
+        for expected, happens in moments.items():
+            seen = []
+
+            def meanwhile(*args, seen=seen, happens=happens):
+                seen.append(1)
+                if len(seen) == 1:
+                    happens()
+                    return {"state": "unreadable", "problem": "half of the one, half of the other"}
+                return look(*args)
+
+            with self.subTest(expected), mock.patch.object(ss, "_local_state", meanwhile):
+                self.assertEqual(self.state(src), expected)
+            self.sync(src)
 
 
 class SparseTests(Base):

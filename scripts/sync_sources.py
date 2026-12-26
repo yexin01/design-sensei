@@ -12,8 +12,8 @@ Safety rules enforced here:
   * nothing is downloaded unless sources are named or --all is given
   * only https URLs are cloned (file:// only with --allow-local-urls, for tests)
   * pins, branch names and sparse paths are validated before git sees them
-  * a checkout with local modifications or commits, an unrelated directory or a
-    different remote is reported and never touched
+  * a checkout with local modifications, an unrelated directory or a different
+    remote is reported and never touched
   * downloads happen in a temporary directory and are renamed into place only on
     success; an update is a new download, so one that is stopped changes nothing
   * a folder that an update replaces is deleted only if everything in it came from
@@ -160,18 +160,24 @@ def _policy_problem(src: Dict[str, Any], opts: SyncOptions) -> Optional[str]:
 
 
 def _remove(path: str) -> None:
-    """Best-effort removal, including the read-only object files git leaves on Windows. A link goes, not what it leads to."""
-    def retry(func: Callable[[str], None], target: str, _info: Any) -> None:
-        with contextlib.suppress(OSError):
-            os.chmod(target, stat.S_IRWXU)
-            func(target)
-
+    """Best-effort removal of a folder that is nobody's work. Of a link only the link goes."""
     if os.path.islink(path):
         os.unlink(path)
-    elif sys.version_info >= (3, 12):
-        shutil.rmtree(path, onexc=retry)
-    else:
-        shutil.rmtree(path, onerror=retry)
+        return
+    shutil.rmtree(path, ignore_errors=True)
+    if not os.path.isdir(path):
+        return
+
+    def unprotect(name: str) -> None:
+        with contextlib.suppress(OSError):
+            if not os.path.islink(name):
+                os.chmod(name, stat.S_IRWXU)
+
+    unprotect(path)  # Windows does not delete git's read-only files, other systems nothing from a read-only folder
+    for folder, inner, files in os.walk(path):
+        for name in inner + files:
+            unprotect(os.path.join(folder, name))
+    shutil.rmtree(path, ignore_errors=True)
 
 
 def resolve_target(src: Dict[str, Any], opts: SyncOptions) -> str:
@@ -197,6 +203,8 @@ def _download(tmp: str, src: Dict[str, Any], sha: str, opts: SyncOptions) -> Non
         _remove(tmp)  # what an attempt that failed has left: this one starts from nothing
     gitops.run_git(["init", "-q", "--template=", tmp])  # nothing from the user's own template folder
     os.mkdir(os.path.join(tmp, ".git", "info"))  # git before 2.36 expects it for a sparse checkout
+    with open(os.path.join(tmp, ".git", "info", "attributes"), "w", encoding="utf-8") as attributes:
+        attributes.write("* -filter\n")  # no LFS download, and no program that the user's settings have under a name upstream uses
     # Keep upstream bytes as committed, so licence checksums match on every platform.
     git("config", "core.autocrlf", "false")
     git("config", "core.eol", "lf")
@@ -227,16 +235,27 @@ def _checkout(path: str, sha: str, opts: SyncOptions) -> None:
     gitops.run_git(["checkout", "-q", "--detach", sha, "--"], cwd=path, allow_local=opts.allow_local_urls)
 
 
+_REPLACED = "-old"  # ends the name of a folder that a download is about to take the place of
+
+
 def _temporary(dest: Path) -> str:
     """How the names of the folders begin that a sync of ``dest`` works in, beside it."""
     return ".%s.partial-" % dest.name
 
 
-def _remove_partial_downloads(dest: Path) -> None:
-    """Delete what syncs that were killed have left. The caller holds this source's lock: nobody is using it."""
-    for name in os.listdir(str(dest.parent)) if dest.parent.is_dir() else []:
-        if name.startswith(_temporary(dest)):
-            _remove(str(dest.parent / name))
+def _tidy_up(dest: Path) -> None:
+    """Undo or finish what syncs that were killed have left. The caller holds this source's lock: nobody is using it."""
+    names = os.listdir(str(dest.parent)) if dest.parent.is_dir() else []
+    for name in sorted(name for name in names if name.startswith(_temporary(dest))):  # "x-7" comes before "x-7-old"
+        left = dest.parent / name
+        if not name.endswith(_REPLACED):
+            _remove(str(left))
+        elif not os.path.lexists(str(dest)) and gitops.head_commit(str(left)):  # stopped before the new one was in place
+            os.rename(str(left), str(dest))
+        else:
+            note = _retire(left, dest)
+            if note:
+                eprint("%s: %s" % (dest.name, note))
 
 
 def _waiting(sid: str) -> Callable[[], None]:
@@ -274,7 +293,7 @@ def sync_one(layout: Layout, src: Dict[str, Any], opts: SyncOptions) -> SyncResu
         lock = layout.state_dir / "locks" / ("%s.lock" % re.sub(r"[^\w.-]", "_", sid))
         with filelock.locked(lock, _waiting(sid)) if changes else contextlib.nullcontext(False) as alone:  # one run per source at a time
             if alone:
-                _remove_partial_downloads(dest)
+                _tidy_up(dest)
             return (_sync_existing if os.path.lexists(str(dest)) else _sync_missing)(src, dest, opts)
     except gitops.GitError as exc:
         return SyncResult(sid, FAILED, str(exc), kind=exc.kind, path=dest)
@@ -302,36 +321,56 @@ def _acquire(src: Dict[str, Any], dest: Path, sha: str, opts: SyncOptions) -> st
 
 
 def _put_in_place(tmp: Path, dest: Path) -> str:
-    if not os.path.lexists(str(dest)):
-        filelock.patiently(lambda: os.rename(str(tmp), str(dest)))
-        return ""
-    with _reading(dest):
-        added = gitops.additions(str(dest))
-    old = dest.with_name("%s.old-%s" % (dest.name, time.strftime("%Y%m%d-%H%M%S"))) if added else tmp.with_name(tmp.name + "-old")
+    """Move a complete download to where it belongs. Returns what became of the folder that was there, if that needs
+    saying. A stop at any point leaves the one or the other, see :func:`_tidy_up`."""
+    old = tmp.with_name(tmp.name + _REPLACED)
     try:
-        filelock.patiently(lambda: os.rename(str(dest), str(old)))
-    except OSError as exc:
-        raise gitops.GitError("cannot replace %s (%s); close the programs that use it and sync again" % (dest, exc.strerror or exc), 1, "", "policy") from exc
-    try:
+        if os.path.lexists(str(dest)):
+            filelock.patiently(lambda: os.rename(str(dest), str(old)))
         filelock.patiently(lambda: os.rename(str(tmp), str(dest)))
-    except BaseException:
-        os.rename(str(old), str(dest))
+    except BaseException as exc:
+        moved = os.path.lexists(str(old))
+        if moved and not os.path.lexists(str(dest)):
+            os.rename(str(old), str(dest))
+        if isinstance(exc, OSError) and not moved:
+            raise gitops.GitError("cannot replace %s (%s); close the programs that use it and sync again" % (dest, exc.strerror or exc), 1, "", "policy") from exc
         raise
-    if added:
-        return "; the old folder holds more than upstream's files (%s) and is now %s: delete it if you do not need it" % (_some(added), old)
-    _remove(str(old))
-    return ""
+    return _retire(old, dest) if os.path.lexists(str(old)) else ""
+
+
+def _retire(old: Path, dest: Path) -> str:
+    """Delete a folder that a download has replaced, or keep it under a name that says so and return why.
+
+    Nothing else deletes a folder that was in use. It is looked at after it was moved, when nobody adds to it any more."""
+    try:
+        more = gitops.additions(str(old))
+        why = "holds more than upstream's files (%s)" % _some(more) if more else ""
+    except (gitops.GitError, OSError) as exc:
+        if isinstance(exc, gitops.GitError) and exc.kind == "interrupted":
+            raise
+        why = "cannot be read (%s)" % exc
+    try:
+        if why:
+            kept = dest.with_name("%s.old-%s" % (dest.name, time.strftime("%Y%m%d-%H%M%S")))
+            filelock.patiently(lambda: os.rename(str(old), str(kept)))
+            return "the old folder %s and is now %s: delete it if you do not need it" % (why, kept)
+        garbage = str(old)[:-len(_REPLACED)]
+        filelock.patiently(lambda: os.rename(str(old), garbage))  # from here on no stop can make it look like anything else
+        _remove(garbage)
+        return ""
+    except OSError as exc:
+        return "the old folder is still there as %s (%s); the next sync tries again" % (old, exc.strerror or exc)
 
 
 @contextlib.contextmanager
 def _reading(dest: Path) -> Iterator[None]:
-    """A download that cannot be read is best replaced by a new one."""
+    """A download that cannot be read is best replaced by a new one, but it may hold something of the user's."""
     try:
         yield
     except gitops.GitError as exc:
         if exc.kind != "git_error":
             raise
-        raise gitops.GitError("%s; delete %s (it is a cache) and sync again" % (exc, dest), exc.returncode, exc.stderr, exc.kind) from exc
+        raise gitops.GitError("%s; move %s away and sync again" % (exc, dest), exc.returncode, exc.stderr, exc.kind) from exc
 
 
 def _some(names: Sequence[str]) -> str:
@@ -358,10 +397,10 @@ def _sync_missing(src: Dict[str, Any], dest: Path, opts: SyncOptions) -> SyncRes
         return SyncResult(sid, SKIPPED_OFFLINE, "not present locally and offline mode is on", kind="offline", path=dest)
     if opts.dry_run:
         return SyncResult(sid, WOULD_ACQUIRE, "would clone %s at %s" % (src["url"], short(pin) if pin else "default branch tip"), path=dest)
-    sha = resolve_target(src, opts)
-    _acquire(src, dest, sha, opts)
-    folders = catalog.sparse_folders(src)
-    return SyncResult(sid, ACQUIRED, "%s at %s (%s)" % (src["url"], short(sha), "sparse: %s" % ", ".join(folders) if folders else "shallow clone"), commit=sha, path=dest)
+    sha, folders = resolve_target(src, opts), catalog.sparse_folders(src)
+    note = _acquire(src, dest, sha, opts)
+    what = "%s at %s (%s)" % (src["url"], short(sha), "sparse: %s" % ", ".join(folders) if folders else "shallow clone")
+    return SyncResult(sid, ACQUIRED, "%s; %s" % (what, note) if note else what, commit=sha, path=dest)
 
 
 def _sync_existing(src: Dict[str, Any], dest: Path, opts: SyncOptions) -> SyncResult:
@@ -391,11 +430,8 @@ def _sync_existing(src: Dict[str, Any], dest: Path, opts: SyncOptions) -> SyncRe
     change = "%s -> %s" % (short(head), short(sha)) if head != sha else "folders: %s" % (", ".join(folders) or "all")
     if opts.dry_run:
         return SyncResult(sid, WOULD_UPDATE, "would update, " + change, commit=head, path=dest)
-    with _reading(dest):
-        committed = head != sha and gitops.own_commits(path)
-    if committed:
-        return blocked("%s has commits that are on no branch; put them on one (git branch NAME) or delete the folder, and sync again" % dest)
-    return SyncResult(sid, UPDATED, change + _acquire(src, dest, sha, opts), commit=sha, path=dest)
+    note = _acquire(src, dest, sha, opts)
+    return SyncResult(sid, UPDATED, "%s; %s" % (change, note) if note else change, commit=sha, path=dest)
 
 
 # ---------------------------------------------------------------------------
@@ -425,6 +461,27 @@ def _local_state(src: Dict[str, Any], path: str) -> Dict[str, Any]:
     return dict(out, state="at_pin" if gitops.sparse_list(path) == catalog.sparse_folders(src) else "other_folders")
 
 
+def _present(layout: Layout, src: Dict[str, Any], dest: Path) -> Dict[str, Any]:
+    """The state of what is at ``dest``, looked at again if a sync has put a new download there in the meantime."""
+    def there() -> Optional[os.stat_result]:
+        with contextlib.suppress(OSError):
+            return os.stat(str(dest))
+        return None
+
+    before = there()
+    while before:
+        linked = catalog.checkout_dir(layout, src) is None
+        found = {"state": "not_git", "problem": "reached through a link that leaves the library"} if linked else _local_state(src, str(dest))
+        after = there()
+        if after is None:  # the old one has been moved away: the new one follows at once
+            time.sleep(0.1)
+            after = there()
+        if after and os.path.samestat(before, after):
+            return found
+        before = after
+    return {"state": "missing"}
+
+
 def source_status(layout: Layout, src: Dict[str, Any], check_upstream: bool = False, retries: int = 2) -> Dict[str, Any]:
     dest = layout.source_path(src)
     lock = read_lock(layout)["sources"].get(src["id"], {})
@@ -437,9 +494,7 @@ def source_status(layout: Layout, src: Dict[str, Any], check_upstream: bool = Fa
     if src["acquisition_method"] == "reference_only":
         info["state"] = "reference_only"
         return info
-    if dest.exists():
-        linked = catalog.checkout_dir(layout, src) is None
-        info.update({"state": "not_git", "problem": "reached through a link that leaves the library"} if linked else _local_state(src, str(dest)))
+    info.update(_present(layout, src, dest))
     if check_upstream and gitops.git_executable():
         branch = src.get("default_branch")
         try:

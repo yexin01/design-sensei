@@ -1,7 +1,7 @@
 """Thin, defensive wrappers around the ``git`` command line.
 
 Safety properties relied on by the sync tool:
-  * never prompts for credentials (``GIT_TERMINAL_PROMPT=0``), never smudges LFS
+  * never prompts for credentials (``GIT_TERMINAL_PROMPT=0``)
   * never runs hooks (``core.hooksPath=/dev/null``) or a file system monitor
   * a checkout's own settings never run anything: the library can come from anywhere (``--home``), so
     commits and remote URLs are read without git, changes are listed by a git that sees none of those
@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import contextlib
 import os
-import posixpath
 import re
 import shutil
 import stat
@@ -28,6 +27,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import unicodedata
 from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple, TypeVar
 
 T = TypeVar("T")
@@ -44,7 +44,6 @@ _SAFE_CONFIG = (
     "core.hooksPath=/dev/null", "core.fsmonitor=false", "advice.detachedHead=false", "gc.auto=0",
     "protocol.version=2",  # with it every server hands out a commit by its hash; git before 2.26 has to be told
     "submodule.recurse=false", "fetch.recurseSubmodules=false", "protocol.ext.allow=never",
-    "filter.lfs.smudge=", "filter.lfs.process=", "filter.lfs.required=false",
     # preferences of the user that would give a download another content or layout than everybody else's
     "core.attributesFile=/dev/null", "core.sharedRepository=false", "core.splitIndex=false", "core.quotePath=false",
 )
@@ -58,27 +57,22 @@ _REPOSITORY_ENV = (
 _HTTP_ERROR_RE = re.compile(r"returned error: (\d{3})")
 _HTTP_KINDS = {"401": "auth", "403": "auth", "407": "auth", "404": "not_found", "410": "not_found", "451": "not_found"}
 _TRANSIENT_MARKERS = (
+    "unable to access <url>",  # what git says in front of everything curl reports; of a file it says the same with a path
+    "rpc failed",  # the same once the transfer has begun
     "could not resolve host",
     "connection reset",
-    "connection timed out",
-    "operation timed out",
+    "connection refused",
     "timed out",
     "early eof",
-    "rpc failed",
     "the remote end hung up",
     "unexpected disconnect",
-    "unable to access",
-    "tls",
-    "ssl",
-    "http 500",
-    "http 502",
-    "http 503",
-    "http 504",
     "temporary failure",
     "network is unreachable",
     "failed to connect",
 )
 _NOT_FOUND_MARKERS = ("repository not found", "not found", "does not appear to be a git repository", "could not read from remote", "not our ref")
+_URL_RE = re.compile(r"'[a-z][a-z+.-]*://[^']*'|\b[a-z][a-z+.-]*://\S+")
+_QUOTED_RE = re.compile(r"'[^'\s]+'")
 _AUTH_MARKERS = ("authentication failed", "terminal prompts disabled", "permission denied (", "could not read username")
 
 
@@ -172,7 +166,8 @@ def git_version() -> Optional[str]:
 
 
 def classify_error(stderr: str) -> str:
-    low = stderr.lower()
+    # what a message is about can have any name: "tls-demo not found" is no trouble with TLS
+    low = _QUOTED_RE.sub("<name>", _URL_RE.sub("<url>", stderr.lower()))
     if "no space left on device" in low:
         return "disk"
     if "certificate" in low:  # trying again will not change it
@@ -226,7 +221,6 @@ def _env(cwd: Optional[str], allow_local: bool) -> Dict[str, str]:
         env["GIT_CEILING_DIRECTORIES"] = os.path.dirname(os.path.realpath(cwd))
     env.update({
         "GIT_TERMINAL_PROMPT": "0",
-        "GIT_LFS_SKIP_SMUDGE": "1",
         "GIT_ASKPASS": "true",
         "GCM_INTERACTIVE": "never",
         "GIT_ATTR_NOSYSTEM": "1",
@@ -345,6 +339,14 @@ def _config_settings(git: str, name: str) -> List[Tuple[str, str, str, str]]:
     if text is None:
         raise ValueError("is not a small text file")
     return parse_config(text)
+
+
+def _core_settings(git: str) -> Dict[str, str]:
+    """The ``core`` settings of a repository; none when its configuration is not one that git writes itself."""
+    try:
+        return {key: value for section, _, key, value in _config_settings(git, "config") if section == "core"}
+    except ValueError:
+        return {}
 
 
 def checkout_problem(path: str) -> Optional[str]:
@@ -520,10 +522,7 @@ def _beside(path: str, commit: str) -> Iterator[Callable[[Sequence[str]], str]]:
     objects = os.path.join(git or "", "objects")
     if git is None or os.path.islink(objects):
         raise GitError("cannot read the objects of %s" % path, 128, "", "git_error")
-    try:
-        theirs = {key: value for section, _, key, value in _config_settings(git, "config") if section == "core"}
-    except ValueError:
-        theirs = {}
+    theirs = _core_settings(git)
     # Sync turns the conversion of line ends off in every checkout it makes; those of version 0.1.0 followed the user's
     # settings. "input" sees no difference between a line end and its converted form.
     core = ["repositoryformatversion = 0", "bare = false", "eol = lf",
@@ -573,38 +572,73 @@ def tracked_changes(path: str) -> List[str]:
     return [name for _, name in _status(path, "--untracked-files=no")]
 
 
-def own_commits(path: str) -> bool:
-    """Whether HEAD holds commits that were made in the checkout and are on no branch: moving it would lose them.
-
-    What sync fetched is a single commit whose parents are not there, or part of a branch of the remote. An amended one
-    has no parents either, but then the last thing that moved HEAD was a commit; sync moves it with a checkout."""
-    log = (_read_git_file(os.path.join(path, ".git", "logs", "HEAD")) or "").rstrip("\n").rpartition("\n")[2]
-    committed = log.partition("\t")[2].startswith("commit")
-    only = [] if committed else ["--min-parents=1"]
-    found = run_git(["rev-list", "-n", "1"] + only + ["HEAD", "--not", "--branches", "--tags", "--remotes"], cwd=path, timeout=60)
-    return bool(found.stdout.strip())
-
-
 # What systems and Python leave behind in folders that somebody only looked into.
-_TRACES = (".DS_Store", "Thumbs.db", "desktop.ini", "__pycache__")
+_TRACES = (".DS_Store", "Thumbs.db", "desktop.ini")
+# What git keeps in .git for a download made by sync and for somebody who only looks at it. Anything else there is part
+# of work that was done in it: linked worktrees, submodules, a rebase that is under way, files of other programs.
+_KEPT_BY_GIT_RE = re.compile(
+    r"(?:HEAD|FETCH_HEAD|ORIG_HEAD|config(?:\.worktree)?|description|branches|hooks|index|info|logs|objects|packed-refs|refs"
+    r"|shallow|gc\.log|COMMIT_EDITMSG|sharedindex\..*|fsmonitor--daemon.*)\Z", re.DOTALL)
+
+
+def _files_other_than(path: str, upstreams: Sequence[str]) -> List[str]:
+    """What is in the folder and not among the files ``upstreams``; a folder with none of these in it is one name, and
+    ``.git`` is left out. A folder that cannot be listed is named too: nobody can say what is in it."""
+    core = _core_settings(os.path.join(path, ".git"))
+
+    def comparable(name: str) -> str:  # where the file system takes two spellings for one name, git may know the other
+        if core.get("precomposeunicode") == "true":
+            name = unicodedata.normalize("NFC", name)
+        return name.lower() if core.get("ignorecase") == "true" else name
+
+    known = {comparable(name) for name in upstreams}
+    folders = {name[:at] for name in known for at, char in enumerate(name) if char == "/"}
+    found = {}  # type: Dict[str, None]  # each name once, in order
+
+    def look_at(full: str) -> None:
+        name = os.fsencode(os.path.relpath(full, path)).decode("utf-8", "replace").replace(os.sep, "/")
+        if comparable(name) not in known:
+            parts, keys = name.split("/"), comparable(name).split("/")
+            depth = next((n for n in range(1, len(keys)) if "/".join(keys[:n]) not in folders), 0)
+            found["/".join(parts[:depth]) + "/" if depth else name] = None
+
+    for folder, inner, files in os.walk(path, onerror=lambda exc: look_at(str(exc.filename))):
+        if folder == path and ".git" in inner:
+            inner.remove(".git")
+        compiled = os.path.basename(folder) == "__pycache__"
+        for name in files + [name for name in inner if os.path.islink(os.path.join(folder, name))]:
+            if name not in _TRACES and not (compiled and name.endswith(".pyc")):
+                look_at(os.path.join(folder, name))
+    return list(found)
 
 
 def additions(path: str) -> List[str]:
-    """What the checkout holds that a new download would not: files and folders that are not upstream's, ignored ones
-    included, changed files, commits, branches, tags and stashes. For a checkout without a :func:`checkout_problem`."""
-    found = [name for _, name in _status(path, "--untracked-files=normal", "--ignored") if posixpath.basename(name.rstrip("/")) not in _TRACES]
-    with _beside(path, head_commit(path) or "") as run:
-        tracked = run(("ls-files", "-z", "-s", "-t")).split("\0")
-    for entry in tracked:  # two places where git expects nothing, and says nothing when there is something
-        details, _, name = entry.partition("\t")
-        there = os.path.join(path, name)
-        outside = details.startswith("S ") and os.path.lexists(there)  # of the folders of a sparse checkout
-        submodule = details[2:8] == "160000" and os.path.isdir(there) and os.listdir(there)
-        if outside or submodule:
-            found.append(name)
-    log = _read_git_file(os.path.join(path, ".git", "logs", "HEAD")) or ""
-    if any(line and not line.partition("\t")[2].startswith(("checkout:", "clone:")) for line in log.split("\n")):
+    """What the checkout holds that a new download would not: changed files, files that are not upstream's (ignored ones
+    included), commits, branches, tags, stashes, hooks, and whatever else in ``.git`` neither sync nor looking makes.
+
+    Upstream's is only what the index and the disk agree on: what git itself overlooks counts as the user's. For a
+    checkout without a :func:`checkout_problem`; GitError or OSError when it cannot be read.
+    """
+    git, head = os.path.join(path, ".git"), head_commit(path) or ""
+    found = [name for state, name in _status(path, "--untracked-files=no") if state not in (" D", "D ")]
+    with _beside(path, head) as run:  # "H 100644 <hash> 0<tab>name"
+        entries = [entry.partition("\t") for entry in run(("ls-files", "-z", "-s", "-v")).split("\0") if entry]
+    # A small letter: git was told to assume that the file is unchanged. "S": it belongs to a folder that was not asked
+    # for. 160000: a submodule, of which a download has an empty folder.
+    found += [name for details, _, name in entries if details[0].islower()]
+    found += _files_other_than(path, [name for details, _, name in entries if details[0] in "Hh" and details[2:8] != "160000"])
+    log = os.path.join(git, "logs", "HEAD")
+    moves = []  # type: List[bytes]
+    if os.path.isfile(log):
+        with open(log, "rb") as handle:
+            moves = [line.partition(b"\t")[2] for line in handle if line.strip()]
+    fetched = [_read_git_file(os.path.join(git, name)) or "" for name in ("shallow", "FETCH_HEAD")]
+    # sync moves HEAD by checkouts only, and to a commit that it has fetched
+    if not all(move.startswith((b"checkout:", b"clone:")) for move in moves) or not any(head in text for text in fetched):
         found.append("commits")
+    hooks = os.path.join(git, "hooks")
+    found += ["hooks"] if os.path.isdir(hooks) and not all(name.endswith(".sample") for name in os.listdir(hooks)) else []
+    found += [".git/" + name for name in sorted(os.listdir(git)) if not _KEPT_BY_GIT_RE.match(name) and name not in _TRACES]
     refs = run_git(["for-each-ref", "--format=%(refname)"], cwd=path, timeout=60).stdout.splitlines()
     return found + [ref for ref in refs if not ref.startswith("refs/remotes/")]
 
