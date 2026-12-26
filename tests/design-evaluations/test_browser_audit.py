@@ -206,6 +206,12 @@ class BrowserAuditTests(unittest.TestCase):
         self.assertEqual((report["focus"]["checked"], report["focus"]["total"]), (1, 0))
         self.assertEqual(report["contrast"]["total"], 0)  # and the dark canvas is still read
 
+    def test_what_is_hidden_is_neither_a_heading_nor_a_name(self):
+        report = self.report("audit-findings")
+        self.assertEqual([h["text"] for h in report["headings"]["outline"]], ["Reviewed cases"])
+        self.assertEqual(report["headings"]["issues"], [])
+        self.assertEqual(self.ids(report["names"]["emptyButtonsOrLinks"]), ["hidden-from-at", "hidden-text", "hidden-title"])
+
     def test_blended_text_is_unverified_and_form_text_is_judged(self):
         contrast = self.report("audit-findings")["contrast"]
         self.assertEqual(self.ids(contrast["failures"])[-4:], ["pale-area", "pale-placeholder", "pale-select", "pale-value"], contrast)

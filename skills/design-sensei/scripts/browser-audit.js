@@ -564,11 +564,21 @@
   };
 
   // ---- headings and accessible names ----------------------------------------
-  const renderedText = (el) => childNodesOf(el).map((n) => (n instanceof Text ? textContent(n) : n instanceof Element ? renderedText(n) : "")).join("");
+  // CSS generated words are part of a name; icon-font glyphs are not words
+  const generated = (el, which) => (getComputedStyle(el, which).content.match(/"(.*[\p{L}\p{N}].*)"$/u) || ["", ""])[1];
+  // the text of an element's content as assistive technology takes it
+  const spoken = (el) => generated(el, "::before") + childNodesOf(el).map((node) => {
+    if (node instanceof Text) return css(el).visibility === "visible" ? textContent(node) : "";
+    if (!(node instanceof Element) || css(node).display === "none" || attr(node, "aria-hidden") === "true") return "";
+    const title = node instanceof SVGElement && [...children(node)].find((c) => localName(c) === "title");
+    const own = (attr(node, "aria-label") || "").trim() || (title && textContent(title)) || (localName(node) === "img" && attr(node, "alt"));
+    return own || spoken(node) || attr(node, "title") || "";
+  }).join("") + generated(el, "::after");
+
   const headings = () => {
     const found = query("h1, h2, h3, h4, h5, h6, [role=heading][aria-level]")
-      .filter((h) => css(h).display !== "none" && css(h).visibility !== "hidden")
-      .map((h) => ({ level: Number(attr(h, "aria-level") || localName(h)[1]), text: renderedText(h).trim().replace(/\s+/g, " ").slice(0, 60) }));
+      .filter((h) => /^(heading)?$/.test(attr(h, "role") || "") && exposed(h))
+      .map((h) => ({ level: Number(attr(h, "aria-level") || localName(h)[1]), text: (attr(h, "aria-label") || spoken(h)).trim().replace(/\s+/g, " ").slice(0, 60) }));
     const issues = [];
     const h1 = found.filter((h) => h.level === 1).length;
     if (h1 === 0) issues.push("no h1");
@@ -584,21 +594,17 @@
   const named = (el) => {
     const scope = rootOf(el);
     const byId = (id) => (scope === document ? ofDocument("getElementById", id) : scope.getElementById(id));
-    const ids = (attr(el, "aria-labelledby") || "").split(/\s+/).filter(Boolean);
-    if (ids.map(byId).some((source) => source && textContent(source).trim())) return true;
-    if ((attr(el, "aria-label") || "").trim() || (attr(el, "title") || "").trim()) return true;
-    return false;
+    const sources = (attr(el, "aria-labelledby") || "").split(/\s+/).map(byId).filter(Boolean);
+    return sources.some((s) => (textContent(s) || attr(s, "alt") || attr(s, "aria-label") || "").trim()) || ["aria-label", "title"].some((name) => (attr(el, name) || "").trim());
   };
 
   const names = () => {
-    const labelled = (el) => matches(el, "input, select, textarea") && [...(el.labels || [])].some((l) => textContent(l).trim());
-    const controls = query("input:not([type=hidden]):not([type=submit]):not([type=reset]):not([type=button]):not([type=image]), select, textarea")
-      .filter((el) => visible(el) && !named(el) && !labelled(el));
-    const empty = query("a[href], button, [role=button], input[type=button], input[type=image]").filter((el) => {
-      if (!visible(el) || named(el) || renderedText(el).trim() || (matches(el, "input") && (el.value || el.alt))) return false;
-      return !descendants(el).some((c) => matches(c, "img[alt], svg title, [aria-label]") && (attr(c, "alt") || attr(c, "aria-label") || textContent(c) || "").trim());
-    });
-    const untitled = query("iframe").filter((el) => visible(el) && !named(el));
+    // hidden from assistive technology and out of the tab order: nobody meets it without a name
+    const unnamed = (el) => visible(el) && !named(el) && (attr(el, "tabindex") !== "-1" || exposed(el)) && !labelsOf(el).some((l) => spoken(l).trim());
+    const controls = query("input:not([type=hidden]):not([type=submit]):not([type=reset]):not([type=button]):not([type=image]), select, textarea").filter(unnamed);
+    const empty = query("a[href], button, [role=button], input[type=button], input[type=image]")
+      .filter((el) => unnamed(el) && !(matches(el, "input") ? el.value || el.alt : spoken(el).trim()));
+    const untitled = query("iframe").filter(unnamed);
     const list = (items) => items.slice(0, LIMIT).map((el) => ({ selector: selector(el) }));
     return { controlsWithoutLabel: list(controls), emptyButtonsOrLinks: list(empty), framesWithoutTitle: list(untitled) };
   };
@@ -643,7 +649,7 @@
       for (let j = i + 1; j < layers.length; j++) {
         const a = layers[i], b = layers[j];
         if (within(a.el, b.el) || within(b.el, a.el)) continue;
-        if (a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 1 && b.r.top < a.r.bottom - 1) overlaps.push([selector(a.el), selector(b.el)]);
+        if (meets(a.r, b.r)) overlaps.push([selector(a.el), selector(b.el)]);
       }
     }
     return { elements: found.slice(0, LIMIT), covering: found.filter((e) => e.viewportHeightShare * e.viewportWidthShare > 0.25), overlaps: overlaps.slice(0, LIMIT) };
