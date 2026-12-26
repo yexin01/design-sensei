@@ -32,3 +32,25 @@ a:focus:not(:focus-visible) { outline: none; }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) { .split::before { display: none; } }
 .panel.is-open .ring::after { animation: tear 1s; }
 @media (prefers-reduced-motion: reduce) { .ring::after { content: none; } }
+/* focus is drawn: with a colour that mixes into transparent, on a pseudo-element, on the row the keyboard is on, on a wrapper */
+.switch { outline: none; }
+.switch:focus-visible .switch-track { outline: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); }
+.tab { outline: 0; }
+.tab:focus-visible::before { content: ""; outline: 2px solid var(--accent); }
+.menu-row { outline: none; }
+.menu-row[data-active] { background: #eeeeee; }
+.field-box:focus-within { outline: 2px solid var(--accent); }
+.field-box input:focus { outline: none; }
+.swap button:focus-visible { outline: 0; outline: 2px solid var(--accent); }
+/* script focuses a popup; nobody tabs to it */
+.menu-popup { outline: 0; }
+/* nothing moves yet, or moves in no time */
+.spinner { animation: drift 700ms linear infinite paused; }
+.drawer { transition: 0s 0s height; }
+.list { transition: 100ms ease; transition-property: opacity; }
+/* another theme redefines the variable, so its value here is not the default one */
+:root { --cta-ink: #fafafa; }
+:root[data-theme="light"] { --cta-ink: #18181b; }
+:root[data-theme="light"] .cta { background: #ffffff; color: var(--cta-ink); }
+/* a rainbow is not the purple default */
+.spectrum { background: linear-gradient(90deg, #ff0000, #8b5cf6, #00c2a8, #ec4899); }
