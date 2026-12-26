@@ -199,7 +199,7 @@ class BrowserAuditTests(unittest.TestCase):
 
     def test_focus_styles_of_every_kind_and_hidden_checkboxes(self):
         focus = self.report("audit-findings")["focus"]
-        self.assertEqual(self.ids(focus["noVisibleStyle"]), ["bare", "custom-bare"])
+        self.assertEqual(self.ids(focus["noVisibleStyle"]), ["bare", "custom-bare", "deferred"])
 
     def test_a_transitioned_outline_is_seen_under_a_strict_policy(self):
         report = self.report("audit-csp")

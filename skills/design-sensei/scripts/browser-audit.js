@@ -31,6 +31,7 @@
   const zoomOf = "currentCSSZoom" in Element.prototype ? native(Element, "currentCSSZoom") : () => 1;
   const ofDocument = (name, ...args) => native(Document, name)(document, ...args);
   const act = (el, name, options) => native(el instanceof SVGElement ? SVGElement : HTMLElement, name)(el, options);
+  const animate = (el, frames, options) => native(Element, "animate")(el, frames, options);
   const hostOf = (node) => (node instanceof ShadowRoot ? node.host : null);
   const doc = ofDocument("documentElement");
   const body = ofDocument("body"); // an SVG document has none
@@ -529,6 +530,9 @@
       (attr(el, "tabindex") !== "-1" || visible(el)));
     const noVisibleStyle = [], missed = tally();
     let checked = 0;
+    // content-visibility: auto lays a block out only once something in it has focus, which would pass for a focus style
+    const laidOut = elements.filter((el) => css(el).contentVisibility === "auto")
+      .map((el) => animate(el, [{ contentVisibility: "visible" }], { fill: "forwards" }));
     try {
       for (const scope of scopes) sheetsOf(scope).push(sheet);
       if (held) act(before, "blur");
@@ -556,6 +560,7 @@
         if (!picked) selection.removeAllRanges();
         else if (contains(doc, picked[0])) selection.setBaseAndExtent(...picked);
       }
+      laidOut.forEach((animation) => animation.cancel());
       window.scrollTo({ left: x, top: y, behavior: "instant" });
       void doc.offsetHeight; // apply the last blur and the returned focus while transitions are still off
       for (const scope of scopes) sheetsOf(scope).splice(sheetsOf(scope).indexOf(sheet), 1);
