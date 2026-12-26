@@ -4,28 +4,67 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+Every part of 0.1.0 and 0.2.0 was reviewed again by trying to break it. This release is mostly the result: corrections, and a few things removed because they were wrong too often.
+
+### Upgrade notes
+
+- **Refresh the marketplace first,** as before: `claude plugin marketplace update design-sensei`, then `claude plugin update design-sensei@design-sensei`, then restart.
+- **`eval` has no 0-100 scores any more** and its JSON says `schema_version` 3. They were a weighted count of findings, so one noisy rule moved them and a high score said nothing about the page. Rules ART-001, SLOP-003 and SLOP-008 are gone; ART-002, PERF-003, RESP-002 and SLOP-013 report only when `--select` names them (`--select all` takes every rule).
+- **Two more exit codes.** `5`: a bug in the tool, which used to look like findings. `141`: the program reading the output stopped early (`eval ... | head`), which used to look like success.
+- **The same brief can get another style or other patterns** than in 0.2.0, see below.
+- **Check what you copied from Vengeance UI.** Nine of its components say in their header that they are ported from other people's demos, with no licence stated: search-modal, verse-cards, circular-gallery, music-player, awwwards-nav, highlight-grid, animated-footer, interactive-particles, wave-grid-background. 0.2.0 called them free to copy.
+
+### Added
+
+- `recommend` prints an `understood:` line: what it took from the brief, the options and the settings. Check it first; a brief is read by rules, and they can be wrong.
+- `read`, `search`, `recommend` and `sources show` state the licence of a file where it differs from that of its source. The catalog records such files for 16 sources (`license_exceptions`): share-alike data, CC BY icons, vendored libraries, fonts, ported shaders and components.
+- `contrast` takes several colour pairs in one call.
+- `eval --exclude` and the setting `eval_exclude`. Tests, stories, fixtures and generated files are left out of a folder by themselves, and counted.
+- `--online` for `setup` and `sources status`, as `sources sync` had it.
+- `catalog validate` checks the links, anchors, ids, cited files and cited line numbers of all Markdown, and that what the catalog says about a licence agrees with what the licence scan found.
+- CI also runs Python 3.14 and the browser audit in Chromium.
+
 ### Changed
 
-- Every command keeps to offline mode in the same way: `--offline`, then `--online`, then `DESIGN_SENSEI_OFFLINE`, then the settings. `setup` used to ignore the settings. A project's file can turn offline mode on, not off, and a settings file with a mistake stops the command instead of counting as "online".
-- `sources sync` exits 4 when nothing could be downloaded because of the network, and prints each result when it is there instead of all at the end. `setup` and `sync` create the file index themselves.
-- `config init` writes every setting switched off. The old file repeated all defaults, which made `recommend` treat them as wishes: a quarter of our test briefs got another style. A dial now counts only when it differs from its default, so existing files need no change.
-- An unexpected exception exits with 5, so that a script does not take it for findings of `eval`.
-- `sources status` and `doctor` know two more states, `interrupted` and `other_folders`, and give the reason for the others.
+- **Reading a brief** has one place and one rule for refusals. In 0.2.0 "anything but brutalism" gave brutalism and "glassmorphism is overdone" gave glassmorphism, while "glass vases" and "three plans" picked a glass and a 3D style. An option wins over the brief, the brief over the settings. A style asked for by name stays although it suits the audience badly, with a warning. For email, print and native apps no web patterns are listed.
+- **Settings:** `config init` writes every setting switched off. The old file repeated all defaults, which `recommend` took for wishes: a quarter of our test briefs got another style. A dial now counts only when it differs from its default, so existing files need no change. A project file that sets one limit of `performance_budget` keeps the others.
+- **Offline mode** works the same in every command: `--offline`, then `--online`, then `DESIGN_SENSEI_OFFLINE`, then the settings. A project's file can turn it on, not off, and settings with a mistake stop the command instead of counting as "online".
+- **`eval` reports what it can know.** What caused wrong findings in a sample of real projects is fixed: focus styles drawn by a wrapper, a pseudo-element or a component library; images that reserve their space by CSS; motion that is paused or covered by a rule elsewhere; colours, sizes and pages it cannot resolve; budgets summed over a whole site instead of per page; framework bindings read as missing attributes. `design-sensei-ignore` counts only inside a comment. Options that would check nothing or contradict each other are refused.
+- **The browser audit** measures the text of form fields, sees every kind of focus style, knows dark colour schemes, right-to-left pages and enlarged hit areas, leaves hidden content out, and counts what it cannot measure. A page that breaks one check no longer hides the others.
+- **The skill** has a short path for small fixes, asks for a surprising direction only where one is wanted (not in dashboards, documents or an existing design system), and fixes findings in the files it changed instead of in the whole project.
+- **`sources sync`** prints each result when it is there and exits `4` when nothing could be downloaded because of the network. `sync` and `setup` create the file index themselves. `sources status` and `doctor` know the states `interrupted` and `other_folders` and give the reason for the others.
+- `package-skill` puts the new bundle in place in one step, only from committed files with `--zip`, and refuses when the folder holds a file that no bundle put there. It used to delete the folder first.
+- open-design is `license_review_required`: its licence file is not the standard text it is named after.
+
+### Removed
+
+- The recipes `scroll-progress-css-first` (now part of `native-scroll-reveal-and-progress`) and `gsap-official-skills-routing` (now in `knowledge/animations/gsap-skills.md`).
+- The undocumented `--root` option. Only the variable `DESIGN_SENSEI_ROOT` names another copy of the toolkit.
 
 ### Fixed
 
-- An update that was killed half-way left the checkout "locally modified" or locked for good. The next sync now finishes it or goes back, and keeps files you edited since.
-- `sync` could move a checkout away from your own commits that were on no branch. It leaves them alone now and says how to keep them.
+- **An update that was stopped half-way** left the source "locally modified" or locked for good. The next sync carries on when no file had been changed yet. Otherwise it downloads the source again and keeps the old folder, with everything in it, as `<id>.stopped-<time>`.
+- **`sync` could lose your own work in a checkout:** commits that were on no branch, an amended commit, and files that the source's `.gitignore` names. It leaves such checkouts alone now and says how to keep the work.
 - Git settings of the user (split index, shared repositories, template folder, attributes, SHA-256 or reftable by default) broke downloads or made them look modified; so did checkouts of 0.1.0 made with `core.autocrlf=true`, the default of Git for Windows.
-- Sparse sources whose folders are listed with a slash at the end, twice or inside each other, or that were downloaded with git before 2.35, were updated on every sync. A sparse checkout that could not be completed was reported as updated.
+- Sources limited to some folders: updated on every sync when the folders were listed with a slash, twice or inside each other; reported as updated when they could not be completed; not downloadable with git 2.25 and 2.26.
 - A source whose default branch is gone took the remote's present default branch without saying so.
-- After Ctrl-C the finished downloads were neither recorded nor indexed; a termination request (`timeout`, a closed session) left temporary folders behind.
-- Two runs that built the file index at the same time lost each other's entries. File names that are not UTF-8 stopped the index; so did a damaged index.
-- Error messages quote the line in which git says what went wrong, with the files it names, instead of its last line. HTTP 403 and 404 and certificate errors are not retried.
-- A library whose `sources` folder is a link to another disk works when it is your own; behind `--home` every command refuses it, not only `read`.
-- Commands stopped with an exception for accounts without a home directory.
-- A project file that sets one limit of `performance_budget` keeps the other limits.
-- With a full library `sources list` and `index build` are several times faster.
+- Ctrl-C, a closed terminal, `timeout` or a closed pipe during downloads lost the record of what had arrived or left temporary folders behind.
+- The file index: two runs at the same time lost each other's entries, and a damaged index or a file name that is not UTF-8 stopped it. With a full library `sources list` and `index build` are several times faster.
+- Error messages quote the line in which git says what went wrong instead of its last line. HTTP 403 and 404 and certificate errors are not retried.
+- Commands stopped with an exception for accounts without a home directory, and `doctor` when git was missing and a source had been left half downloaded.
+- `eval`: a stray brace could take 500 MB, a few patterns took quadratic time, and an odd colour ended the run. A file that cannot be analysed is named, and the rest is still checked.
+- `search` filters were case sensitive, did not apply to notes and files without saying so, and `--no-webgl` dropped CSS patterns while it kept some that need a canvas. `read` keeps to its budget in every mode.
+- **Licence checks** took a text for MIT or Apache when it only contained most of it, so an added condition went unseen, and `licenses scan --write` could turn a changed licence into a clean check. Only an unaltered text is recognised now; everything else asks for a person.
+- **Recipes** read the browser while rendering on a server, ignored a reduced-motion setting changed on an open page, did not recover from lost WebGL contexts and failed loads, hid content in print and without JavaScript, went the wrong way in right-to-left pages, split joined scripts such as Arabic into letters, had text below 4.5:1 and broke when used twice on a page.
+- Thirteen patterns named the wrong packages. Several values in the references were wrong or disagreed: line length in `ch`, display sizes that did not grow with zoom, the pixel ratio cap, `line-clamp`.
+- A library whose `sources` folder is a link to another disk works when it is your own.
+
+### Security
+
+- **The plugin's commands could read any file on the computer without asking.** Commands and skill now pre-approve only the toolkit's own folder. That also ends the question for every reference the skill opens, which made it work without them in headless runs.
+- `--root` could have made a pre-approved command contact hosts listed by a project's own catalog.
+- With a home directory kept in git, a project's settings file could link to a private file there, and the error message quoted it.
+- An 84 KB settings file in a project could keep a command busy for many seconds.
 
 ## [0.2.0] - 2026-12-25
 
