@@ -183,9 +183,8 @@ import { ReactLenis } from 'lenis/react'
 const QUERY = '(prefers-reduced-motion: reduce)'
 
 function useReducedMotion() {
-  const [reduced, setReduced] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia(QUERY).matches,
-  )
+  // Reduced until the browser answers, so server and first client render agree and Lenis never starts unasked.
+  const [reduced, setReduced] = useState(true)
   useEffect(() => {
     const query = window.matchMedia(QUERY)
     const update = () => setReduced(query.matches)

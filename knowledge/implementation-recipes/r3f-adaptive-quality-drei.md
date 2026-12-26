@@ -4,7 +4,7 @@ kind: recipe
 summary: "Step device pixel ratio up and down from measured frame rate with drei PerformanceMonitor, start low on small devices, stop rendering under reduced motion and give up to a fixed tier after repeated flip-flops."
 source_ids: [drei, react-three-fiber]
 pattern_ids: [adaptive-dpr-performance-monitor]
-updated: "2026-12-24"
+updated: "2026-12-25"
 ---
 
 # R3F quality tiering with PerformanceMonitor
@@ -27,31 +27,33 @@ The scene keeps its frame rate on weak hardware by rendering fewer pixels, and s
 
 ```jsx
 // file: AdaptiveStage.jsx
-import { useEffect, useState } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 
+// The third argument is the server snapshot, so server rendering and hydration agree.
 function useMedia(query) {
-  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
+  const subscribe = useCallback((notify) => {
     const list = window.matchMedia(query);
-    const update = () => setMatches(list.matches);
-    list.addEventListener('change', update);
-    return () => list.removeEventListener('change', update);
+    list.addEventListener('change', notify);
+    return () => list.removeEventListener('change', notify);
   }, [query]);
-  return matches;
+  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => false);
 }
 
 export function AdaptiveStage({ children, onDpr }) {
   const still = useMedia('(prefers-reduced-motion: reduce)');
   const small = useMedia('(max-width: 768px), (pointer: coarse)');
-  const ceiling = Math.min(window.devicePixelRatio, small ? 1.5 : 2);
-  const [dpr, setDpr] = useState(() => (small ? 1 : Math.min(ceiling, 1.5)));
-  const step = (delta) => setDpr((d) => {
-    const next = Math.min(ceiling, Math.max(0.75, d + delta));
+  // 2 is for product scenes; make it 1.5 when a full-viewport fragment shader dominates the frame
+  const ceiling = Math.min(typeof window === 'undefined' ? 1 : window.devicePixelRatio, small ? 1.5 : 2);
+  // The monitor writes `level`; until then the start value follows the device, also after hydration.
+  const [level, setLevel] = useState(null);
+  const dpr = Math.min(ceiling, level ?? (small ? 1 : 1.5));
+  const step = (delta) => {
+    const next = Math.min(ceiling, Math.max(0.75, dpr + delta));
+    setLevel(next);
     onDpr?.(next);
-    return next;
-  });
+  };
 
   return (
     <Canvas dpr={dpr} frameloop={still ? 'demand' : 'always'} gl={{ powerPreference: 'high-performance' }}>
@@ -60,7 +62,7 @@ export function AdaptiveStage({ children, onDpr }) {
           flipflops={3}
           onIncline={() => step(0.25)}
           onDecline={() => step(-0.25)}
-          onFallback={() => setDpr(1)}
+          onFallback={() => setLevel(1)}
         />
       )}
       {children}

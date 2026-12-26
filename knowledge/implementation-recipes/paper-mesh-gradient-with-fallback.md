@@ -46,10 +46,12 @@ function useCanUseWebGL2() {
 
 export function HeroGradient({ children }) {
   const canUse = useCanUseWebGL2();
-  const [still, setStill] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Reduced until the browser answers: the server has no matchMedia and the first client render must match it.
+  const [still, setStill] = useState(true);
   useEffect(() => {
     const list = matchMedia('(prefers-reduced-motion: reduce)');
     const update = () => setStill(list.matches);
+    update();
     list.addEventListener('change', update);
     return () => list.removeEventListener('change', update);
   }, []);
