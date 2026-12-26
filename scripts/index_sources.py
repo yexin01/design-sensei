@@ -219,6 +219,7 @@ def index_source(layout: Layout, src: Dict[str, Any]) -> Optional[Dict[str, Any]
     if not _present(layout, src):
         return None
     root = layout.source_path(src)
+    commit, folders = gitops.head_commit(str(root)), gitops.sparse_list(str(root))  # first: a sync could replace it meanwhile
     files: List[Dict[str, Any]] = []
     packages: List[Dict[str, Any]] = []
     kinds = {}  # type: Dict[str, int]
@@ -264,7 +265,8 @@ def index_source(layout: Layout, src: Dict[str, Any]) -> Optional[Dict[str, Any]
     files.sort(key=lambda e: e["path"])
     packages.sort(key=lambda p: p["path"])
     return {
-        "commit": gitops.head_commit(str(root)),
+        "commit": commit,
+        "folders": folders,
         "file_count": len(files),
         "kinds": dict(sorted(kinds.items())),
         "media_files": dict(sorted(media.items())),
@@ -287,6 +289,12 @@ def build_index(layout: Layout, ids: Sequence[str] = ()) -> Dict[str, Any]:
     return result
 
 
+def _describes(layout: Layout, src: Mapping[str, Any], entry: Mapping[str, Any]) -> bool:
+    """Whether an index entry was made from the download as it is now: the same commit and folders."""
+    root = str(layout.source_path(src))
+    return entry.get("commit") == gitops.head_commit(root) and entry.get("folders", []) == gitops.sparse_list(root)
+
+
 def update_index(layout: Layout, ids: Sequence[str] = ()) -> Dict[str, Any]:
     """Index every download, or only ``ids``, and keep the other entries. Writes the index and returns it."""
     fresh = build_index(layout, ids)["sources"]
@@ -295,8 +303,8 @@ def update_index(layout: Layout, ids: Sequence[str] = ()) -> Dict[str, Any]:
         entries = {}
         for src in catalog.load_sources(layout):
             entry, there = fresh.get(src["id"]), previous.get(src["id"]) if _present(layout, src) else None
-            if there and (not entry or entry["commit"] != there.get("commit") == gitops.head_commit(str(layout.source_path(src)))):
-                entry = there  # not asked for, or a sync moved the source and indexed it while this run was reading
+            if there and (not entry or (_describes(layout, src, there) and not _describes(layout, src, entry))):
+                entry = there  # not asked for, or a sync replaced the source and indexed it while this run was reading
             if entry is not None:
                 entries[src["id"]] = entry
         index = {"version": INDEX_VERSION, "sources": entries}
@@ -305,12 +313,12 @@ def update_index(layout: Layout, ids: Sequence[str] = ()) -> Dict[str, Any]:
 
 
 def out_of_step(layout: Layout, sources: Iterable[Mapping[str, Any]], index: Optional[Mapping[str, Any]]) -> List[str]:
-    """Downloads the index does not describe: never indexed, moved to another commit since, or gone."""
+    """Downloads the index does not describe: never indexed, another commit or other folders since, or gone."""
     entries = index["sources"] if index else {}
     out = []  # type: List[str]
     for src in sources:
         entry = entries.get(src["id"])
-        if (entry is not None) != _present(layout, src) or (entry and entry.get("commit") != gitops.head_commit(str(layout.source_path(src)))):
+        if (entry is not None) != _present(layout, src) or (entry and not _describes(layout, src, entry)):
             out.append(src["id"])
     return out
 

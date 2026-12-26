@@ -136,16 +136,6 @@ class SafetyTests(SyncBase):
         self.assertEqual(gitops.head_commit(str(self.dest())), self.c1)
         self.assertIn("locally modified", res.message)
 
-    def test_untracked_files_survive_an_update(self):
-        src = self.make()
-        ss.sync_one(self.layout, src, self.opts)
-        (self.dest() / "notes.txt").write_text("mine")
-        src["pinned_commit"] = self.c2
-        res = ss.sync_one(self.layout, src, self.opts)
-        self.assertEqual((res.status, res.commit), (ss.UPDATED, self.c2))
-        self.assertEqual((self.dest() / "notes.txt").read_text(), "mine")
-        self.assertEqual((self.dest() / "src" / "a.js").read_text(), "a2")
-
     def test_existing_non_git_directory_is_left_alone(self):
         src = self.make()
         self.dest().mkdir(parents=True)

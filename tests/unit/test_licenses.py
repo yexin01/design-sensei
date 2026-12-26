@@ -452,7 +452,10 @@ class CheckCommandTests(helpers.TempDirTest):
         self.assertIn("mismatch", out)
         (root / "LICENSE").write_text(MIT_TEXT)
         self.assertEqual(helpers.call_main(cl.main, ["check"] + base, root=layout.root)[0], 0)
-        self.assertEqual(helpers.call_main(cl.main, ["check", "ghost"] + base, root=layout.root)[0], 2)
+        for argv in (["check", "ghost"], ["scan", "ghost"], ["scan", "alpha", "ghost", "--write"]):
+            code, _, err = helpers.call_main(cl.main, argv + base, root=layout.root)
+            self.assertEqual((code, "unknown source id(s): ghost" in err), (2, True), argv)
+        self.assertEqual(catalog.load_licenses(layout).get("reviews"), [])
         self.assertEqual(helpers.call_main(cl.main, ["check", "--strict"] + base, root=layout.root)[0], 1)  # no review entry warning
 
 
@@ -467,6 +470,10 @@ class StrictDetectorTests(unittest.TestCase):
             "a title that limits": "MIT License for personal, non-production purposes only\n\n" + MIT_TEXT,
             "a holder line that limits": MIT_TEXT.replace("Copyright (c) 2024 Jane Doe", "Copyright (c) 2024 Jane Doe. Commercial use requires a paid license."),
             "a holder line that grants to some": MIT_TEXT.replace("Copyright (c) 2024 Jane Doe", "Copyright (c) 2024 Jane Doe. Free for students."),
+            "a holder line with one word more": MIT_TEXT.replace("Jane Doe", "Jane Doe. Noncommercial."),
+            "a holder line with another license": MIT_TEXT.replace("Jane Doe", "Jane Doe, GPL-3.0"),
+            "a holder line with a public license": MIT_TEXT.replace("Jane Doe", "Jane Doe (CC BY-NC 4.0)"),
+            "a holder line that leaves some out": MIT_TEXT.replace("Jane Doe", "Jane Doe - excluding companies"),
             "a second license": MIT_TEXT + "\n\n" + APACHE,
             "a carve-out": MIT_TEXT + "\nThe code in pro/ is proprietary.\n",
             "a restriction after Apache": APACHE + "\nYou may not use the Work in a hosted service.\n",

@@ -15,8 +15,9 @@ Safety rules enforced here:
   * a checkout with local modifications or commits, an unrelated directory or a
     different remote is reported and never touched
   * downloads happen in a temporary directory and are renamed into place only on
-    success; after an update that was stopped while files were being replaced the
-    next sync downloads the source again and keeps the old folder under another name
+    success; an update is a new download, so one that is stopped changes nothing
+  * a folder that an update replaces is deleted only if everything in it came from
+    upstream; with anything else in it, it is kept under another name
   * no script from an upstream repository is ever executed
 """
 
@@ -27,7 +28,6 @@ import contextlib
 import datetime
 import json
 import os
-import posixpath
 import re
 import shutil
 import signal
@@ -37,7 +37,7 @@ import threading
 import time
 from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, TypeVar
+from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple, TypeVar
 
 if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -159,56 +159,19 @@ def _policy_problem(src: Dict[str, Any], opts: SyncOptions) -> Optional[str]:
     return None
 
 
-def _rmtree(path: str) -> None:
-    """Best-effort removal, including the read-only object files git leaves on Windows."""
+def _remove(path: str) -> None:
+    """Best-effort removal, including the read-only object files git leaves on Windows. A link goes, not what it leads to."""
     def retry(func: Callable[[str], None], target: str, _info: Any) -> None:
-        try:
-            os.chmod(target, stat.S_IWRITE)
+        with contextlib.suppress(OSError):
+            os.chmod(target, stat.S_IRWXU)
             func(target)
-        except OSError:
-            pass
 
-    if sys.version_info >= (3, 12):
+    if os.path.islink(path):
+        os.unlink(path)
+    elif sys.version_info >= (3, 12):
         shutil.rmtree(path, onexc=retry)
     else:
         shutil.rmtree(path, onerror=retry)
-
-
-def _sparse_paths(src: Dict[str, Any]) -> List[str]:
-    """The folders to check out the way ``git sparse-checkout list`` names them: plain, and none inside another."""
-    if src.get("acquisition_method") != "git_sparse":
-        return []
-    paths = sorted({posixpath.normpath(rel) for rel in src.get("sparse_paths") or []})
-    return [rel for rel in paths if not any(rel.startswith(other + "/") for other in paths)]
-
-
-def _fetch(tmp_or_dest: str, src: Dict[str, Any], ref: str, opts: SyncOptions, depth: int = 1) -> None:
-    sparse = bool(_sparse_paths(src))
-    args = ["fetch", "-q", "--depth", str(depth)]
-    if sparse:
-        args.append("--filter=blob:none")
-    args += ["--", "origin", ref]
-    gitops.with_retries(lambda: gitops.run_git(args, cwd=tmp_or_dest, allow_local=opts.allow_local_urls), attempts=opts.retries, sleep=opts.sleep)
-
-
-def _fetch_commit(path: str, src: Dict[str, Any], sha: str, opts: SyncOptions) -> None:
-    """Make ``sha`` available locally: fetch it by hash, fall back to the branch history."""
-    try:
-        _fetch(path, src, sha, opts)
-        return
-    except gitops.GitError as exc:
-        if exc.kind not in ("git_error", "not_found"):  # only a server that does not serve commits by hash is worth it
-            raise
-    branch = src.get("default_branch") or "HEAD"
-    _fetch(path, src, branch, opts, depth=1)
-    if gitops.has_commit(path, sha):
-        return
-    _fetch(path, src, branch, opts, depth=400)
-    if not gitops.has_commit(path, sha):
-        raise gitops.GitError(
-            "pinned commit %s is not reachable from %s; it may have been rewritten upstream. Run with --update to move the pin." % (short(sha), branch),
-            1, "", "not_found",
-        )
 
 
 def resolve_target(src: Dict[str, Any], opts: SyncOptions) -> str:
@@ -225,27 +188,55 @@ def resolve_target(src: Dict[str, Any], opts: SyncOptions) -> str:
     return sha
 
 
-def _apply_sparse(path: str, src: Dict[str, Any], opts: SyncOptions) -> None:
-    paths = _sparse_paths(src)
-    if paths:  # a partial clone fetches missing blobs here, hence the transport option
-        gitops.run_git(["sparse-checkout", "init", "--cone"], cwd=path, allow_local=opts.allow_local_urls)
-        gitops.run_git(["sparse-checkout", "set", "--"] + paths, cwd=path, allow_local=opts.allow_local_urls)  # git before 2.35 takes a "--cone" here for a folder
+def _download(tmp: str, src: Dict[str, Any], sha: str, opts: SyncOptions) -> None:
+    """Make ``tmp`` a checkout of the source at ``sha``."""
+    def git(*args: str, stdin: str = "") -> None:
+        gitops.run_git(args, cwd=tmp, allow_local=opts.allow_local_urls, stdin=stdin)
+
+    if os.path.lexists(tmp):
+        _remove(tmp)  # what an attempt that failed has left: this one starts from nothing
+    gitops.run_git(["init", "-q", "--template=", tmp])  # nothing from the user's own template folder
+    os.mkdir(os.path.join(tmp, ".git", "info"))  # git before 2.36 expects it for a sparse checkout
+    # Keep upstream bytes as committed, so licence checksums match on every platform.
+    git("config", "core.autocrlf", "false")
+    git("config", "core.eol", "lf")
+    git("remote", "add", "--", "origin", src["url"])
+    folders, only_listed = catalog.sparse_folders(src), []  # type: Tuple[List[str], List[str]]
+    if folders:
+        for name, value in (("core.repositoryformatversion", "1"), ("extensions.partialClone", "origin"),
+                            ("remote.origin.promisor", "true"), ("remote.origin.partialclonefilter", "blob:none")):
+            git("config", name, value)  # what `fetch --filter` writes; git before 2.27 wants it to be there already
+        git("sparse-checkout", "init", "--cone")
+        # On the command line git refuses names such as "[slug]", and before 2.35 it takes a "--cone" here for a folder.
+        git("sparse-checkout", "set", "--stdin", stdin="".join(name + "\n" for name in folders))
+        only_listed = ["--filter=blob:none"]  # the checkout then fetches the files of these folders
+    try:
+        git("fetch", "-q", "--depth", "1", *only_listed, "--", "origin", sha)
+    except gitops.GitError as exc:
+        if exc.kind != "not_found" or sha not in exc.stderr:
+            raise
+        raise gitops.GitError("commit %s is no longer in %s; it may have been rewritten upstream. Run with --update to move the pin."
+                              % (short(sha), src["url"]), exc.returncode, exc.stderr, exc.kind) from exc
+    _checkout(tmp, sha, opts)
+    head = gitops.head_commit(tmp)
+    if head != sha:
+        raise gitops.GitError("checked out %s but expected %s" % (short(head), short(sha)), 1, "", "git_error")
 
 
 def _checkout(path: str, sha: str, opts: SyncOptions) -> None:
-    # git refuses to overwrite files that are not tracked, but not those that .gitignore names unless it is told to
-    gitops.run_git(["checkout", "-q", "--no-overwrite-ignore", "--detach", sha, "--"], cwd=path, allow_local=opts.allow_local_urls)
+    gitops.run_git(["checkout", "-q", "--detach", sha, "--"], cwd=path, allow_local=opts.allow_local_urls)
+
+
+def _temporary(dest: Path) -> str:
+    """How the names of the folders begin that a sync of ``dest`` works in, beside it."""
+    return ".%s.partial-" % dest.name
 
 
 def _remove_partial_downloads(dest: Path) -> None:
-    """Delete the temporary folders of downloads that were killed. The caller holds this source's lock: nobody is using them."""
-    prefix = ".%s.partial-" % dest.name
-    names = os.listdir(str(dest.parent)) if dest.parent.is_dir() else []
-    for path in [dest.parent / name for name in names if name.startswith(prefix)]:
-        if path.is_symlink():
-            path.unlink()
-        else:
-            _rmtree(str(path))
+    """Delete what syncs that were killed have left. The caller holds this source's lock: nobody is using it."""
+    for name in os.listdir(str(dest.parent)) if dest.parent.is_dir() else []:
+        if name.startswith(_temporary(dest)):
+            _remove(str(dest.parent / name))
 
 
 def _waiting(sid: str) -> Callable[[], None]:
@@ -284,70 +275,63 @@ def sync_one(layout: Layout, src: Dict[str, Any], opts: SyncOptions) -> SyncResu
         with filelock.locked(lock, _waiting(sid)) if changes else contextlib.nullcontext(False) as alone:  # one run per source at a time
             if alone:
                 _remove_partial_downloads(dest)
-            if dest.exists() or dest.is_symlink():
-                return _sync_existing(src, dest, opts, alone)
-            return _acquire_fresh(src, dest, opts)
+            return (_sync_existing if os.path.lexists(str(dest)) else _sync_missing)(src, dest, opts)
     except gitops.GitError as exc:
-        if exc.kind == "in_the_way":
-            return SyncResult(sid, BLOCKED, "%s; move what is yours out of %s and sync again (left untouched)" % (exc, dest),
-                              commit=gitops.head_commit(str(dest)), kind=exc.kind, path=dest)
-        hint = "; if this stays, delete %s (it is a cache) and sync again" % dest if exc.kind == "git_error" and dest.exists() else ""
-        return SyncResult(sid, FAILED, str(exc) + hint, kind=exc.kind, path=dest)
+        return SyncResult(sid, FAILED, str(exc), kind=exc.kind, path=dest)
     except OSError as exc:
         return SyncResult(sid, FAILED, "filesystem error: %s" % exc, kind="git_error", path=dest)
 
 
-def _acquire_fresh(src: Dict[str, Any], dest: Path, opts: SyncOptions, aside: Optional[Path] = None) -> SyncResult:
-    """Download a source. What is at ``dest`` moves to ``aside`` once the new download is complete."""
-    sid = src["id"]
-    if opts.offline:
-        return SyncResult(sid, SKIPPED_OFFLINE, "not present locally and offline mode is on", kind="offline", path=dest)
-    if opts.dry_run:
-        return SyncResult(sid, WOULD_ACQUIRE, "would clone %s at %s" % (src["url"], short(src.get("pinned_commit")) if src.get("pinned_commit") else "default branch tip"), path=dest)
+def _acquire(src: Dict[str, Any], dest: Path, sha: str, opts: SyncOptions) -> str:
+    """Download the source at ``sha`` and put it in the place of ``dest``. Until that is complete, nothing there changes.
+    Returns what became of the folder that was there, if that needs saying."""
     free = free_mb(dest.parent)
     if free < opts.min_free_mb:
-        return SyncResult(sid, FAILED, "only %d MB free in %s (need %d MB); free space or lower --min-free-mb" % (free, dest.parent, opts.min_free_mb), kind="disk", path=dest)
-    tmp = dest.parent / (".%s.partial-%d" % (dest.name, os.getpid()))
-    if os.path.lexists(str(tmp)):  # never initialise a repository in, or through a link to, something that is there
-        return SyncResult(sid, FAILED, "%s is in the way; remove it" % tmp, kind="policy", path=dest)
-    sha = resolve_target(src, opts)
+        raise gitops.GitError("only %d MB free in %s (need %d MB); free space or lower --min-free-mb" % (free, dest.parent, opts.min_free_mb), 1, "", "disk")
+    tmp = dest.with_name(_temporary(dest) + str(os.getpid()))
+    if os.path.lexists(str(tmp)):  # never work in, or through a link to, something that is there
+        raise gitops.GitError("%s is in the way; remove it" % tmp, 1, "", "policy")
     dest.parent.mkdir(parents=True, exist_ok=True)
     try:
-        gitops.run_git(["init", "-q", "--template=", str(tmp)])  # nothing from the user's own template folder
-        (tmp / ".git" / "info").mkdir()  # git before 2.36 expects it for a sparse checkout
-        # Keep upstream bytes as committed, so licence checksums match on every platform.
-        gitops.run_git(["config", "core.autocrlf", "false"], cwd=str(tmp))
-        gitops.run_git(["config", "core.eol", "lf"], cwd=str(tmp))
-        gitops.run_git(["remote", "add", "--", "origin", src["url"]], cwd=str(tmp))
-        if _sparse_paths(src):  # what `fetch --filter` writes; git before 2.27 wants it to be there already
-            for name, value in (("core.repositoryformatversion", "1"), ("extensions.partialClone", "origin"),
-                                ("remote.origin.promisor", "true"), ("remote.origin.partialclonefilter", "blob:none")):
-                gitops.run_git(["config", name, value], cwd=str(tmp))
-        _apply_sparse(str(tmp), src, opts)
-        _fetch_commit(str(tmp), src, sha, opts)
-        _checkout(str(tmp), sha, opts)
-        head = gitops.head_commit(str(tmp))
-        if head != sha:
-            raise gitops.GitError("checked out %s but expected %s" % (short(head), short(sha)), 1, "", "git_error")
-        if aside is not None:
-            os.rename(str(dest), str(aside))
-        os.rename(str(tmp), str(dest))
+        gitops.with_retries(lambda: _download(str(tmp), src, sha, opts), attempts=opts.retries, sleep=opts.sleep)
+        return _put_in_place(tmp, dest)
     except BaseException:
-        _rmtree(str(tmp))
+        if os.path.lexists(str(tmp)):
+            _remove(str(tmp))
         raise
-    note = "sparse: %s" % ", ".join(_sparse_paths(src)) if _sparse_paths(src) else "shallow clone"
-    return SyncResult(sid, ACQUIRED, "%s at %s (%s)" % (src["url"], short(sha), note), commit=sha, path=dest)
 
 
-def _start_over(src: Dict[str, Any], dest: Path, opts: SyncOptions) -> SyncResult:
-    """Download a source again whose update was stopped while its files were being replaced. The old folder may hold
-    work of the user, so it is kept."""
-    aside = dest.with_name("%s.stopped-%s" % (dest.name, time.strftime("%Y%m%d-%H%M%S")))
-    result = _acquire_fresh(src, dest, opts, aside)
-    if result.status == ACQUIRED:
-        result.message += ("; downloaded again because an update was stopped half-way. The old folder is now %s: "
-                           "delete it if nothing in it is yours" % aside)
-    return result
+def _put_in_place(tmp: Path, dest: Path) -> str:
+    if not os.path.lexists(str(dest)):
+        filelock.patiently(lambda: os.rename(str(tmp), str(dest)))
+        return ""
+    with _reading(dest):
+        added = gitops.additions(str(dest))
+    old = dest.with_name("%s.old-%s" % (dest.name, time.strftime("%Y%m%d-%H%M%S"))) if added else tmp.with_name(tmp.name + "-old")
+    try:
+        filelock.patiently(lambda: os.rename(str(dest), str(old)))
+    except OSError as exc:
+        raise gitops.GitError("cannot replace %s (%s); close the programs that use it and sync again" % (dest, exc.strerror or exc), 1, "", "policy") from exc
+    try:
+        filelock.patiently(lambda: os.rename(str(tmp), str(dest)))
+    except BaseException:
+        os.rename(str(old), str(dest))
+        raise
+    if added:
+        return "; the old folder holds more than upstream's files (%s) and is now %s: delete it if you do not need it" % (_some(added), old)
+    _remove(str(old))
+    return ""
+
+
+@contextlib.contextmanager
+def _reading(dest: Path) -> Iterator[None]:
+    """A download that cannot be read is best replaced by a new one."""
+    try:
+        yield
+    except gitops.GitError as exc:
+        if exc.kind != "git_error":
+            raise
+        raise gitops.GitError("%s; delete %s (it is a cache) and sync again" % (exc, dest), exc.returncode, exc.stderr, exc.kind) from exc
 
 
 def _some(names: Sequence[str]) -> str:
@@ -368,8 +352,19 @@ def _not_ours(src: Dict[str, Any], path: str) -> Optional[Tuple[str, str]]:
     return None
 
 
-def _sync_existing(src: Dict[str, Any], dest: Path, opts: SyncOptions, alone: bool) -> SyncResult:
-    """Move a checkout to the wanted commit. ``alone``: this run holds the source's lock."""
+def _sync_missing(src: Dict[str, Any], dest: Path, opts: SyncOptions) -> SyncResult:
+    sid, pin = src["id"], src.get("pinned_commit")
+    if opts.offline:
+        return SyncResult(sid, SKIPPED_OFFLINE, "not present locally and offline mode is on", kind="offline", path=dest)
+    if opts.dry_run:
+        return SyncResult(sid, WOULD_ACQUIRE, "would clone %s at %s" % (src["url"], short(pin) if pin else "default branch tip"), path=dest)
+    sha = resolve_target(src, opts)
+    _acquire(src, dest, sha, opts)
+    folders = catalog.sparse_folders(src)
+    return SyncResult(sid, ACQUIRED, "%s at %s (%s)" % (src["url"], short(sha), "sparse: %s" % ", ".join(folders) if folders else "shallow clone"), commit=sha, path=dest)
+
+
+def _sync_existing(src: Dict[str, Any], dest: Path, opts: SyncOptions) -> SyncResult:
     sid, path = src["id"], str(dest)
 
     def blocked(reason: str) -> SyncResult:
@@ -378,47 +373,29 @@ def _sync_existing(src: Dict[str, Any], dest: Path, opts: SyncOptions, alone: bo
     foreign = _not_ours(src, path)
     if foreign:
         return blocked("%s was not made by sync: %s; move it away and sync again" % (dest, foreign[1]))
-    if gitops.update_unfinished(path):
-        if opts.offline:
-            return SyncResult(sid, SKIPPED_OFFLINE, "an update was stopped half-way; sync without offline mode to complete it", commit=gitops.head_commit(path), kind="offline", path=dest)
-        if opts.dry_run:
-            return SyncResult(sid, WOULD_UPDATE, "would complete an update that was stopped half-way", commit=gitops.head_commit(path), path=dest)
-        if not alone:
-            return blocked("an update of %s was stopped half-way, or another run is at work on it; when none is, move the folder away and sync again" % dest)
-        if not gitops.settle_update(path):
-            return _start_over(src, dest, opts)
-    changes = gitops.tracked_changes(path)
+    with _reading(dest):
+        changes = gitops.tracked_changes(path)
     if changes:
         return blocked("%d locally modified file(s) in %s: %s; save what you need elsewhere, then discard the changes or delete the folder, and sync again" % (len(changes), dest, _some(changes)))
-    head = gitops.head_commit(path)
+    head, folders = gitops.head_commit(path), catalog.sparse_folders(src)
     wanted_pin = src.get("pinned_commit")
-    same_folders = _sparse_paths(src) == gitops.sparse_list(path)
+    same_folders = folders == gitops.sparse_list(path)
     if opts.offline:
         if (wanted_pin and head != wanted_pin) or not same_folders:
-            what = "local checkout is at %s, pin is %s" % (short(head), short(wanted_pin)) if head != wanted_pin else "the catalog lists other folders of it now"
+            what = "local checkout is at %s, pin is %s" % (short(head), short(wanted_pin)) if wanted_pin and head != wanted_pin else "the catalog lists other folders of it now"
             return SyncResult(sid, SKIPPED_OFFLINE, "%s; offline mode so not updated" % what, commit=head, kind="offline", path=dest)
         return SyncResult(sid, UP_TO_DATE, "present at %s (offline, not checked against upstream)" % short(head), commit=head, path=dest)
     sha = resolve_target(src, opts)
     if head == sha and same_folders:
         return SyncResult(sid, UP_TO_DATE, "already at %s" % short(sha), commit=sha, path=dest)
-    change = "%s -> %s" % (short(head), short(sha)) if head != sha else "folders: %s" % (", ".join(_sparse_paths(src)) or "all")
+    change = "%s -> %s" % (short(head), short(sha)) if head != sha else "folders: %s" % (", ".join(folders) or "all")
     if opts.dry_run:
         return SyncResult(sid, WOULD_UPDATE, "would update, " + change, commit=head, path=dest)
-    if head != sha and gitops.own_commits(path):
+    with _reading(dest):
+        committed = head != sha and gitops.own_commits(path)
+    if committed:
         return blocked("%s has commits that are on no branch; put them on one (git branch NAME) or delete the folder, and sync again" % dest)
-    with gitops.updating(path):
-        if not same_folders:
-            if _sparse_paths(src):
-                _apply_sparse(path, src, opts)
-            else:
-                gitops.run_git(["sparse-checkout", "disable"], cwd=path, allow_local=opts.allow_local_urls)
-        if head != sha:
-            _fetch_commit(path, src, sha, opts)
-            _checkout(path, sha, opts)
-        new_head = gitops.head_commit(path)
-        if new_head != sha:
-            raise gitops.GitError("checked out %s but expected %s" % (short(new_head), short(sha)), 1, "", "git_error")
-    return SyncResult(sid, UPDATED, change, commit=sha, path=dest)
+    return SyncResult(sid, UPDATED, change + _acquire(src, dest, sha, opts), commit=sha, path=dest)
 
 
 # ---------------------------------------------------------------------------
@@ -431,15 +408,11 @@ def _local_state(src: Dict[str, Any], path: str) -> Dict[str, Any]:
     out = {"commit": gitops.head_commit(path)}  # type: Dict[str, Any]
     if foreign:
         return dict(out, state=foreign[0], problem=foreign[1])
-    if gitops.update_unfinished(path):
-        return dict(out, state="interrupted")
     if out["commit"] is None:
         return dict(out, state="unreadable", problem="cannot read the checked-out commit of %s" % path)
-    same_folders = True
     if gitops.git_executable():  # without git the commit is still known, only not whether files were changed
         try:
             out["dirty_files"] = len(gitops.tracked_changes(path))
-            same_folders = _sparse_paths(src) == gitops.sparse_list(path)
         except gitops.GitError as exc:
             return dict(out, state="unreadable", problem=str(exc))
         if out["dirty_files"]:
@@ -447,7 +420,9 @@ def _local_state(src: Dict[str, Any], path: str) -> Dict[str, Any]:
     pin = src.get("pinned_commit")
     if not pin:
         return dict(out, state="unpinned")
-    return dict(out, state="off_pin" if out["commit"] != pin else ("at_pin" if same_folders else "other_folders"))
+    if out["commit"] != pin:
+        return dict(out, state="off_pin")
+    return dict(out, state="at_pin" if gitops.sparse_list(path) == catalog.sparse_folders(src) else "other_folders")
 
 
 def source_status(layout: Layout, src: Dict[str, Any], check_upstream: bool = False, retries: int = 2) -> Dict[str, Any]:

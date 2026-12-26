@@ -128,15 +128,14 @@ class GitOpsTests(unittest.TestCase):
         self.assertEqual(gitops.classify_error("fatal: unable to access 'x': SSL certificate problem: unable to get local issuer certificate"), "certificate")
         self.assertEqual(gitops.classify_error("fatal: cannot create directory at 'x': No space left on device"), "disk")
         self.assertEqual(gitops.classify_error("fetch-pack: unexpected disconnect while reading sideband packet"), "network")
+        self.assertEqual(gitops.classify_error("fatal: remote error: upload-pack: not our ref " + "f" * 40), "not_found")
         for status, kind in (("403", "auth"), ("404", "not_found"), ("429", "network"), ("500", "network"), ("503", "network")):
             self.assertEqual(gitops.classify_error("fatal: unable to access 'x': The requested URL returned error: " + status), kind, status)
 
     def test_an_error_message_is_the_line_that_says_what_went_wrong(self):
         self.assertEqual(gitops._reason("fatal: '/x' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\n"
                                         "Please make sure you have the correct access rights\nand the repository exists."), "'/x' does not appear to be a git repository")
-        self.assertEqual(gitops._reason("warning: w\nerror: The following untracked working tree files would be overwritten by checkout:\n\ta.js\n\tb.js\n"
-                                        "Please move or remove them before you switch branches.\nAborting"),
-                         "The following untracked working tree files would be overwritten by checkout: a.js b.js")
+        self.assertEqual(gitops._reason("warning: w\nerror: unable to write file a.js\nAborting"), "unable to write file a.js")
         self.assertEqual((gitops._reason("something else"), gitops._reason("")), ("something else", ""))
 
     def test_a_commit_id_has_forty_digits(self):

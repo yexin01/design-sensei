@@ -239,7 +239,8 @@ class BrokenPipeTests(helpers.TempDirTest):
         for number in range(400):  # more than fits into a pipe
             (self.tmp / ("page%d.html" % number)).write_text('<html lang="en"><img src="a.png"></html>', encoding="utf-8")
         argv = [sys.executable, ENTRY, "eval", str(self.tmp)]
-        proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(helpers.ROOT))
+        # unbuffered: from Python 3.14 on, reading one line would take in more than the report has
+        proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(helpers.ROOT), bufsize=0)
         proc.stdout.readline()
         proc.stdout.close()
         err = proc.stderr.read().decode("utf-8", "replace")
