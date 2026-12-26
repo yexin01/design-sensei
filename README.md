@@ -132,6 +132,7 @@ Downloaded files are data. The toolkit never runs their scripts, hooks or packag
 | `reduced_motion` | `respect` | `static_first` is stricter in `recommend` and `eval` |
 | `preferred_frameworks` | `[]` | a soft preference in `recommend` |
 | `performance_budget` | 200 KB JS, LCP 2500 ms, CLS 0.1, 1 WebGL canvas | `eval` can check only the canvas count; measure the rest in a browser |
+| `eval_exclude` | `[]` | globs of files `eval` leaves out; tests, stories, fixtures and generated files are left out anyway |
 | `source_acquisition_mode` | `on_demand` | or `full`, `offline` |
 | `output_detail` | `normal` | `brief`, `normal` or `full` text output |
 

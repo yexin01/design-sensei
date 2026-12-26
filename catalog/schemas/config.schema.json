@@ -48,6 +48,11 @@
       "description": "on_demand = sync a source when first needed; full = expect the whole library to be present; offline = never touch the network.",
       "enum": ["on_demand", "full", "offline"]
     },
+    "eval_exclude": {
+      "description": "Files `eval` leaves out, as globs relative to the project (one without a slash matches a name at any depth). Tests, stories, fixtures, mocks, generated and minified files are left out anyway.",
+      "type": "array", "uniqueItems": true, "maxItems": 100,
+      "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+    },
     "output_detail": {
       "description": "How much text `recommend` and `search` print: brief = ids and one line each; normal = trimmed, relative paths (default); full = verbose, absolute paths. The --detail flag wins.",
       "enum": ["brief", "normal", "full"]

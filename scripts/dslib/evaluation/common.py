@@ -26,6 +26,32 @@ def is_dom(node: Node, dialect: Optional[str]) -> bool:
     return name[0].islower() and "-" not in name and "." not in name and ":" not in name and name not in ("slot", "template")
 
 
+# Components that add no box or fill of their own; motion.div and friends are the element itself.
+_PASS_THROUGH = frozenset("Fragment React.Fragment Suspense React.Suspense StrictMode React.StrictMode AnimatePresence Link NavLink "
+                          "RouterLink NuxtLink router-link nuxt-link template slot svelte:fragment".split())
+_MOTION = re.compile(r"^(?:motion|m|animated)\.([a-z]\w*)$")
+
+
+def element_tag(node: Node, dialect: Optional[str]) -> Optional[str]:
+    """The HTML tag a node renders as; "" when it adds nothing; None for a component with styling of its own."""
+    if is_dom(node, dialect):
+        return node.lname
+    if not node.name or node.name in _PASS_THROUGH:
+        return ""
+    m = _MOTION.match(node.name)
+    return m.group(1) if m else None
+
+
+def closing(code: str, start: int, pair: str = "{}") -> int:
+    """Where the bracket that opens at or after ``start`` closes, in code whose strings are masked."""
+    depth = 0
+    for m in re.compile("[%s]" % re.escape(pair)).finditer(code, start):
+        depth += 1 if m.group() == pair[0] else -1
+        if depth <= 0:
+            return m.end()
+    return len(code)
+
+
 def literal_strings(expr: str) -> List[str]:
     return [_TEMPLATE_HOLE.sub(" ", m.group()[1:-1]) for m in strings_in(expr)]
 

@@ -19,6 +19,7 @@ text elements are counted and the count is reported.
 
 from __future__ import annotations
 
+import functools
 import itertools
 import posixpath
 import re
@@ -27,7 +28,7 @@ from typing import AbstractSet, Callable, Dict, List, NamedTuple, Optional, Sequ
 from .. import color as colour
 from .. import cssscan
 from ..htmlscan import Node
-from .common import InlineStyle, Selector, Compound, expand_is, font_size_px, inline_style, is_dom, matches, parse_selector, specificity, split_variants
+from .common import MAX_CANDIDATES, InlineStyle, Selector, Compound, element_tag, expand_is, font_size_px, inline_style, matches, parse_selector, specificity, split_variants
 from .context import Context, StyleEntry
 from .jsexpr import Classes, classes_of
 from .overlay import REPLACED, covered_elements, stretched_behind
@@ -37,7 +38,23 @@ _VAR = re.compile(r"var\(\s*(--[-\w]+)\s*")
 _ROOTS = {":root", "html", "body", "*", ":host", "@theme"}
 _HEADING_SIZES = {"h1": 32.0, "h2": 24.0, "h3": 18.72, "h4": 16.0, "h5": 13.28, "h6": 10.72, "small": 13.33}
 _BOLD = {"h1", "h2", "h3", "h4", "h5", "h6", "b", "strong", "th"}
-_EXEMPT_SELECTOR = re.compile(r":disabled|\.(?:is-)?disabled|\[(?:aria-)?disabled|::?(?:placeholder|selection|-webkit-)|\.sr-only|visually-hidden")
+# inactive controls, placeholders, hidden text, and things that are drawn rather than read
+_EXEMPT_SELECTOR = re.compile(r":disabled|\.(?:is-)?disabled|--disabled|\[(?:aria-|data-)?disabled|::?(?:placeholder|selection|-webkit-|-moz-)|\.sr-only|visually-hidden"
+                              r"|(?<![\w.#-])(?:hr|svg|path)(?![\w-])")
+_NOT_TEXT = re.compile(r"<|icon|logo|svg|image|avatar|emoji", re.IGNORECASE)  # an expression child that renders no words
+_LARGE = 24.0  # assumed for a size that cannot be worked out: only what fails even large text is then reported
+_SHORTHAND_SIZE = re.compile(r"(?:^|\s)(\d*\.?\d+(?:px|rem|pt))(?=\s|/|$)")
+
+
+def _declared_size(d: cssscan.Decl, variables: Dict[str, str], parent: float) -> Optional[float]:
+    """The size a ``font-size`` or ``font`` declaration gives text; None when it keeps the parent's."""
+    value = (resolve(d.value, variables) or "?").strip()
+    if d.prop == "font":
+        m = _SHORTHAND_SIZE.search(value)
+        value = m.group(1) if m else "?"
+    if value in ("inherit", "unset"):
+        return None
+    return font_size_px(value, parent) or _LARGE
 MAX_MATCH_ATTEMPTS = 2_000_000  # per project; text left unmatched beyond this is counted as not verified
 MAX_VARIABLE_COPIES = 2_000_000  # per document, of custom properties copied from element to element
 _GRADIENT = re.compile(r"gradient\(|url\(|image-set\(|element\(", re.IGNORECASE)
@@ -261,27 +278,6 @@ class _Style(object):
             setattr(self, name, getattr(parent, name) if parent is not None else None)
 
 
-def _linked_sheets(ctx: Context, document: SourceFile):
-    by_rel = {s.rel: s for s in ctx.sources}
-    used, external = [document], False
-    for node in document.scan.find("link"):
-        if "stylesheet" not in (node.static("rel") or "").lower():
-            continue
-        href = (node.static("href") or "").split("?")[0].split("#")[0]
-        if not href:
-            continue
-        if re.match(r"^(?:[a-z]+:)?//|^data:", href, re.IGNORECASE):
-            external = external or "fonts.googleapis" not in href
-            continue
-        rel = href.lstrip("/") if href.startswith("/") else posixpath.normpath(posixpath.join(posixpath.dirname(document.rel), href))
-        target = by_rel.get(rel) or by_rel.get("public/" + rel)
-        if target is None:
-            external = True  # styles we cannot see
-        else:
-            used.append(target)
-    return used, external
-
-
 # Utilities that start with text- or bg- and set no colour. Every other one is a colour we may not know.
 _TEXT_NEUTRAL = re.compile(r"^text-(?:left|center|right|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip|shadow(?:-.*)?|box-.*|\[clamp\(.*\)\])$")
 _TEXT_SIZE = re.compile(r"^(text-(?:xs|sm|base|lg|xl|[2-9]xl))(?:/.*)?$")
@@ -328,7 +324,7 @@ def _utility_decls(tokens: Sequence[str], line: int, css_classes: AbstractSet[st
             name = utility[5:]
             size = _TEXT_SIZE.match(utility)
             if name in TAILWIND:
-                add("color", TAILWIND[name])
+                add("color", "var(--color-%s, %s)" % (name, TAILWIND[name]))  # an @theme may redefine it
             elif size:
                 add("font-size", "%gpx" % _TEXT_SIZES[size.group(1)])
             elif name in ("current", "inherit"):
@@ -347,7 +343,7 @@ def _utility_decls(tokens: Sequence[str], line: int, css_classes: AbstractSet[st
         elif utility.startswith("bg-"):
             name = utility[3:]
             if name in TAILWIND:
-                add("background-color", TAILWIND[name])
+                add("background-color", "var(--color-%s, %s)" % (name, TAILWIND[name]))
             elif name == "clip-text":
                 add("background-clip", "text")
             elif name.startswith(("gradient", "linear", "radial", "conic", "[url")):
@@ -466,13 +462,19 @@ def _layer_order(sources: List[SourceFile], by_source: dict) -> Dict[str, int]:
     return order
 
 
+def _key(selector: Selector) -> Tuple[str, str]:
+    """What an element must have for the selector's last part to match it."""
+    last = selector.compounds[-1]
+    return ("#", next(iter(last.ids))) if last.ids else (".", next(iter(last.classes))) if last.classes else ("t", last.tag)
+
+
 class _Cascade(object):
     """The stylesheets of one page: their rules by what the last compound targets."""
 
     def __init__(self, sources: List[SourceFile], by_source: dict):
         entries = [e for s in sources for e in by_source.get(s.rel, ())]
         self.index = {}  # type: Dict[Tuple[str, str], List[_Rule]]
-        self.overlays = []  # type: List[Selector]  # elements whose ::before or ::after is painted over their whole box
+        self.overlays = {}  # type: Dict[Tuple[str, str], List[Selector]]  # elements whose ::before or ::after is painted over their whole box
         self.classes = set()  # type: set
         self.layers = _layer_order(sources, by_source)
         for order, entry in enumerate(entries):
@@ -489,7 +491,8 @@ class _Cascade(object):
                     if selector.compounds[-1].element:
                         decls = entry.rule.decls
                         if stretched_behind(decls, ()) and background_of(decls, {})[0] is not None:
-                            self.overlays.append(_relax(selector))
+                            found = _relax(selector)
+                            self.overlays.setdefault(_key(found), []).append(found)
                         continue
                     pseudos = {_pseudo_name(p) for c in selector.compounds for p in c.pseudos}
                     if pseudos & _STATE_PSEUDOS:
@@ -497,10 +500,8 @@ class _Cascade(object):
                     certain = "+" not in selector.combinators and "~" not in selector.combinators and pseudos <= set(_EVALUATED)
                     if not certain:
                         selector = _relax(selector)
-                    last = selector.compounds[-1]
-                    key = ("#", next(iter(last.ids))) if last.ids else (".", next(iter(last.classes))) if last.classes else ("t", last.tag)
                     above = frozenset(name for compound in selector.compounds[:-1] for name in compound.classes)
-                    self.index.setdefault(key, []).append(_Rule(weight, order, selector, entry, above, certain, layer, given))
+                    self.index.setdefault(_key(selector), []).append(_Rule(weight, order, selector, entry, above, certain, layer, given))
         self.variables = root_variables(entries)
         self.entries = entries
         # Tailwind 4 puts utilities in a cascade layer, so unlayered rules beat them
@@ -530,7 +531,8 @@ def _matched_decls(cascade: _Cascade, matched: List[Tuple[_Rule, bool]]) -> list
 def _document_pass(ctx: Context, document: SourceFile, by_source: dict, report: _Reporter, used_entries: set, budget: List[int], cache: dict,
                    unseen: bool) -> None:
     """``unseen``: the project loads styles that cannot be read here (another package's stylesheet or plugin)."""
-    sources, external = _linked_sheets(ctx, document)
+    loaded, external = ctx.linked(document)
+    sources = [s for s in loaded if s is document or s.is_style]
     key = tuple(s.rel for s in sources)
     if key not in cache:  # pages that share their stylesheets share one index
         cache[key] = _Cascade(sources, by_source)
@@ -550,6 +552,11 @@ def _document_pass(ctx: Context, document: SourceFile, by_source: dict, report: 
         if found is None:
             found = class_sets[id(element)] = frozenset(ctx.tokens(element))
         return found
+
+    if next(document.scan.find("body"), None) is None:  # the browser makes one, and body rules apply to it
+        body = Node("body", 1, None)
+        given = _matched_decls(cascade, [(r, r.certain) for r in cascade.index.get(("t", "body"), ()) if matches(body, r.selector, frozenset(), class_set)])
+        base = _compute(body, base, [(item[4], item[5]) for item in sorted(given, key=lambda item: item[:4])], False, copies)
 
     stretched = set()  # type: set
     overlaid = set()  # type: set  # elements under their own ::before/::after
@@ -607,7 +614,7 @@ def _document_pass(ctx: Context, document: SourceFile, by_source: dict, report: 
             style.scheme = scheme_of(own_scheme[-1:])
         if not style.hidden and stretched_behind([d for d, _ in ordered], classes):
             stretched.add(id(node))
-        if any(matches(node, selector, classes, class_set) for selector in cascade.overlays):
+        if any(matches(node, selector, classes, class_set) for key_ in keys for selector in cascade.overlays.get(key_, ())[:MAX_CANDIDATES]):
             overlaid.add(id(node))
         if style.hidden or id(node) in exempt or not any(re.search(r"[^\W_]", text) for text, _ in node.texts):
             continue
@@ -663,9 +670,8 @@ def _compute(node: Node, parent: _Style, decls, foreign: bool, copies: List[int]
                 style.color, style.color_at = parent.color, parent.color_at
             else:
                 style.color, style.color_at = parse(d.value, style.variables), (source, d.line)
-        elif d.prop == "font-size":
-            size = font_size_px(resolve(d.value, style.variables) or "", parent.size)
-            style.size = size if size is not None else style.size
+        elif d.prop in ("font-size", "font"):
+            style.size = _declared_size(d, style.variables, parent.size) or parent.size
         elif d.prop == "font-weight":
             style.weight = _weight(value, parent.weight)
         elif d.prop == "opacity":
@@ -708,8 +714,8 @@ def _rule_metrics(entry: StyleEntry, variables: Dict[str, str]) -> Tuple[float, 
     size = _HEADING_SIZES.get(last.tag, 16.0)
     weight = 700 if last.tag in _BOLD else 400
     for d in entry.rule.decls:
-        if d.prop == "font-size":
-            size = font_size_px(resolve(d.value, variables) or "", 16.0) or size
+        if d.prop in ("font-size", "font"):
+            size = _declared_size(d, variables, 16.0) or size
         elif d.prop == "font-weight":
             weight = _weight(d.value, weight)
     return size, weight
@@ -744,7 +750,7 @@ def _unseen_styles(ctx: Context) -> bool:
     return False
 
 
-def _background_utilities(ctx: Context) -> Tuple[set, bool]:
+def _background_utilities(ctx: Context, variables: Dict[str, str]) -> Tuple[set, bool]:
     """Backgrounds elements get from somewhere the stylesheets do not list: (colours that can be read, anything else)."""
     decls = _utility_decls(sorted({split_variants(token)[1] for token in ctx.all_tokens()}), 0)
     for _, node in ctx.nodes():
@@ -754,7 +760,7 @@ def _background_utilities(ctx: Context) -> Tuple[set, bool]:
     for d in decls:
         if d.prop not in _BG_PROPS:
             continue
-        kind, value, _ = background_of([d], {})
+        kind, value, _ = background_of([d], variables)
         if kind == "color" and value.a == 1:
             colours.add(value)
         elif kind is not None:
@@ -768,9 +774,16 @@ _KEYWORDS = frozenset(["inherit", "currentcolor", "initial", "unset", "revert", 
 def _rule_pass(ctx: Context, report: _Reporter, used_entries: set, unseen: bool) -> None:
     variables = root_variables(ctx.entries)
     scheme = combined(*page_scheme(ctx.entries))
-    page = None  # type: Optional[colour.Color]
-    backgrounds, imagery = _background_utilities(ctx)
-    imagery = imagery or unseen
+    pages = {}  # type: Dict[str, colour.Color]  # the page background of each package
+    backgrounds, imagery = _background_utilities(ctx, variables)
+
+    @functools.lru_cache(maxsize=None)
+    def package(rel: str) -> str:
+        parts = rel.split("/")[:-1]
+        while parts and not ctx.project.base.joinpath(*parts, "package.json").is_file():
+            parts.pop()
+        return "/".join(parts)
+    imagery = imagery or unseen or ctx.project.partial
     for entry in ctx.entries:
         if entry.keyframes():
             continue
@@ -781,7 +794,7 @@ def _rule_pass(ctx: Context, report: _Reporter, used_entries: set, unseen: bool)
             if entry.is_base():
                 backgrounds.add(value)
                 if any(s in ("body", "html", ":root") for s in entry.rule.selectors):
-                    page = value
+                    pages[package(entry.source.rel)] = value
     for entry in ctx.entries:
         if entry.keyframes() or not entry.is_base() or id(entry.rule) in used_entries:
             continue
@@ -811,7 +824,8 @@ def _rule_pass(ctx: Context, report: _Reporter, used_entries: set, unseen: bool)
         report.scheme = scheme_of(own_scheme) if own_scheme and not all(_plain_root(parse_selector(s)) for s in selectors) else scheme
         if kind == "color" and bg.a == 1:
             report.check(fg, bg, size, weight, entry.source, fg_decl.line, where)
-        elif kind is None and page is not None:
+        elif kind is None and package(entry.source.rel) in pages:
+            page = pages[package(entry.source.rel)]
             on_page = any(s in ("body", "html", ":root") for s in selectors)
             shown = colour.composite(fg, page) if fg.a < 1 else fg
             fails_everywhere = not imagery and all(colour.contrast_ratio(shown, b) < required_ratio(size, weight) for b in backgrounds)
@@ -822,22 +836,6 @@ def _rule_pass(ctx: Context, report: _Reporter, used_entries: set, unseen: bool)
 
 
 # --- pass 3: utility classes and inline styles outside documents ---------------
-
-# Components that add no box or fill of their own; motion.div and friends are the element itself.
-_PASS_THROUGH = frozenset("Fragment React.Fragment Suspense React.Suspense StrictMode React.StrictMode AnimatePresence Link NavLink "
-                          "RouterLink NuxtLink router-link nuxt-link template slot svelte:fragment".split())
-_MOTION = re.compile(r"^(?:motion|m|animated)\.([a-z]\w*)$")
-
-
-def _element_tag(node: Node, dialect: Optional[str]) -> Optional[str]:
-    """The HTML tag a node renders as; "" when it adds nothing; None for a component with styling of its own."""
-    if is_dom(node, dialect):
-        return node.lname
-    if not node.name or node.name in _PASS_THROUGH:
-        return ""
-    m = _MOTION.match(node.name)
-    return m.group(1) if m else None
-
 
 _ATTRIBUTE = re.compile(r"^([^~|^$*=]+)(?:([~|^$*]?=)(.*))?$")
 _BOUND_PREFIXES = (":", "v-bind:", "x-bind:", "bind:", "[attr.", "[")
@@ -908,7 +906,7 @@ class _Paint(NamedTuple):
 def _paint(ctx: Context, node: Node, source: SourceFile, sheets: _ProjectStyles) -> _Paint:
     written = classes_of(node)
     style = inline_style(node)
-    tag = _element_tag(node, source.dialect)
+    tag = element_tag(node, source.dialect)
     every = set(written.definite) | set(written.conditional)
     inline = style.decls + _computed_decls(style, node.line)
     decls = _utility_decls(written.definite, node.line, sheets.classes) + _possible_decls(written, node.line, sheets.classes) + inline
@@ -949,7 +947,7 @@ def _component_pass(ctx: Context, report: _Reporter) -> None:
         paint = _painter(ctx, source, sheets)
         covered = _component_cover(ctx, source, paint, variables)
         for node in source.scan.nodes:
-            if not (node.texts or node.exprs) or _exempt(node, source.dialect):
+            if not (node.texts or any(not _NOT_TEXT.search(e) for e, _ in node.exprs)) or _exempt(node, source.dialect):
                 continue
             own = paint(node)
             fg_decl = next((d for d in reversed(own.decls) if d.prop == "color"), None)

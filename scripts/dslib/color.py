@@ -80,6 +80,9 @@ def _split_top(text: str) -> List[str]:
     return [p.strip() for p in parts]
 
 
+_HUGE = 1e6  # far beyond any channel or angle; larger numbers overflow the matrix maths
+
+
 def _number(token: str, percent_of: float) -> Optional[float]:
     """A number or percentage (``100%`` = ``percent_of``); ``none`` is 0."""
     if token.lower() == "none":
@@ -89,6 +92,8 @@ def _number(token: str, percent_of: float) -> Optional[float]:
         return None
     value = float(m.group(1))
     unit = (m.group(2) or "").lower()
+    if not abs(value) <= _HUGE:
+        return None
     if unit == "%":
         return value * percent_of / 100.0
     return value if not unit else None
@@ -101,6 +106,8 @@ def _hue(token: str) -> Optional[float]:
     if not m:
         return None
     value = float(m.group(1))
+    if not abs(value) <= _HUGE:
+        return None
     unit = (m.group(2) or "deg").lower()
     scale = {"deg": 1.0, "grad": 0.9, "rad": 180.0 / math.pi, "turn": 360.0}.get(unit)
     return None if scale is None else (value * scale) % 360.0
@@ -133,13 +140,13 @@ def parse_color(text: str) -> Optional[Color]:
     if not m:
         return None
     name, body = m.group(1).lower(), m.group(2).strip()
-    if name == "light-dark":
+    if name == "light-dark" and "light-dark(" not in body.lower():  # nesting says nothing more and recurses without end
         parts = _split_top(body)
         light, dark = (parse_color(parts[0]), parse_color(parts[1])) if len(parts) == 2 else (None, None)
         if light is None or dark is None:
             return None
         return light if light == dark else light._replace(dark=dark)
-    if "(" in body or body.lower().startswith("from "):
+    if name == "light-dark" or "(" in body or body.lower().startswith("from "):
         return None  # var(), calc() and relative colours depend on context
     alpha = 1.0
     if "/" in body:

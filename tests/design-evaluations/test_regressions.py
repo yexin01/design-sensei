@@ -6,10 +6,13 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests import helpers
 from tests.helpers import ROOT, make_source
 import design_eval as de
+from dslib.evaluation import colors, performance
+from dslib.evaluation import project as project_module
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -457,6 +460,22 @@ class B11Provenance(Base):
                 site = self.site(dict(files, **{"a.js": self.CREDIT}), name="named%d" % number)
                 self.assertNotIn("PROV-001", self.codes(site))
 
+    def test_a_notice_and_a_package_file_at_the_project_root_count_for_what_is_below(self):
+        root = self.site({"THIRD_PARTY_NOTICES.md": "alpha", "src/a.js": self.CREDIT, "package.json": '{"dependencies": {"gsap": "3"}}',
+                          "src/b.js": "export const b = 1\n"}, name="repo")
+        (root / ".git").mkdir()
+        for target in (root / "src", root / "src" / "a.js"):
+            with self.subTest(target.name):
+                self.assertEqual(self.codes(target) & {"PROV-001", "PROV-003"}, {"PROV-003"})
+
+    def test_an_id_that_is_an_ordinary_word_needs_the_repository_or_the_full_name(self):
+        self.sources = {"motion": make_source("motion", name="Motion"), "fancy": make_source("fancy", name="Fancy Components")}
+        words = "// colours based on motion preferences\n// Copied from fancy lighting\n// derived from motion output\n"
+        self.assertNotIn("PROV-001", self.codes(self.site({"a.js": words}, name="w")))
+        for n, credit in enumerate(("// adapted from example/motion", "// adapted from Fancy Components", "// ported from https://github.com/example/fancy")):
+            with self.subTest(credit):
+                self.assertIn("PROV-001", self.codes(self.site({"a.js": credit + "\n"}, name="c%d" % n)))
+
     def test_dependency_and_import_evidence(self):
         site = self.site({"a.js": "import gsap from 'gsap';\ngsap.to('.x', {x: 1});\n"})
         self.assertIn("PROV-003", self.codes(site))
@@ -480,6 +499,311 @@ class B12Inputs(Base):
         self.assertEqual(data["skipped"]["over_file_limit"], 5)
         self.assertIn("TECH-006", [f["code"] for f in data["findings"]])
         self.assertIn("600 of 605", self.cli(str(site))[1])
+
+
+class TruncatedScans(Base):
+    """A scan that is cut short must not report as missing what it did not read."""
+
+    FILES = dict({"src/C%02d.jsx" % i: 'export const C = () => <img className="logo" src="a.png" alt="" />\n' for i in range(20)},
+                 **{"z/last.css": ".logo { height: 32px }\n@media (prefers-reduced-motion: reduce) { * { animation: none !important } }",
+                    "a.jsx": "export const A = () => <b className='animate-spin'>x</b>\n", "pages/index.html": "<p>x</p>"})
+
+    def test_stylesheets_and_documents_are_read_before_the_cap_applies(self):
+        with mock.patch.object(project_module, "MAX_FILES", 5):
+            project = de.load_project(self.site(self.FILES))
+        self.assertEqual({s.rel for s in project.sources} & {"z/last.css", "pages/index.html"}, {"z/last.css", "pages/index.html"})
+        self.assertTrue(project.partial)
+        self.assertFalse(project.partial_styles)
+
+    def test_nothing_is_reported_as_missing_from_a_cut_off_project(self):
+        css = "".join(".c%d { width: 300px; }\n" % i for i in range(6))
+        site = self.site({"a.css": css, "page.html": "<!doctype html><html lang=en><head><title>t</title><meta name=viewport content=x></head></html>",
+                          "b.jsx": "export default () => <div className='md:flex' />"})
+        self.assertNotIn("RESP-002", self.codes(site))
+        with mock.patch.object(project_module, "MAX_FILES", 2):
+            self.assertEqual(self.codes(site) - {"TECH-006", "A11Y-009"}, set())
+            self.assertIn("rules that need every file were not run", self.cli(str(site))[1])
+
+    def test_a_stylesheet_that_was_not_read_leaves_coverage_unknown(self):
+        site = self.site({"a.css": ".a{animation: spin 1s infinite}", "big.css": "/*" + "x" * 700000 + "*/"})
+        self.assertEqual(self.codes(site), {"TECH-006"})
+
+
+class BudgetsBelongToOnePage(Base):
+    PAGE = "<!doctype html><html lang=en><head><title>t</title><meta name=viewport content='width=device-width'>%s</head><body><h1>t</h1>%s</body></html>"
+    FACES = ".%s{font-family:%s} .%s2{font-family:%s}"
+
+    def test_the_parts_of_a_project_are_not_added_up(self):
+        link = "<link rel=stylesheet href=%s><script src=%s></script>"
+        gl = "const c = document.querySelector('canvas');\nconst gl = c.getContext('webgl2');\n"
+        site = {"a.html": self.PAGE % (link % ("a.css", "a.js"), "<canvas></canvas>"), "a.css": self.FACES % ("a", "Lora", "a", "Karla"), "a.js": gl,
+                "b.html": self.PAGE % (link % ("b.css", "b.js"), "<canvas></canvas>"), "b.css": self.FACES % ("b", "Manrope", "b", "Fraunces"), "b.js": gl}
+        self.assertEqual(self.codes(self.site(site)) & {"TYPO-001", "PERF-004"}, set())
+
+    def test_one_page_with_what_it_links_is_one_budget(self):
+        link = "<link rel=stylesheet href=a.css><link rel=stylesheet href=b.css><script src=a.js></script><script src=b.js></script>"
+        gl = "const c%d = document.querySelector('canvas');\nconst gl = c%d.getContext('webgl2');\n"
+        site = {"a.html": self.PAGE % (link, "<canvas></canvas>"), "a.css": self.FACES % ("a", "Lora", "a", "Karla"), "a.js": gl % (1, 1),
+                "b.css": self.FACES % ("b", "Manrope", "b", "Fraunces"), "b.js": gl % (2, 2)}
+        self.assertEqual(self.codes(self.site(site, name="one")) & {"TYPO-001", "PERF-004"}, {"TYPO-001", "PERF-004"})
+
+    def test_a_probe_a_type_import_and_a_renderer_with_its_context_are_one_canvas_at_most(self):
+        js = ("import type { WebGLRendererParameters } from 'three';\nimport * as THREE from 'three';\n"
+              "export const ok = !!document.createElement('canvas').getContext('webgl2');\n"
+              "const context = canvas.getContext('webgl2');\nnew THREE.WebGLRenderer({ canvas, context });\n")
+        self.assertNotIn("PERF-004", self.codes(self.site({"a.js": js})))
+
+    def test_a_shared_sheet_is_reported_once(self):
+        link = "<link rel=stylesheet href=s.css>"
+        css = "".join(".c%d{z-index:%d}" % (i, 1000 + i) for i in range(5))
+        site = self.site({"a.html": self.PAGE % (link, ""), "b.html": self.PAGE % (link, ""), "s.css": css})
+        self.assertEqual([f.code for f in self.findings(site)].count("ART-004"), 1)
+
+
+class FocusOutlines(Base):
+    QUIET = {
+        "a target only scripts focus": {"a.css": "#main:focus { outline: none } main:focus-visible { outline: 0 } h2:focus { outline: none }"},
+        "a container nobody tabs to": {"a.css": ".modal { outline: none } .panel:hover { outline: 0 }"},
+        "a highlighted item": {"a.css": ".menu-item { outline: none } .menu-item[data-highlighted] { background: #eee }"},
+        "a mixin draws it": {"a.scss": ".btn:focus-visible { @include focus-ring; } .btn { outline: none }"},
+        "a wrapper the field sits in": {"a.css": ".search button { outline: none } .search:focus-within { border-color: blue }"},
+        "a component": {"a.jsx": 'const A = () => <Dialog.Content className="outline-none">x</Dialog.Content>'},
+        "not focusable": {"a.jsx": 'const A = () => <div className="outline-none" tabIndex={-1}><span className="outline-none">x</span></div>'},
+        "a state the library sets": {"a.jsx": 'const A = () => <button className="outline-none data-[highlighted]:bg-neutral-100">x</button>'},
+        "a wrapper utility": {"a.jsx": 'const A = () => <div className="focus-within:ring-2"><input aria-label="a" className="outline-none" /></div>'},
+        "a peer": {"a.jsx": 'const A = () => <label><input className="peer outline-none" /><span className="peer-focus-visible:ring-2">x</span></label>'},
+        "a child": {"a.jsx": 'const A = () => <button className="group outline-none"><span className="group-focus:underline">x</span></button>'},
+        "classes from a helper": {"a.jsx": 'const A = () => <button className={cn(buttonVariants({ size }), "outline-none")}>x</button>'},
+    }
+    LOUD = {
+        "a button class": {"a.css": ".btn { outline: none }"},
+        "a styled button": {"a.tsx": "const Go = styled.button`\n  outline: none;\n`;\nexport default () => <Go>go</Go>;\n"},
+        "a reset": {"a.css": "*:focus { outline: none }"},
+        "a native control": {"a.jsx": 'const A = () => <button className="outline-none rounded">x</button>'},
+        "a motion element": {"a.jsx": 'const A = () => <motion.a href="/x" className="focus:outline-none">x</motion.a>'},
+    }
+
+    def test_only_reports_what_someone_could_tab_to_and_nothing_else_draws(self):
+        for expected, cases in ((False, self.QUIET), (True, self.LOUD)):
+            for number, (label, files) in enumerate(cases.items()):
+                with self.subTest(label):
+                    found = [f for f in self.findings(self.site(files, name="f%d%d" % (expected, number))) if f.code == "A11Y-002"]
+                    self.assertEqual(bool(found), expected, [f.message for f in found])
+                    self.assertNotIn("__styled", " ".join(f.message for f in found))
+
+
+class ImagesAndRenderers(Base):
+    def codes_of(self, files, name):
+        return self.codes(self.site(files, name=name))
+
+    def test_an_image_whose_box_is_or_may_be_held_is_not_reported(self):
+        page = "const A = () => (%s)"
+        quiet = {"module class": page % "<img src=a className={styles.cover} />", "unknown class": '<img src=a class="cover">',
+                 "out of flow": page % '<div className="relative aspect-video"><img src=a className="absolute inset-0 object-cover" /></div>',
+                 "framed": page % "<figure style={{ aspectRatio: '4 / 3' }}><Suspense fallback={<img src=a />}><Scene /></Suspense></figure>",
+                 "framing component": page % "<AspectRatio ratio={2}><img src=a /></AspectRatio>",
+                 "fixed height": page % '<img src=a className="h-8" />', "from the parent": page % '<div className="[&_img]:size-10"><img src=a /></div>',
+                 "rule on the box": "<style>.tile{aspect-ratio:1}</style><div class=tile><img src=a></div>",
+                 "angular bindings": "<img [src]='u' [width]='w' [height]='h' [alt]='a'>", "server attributes": "<img src=a {{ image_attributes }}>",
+                 "hidden": "<img src=a hidden>"}
+        for number, (label, text) in enumerate(quiet.items()):
+            with self.subTest(label):
+                name = "a.jsx" if text.startswith("const") else "a.html"
+                self.assertFalse(self.codes_of({name: text}, "q%d" % number) & {"PERF-001", "A11Y-001"} - ({"A11Y-001"} if label != "angular bindings" else set()))
+        for number, text in enumerate(("<img src=a>", '<div class="rounded-lg"><img src=a class="w-full"></div>', "<style>.x{color:red}</style><p class=x><img class=x src=a></p>")):
+            with self.subTest(text):
+                self.assertIn("PERF-001", self.codes_of({"a.html": text}, "l%d" % number))
+
+    def test_a_logo_is_not_the_hero(self):
+        page = "<!doctype html><title>t</title><main><img src=/logo.svg class=hero-logo width=900 height=90 loading=lazy></main>"
+        self.assertFalse(self.codes_of({"index.html": page}, "logo") & {"PERF-009", "PERF-010"})
+
+    def test_the_pixel_ratio_matters_only_where_a_renderer_is_sized_by_it(self):
+        quiet = ("const crisp = window.devicePixelRatio > 1;", "const c = el.getContext('2d'); c.width = w * devicePixelRatio;",
+                 "renderer.setPixelRatio(Math.min(devicePixelRatio, 2));", "const s = 'renderer.setPixelRatio(devicePixelRatio)';")
+        loud = ("// Math.min(devicePixelRatio, 2) would be better\nrenderer.setPixelRatio(devicePixelRatio);",
+                "renderer.setPixelRatio(window.devicePixelRatio || 1);", "const dpr = window.devicePixelRatio || 1;\nrenderer.setPixelRatio(dpr);",
+                "export default () => <Canvas dpr={window.devicePixelRatio} />;",
+                "const gl = canvas.getContext('webgl');\ncanvas.width = innerWidth * devicePixelRatio;")
+        for expected, cases in ((False, quiet), (True, loud)):
+            for number, text in enumerate(cases):
+                with self.subTest(text):
+                    self.assertEqual("PERF-006" in self.codes_of({"a.jsx": text}, "p%d%d" % (expected, number)), expected)
+
+    def test_a_font_url_is_judged_only_when_all_of_it_is_written(self):
+        link = "<link rel=stylesheet href='https://fonts.googleapis.com/css2?family=Lora%s'>"
+        for number, (tail, expected) in enumerate((("&display=block", False), ("&display=swap", False), ("&{{ extra }}", False), ("", True))):
+            with self.subTest(tail):
+                self.assertEqual("PERF-008" in self.codes_of({"a.html": link % tail}, "u%d" % number), expected)
+
+
+class MatchingWork(Base):
+    def calls(self, module, html):
+        counted = []
+        real = module.matches
+        with mock.patch.object(module, "matches", lambda *a: counted.append(1) or real(*a)):
+            self.findings(self.site({"a.html": "<!doctype html><title>t</title>" + html}, name="w%d" % len(html)))
+        return len(counted)
+
+    def test_images_times_sizing_rules_is_bounded(self):
+        rules = "<style>%s</style>" % "".join(".d%d img{height:1px}" % i for i in range(1000))
+        self.assertLess(self.calls(performance, rules + "<img src=a>" * 1000), 1000)
+
+    def test_elements_times_overlay_rules_is_bounded(self):
+        rules = "<style>%s</style>" % "".join(".a%d::before{content:'';position:absolute;inset:0;background:red}" % i for i in range(1000))
+        self.assertLess(self.calls(colors, rules + "<div>x</div>" * 1000), 1000)
+
+
+class StructureAndFrameworkSyntax(Base):
+    PAGE = "<!doctype html><html lang=en><head><title>t</title><meta name=viewport content='width=device-width%s'></head><body>%s</body></html>"
+
+    def check(self, rule, quiet, loud):
+        for expected, cases in ((False, quiet), (True, loud)):
+            for number, (name, text) in enumerate(cases):
+                with self.subTest(rule=rule, text=text):
+                    self.assertEqual(rule in self.codes(self.site({name: text}, name="%s%d%d" % (rule, expected, number))), expected)
+
+    def page(self, body, viewport=""):
+        return ("index.html", self.PAGE % (viewport, body))
+
+    def test_documents(self):
+        shell = "<!doctype html><html lang=en><head><title>t</title></head><body><noscript>You need JavaScript to run this app.</noscript><div id=root></div></body></html>"
+        self.check("A11Y-009", [("index.html", shell)], [self.page("<p>one two three four</p>")])
+        self.check("A11Y-008", [self.page("<h1 class='md:hidden'>a</h1><h1 class='hidden md:block'>a</h1>"), self.page("<h1 v-if=x>a</h1><h1 v-else>b</h1>"),
+                                self.page("<h1>a</h1><noscript><h1>b</h1></noscript>")], [self.page("<h1>a</h1><h1>b</h1>")])
+        self.check("A11Y-005", [self.page("<h1>t</h1>", ", maximum-scale=5"),
+                                ("layout.tsx", "export const viewport = { width: 'device-width' };\nconst map = { maximumScale: 1 };\n")],
+                   [self.page("<h1>t</h1>", ", maximum-scale=1.5"), ("layout.tsx", "export const viewport = { maximumScale: 1 };\n")])
+        self.check("A11Y-010", [("a.jsx", "const A = () => <><h1>a</h1><h2>b</h2></>;\nconst B = () => <div><h3>c</h3></div>;\n")],
+                   [("a.jsx", "const A = () => <div><h1>a</h1><h3>b</h3></div>;\n")])
+
+    def test_controls_and_media(self):
+        self.check("A11Y-011", [self.page("<input type=file class=hidden>"), self.page("<input type=file style='display:none'>"),
+                                self.page("<input type=text name=website tabindex=-1 autocomplete=off>")], [self.page("<input type=file>")])
+        self.check("A11Y-007", [self.page("<audio autoplay muted src=a></audio>")], [self.page("<audio autoplay src=a></audio>")])
+        video = "<video autoplay muted loop src=a></video>"
+        self.check("A11Y-017", [self.page(video + "<button aria-label='Pause video'></button>")], [self.page(video + "<button>Share</button>")])
+        self.check("TECH-001", [("a.js", "const debuggerOn = 1; foo(debugger_);\n")], [("a.js", "if (x) debugger;\n")])
+
+    def test_framework_syntax(self):
+        self.check("A11Y-001", [("a.jsx", "const A = () => <img src={a} aria-hidden />;\n"), ("b.jsx", "const A = () => <img src={a} aria-hidden={true} />;\n")],
+                   [("a.jsx", "const A = () => <img src={a} aria-hidden={false} />;\n")])
+        self.check("A11Y-004", [("a.html", '<div role=button tabindex=0 x-on:click="go()" x-on:keydown.enter="go()">x</div>'),
+                                ("b.html", '<div role=button tabindex=0 (click)="go()" (keydown.enter)="go()">x</div>'),
+                                ("a.jsx", "const A = () => <mesh onClick={go}><group onClick={go} /></mesh>;\n")],
+                   [("a.html", '<div (click)="go()">x</div>'), ("a.jsx", "const A = () => <span onClick={go}>x</span>;\n")])
+        self.check("A11Y-013", [("a.jsx", 'const A = () => <Item render={<a href="/x" />}>Title</Item>;\n')], [("a.jsx", 'const A = () => <p><a href="/x" /></p>;\n')])
+
+
+class FontShorthand(Base):
+    def test_the_family_is_what_follows_the_size(self):
+        css = (":root{--d:'Archivo Narrow';--w:700}.a{font:var(--w) clamp(7rem,17vw,15rem)/0.9 var(--d)}.b{font:1rem / 1.5 Inter}"
+               ".c{font-family:Georgia}.e{font-family:'Inter Variable'}.f{font-family:KaTeX_Main}.g{font:var(--size) Lobster}")
+        self.assertNotIn("TYPO-001", self.codes(self.site({"a.css": css}, name="three")))
+        more = self.findings(self.site({"a.css": css + ".h{font:italic 12px/1 'Fira Code'}"}, name="four"))
+        message = next(f.message for f in more if f.code == "TYPO-001")
+        self.assertIn(": Archivo Narrow, Fira Code, Georgia, Inter", message)
+
+
+class FilledByAScript(Base):
+    def test_an_empty_control_a_script_writes_into_is_not_judged(self):
+        page = ("<!doctype html><html lang=en><head><title>t</title><meta name=viewport content='width=device-width'></head><body><h1>t</h1>"
+                '<button type=button id=past></button>\n<a href=/x id=more></a>\n<button><span id=label></span></button><script src=app.js></script></body></html>')
+        js = ('const past = document.getElementById("past"); past.textContent = "Show finished";\n'
+              'document.querySelector("#more").textContent = "More"; document.querySelector("#label").textContent = "Go";\n')
+        self.assertFalse(self.codes(self.site({"index.html": page, "app.js": js}, name="named")) & {"A11Y-012", "A11Y-013"})
+        for number, script in enumerate(("const passed = 1;\n", 'log("the past");\n')):
+            found = [f.code for f in self.findings(self.site({"index.html": page, "app.js": script}, name="not%d" % number))]
+            self.assertEqual([found.count("A11Y-012"), found.count("A11Y-013")], [2, 1])
+
+
+class ResponsiveContext(StructureAndFrameworkSyntax):
+    def test_fields_scrollers_and_screens(self):
+        self.check("RESP-004", [("a.jsx", 'const A = () => <input className="text-sm max-md:text-base" />;\n'),
+                                ("a.jsx", 'const A = () => <input className="text-sm any-pointer-coarse:text-base" />;\n'),
+                                ("a.css", "input { font-size: 14px } @media (max-width: 40rem) { input { font-size: 16px } }")],
+                   [("a.css", "input { font-size: 14px } @media (min-width: 60rem) { input { font-size: 16px } }"), ("a.jsx", 'const A = () => <input className="text-sm" />;\n')])
+        self.check("RESP-006", [("a.css", ".scroll { overflow-x: auto } .wide { width: 1000px }"), ("a.css", "table { width: 900px }")], [("a.css", ".wide { width: 1000px }")])
+        self.check("RESP-003", [("a.jsx", 'const A = () => <div className="min-h-screen min-h-dvh" />;\n')], [("a.jsx", 'const A = () => <div className="min-h-screen" />;\n')])
+        self.check("RESP-002", [("a.css", "".join(".c%d { width: 300px; }" % i for i in range(9)))], [self.page("<h1>t</h1><style>.a{width:300px}</style>")])
+
+    def test_a_head_that_something_else_fills_is_not_judged(self):
+        bare = "<!doctype html><html lang=en><head>%s</head><body><h1>t</h1></body></html>"
+        partial = '<html lang="ar">\n<body><p>x</p></body></html>\n'
+        for rule in ("RESP-001", "A11Y-006"):
+            self.check(rule, [("index.astro", "<html lang=en><head><BaseHead/></head><body><h1>t</h1></body></html>"), ("a.ejs.html", bare % '<%- include("meta") %>'),
+                              ("a.html", bare % '{% include "meta.html" %}'), ("a.html", partial)], [("a.html", bare % "<meta charset=utf-8>")])
+
+
+class ContrastThatCannotBeKnown(Base):
+    def contrast(self, files, name):
+        return [f.message for f in self.findings(self.site(files, name=name)) if f.code == "A11Y-016"]
+
+    def test_quiet(self):
+        head = "<!doctype html><html lang=en><title>t</title>"
+        cases = {
+            "a page without a body tag": {"index.html": head + "<style>body{background:#101516;color:#edf2eb}button{background:#192122;color:inherit}</style><button>Play</button>"},
+            "an icon child": {"a.jsx": 'const A = () => <button className="bg-white text-gray-300">{t.icon}</button>;\n'},
+            "another package's page": {"apps/docs/package.json": "{}", "apps/docs/app.css": "body{background:#000}", "apps/web/package.json": "{}",
+                                       "apps/web/card.css": "body{margin:0}.card-title{color:#222}"},
+            "a size that cannot be worked out": {"a.css": ".a{color:#888;background:#fff;font-size:6vw}.b{color:#888;background:#fff;font-size:x-large}"
+                                                          ".c{color:#888;background:#fff;font:700 2rem/1.1 serif}.d{color:#888;background:#fff;font-size:calc(2rem + 1vw)}"},
+            "not text": {"a.css": "hr{color:#ddd;background:#fff}svg.logo{color:#ddd;background:#fff}.btn--disabled{color:#ddd;background:#fff}"
+                                  "[data-disabled]{color:#ddd;background:#fff}::-moz-placeholder{color:#ddd;background:#fff}"},
+            "a redefined palette": {"a.css": '@import "tailwindcss";\n@theme { --color-gray-400: #222222; }\n', "a.jsx": 'const A = () => <p className="bg-white text-gray-400">x</p>;\n'},
+        }
+        for number, (label, files) in enumerate(cases.items()):
+            with self.subTest(label):
+                self.assertEqual(self.contrast(files, "q%d" % number), [])
+
+    def test_still_reported(self):
+        cases = ({"index.html": "<!doctype html><title>t</title><style>body{background:#101516}p{color:#333}</style><p>x</p>"},
+                 {"a.css": ".a{color:#ccc;background:#fff;font-size:6vw}"}, {"a.jsx": 'const A = () => <p className="bg-white text-gray-400">{label}</p>;\n'},
+                 {"web/package.json": "{}", "web/app.css": "body{background:#000}", "web/card.css": ".card-title{color:#222}"})
+        for number, files in enumerate(cases):
+            with self.subTest(number):
+                self.assertEqual(len(self.contrast(files, "l%d" % number)), 1)
+
+
+class MotionInContext(StructureAndFrameworkSyntax):
+    def test_overrides_loops_effects_and_drags(self):
+        spin = "@keyframes spin { to { transform: rotate(360deg) } } .tools>img { animation: spin 9s infinite }"
+        self.check("MOT-001", [("a.css", spin + "@media (prefers-reduced-motion: reduce) { .grid .tools>img, .grid * { animation: none } }"),
+                               ("a.js", "const measure = () => { read(); };\nconst onResize = () => requestAnimationFrame(measure);\n"
+                                        "new ResizeObserver(() => requestAnimationFrame(measure)).observe(el);\n"),
+                               ("a.jsx", 'import { motion } from "motion/react";\nexport default () => <motion.div drag />;\n'),
+                               ("a.jsx", "useFrame((state) => {\n  if (ref.current) ready.current = true;\n});\n")],
+                   [("a.css", spin + "@media (prefers-reduced-motion: reduce) { .other img { animation: none } }"),
+                    ("a.js", "function tick() {\n  draw();\n  requestAnimationFrame(tick);\n}\nrequestAnimationFrame(tick);\n"),
+                    ("a.js", "const tick = () => requestAnimationFrame(tick);\ntick();\ntick();\n"),
+                    ("a.jsx", "useFrame((_, delta) => {\n  ref.current.rotation.y += delta;\n});\n"), ("a.jsx", "useFrame(animate);\n")])
+        self.check("MOT-006", [("a.jsx", "useEffect(() => { log(); }, []);\nconst go = () => gsap.to('.x', { x: 1 });\n"),
+                               ("a.jsx", "useEffect(() => { gsap.to('.x', { x: 1 }); return () => gsap.killTweensOf('.x'); }, []);\n"),
+                               ("a.js", "const measure = () => {};\nconst onResize = () => requestAnimationFrame(measure);\nonResize(measure);\n")],
+                   [("a.jsx", "useEffect(() => {\n  gsap.to('.x', { x: 1 });\n}, []);\n"), ("a.jsx", "useEffect(() => { const l = new Lenis(); }, []);\n")])
+
+
+class StyleTellPrecision(StructureAndFrameworkSyntax):
+    def test_a_card_colour_and_an_unchanged_weight_are_neither(self):
+        self.check("SLOP-005", [("a.jsx", 'const A = () => <div className="card"><div className="bg-card">x</div></div>;\n')],
+                   [("a.jsx", 'const A = () => <div className="card"><div className="price-card">x</div></div>;\n')])
+        self.check("SLOP-013", [("a.jsx", 'const A = () => <a className="font-semibold hover:font-semibold">x</a>;\n')],
+                   [("a.jsx", 'const A = () => <a className="hover:font-bold">x</a>;\n')])
+
+
+class OwnGuidance(Base):
+    """Snippets the skill recommends must not be reported by its own tool."""
+
+    def test_only_a_downloaded_face_needs_font_display(self):
+        self.assertNotIn("TYPO-003", self.codes(self.site({"a.css": '@font-face { font-family: "F"; src: local("Arial"); size-adjust: 104%; }'})))
+        self.assertIn("TYPO-003", self.codes(self.site({"a.css": '@font-face { font-family: "F"; src: local("F"), url(f.woff2); }'}, name="b")))
+
+    def test_removing_the_element_for_reduced_motion_wins_whatever_the_specificity(self):
+        css = (".g:is(:hover, :focus-visible)::before { animation: tear 260ms 1; }\n@keyframes tear { to { transform: translateX(3px); } }\n"
+               "@media (prefers-reduced-motion: reduce), (forced-colors: active) { .g::before { %s } }\n")
+        for n, (rule, reported) in enumerate((("display: none", False), ("content: none", False), ("animation: none", True))):
+            with self.subTest(rule):
+                self.assertEqual("MOT-001" in self.codes(self.site({"a.css": css % rule}, name="m%d" % n)), reported)
 
 
 class B13PackageJson(Base):

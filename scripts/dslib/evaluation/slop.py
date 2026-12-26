@@ -19,12 +19,11 @@ from .common import (icon_imports, inline_decls, is_icon, length_px, matches, pa
 from .context import Context, StyleEntry
 from .project import SourceFile
 
-_PURPLE_HEX = re.compile(r"#(?:6366f1|8b5cf6|a855f7|7c3aed|4f46e5)\b", re.IGNORECASE)
 _GRADIENT_FUNC = re.compile(r"(?:linear|radial|conic)-gradient\(", re.IGNORECASE)
 _TW_FROM = re.compile(r"^from-(indigo|violet|purple|fuchsia)-[4-7]00$")
 _TW_TO = re.compile(r"^(?:to|via)-(indigo|violet|purple|fuchsia|pink|blue)-[4-7]00$")
 _HEADINGISH = re.compile(r"(?<![a-z])(?:h[1-3])(?![a-z0-9])|title|headline|heading|hero|display")
-_CARD_CLASS = re.compile(r"(?:^|-)card$|^card(?:--[\w-]+)?$")
+_CARD_CLASS = re.compile(r"^(?!(?:bg|text|border|ring|from|via|to|fill|stroke|shadow|outline)-)(?:.*-)?card$|^card(?:--[\w-]+)?$")  # not bg-card
 _CARDISH = re.compile(r"card|feature|tile|testimonial|pricing|service", re.IGNORECASE)
 _NOT_A_CARD = re.compile(r"blockquote|\bcode\b|\bpre\b|active|current|selected|aria-|nav|tab(?!le)|alert|callout|note|admonition|quote|:hover|:focus", re.IGNORECASE)
 _EMOJI = "[\U0001F300-\U0001FAFF\u2600-\u2604\u2607-\u2712\u2719-\u27bf\u2b50\u2b55]"
@@ -129,8 +128,9 @@ def _glass_and_glow(ctx: Context, variables: Dict[str, str]) -> None:
     for source, node in ctx.nodes():
         if any(u.startswith(("backdrop-blur", "shadow-[0_0_", "drop-shadow-[0_0_")) and u != "backdrop-blur-none" for _, u in map(split_variants, ctx.tokens(node))):
             places.append((source.rel, node.line))
-    if len(places) >= 4:
-        ctx.add("SLOP-003", places[3][0], places[3][1], _heuristic("blur or glow surfaces in %d places" % len(places)))
+    for page in ctx.per_page(places):
+        if len(page) >= 4:
+            ctx.add("SLOP-003", page[3][0], page[3][1], _heuristic("blur or glow surfaces in %d places" % len(page)), once=True)
 
 
 def _centred(ctx: Context, node: Node, centering: List[Tuple[str, StyleEntry]]) -> bool:
@@ -217,8 +217,9 @@ def _cards(ctx: Context) -> None:
         if all(v and v not in ("none", "0") for v in recipe) and entry.is_base():
             recipes.setdefault(recipe, []).append((entry.source.rel, entry.rule.line))
     for places in recipes.values():
-        if len(places) >= 4:
-            ctx.add("SLOP-005", places[3][0], places[3][1], _heuristic("the same radius + shadow + border recipe in %d rules" % len(places)))
+        for page in ctx.per_page(places):
+            if len(page) >= 4:
+                ctx.add("SLOP-005", page[3][0], page[3][1], _heuristic("the same radius + shadow + border recipe in %d rules" % len(page)), once=True)
     utility = {}  # type: Dict[Tuple[str, ...], List[Tuple[str, int]]]
     for source, node in ctx.nodes():
         if _card_like(ctx, node):
@@ -228,8 +229,9 @@ def _cards(ctx: Context) -> None:
             if key:
                 utility.setdefault(key, []).append((source.rel, node.line))
     for places in utility.values():
-        if len(places) >= 6:
-            ctx.add("SLOP-005", places[5][0], places[5][1], _heuristic("the same card utilities repeated %d times" % len(places)))
+        for page in ctx.per_page(places):
+            if len(page) >= 6:
+                ctx.add("SLOP-005", page[5][0], page[5][1], _heuristic("the same card utilities repeated %d times" % len(page)), once=True)
 
 
 def _emoji_icons(ctx: Context) -> None:
@@ -324,31 +326,27 @@ def _side_tabs(ctx: Context, variables: Dict[str, str]) -> None:
 
 
 def _uniform_spacing(ctx: Context) -> None:
-    gaps, spacing = [], set()  # type: ignore[var-annotated]
+    spacing = []  # type: List[Tuple[str, int, object, bool]]  # (file, line, step, whether it is a gap)
     for entry, d in ctx.declarations():
         if entry.keyframes() or not (d.prop in ("gap", "row-gap", "column-gap", "grid-gap") or d.prop.startswith(("padding", "margin"))):
             continue
-        if "var(" in d.value:
-            spacing.update(("token", d.value))  # a token scale is a decision
-            continue
-        for part in d.value.split():
-            px = length_px(part)
-            if px:
-                spacing.add(px)
-                if "gap" in d.prop:
-                    gaps.append((px, entry.source.rel, d.line))
-    if len(gaps) >= 6 and len({g[0] for g in gaps}) == 1 and len(spacing) <= 2:
-        ctx.add("SLOP-010", gaps[5][1], gaps[5][2], _heuristic("every gap, padding and margin uses the same %gpx rhythm" % gaps[0][0]))
-    utility_gaps, scale = [], set()
+        # a token scale is a decision
+        steps = ("token", d.value) if "var(" in d.value else [px for px in map(length_px, d.value.split()) if px]
+        spacing.extend((entry.source.rel, d.line, step, "gap" in d.prop and "var(" not in d.value) for step in steps)
+    for page in ctx.per_page(spacing):
+        gaps = [item for item in page if item[3]]
+        if len(gaps) >= 6 and len({g[2] for g in gaps}) == 1 and len({item[2] for item in page}) <= 2:
+            ctx.add("SLOP-010", gaps[5][0], gaps[5][1], _heuristic("every gap, padding and margin uses the same %gpx rhythm" % gaps[0][2]), once=True)
+    utilities = []  # type: List[Tuple[str, int, str, bool]]
     for source, node in ctx.nodes():
         for _, u in map(split_variants, ctx.tokens(node)):
             m = re.match(r"^(gap|p[xytrbl]?|m[xytrbl]?|space-[xy])-(\d+(?:\.5)?)$", u)
             if m and m.group(2) != "0":
-                scale.add(m.group(2))
-                if m.group(1) == "gap":
-                    utility_gaps.append((source.rel, node.line, m.group(2)))
-    if len(utility_gaps) >= 8 and len({g[2] for g in utility_gaps}) == 1 and len(scale) <= 2:
-        ctx.add("SLOP-010", utility_gaps[7][0], utility_gaps[7][1], _heuristic("gap-%s everywhere and almost no other spacing step" % utility_gaps[0][2]))
+                utilities.append((source.rel, node.line, m.group(2), m.group(1) == "gap"))
+    for page in ctx.per_page(utilities):
+        gaps = [item for item in page if item[3]]
+        if len(gaps) >= 8 and len({g[2] for g in gaps}) == 1 and len({item[2] for item in page}) <= 2:
+            ctx.add("SLOP-010", gaps[7][0], gaps[7][1], _heuristic("gap-%s everywhere and almost no other spacing step" % gaps[0][2]), once=True)
 
 
 def _copy(source: SourceFile):
@@ -415,7 +413,7 @@ def _hover_shift(ctx: Context) -> None:
         tokens = ctx.tokens(node)
         resting = {u for v, u in map(split_variants, tokens) if not v}
         for variants, u in map(split_variants, tokens):
-            if "hover" not in variants or "absolute" in resting:
+            if "hover" not in variants or "absolute" in resting or u in resting:
                 continue
             if re.match(r"^(?:font-(?:medium|semibold|bold|extrabold)|p[xytrbl]?-\d|m[xytrbl]?-\d|[wh]-\d|text-(?:lg|xl|\dxl))", u) or (
                     re.match(r"^border-[248]$", u) and u not in resting):
@@ -454,18 +452,8 @@ def _new_defaults(ctx: Context, variables: Dict[str, str]) -> None:
 # --- art direction and theming ------------------------------------------------
 
 def _art_direction(ctx: Context, variables: Dict[str, str]) -> None:
-    hits = []  # type: List[Tuple[str, int]]
-    for entry, d in ctx.declarations():
-        hits.extend((entry.source.rel, d.line) for _ in _PURPLE_HEX.findall(d.value))
-    for source in ctx.scripted():
-        hits.extend((source.rel, line) for _, line, value in source.scan.strings for _ in _PURPLE_HEX.findall(value))
-        if source.dialect == "html":
-            hits.extend((source.rel, n.line) for n in source.scan.nodes for a in n.attrs for _ in _PURPLE_HEX.findall(a.value or ""))
-    if len(hits) >= 4:
-        ctx.add("ART-001", hits[3][0], hits[3][1], _heuristic("default Tailwind indigo/violet hex values used %d times" % len(hits)))
-
     custom = [d for _, d in ctx.declarations() if d.prop.startswith("--")]
-    if len(ctx.entries) >= 3 and not custom and not ctx.uses_tailwind():
+    if len(ctx.entries) >= 3 and not custom and not ctx.project.partial and not ctx.uses_tailwind():
         first = ctx.entries[0]
         ctx.add("ART-002", first.source.rel, first.rule.line)
     tokens = sum(1 for d in custom if parse(d.value, variables) is not None)
@@ -476,26 +464,29 @@ def _art_direction(ctx: Context, variables: Dict[str, str]) -> None:
                 found = re.findall(r"#[0-9a-fA-F]{3,8}\b|(?:rgb|hsl|oklch)\([^()/,]*(?:,[^()/,]*){0,2}\)", d.value)
                 if any(f.lower() not in ("#fff", "#ffffff", "#000", "#000000") for f in found):
                     hard.append((entry.source.rel, d.line))
-        if len(hard) >= 8:
-            ctx.add("ART-003", hard[7][0], hard[7][1], "%d hard-coded colours although %d colour tokens exist" % (len(hard), tokens))
+        for page in ctx.per_page(hard):
+            if len(page) >= 8:
+                ctx.add("ART-003", page[7][0], page[7][1], "%d hard-coded colours although %d colour tokens exist" % (len(page), tokens), once=True)
 
-    layers = {}  # type: Dict[int, Tuple[str, int]]
+    stacked = []  # type: List[Tuple[str, int, int]]
     for entry, d in ctx.declarations():
         if d.prop == "z-index" and re.match(r"^\d+$", d.value.strip()) and int(d.value) >= 100:
-            layers.setdefault(int(d.value), (entry.source.rel, d.line))
+            stacked.append((entry.source.rel, d.line, int(d.value)))
     for source, node in ctx.nodes():
         for _, u in map(split_variants, ctx.tokens(node)):
             m = re.match(r"^z-\[(\d{3,})\]$", u)
             if m:
-                layers.setdefault(int(m.group(1)), (source.rel, node.line))
-    if len(layers) >= 4 or sum(1 for z in layers if z >= 999) >= 3:
-        path, line = layers[max(layers)]
-        ctx.add("ART-004", path, line, "%d different large z-index values (up to %d)" % (len(layers), max(layers)))
+                stacked.append((source.rel, node.line, int(m.group(1))))
+    for page in ctx.per_page(stacked):
+        layers = {item[2]: item for item in reversed(page)}
+        if len(layers) >= 4 or sum(1 for z in layers if z >= 999) >= 3:
+            top = layers[max(layers)]
+            ctx.add("ART-004", top[0], top[1], "%d different large z-index values (up to %d)" % (len(layers), top[2]), once=True)
 
 
 def _color_scheme(ctx: Context, variables: Dict[str, str]) -> None:
     documents = [s for s in ctx.scripted() if s.is_document]
-    if not documents or not any(d.prop in ("background", "background-color") for _, d in ctx.declarations()):
+    if ctx.project.partial or not documents or not any(d.prop in ("background", "background-color") for _, d in ctx.declarations()):
         return
     for _, d in ctx.declarations():
         if d.prop == "color-scheme" or "light-dark(" in d.value:
