@@ -8,8 +8,8 @@
  *
  * Run it on the rendered page, at a phone width first. Scroll to the end and back before: content that fades in is not
  * there to measure until then. The audit moves focus to each control and back, so the page's own focus
- * and blur handlers run; it restores focus, selection and window scroll and takes its stylesheet away again. It reads
- * open shadow roots, not frames or closed ones. "unverified" entries (their "reasons" say why) still need your eyes, as
+ * and blur handlers run; it closes what dialogs that opens, restores focus, selection and window scroll and takes its
+ * stylesheet away again. It reads open shadow roots, not frames or closed ones. "unverified" entries (their "reasons" say why) still need your eyes, as
  * does what "skipped" and "notInspected" count. A section that failed holds an "error", and its "summary" counts are null.
  */
 (async () => {
@@ -234,6 +234,8 @@
     probe.remove();
     return drawn;
   };
+  const attempt = (step) => { try { return step(); } catch (error) { return error; } };
+  const forcedColours = attempt(() => drawnAs("color", "rgb(1, 2, 3)") !== "rgb(1, 2, 3)") === true; // Windows contrast themes and the like
 
   // Read once per element during the contrast pass, which changes nothing on the page.
   const remember = (read, known = new Map()) => (node) => (known.has(node) ? known : known.set(node, read(node))).get(node);
@@ -338,11 +340,11 @@
     return false;
   };
 
-  const inkOf = (el, s, pseudo, forced) => {
+  const inkOf = (el, s, pseudo) => {
     const svg = el instanceof SVGElement;
     if (svg ? s.fill === "none" || s.fill.startsWith("url(") : s.webkitBackgroundClip === "text") return null;
     // the fill is the text's colour unless a page overrides it, but it does not tell what forced colours make of either
-    const [r, g, b, a] = rgba(svg ? s.fill : forced ? s.color : s.webkitTextFillColor);
+    const [r, g, b, a] = rgba(svg ? s.fill : forcedColours ? s.color : s.webkitTextFillColor);
     const alpha = a * (svg ? parseFloat(s.fillOpacity) : pseudo ? parseFloat(s.opacity) : 1);
     return alpha ? [r, g, b, alpha] : null;
   };
@@ -379,7 +381,6 @@
       if (LETTERS.test(text)) texts.push([el, text, () => [contentBox(el)], pseudo]);
     }
     const under = rgba(drawnAs("background-color", "Canvas")), moving = recolouring(); // the canvas is white, or dark in a dark colour scheme
-    const forced = drawnAs("color", "rgb(1, 2, 3)") !== "rgb(1, 2, 3)"; // Windows contrast themes and the like
     const failures = [], missed = tally();
     missed.add("inside a frame", frames());
     missed.add("past the element limit", unseen.size);
@@ -393,7 +394,7 @@
       if (!shown(el)) { missed.add("transparent for now", Number(shown(el, true, true))); continue; } // it may still fade in
       if (checked >= MAX_TEXTS) { missed.add("past the text limit"); continue; }
       const style = pseudo ? getComputedStyle(el, pseudo) : s;
-      const ink = inkOf(el, style, pseudo, forced);
+      const ink = inkOf(el, style, pseudo);
       let colours = ink ? paint(el, ink, under, moving) : "text colour cannot be read";
       if (localName(el) === "select" && (el.multiple || el.size > 1)) colours = "list box highlight";
       if (typeof colours !== "string" && overlapped(el, rects, painters)) colours = "something else is drawn there";
@@ -549,10 +550,12 @@
       const [width, style, colour] = ["Width", "Style", "Color"].map((part) => s[name + part]);
       return px(width) > 0 && style !== "none" && seen(colour) ? [width, style, colour] : null;
     };
+    // forced colours draw this one in the colour of the text, whatever the style says
+    const decoration = (!forcedColours || s.forcedColorAdjust === "none") && s.textDecorationColor;
     return [line("outline") && [line("outline"), s.outlineOffset], ["borderTop", "borderRight", "borderBottom", "borderLeft"].map(line),
       cast(s.boxShadow), seen(s.backgroundColor), s.backgroundImage !== "none" && [s.backgroundImage, s.backgroundPosition, s.backgroundSize],
       seen(s.color), s.fontWeight, cast(s.textShadow),
-      s.textDecorationLine !== "none" && [s.textDecorationLine, s.textDecorationStyle, s.textDecorationColor, s.textDecorationThickness, s.textUnderlineOffset],
+      s.textDecorationLine !== "none" && [s.textDecorationLine, s.textDecorationStyle, decoration, s.textDecorationThickness, s.textUnderlineOffset],
       s.display, s.visibility, s.opacity, s.clipPath, effects(s.filter), [s.transform, s.translate, s.scale, s.rotate].filter((value) => !STILL.test(value)),
       node instanceof SVGElement && [s.fill, s.stroke, s.strokeWidth], which && [s.content, s.width, s.height, s.top, s.right, s.bottom, s.left]];
   };
@@ -568,7 +571,7 @@
   const sheetsOf = (scope) => (scope === document ? ofDocument("adoptedStyleSheets") : scope.adoptedStyleSheets);
   const activeIn = (scope) => (scope === document ? ofDocument("activeElement") : scope.activeElement);
   const openDialogs = () => scopes.flatMap((scope) => [...(scope === document ? ofDocument("querySelectorAll", "dialog[open]") : scope.querySelectorAll("dialog[open]"))]);
-  const attempt = (step) => { try { return step(); } catch (error) { return error; } };
+  const behindDialog = (el) => openDialogs().some((dialog) => matches(dialog, ":modal") && !chain(el).includes(dialog));
   const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   // Lets the page react: scripts often style the focus in a promise, or in the next frame. A tab in the background draws
   // none and slows its timers down, but still delivers messages.
@@ -583,7 +586,30 @@
     }
   });
 
+  // Moves the focus without telling the page.
+  const quietly = (step) => {
+    const names = ["focus", "focusin", "blur", "focusout"], stop = (event) => event.stopImmediatePropagation();
+    names.forEach((name) => window.addEventListener(name, stop, true));
+    try { step(); } finally { names.forEach((name) => window.removeEventListener(name, stop, true)); }
+  };
+  // A dialog that the focus has opened would lock the rest of the page: close it. That gives the focus back to the control
+  // which opened it, so the page must not hear of it. Any other dialog is the page's own and stays.
+  const OPENS_DIALOG = "a dialog opens when it gets the focus";
+  const shut = (others) => {
+    const opened = openDialogs().filter((dialog) => !others.includes(dialog));
+    if (opened.length) quietly(() => {
+      opened.forEach((dialog) => native(HTMLDialogElement, "close")(dialog));
+      const active = activeIn(document);
+      if (active && active !== body) attempt(() => act(active, "blur"));
+    });
+    return opened.length > 0;
+  };
+  const shutAll = async (others) => {
+    for (let round = 0; round < 3 && shut(others); round++) await nextFrame(); // the page may answer by opening it once more
+  };
+
   // One control and what may show that it has the focus.
+  const UNSEEN = "not visible when focused";
   const subject = (el) => {
     // a hidden checkbox or radio is drawn by its label or by an element beside it
     const standIns = matches(el, "input") ? [el, ...labelsOf(el), ...siblings(el, next, 1)] : [el];
@@ -598,8 +624,8 @@
       far: () => [...new Set([...standIns, ...around, ...around.slice(0, 4).flatMap((node) => [...siblings(node, previous, 8), ...siblings(node, next, 8)]), ...descendants(el, 60)])],
       focus: () => act(el, "focus", { preventScroll: true, focusVisible: true }),
       problem: () => {
-        if (activeIn(rootOf(el)) !== el || !matches(el, ":focus-visible")) return "could not be focused";
-        return standIns.some(visible) ? null : "not visible when focused";
+        if (activeIn(rootOf(el)) !== el || !matches(el, ":focus-visible")) return behindDialog(el) ? "behind an open dialog" : "could not be focused";
+        return standIns.some(visible) ? null : UNSEEN;
       },
       // A ring may grow and an underline slide in: judge where they end, or half-way when they never do.
       settle: (nodes) => {
@@ -618,7 +644,7 @@
 
   // Each of these focuses a control and says whether something shows it: true, false, or why that cannot be told.
   // The first looks at once. Nothing else can run meanwhile, so whatever changes is due to the focus.
-  const showsAtOnce = (el) => {
+  const showsAtOnce = (el, dialogs) => {
     const { standIns, near, focus, problem, settle } = subject(el);
     const nodes = near(), rest = snapshot(nodes);
     focus();
@@ -627,7 +653,7 @@
     const lit = snapshot(nodes);
     const auto = visible(el) && css(el).outlineStyle === "auto" && px(css(el).outlineWidth) > 0;
     act(el, "blur");
-    if (wrong === "could not be focused") return wrong;
+    if (wrong && wrong !== UNSEEN) return shut(dialogs) ? OPENS_DIALOG : wrong;
     if (!standIns.some((node) => lit.get(node)?.length)) return false; // a script may show it a moment later
     if (auto || nodes.some((node) => differing(rest.get(node), lit.get(node)).length)) return true;
     return matches(el, DRAWN_BY_BROWSER) && "a part that the browser draws may show it";
@@ -644,6 +670,7 @@
     const nodes = [...new Set([...before, ...far()])]; // with what the focus has added
     settle(nodes);
     const lit = snapshot(nodes);
+    const opened = shut(dialogs);
     const leave = async () => {
       await nextFrame();
       settle(nodes);
@@ -651,8 +678,8 @@
     };
     act(el, "blur");
     const left = await leave();
-    if (openDialogs().some((dialog) => !dialogs.includes(dialog))) return "a dialog opens when it gets the focus";
-    if (wrong) return wrong;
+    if (opened) await shutAll(dialogs);
+    if (opened || wrong) return opened ? OPENS_DIALOG : wrong;
     const of = (shot, node) => shot.get(node) || [];
     const touched = nodes.map((node) => [node, differing(of(rest, node), of(lit, node))]).filter(([, parts]) => parts.length);
     if (!touched.length) return false;
@@ -687,24 +714,12 @@
     const x = window.scrollX, y = window.scrollY;
     const controls = query(TARGETS).filter((el) => !matches(el, ":disabled") && shown(el, false) && !chain(el).some((n) => hasAttribute(n, "inert")) &&
       (attr(el, "tabindex") !== "-1" || visible(el)));
-    const noVisibleStyle = [], undecided = [], missed = tally(), dialogs = openDialogs();
+    const first = controls.slice(0, MAX_FOCUS), noVisibleStyle = [], undecided = [], missed = tally(), dialogs = openDialogs();
     let checked = 0;
     const note = (el, result) => {
       if (typeof result === "string") missed.add(result);
       else checked++;
       if (result === false) noVisibleStyle.push({ selector: selector(el) });
-    };
-    // A dialog that the focus has opened would lock the rest of the page: close it. That gives the focus back to the control
-    // which opened it, so it may open once more.
-    const calm = async () => {
-      for (let round = 0; round < 3; round++) {
-        await nextFrame(); // what the control before has started
-        const opened = openDialogs().filter((dialog) => !dialogs.includes(dialog));
-        if (!opened.length) return;
-        opened.forEach((dialog) => native(HTMLDialogElement, "close")(dialog));
-        const active = activeIn(document);
-        if (active && active !== body) attempt(() => act(active, "blur"));
-      }
     };
     // content-visibility: auto lays a block out only once something in it has focus, which would pass for a focus style
     const laidOut = elements.filter((el) => css(el).contentVisibility === "auto")
@@ -712,17 +727,20 @@
     try {
       for (const scope of scopes) sheetsOf(scope).push(sheet);
       if (held) act(before, "blur");
-      for (const el of controls.slice(0, MAX_FOCUS)) {
-        const result = showsAtOnce(el);
+      for (const el of first) {
+        const result = showsAtOnce(el, dialogs);
         if (result === false) undecided.push(el);
         else note(el, result);
       }
-      if (undecided.length) await pause(SLOW_MS); // so that nothing is left of the first look
-      for (const el of undecided) {
-        await calm();
-        note(el, chain(el).includes(doc) ? await showsLater(el) : "gone meanwhile");
+      await nextFrame();
+      await shutAll(dialogs);
+      // What scripts do a moment after the focus came when it had gone again, so it stays: end it with one more blur.
+      for (const el of first) {
+        quietly(() => act(el, "focus", { preventScroll: true }));
+        act(el, "blur");
       }
-      await calm();
+      if (undecided.length) await pause(SLOW_MS); // so that nothing is left of the first look
+      for (const el of undecided) note(el, chain(el).includes(doc) ? await showsLater(el) : "gone meanwhile");
     } finally {
       // each on its own, so that whatever fails leaves the page without the audit's stylesheet
       attempt(() => (held ? act(before, "focus", held) : rewind()));

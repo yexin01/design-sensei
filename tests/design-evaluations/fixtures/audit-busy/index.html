@@ -13,6 +13,8 @@
   .error { border-color: #b00; }
   .marked { border-color: #00f; }
   #blob, #bar { width: 4rem; height: 1rem; background: #8ab; }
+  #box { height: 3rem; overflow: auto; }
+  #box p { height: 9rem; }
 </style>
 </head>
 <body>
@@ -31,6 +33,10 @@
 <div><input id="opens-a-dialog" aria-label="Search"></div>
 <dialog id="palette"><button>Close</button></dialog>
 <div id="toast"><span>Saved.</span> <button id="no-undo">Undo</button></div>
+<div><button id="no-pushed-down">Load</button></div>
+<div><button id="no-starts-a-countdown">Send</button><i id="bar"></i></div>
+<div id="box"><button id="no-but-scrolls">More</button><p>A long text</p></div>
+<div><button id="breathes">Listen</button></div>
 <script>
   const at = (id) => document.getElementById(id);
   const on = (id, focus, blur) => { at(id).addEventListener("focus", focus); at(id).addEventListener("blur", blur); };
@@ -39,9 +45,15 @@
   let count = 0;
   setInterval(() => { at("clock").textContent = ++count; }, 30);
   (function drift(now) { at("drift").style.transform = `translateX(${Math.sin(now / 300) * 20}px)`; requestAnimationFrame(drift); })(0);
-  for (let i = 1; i < 12; i++) setTimeout(() => at("news").insertAdjacentHTML("beforeend", "<p>News</p>"), 60 * i);
+  const report = () => at("news").insertAdjacentHTML("beforeend", "<p>News</p>");
+  for (let i = 1; i < 12; i++) setTimeout(report, 60 * i);
   // a message with a countdown that starts while the audit runs
   setTimeout(() => at("toast").animate([{ opacity: 1 }, { opacity: 1 }], { duration: 20000 }).finished.then(() => at("toast").remove()), 350);
+  on("no-pushed-down", () => requestAnimationFrame(report), () => requestAnimationFrame(report));
+  // one that starts a countdown; one that scrolls to itself; one that is never still
+  on("no-starts-a-countdown", () => Promise.resolve().then(() => at("bar").animate([{ width: "4rem" }, { width: 0 }], 20000).finished.then(() => { document.title = "cut short by somebody"; })), () => {});
+  on("no-but-scrolls", (e) => { e.target.parentNode.scrollTop = 20; }, () => {});
+  at("breathes").animate([{ opacity: 1 }, { opacity: .5 }], { duration: 1700, iterations: Infinity, direction: "alternate" });
   // what the focus does, a moment later
   const red = (e) => Promise.resolve().then(() => e.target.classList.add("error"));
   on("no-turns-red", () => {}, red);
