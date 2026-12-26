@@ -452,6 +452,7 @@ def _art_direction(ctx: Context, variables: Dict[str, str]) -> None:
 _SETS_SCHEME = re.compile(r"(?<!prefers-)color-scheme|colorScheme|\bscheme-(?:dark|light)|next-themes")
 _DARK_NAME = re.compile(r"^(?:dark(?:-?(?:mode|theme))?|theme-?dark)$", re.IGNORECASE)
 _DARK_VALUE = re.compile(r"[~|^$*]?=dark(?![a-z])", re.IGNORECASE)  # of an attribute, as in [data-theme="dark"]
+_FROM_OUTSIDE = re.compile(r":(?:global|host-context)\(([^()]*)\)")  # how a CSS module or a web component names a class of the page
 _DARK_UTILITY = re.compile(r"^bg-(?:black|(?:slate|gray|zinc|neutral|stone)-9[05]0)$")
 
 
@@ -460,7 +461,7 @@ def _turns_page_dark(selector: str, sections: Set[str]) -> bool:
     ``.btn.dark`` is only a dark button, and what the markup puts on a part of the page (``sections``) is about that part."""
     if "dark" not in selector.lower():
         return False
-    for written in expand_is(selector):
+    for written in expand_is(_FROM_OUTSIDE.sub(r"\1", selector)):
         for part in parse_selector(written).compounds:
             dark = [name for name in part.classes if _DARK_NAME.match(name)] + [spec for spec in part.attrs if _DARK_VALUE.search(spec)]
             alone = not (part.tag or part.ids) and len(part.classes) + len(part.attrs) == 1
@@ -484,7 +485,8 @@ def _color_scheme(ctx: Context, variables: Dict[str, str]) -> None:
             if any(not v and _DARK_UTILITY.match(u) for v, u in map(split_variants, ctx.tokens(node))):
                 ctx.add("TECH-005", source.rel, node.line, "dark page")
                 return
-    parts = [node for s in documents for node in s.scan.nodes if node.lname not in ("html", "body")]
+    # a switch for the theme says "dark" too, as in <button data-theme="dark">
+    parts = [node for s in documents for node in s.scan.nodes if node.lname not in ("html", "body", "button", "input", "label", "option", "select", "a")]
     sections = {name for node in parts for name in ctx.tokens(node)} | {"%s=%s" % (a.name, a.value) for node in parts for a in node.attrs if a.kind == "str"}
     for entry in ctx.entries:
         if any(d.prop.startswith(("--", "background")) for d in entry.rule.decls) and (

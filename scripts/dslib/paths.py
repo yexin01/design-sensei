@@ -217,6 +217,11 @@ def project_scope(start: Path) -> "list[Path]":
     return scope[:1]
 
 
+def repository_root(start: Path) -> Optional[Path]:
+    """The repository that ``start`` (an absolute path) belongs to, as far as :func:`project_scope` looks."""
+    return next((folder for folder in project_scope(start) if os.path.lexists(str(folder / ".git"))), None)
+
+
 def find_project_config(start: Optional[Path] = None) -> Optional[Path]:
     """The nearest ``.design-sensei.yaml`` from ``start`` (default: cwd) within :func:`project_scope`.
 

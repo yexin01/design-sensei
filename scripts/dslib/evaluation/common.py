@@ -53,6 +53,11 @@ def closing(code: str, start: int, pair: str = "{}") -> int:
     return len(code)
 
 
+def css_name(key: str) -> str:
+    """``fontSize``, as a style object writes it: font-size."""
+    return key if key.startswith("--") else re.sub(r"([A-Z])", r"-\1", key).lower()
+
+
 def literal_strings(expr: str) -> List[str]:
     return [_TEMPLATE_HOLE.sub(" ", m.group()[1:-1]) for m in strings_in(expr)]
 
@@ -128,7 +133,7 @@ def inline_style(node: Node) -> InlineStyle:
             computed.add(low[6:].split("|")[0])
             continue
         if low.startswith("[style."):  # Angular [style.background], [style.width.px]
-            computed.add(re.sub(r"([A-Z])", r"-\1", attr.name[7:].rstrip("]").split(".")[0]).lower())
+            computed.add(css_name(attr.name[7:].rstrip("]").split(".")[0]))
             continue
         if low in ("css", "sx", "tw"):
             opaque = True
@@ -159,7 +164,7 @@ def inline_style(node: Node) -> InlineStyle:
             if key is None:
                 opaque = True
                 continue
-            prop = key if key.startswith("--") else re.sub(r"([A-Z])", r"-\1", key).lower()
+            prop = css_name(key)
             literal = literal_value(source)
             if literal is None:
                 computed.add(prop)
@@ -176,23 +181,19 @@ def inline_decls(node: Node) -> List[cssscan.Decl]:
     return inline_style(node).decls
 
 
-ICON_PACKAGES = r"(?:lucide-react|lucide-vue-next|lucide-svelte|@lucide/\w+|@heroicons/[\w/.-]+|react-icons(?:/\w+)?|@phosphor-icons/\w+|@radix-ui/react-icons|@tabler/icons(?:-\w+)?|@mui/icons-material(?:/\w+)?|react-feather)"
-_ICON_IMPORT = re.compile(r"""import\s+(?:type\s+)?(\{[^{}]*\}|(?:\*\s+as\s+)?[\w$]+)\s+from\s*["'](""" + ICON_PACKAGES + r""")["']""")
+_NAMED_IMPORT = re.compile(r"""import\s+(?:type\s+)?(\{[^{}]*\}|(?:\*\s+as\s+)?[\w$]+)\s+from\s*["']([^"'\n]+)["']""")
+# a package or a folder of icons, by its name: react-icons, @tabler/icons-react, @/components/icons, ./social-icons; not ./icon-button
+_HOLDS_ICONS = re.compile(r"(?:^|[/@~-])(?:hero|huge)?icons(?:-[\w-]+)?(?:$|/)|(?:^|[/-])icon$|(?:^|[/@-])(?:lucide|phosphor|iconoir|octicons|unicons|remixicon|feather)(?:$|[/-])")
+_NO_ICON = re.compile(r"(?:Button|Label|Text|Link)$|^(?:Logo|Wordmark)\b")  # what else such a folder may hold; a logo often names itself
 _ICON_NAME = re.compile(r"Icon$|^Icon[A-Z]")
 
 
 def icon_imports(source: SourceFile) -> set:
     """What the file calls the icons that it imports: one by one, or all of them (``import * as Icons``)."""
     names = set()  # type: set
-    for m in _ICON_IMPORT.finditer(source.text):
-        clause = m.group(1)
-        if clause.startswith("{"):
-            for part in clause.strip("{}").split(","):
-                words = part.split()
-                if words:
-                    names.add(words[-1])
-        else:
-            names.add(clause.split()[-1])
+    for clause, path in _NAMED_IMPORT.findall(source.text):
+        if _HOLDS_ICONS.search(path):
+            names.update(part.split()[-1] for part in clause.strip("{}").split(",") if part.strip() and not _NO_ICON.search(part.strip()))
     return names
 
 
