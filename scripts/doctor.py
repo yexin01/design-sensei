@@ -194,7 +194,7 @@ _SOURCE_STATES = {
     "not_git": (FAIL, "{path} is not a git checkout", "move it away, then: design-sensei sources sync {id}"),
     "remote_mismatch": (FAIL, "the checkout has another remote than the catalog", "move {path} away, then: design-sensei sources sync {id}"),
     "custom_config": (FAIL, "{problem}; sync will not touch it", "move {path} away, then: design-sensei sources sync {id}"),
-    "unreadable": (FAIL, "cannot be read: {problem}", "delete {path}, then: design-sensei sources sync {id}"),
+    "unreadable": (FAIL, "cannot be read: {problem}", "move {path} away, then: design-sensei sources sync {id}"),
     "dirty": (WARN, "{dirty_files} locally modified file(s); sync will not touch it", ""),
     "off_pin": (WARN, "stale checkout: at {commit:.7} but catalog pins {pinned:.7}", "design-sensei sources sync {id}"),
     "other_folders": (WARN, "the catalog lists other folders of it now", "design-sensei sources sync {id}"),

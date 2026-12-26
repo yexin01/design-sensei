@@ -82,8 +82,19 @@ _CONDITION_RE = re.compile(
     r"|permi\w*|licen[cs]\w*|personal|evaluation|paid|pay|fees?|purchase\w*|sell\w*|sale|resale|redistribut\w*|terms|conditions"
     r"|use|used|using|agreement|forbid\w*|disallow\w*|allow\w*|cannot|should|would|if|your|buy\w*|charge\w*|price\w*|revok\w*"
     r"|please|consent|void|be|liable|damages|warrant\w*|free\s+(?:for|to)|noncommercial\w*|nonprofit\w*|unlicen[cs]\w*|exclud\w*|exclusiv\w*"
-    r"|[al]?gpl\w*|eula|cc\W?by)\b"
+    r"|[al]?gpl\w*|eula|cc\W?by|resell\w*|academic\w*|educational|attribution|credits?|watermarks?|keep|retain\w*|remov\w*|links?|backlinks?)\b"
+    "|[\u4ec5\u50c5\u7981]|\u4e0d\u5f97|\u5546\u7528|\u5546\u4e1a|\u5546\u696d|\u6388\u6743|\u6388\u6b0a|\u8bb8\u53ef|\u8a31\u53ef|\u672a\u7ecf|\u672a\u7d93|\u8f6c\u8f7d|\u8f49\u8f09"  # only, forbidden, commercial, licence ...
 )
+# The words in small letters that copyright lines are made of besides names. Two others make a sentence of the line,
+# and a sentence can be a condition ("Keep the footer link in every page"); one can be a name ("shadcn").
+_SMALL_WORDS = frozenset(
+    "a ab affiliates ag al all amp an and are as at author authors bin bv bvba by c co collective community companies company contributor "
+    "contributors copyright corp da dal de del della den der details developer developers di dos du e el et family file for formerly "
+    "foundation from gmbh group gt held her his holder holders ibn ii iii in inc individual individuals is it its kg la las le les "
+    "limited listed llc los lt ltd maintainer maintainers many member members more name now nv of on or organization organizations "
+    "original other others our own owner owners oy part parts portions present project projects respective rights sa san see srl "
+    "subsidiaries subsidiary team teams the their to und university van various ver von was with y year yyyy zu".split())
+_SMALL_WORD_RE = re.compile(r"(?<![\w@.'/-])[^\W\d_]+(?:'[^\W\d_]+)?(?![\w@/-]|\.\w)")
 _TITLES = frozenset((
     "license", "licence", "mit", "mit license", "the mit license", "the mit license mit", "mit license mit", "expat license",
     "isc", "isc license", "the isc license", "isc license isc", "0bsd", "bsd license", "bsd 2 clause license", "bsd 3 clause license",
@@ -148,17 +159,23 @@ def _words(line: str) -> List[str]:
     return re.findall(r"[^\W_]+", _MARKER_RE.sub("", _URL_RE.sub(" ", line.casefold())))
 
 
+def _is_condition(line: str) -> bool:
+    """Whether a copyright line, or a holder on a line of their own, says more than who and when."""
+    small = [word for word in _SMALL_WORD_RE.findall(re.sub(r"\S+@\S+", " ", line)) if word.islower() and word not in _SMALL_WORDS]
+    return len(small) > 1 or bool(_CONDITION_RE.search(line.lower()))
+
+
 def _is_copyright_line(line: str) -> bool:
     bare = line.lstrip(" \t*#/;>!-_").rstrip()
     if not _COPYRIGHT_LINE_RE.match(bare) or len(bare) > 300:
         return False
     plain = re.sub(r"(?i)all rights reserved", " ", _URL_RE.sub(" ", bare))
-    return len(plain.split()) <= 30 and not _CONDITION_RE.search(plain.lower())
+    return len(plain.split()) <= 30 and not _is_condition(plain)
 
 
 def _is_person_line(line: str) -> bool:
     bare = line.strip(" \t*#/;>-_")
-    return len(bare) <= 200 and bool(_PERSON_RE.match(bare)) and not _CONDITION_RE.search(bare.lower())
+    return len(bare) <= 200 and bool(_PERSON_RE.match(bare)) and not _is_condition(bare)
 
 
 def _is_stray_path(line: str) -> bool:
