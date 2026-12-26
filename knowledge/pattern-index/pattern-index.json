@@ -3646,7 +3646,7 @@
     "liquid-glass-js:container.js",
     "liquid-glass-js:README.md"
    ],
-   "summary": "Glass-style cards, nav pills and buttons in plain CSS: backdrop blur and saturation, a tint and dark scrim, a gradient lit rim, @supports and user-preference fallbacks, and measured text-contrast guidance, with an optional WebGL layer behind a capability check.",
+   "summary": "Glass-style cards, nav pills and buttons in plain CSS: backdrop blur and saturation, a tint and dark scrim, a gradient lit rim, @supports and user-preference fallbacks, and measured text-contrast guidance.",
    "tags": [
     "glassmorphism",
     "backdrop-filter",
@@ -7728,7 +7728,7 @@
     "web-features:features/container-scroll-state-queries.yml",
     "web-features:features/sticky-positioning.yml"
    ],
-   "summary": "Add shadow and compact spacing to a sticky header once it sticks, using a scroll-state container query with an IntersectionObserver fallback.",
+   "summary": "Add a shadow to a sticky header once it sticks, using a scroll-state container query with an IntersectionObserver fallback.",
    "tags": [
     "sticky-header",
     "scroll-state",

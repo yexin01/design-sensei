@@ -63,7 +63,7 @@ patterns:
   - id: sticky-header-scroll-state
     title: Sticky header styled when stuck
     category: navigation
-    summary: "Add shadow and compact spacing to a sticky header once it sticks, using a scroll-state container query with an IntersectionObserver fallback."
+    summary: "Add a shadow to a sticky header once it sticks, using a scroll-state container query with an IntersectionObserver fallback."
     provenance: mixed
     tags: [sticky-header, scroll-state, container-query, css, fallback]
     source_ids: [web-features]
