@@ -23,7 +23,7 @@ _HERO = re.compile(r"(?<![a-z])(?:hero|banner|masthead|jumbotron|splash)(?![a-z]
 _NOT_HERO = re.compile(r"logo|icon|avatar|badge|\.svg\b", re.IGNORECASE)
 _PROBE = re.compile(r"\)$|test|probe|detect|support", re.IGNORECASE)
 _TYPE_IMPORT = re.compile(r"""\bimport\s+type\b[^;'"]{0,500}?from\s*["']([^"']+)["']""")
-_FONT_URL = re.compile(r"""https?://fonts\.googleapis\.com/(?:css2?|icon)\?[^\s"'()<>]+""")
+_FONT_URL = re.compile(r"""https?://fonts\.googleapis\.com/(?:css2?|icon)\?(?:var\(--js-expr\)|[^\s"'()<>])+""")  # ${...} reads as var()
 
 
 # --- images -------------------------------------------------------------------
@@ -159,7 +159,7 @@ def _fonts(ctx: Context) -> None:
     requests = [(source.rel, line, url.replace("&amp;", "&")) for source, line, url in font_requests(ctx)]
     for rel, line, url in requests:
         # a URL put together at run time is not all here; display=block and auto are choices someone wrote
-        if "/icon" not in url and not re.search(r"[?&]display=|\$\{|\{\{|[=&]$", url):
+        if "/icon" not in url and not re.search("[?&]display=|\\$\\{|\\{\\{|…|[=&](?:var\\(--js-expr\\))?$", url):
             ctx.add("PERF-008", rel, line)
     for page in ctx.per_page(requests):
         families, weights = set(), set()  # type: Set[str], Set[Tuple[str, str]]
@@ -167,6 +167,8 @@ def _fonts(ctx: Context) -> None:
             for spec in parse_qs(urlsplit(url).query).get("family", []):
                 for part in spec.split("|"):
                     name, _, axes = part.partition(":")
+                    if "var(" in name:  # filled in at run time
+                        continue
                     families.add(name)
                     values = axes.split("@")[-1] if axes else "400"
                     weights.update((name, v) for v in re.split(r"[;,]", values) if v)

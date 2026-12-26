@@ -10,7 +10,7 @@ Version 0.2.0. Read [Limitations](#limitations) before relying on it.
 
 * A rewritten skill: material inventory, surface mode, two or three directions before any code, tiered gates (floor, reflex, finish) and a closing report of what was and was not verified.
 * `recommend` ranks by intent and audience, explains itself with `--explain`, and says "no confident match" instead of guessing.
-* `eval` rebuilt on parsed markup and CSS: 73 rules in 9 categories, including advisory "AI-slop" tells, with SARIF and GitHub output.
+* `eval` rebuilt on parsed markup and CSS: 70 rules in 9 categories, including advisory "AI-slop" tells, with SARIF and GitHub output.
 * `contrast` for colour pairs, and a dependency-free [browser audit](skills/design-sensei/scripts/browser-audit.js) to run inside the page.
 * A [modern CSS reference](skills/design-sensei/references/modern-css.md) (what the browser does natively, with Baseline status), anti-slop guides and a UI stack decision guide.
 * New commands `/design-sensei:audit` and `/design-sensei:design-system`; the reviewer agent can now only read.

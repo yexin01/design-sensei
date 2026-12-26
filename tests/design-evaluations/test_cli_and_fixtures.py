@@ -37,7 +37,7 @@ class FixtureTests(unittest.TestCase):
     def test_generic_page_collects_style_tells_but_cannot_fail_a_run(self):
         findings = self.codes(FIXTURES / "slop-page")
         tells = {f.code for f in findings if f.code.startswith("SLOP")}
-        self.assertEqual(tells, {"SLOP-001", "SLOP-002", "SLOP-003", "SLOP-004", "SLOP-005", "SLOP-006", "SLOP-007", "SLOP-008",
+        self.assertEqual(tells, {"SLOP-001", "SLOP-002", "SLOP-004", "SLOP-005", "SLOP-006", "SLOP-007",
                                  "SLOP-009", "SLOP-010", "SLOP-011", "SLOP-012", "SLOP-013"})
         self.assertTrue(all(f.level == "advisory" and f.message.startswith("heuristic:") for f in findings if f.code.startswith("SLOP")))
         self.assertEqual([f for f in findings if f.level in ("error", "warning")], [])

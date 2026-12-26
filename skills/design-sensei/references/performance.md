@@ -83,7 +83,7 @@ parties; (4) layout shift; (5) main thread and INP; (6) GPU; (7) animation leaks
 ## What `design-sensei eval` checks
 
 A static source linter: it never runs the page. `--rules` lists every rule; `--select` and `--ignore` take ids or prefixes such
-as `PERF,MOT-004`. Relevant here: images without reserved space (PERF-001), many `will-change` (PERF-003), canvases over budget
+as `PERF,MOT-004`. Relevant here: images without reserved space (PERF-001), canvases over budget
 (PERF-004), WebGL while disabled (PERF-005), uncapped pixel ratio (PERF-006), dependencies outside `allowed_dependencies`
 (PERF-007), font display and loading (PERF-008, PERF-011, PERF-012, TYPO-003), a lazy or unhinted hero image (PERF-009,
 PERF-010), `100vh`, small field text, small targets and fixed widths (RESP-003 to RESP-006), and layout-property animation,
