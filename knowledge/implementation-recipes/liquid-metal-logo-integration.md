@@ -49,8 +49,10 @@ The `img` is the accessible content and the fallback. The canvas is decoration.
 .logo-hero img, .logo-hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .logo-hero img { object-fit: contain; transition: opacity .3s; }
 .logo-hero canvas { opacity: 0; transition: opacity .3s; }
-.logo-hero.is-live canvas { opacity: 1; }
-.logo-hero.is-live img { opacity: 0; }      /* opacity keeps the img in the accessibility tree */
+@media screen {                             /* paper gets no WebGL frame, so the img stays */
+  .logo-hero.is-live canvas { opacity: 1; }
+  .logo-hero.is-live img { opacity: 0; }    /* opacity keeps the img in the accessibility tree */
+}
 @media (prefers-reduced-motion: reduce) { .logo-hero img, .logo-hero canvas { transition: none; } }
 ```
 

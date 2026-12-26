@@ -33,6 +33,7 @@ A captured scene or object in 3D without paying its download on every visit.
   <button type="button" style="position:absolute;right:1rem;bottom:1rem">View in 3D</button>
   <p role="status" style="position:absolute;left:1rem;bottom:0;color:#fff"></p>
 </figure>
+<style>@media print { #hero canvas, #hero button { display: none; } }</style> <!-- paper gets the poster -->
 <script type="module" src="main.js"></script>
 ```
 

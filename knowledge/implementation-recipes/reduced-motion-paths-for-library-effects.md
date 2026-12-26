@@ -116,8 +116,10 @@ export function revealHeading(root: HTMLElement) {
 export function revealOnScroll(root: HTMLElement) {
   return createScope({ root, mediaQueries: { reduce: '(prefers-reduced-motion: reduce)' } }).add((scope) => {
     if (scope!.matches.reduce) return
-    animate('.card', { opacity: [0, 1], translateY: [40, 0], ease: 'linear',
-      autoplay: onScroll({ target: '.card', enter: 'bottom top', leave: 'center center', sync: true }) })
+    for (const card of root.querySelectorAll<HTMLElement>('.card')) { // one observer per card, played once
+      animate(card, { opacity: [0, 1], translateY: [40, 0], duration: 500,
+        autoplay: onScroll({ target: card, enter: 'bottom top', repeat: false }) })
+    }
   })
 }
 
@@ -130,6 +132,11 @@ export function dragKnob(knob: HTMLElement, track: HTMLElement) {
     })
   })
 }
+```
+
+```css
+/* paper shows the cards nobody has scrolled to */
+@media print { .card { opacity: 1 !important; transform: none !important; } }
 ```
 
 A draggable also needs buttons or arrow keys (WCAG 2.5.7), with or without motion.

@@ -47,6 +47,7 @@ The CSS gradient is both the fallback and the first paint. Keep its colours equa
 .hero { position: relative; isolation: isolate; min-height: 100svh;
         background: linear-gradient(135deg, #0f1b3d, #33307a 55%, #7a3f8f); }
 .hero__bg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+@media print { .hero__bg { display: none; } }   /* this opaque canvas prints black, over the gradient */
 ```
 
 ### A2. The module (`gradient-background.js`)

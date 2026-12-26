@@ -207,6 +207,11 @@ export function Reveal({ children }: { children: React.ReactNode }) {
 }
 ```
 
+```css
+/* globals.css: paper shows blocks the reader has not scrolled to */
+@media print { [data-reveal] { opacity: 1 !important; transform: none !important; } }
+```
+
 A plain `top 80%` start is never reached by a block near the end of a page, and `autoAlpha` would take its links out of
 the Tab order, hence the start function and `opacity`. `ctx.revert()` also reverts the nested `matchMedia` and the ScrollTriggers created inside, and survives React Strict Mode's
 double effect run. For Vue and Nuxt see the GSAP examples in `lenis:packages/vue/README.md` and
