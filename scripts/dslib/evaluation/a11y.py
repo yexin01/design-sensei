@@ -53,7 +53,7 @@ _HAS_FOCUS = re.compile(r":has\(([^()]*:focus(?:-visible|-within)?(?![-\w])[^()]
 _CONTROL = re.compile(r"btn|button|link|input|field|search|control|select|tab|menu|option|toggle|switch|check|radio|slider|trigger|chip|close|nav", re.IGNORECASE)
 _FOCUSABLE_TAGS = ("a", "button", "input", "select", "textarea", "summary")
 _COMBINATOR = re.compile(r"(\s*[>+~]\s*|\s+)(?![^()]*\))")
-_CONTAINER = re.compile(r"(?:popup|popover|dialog|drawer|modal|positioner|backdrop|viewport|overlay)$", re.IGNORECASE)  # focused by script
+_CONTAINER = re.compile(r"(?:popup|popover|dialog|drawer|modal|positioner|backdrop|viewport|overlay|list)$", re.IGNORECASE)  # focused by script
 
 
 def _focusable(selector: str) -> bool:
@@ -72,10 +72,14 @@ def _focusable(selector: str) -> bool:
 def _focus_heads(candidate: str) -> List[Tuple[List[str], bool]]:
     """For each focus pseudo-class in ``candidate``: the elements that would carry it, and whether it is :focus-within."""
     wrapper = _HAS_FOCUS.search(candidate)
-    if wrapper:  # .field:has(input:focus) draws on the wrapper when .field input has the focus
-        candidate = candidate[:wrapper.start()] + " " + wrapper.group(1).strip()
-    pieces = _COMBINATOR.split(candidate.strip())
     heads = []  # type: List[Tuple[List[str], bool]]
+    if wrapper:  # .field:has(input:focus) draws on the wrapper when .field input has the focus
+        inner = wrapper.group(1).strip()
+        candidate = candidate[:wrapper.start()] + " " + inner
+        field = _FOCUS_PSEUDO.sub("", inner).lstrip(">+~ ")
+        if field and "," not in field and _is_field(field):  # a field is taken to sit in its wrapper
+            heads.append(([field], False))
+    pieces = _COMBINATOR.split(candidate.strip())
     for i in range(0, len(pieces), 2):
         if _FOCUS_PSEUDO.search(pieces[i]):
             stripped = re.sub(r"::?(?:before|after)(?![-\w])", "", _FOCUS_PSEUDO.sub("", "".join(pieces[:i + 1])))  # drawn on the element
@@ -165,7 +169,7 @@ def _replaced(replacements: Replacements, entry: StyleEntry, selector: str) -> b
         if applied or any(d.prop != "outline" for d in indicators) or any(d.important for d in indicators):
             return True
         drawn_on = _COMBINATOR.split(candidate.strip())[-1]
-        if not _FOCUS_PSEUDO.search(drawn_on) or "::" in drawn_on or ":focus-within" in drawn_on:
+        if not _FOCUS_PSEUDO.search(drawn_on) or "::" in drawn_on or ":focus-within" in drawn_on or _HAS_FOCUS.search(drawn_on):
             return True  # drawn on another box than the one stripped, so the cascade does not set them against each other
         weight = specificity(parse_selector(candidate))
         later = other.sheet is not entry.sheet or other.rule.order > entry.rule.order
