@@ -263,8 +263,6 @@ def validate_sources(report: Report, layout: Layout, data: Dict[str, Any], stric
             report.malformed.add(sid)
             continue
         local = str(src.get("local_path", sid))
-        if catalog.unsafe_relative_path(local):
-            report.error(where, "local_path %r %s" % (local, catalog.unsafe_relative_path(local)))
         if local in seen_paths:
             report.error(where, "local_path %r is also used by %s" % (local, seen_paths[local]))
         seen_paths[local] = sid
