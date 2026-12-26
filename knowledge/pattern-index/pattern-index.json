@@ -2165,7 +2165,6 @@
     "nextjs",
     "tailwind",
     "typescript",
-    "motion",
     "matter-js"
    ],
    "gpu_intensity": "low",
