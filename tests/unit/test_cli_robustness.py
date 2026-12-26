@@ -236,7 +236,7 @@ class BrokenPipeTests(helpers.TempDirTest):
                 self.assertEqual(err, "")
 
     def test_findings_nobody_read_to_the_end_are_no_success(self):
-        for number in range(400):  # more than fits into a pipe
+        for number in range(400):  # more than fits into a pipe, but not more than the buffer that Python 3.14 has
             (self.tmp / ("page%d.html" % number)).write_text('<html lang="en"><img src="a.png"></html>', encoding="utf-8")
         argv = [sys.executable, ENTRY, "eval", str(self.tmp)]
         # unbuffered: from Python 3.14 on, reading one line would take in more than the report has
@@ -245,7 +245,8 @@ class BrokenPipeTests(helpers.TempDirTest):
         proc.stdout.close()
         err = proc.stderr.read().decode("utf-8", "replace")
         proc.stderr.close()
-        self.assertEqual((proc.wait(), err), (141, ""))
+        self.assertIn(proc.wait(), (1, 141))  # what it found, or that it was still writing when the reader left
+        self.assertEqual(err, "")
 
 
 class GuardTests(unittest.TestCase):

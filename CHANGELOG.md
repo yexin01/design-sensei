@@ -10,7 +10,7 @@ Every part of 0.1.0 and 0.2.0 was reviewed again by trying to break it. This rel
 
 - **Refresh the marketplace first,** as before: `claude plugin marketplace update design-sensei`, then `claude plugin update design-sensei@design-sensei`, then restart.
 - **`eval` has no 0-100 scores any more** and its JSON says `schema_version` 3. They were a weighted count of findings, so one noisy rule moved them and a high score said nothing about the page. Rules ART-001, SLOP-003 and SLOP-008 are gone; ART-002, PERF-003, RESP-002 and SLOP-013 report only when `--select` names them (`--select all` takes every rule).
-- **Two more exit codes.** `5`: a bug in the tool, which used to look like findings. `141`: the program reading the output stopped early (`eval ... | head`), which used to look like success.
+- **Two more exit codes.** `5`: a bug in the tool, which used to look like findings. `141`: the program reading the output left while the command was still writing (`eval ... | head`), which used to look like success.
 - **`eval` exits `3` when files were left out** because of their number, their size or an error. It exited `0`, as if everything had been checked. The limit is 5,000 files now instead of 600, and what you leave out with `--exclude` does not count.
 - **`recommend --json` has no `query` field any more,** and `search --framework X` shows what works with X, plain CSS included, not only what names it.
 - **The same brief can get another style or other patterns** than in 0.2.0, see below.
