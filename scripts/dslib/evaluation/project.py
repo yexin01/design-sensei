@@ -298,8 +298,9 @@ def load_project(target: Path, exclude: Sequence[str] = (), root: Optional[Path]
             elif info.st_size > MAX_BYTES:
                 reason = "too_large"
             else:
-                text = _decode(p.read_bytes())
-                reason = "unreadable" if text is None else "too_complex" if too_complex(p, text) else ""
+                found = _decode(p.read_bytes())
+                text = found or ""
+                reason = "unreadable" if found is None else "too_complex" if too_complex(p, text) else ""
         except OSError:
             reason = "unreadable"
         if reason:

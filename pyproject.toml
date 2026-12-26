@@ -23,27 +23,8 @@ select = ["E4", "E7", "E9", "F", "B", "UP009", "UP010", "UP012", "UP015", "UP018
 # Note: ruff does not read "# type:" comments; write a variable annotation when the type needs an import.
 
 [tool.mypy]
-# Lenient on purpose: it checks the core modules listed here; other files are followed, not reported.
 python_version = "3.10"
 mypy_path = "scripts"
 follow_imports = "silent"
 ignore_missing_imports = true
-files = [
-    "scripts/dslib/cli.py",
-    "scripts/dslib/config.py",
-    "scripts/dslib/gitops.py",
-    "scripts/dslib/jsonschema_lite.py",
-    "scripts/dslib/mdcheck.py",
-    "scripts/dslib/paths.py",
-    "scripts/dslib/spdx.py",
-    "scripts/dslib/yamlite.py",
-    "scripts/build_portable_skill.py",
-    "scripts/check_licenses.py",
-    "scripts/design_sensei.py",
-    "scripts/doctor.py",
-    "scripts/index_sources.py",
-    "scripts/read_doc.py",
-    "scripts/sync_sources.py",
-    "scripts/token_report.py",
-    "scripts/validate_catalog.py",
-]
+files = ["scripts"]

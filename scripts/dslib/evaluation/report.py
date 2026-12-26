@@ -132,6 +132,6 @@ def as_sarif(project: Project, findings: Sequence[Finding], version: str) -> Dic
     }
 
 
-def as_rules() -> List[Dict[str, str]]:
+def as_rules() -> List[Dict[str, object]]:
     return [{"id": r.id, "severity": r.severity, "category": r.category, "description": r.description, "hint": r.hint, "opt_in": r.id in OPT_IN}
             for r in sorted(RULES.values(), key=lambda r: (CATEGORIES.index(r.category), r.id))]

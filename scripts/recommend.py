@@ -44,7 +44,7 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import AbstractSet, Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -501,7 +501,7 @@ class Candidate(object):
     def sort_key(self) -> Tuple[Any, ...]:
         """Best first; ties go to the safer option (less motion, lighter GPU, more familiar), then to catalog order."""
         fit = self.style.get("fit") or {}
-        motion = fit.get("motion") or MOTION_RANGES.get((self.style.get("accessibility") or {}).get("motion"), (1, 4))
+        motion = fit.get("motion") or MOTION_RANGES.get((self.style.get("accessibility") or {}).get("motion", ""), (1, 4))
         variance = fit.get("variance") or (5, 5)
         return (-round(self.score, 3), -self.domain_points, sum(motion), GPU_ORDER.get(_gpu(self.style), 2), sum(variance), self.order)
 
@@ -515,7 +515,7 @@ def _style_names(style: Mapping[str, Any]) -> List[Tuple[Tuple[str, ...], bool]]
 
     weak = {phrase(n) for n in fit.get("context_names") or []}
     names = [style_slug(style).replace("-", " ")] + list(fit.get("names") or []) + list(fit.get("context_names") or [])
-    return [(p, p in weak) for p in unique(phrase(n) for n in names) if p]
+    return [(p, p in weak) for p in dict.fromkeys(phrase(n) for n in names) if p]
 
 
 def named_styles(styles: Sequence[Mapping[str, Any]], words: Sequence[str]) -> Dict[str, str]:
@@ -598,7 +598,7 @@ def ruled_out_by(p: Mapping[str, Any], intent: Intent) -> Optional[str]:
     return None
 
 
-def split_words(intent: Intent, framework_words: set) -> Tuple[List[str], List[str]]:
+def split_words(intent: Intent, framework_words: AbstractSet[str]) -> Tuple[List[str], List[str]]:
     """(words of the brief the vocabulary knows, words it does not), leaving out the ones that only phrase a request."""
     content = [t for t in unique(intent.tokens) if t not in PATTERN_GENERIC_TOKENS]
     known = intent.matched("domains", "moods", "audiences", "surfaces", "constraints") | framework_words
@@ -908,7 +908,7 @@ def cost_factor(p: Mapping[str, Any]) -> Tuple[float, List[str]]:
     deps = len(p.get("dependencies") or [])
     count = DEPENDENCY_COUNT_FACTORS[deps] if deps < len(DEPENDENCY_COUNT_FACTORS) else MANY_DEPENDENCIES_FACTOR
     gpu = GPU_COST_FACTORS.get(_gpu(p), 1.0)
-    reuse = REUSE_COST_FACTORS.get(p.get("reuse"), 1.0)
+    reuse = REUSE_COST_FACTORS.get(p.get("reuse", ""), 1.0)
     why = []  # type: List[str]
     if count != 1.0:
         why.append("%d package(s) x%.2f" % (deps, count))

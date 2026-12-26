@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 import re
-from typing import List, NamedTuple, Optional, Tuple
+from typing import List, NamedTuple, Optional, Sequence, Tuple
 
 
 class Color(NamedTuple):
@@ -33,6 +33,11 @@ class Color(NamedTuple):
     a: float = 1.0
     clipped: Optional[Tuple[float, float, float]] = None
     dark: Optional["Color"] = None
+
+
+def _of(channels: Sequence[float], alpha: float) -> Color:
+    r, g, b = channels
+    return Color(r, g, b, alpha)
 
 
 _NAMED = """
@@ -168,15 +173,11 @@ def parse_color(text: str) -> Optional[Color]:
     if len(tokens) != 3:
         return None
     if name in ("rgb", "rgba"):
-        values = [_number(t, 255.0) for t in tokens]
-        if any(v is None for v in values):
-            return None
-        return Color(*[_clamp01(v / 255.0) for v in values], a=alpha)  # type: ignore[operator]
+        values = [v for v in (_number(t, 255.0) for t in tokens) if v is not None]
+        return _of([_clamp01(v / 255.0) for v in values], alpha) if len(values) == 3 else None
     if name == "color":
-        values = [_number(t, 1.0) for t in tokens]
-        if any(v is None for v in values):
-            return None
-        return Color(*[_clamp01(v) for v in values], a=alpha)  # type: ignore[arg-type]
+        values = [v for v in (_number(t, 1.0) for t in tokens) if v is not None]
+        return _of([_clamp01(v) for v in values], alpha) if len(values) == 3 else None
     if name in ("hsl", "hsla", "hwb"):
         hue = _hue(tokens[0])
         first = _number(tokens[1], 100.0)
@@ -214,7 +215,7 @@ def _hwb(h: float, white: float, black: float, alpha: float) -> Color:
         return Color(gray, gray, gray, alpha)
     base = _hsl(h, 1.0, 0.5, alpha)
     factor = 1 - white - black
-    return Color(*[_clamp01(c * factor + white) for c in base[:3]], a=alpha)
+    return _of([_clamp01(c * factor + white) for c in base[:3]], alpha)
 
 
 # --- sRGB <-> OKLab ---------------------------------------------------------
@@ -265,7 +266,7 @@ def _in_gamut(linear: Tuple[float, float, float]) -> bool:
 
 def _encode(linear: Tuple[float, float, float], alpha: float) -> Color:
     """Each channel clipped to 0..1 on its own, then gamma encoded."""
-    return Color(*[_clamp01(delinearize(_clamp01(c))) for c in linear], a=alpha)
+    return _of([_clamp01(delinearize(_clamp01(c))) for c in linear], alpha)
 
 
 def _bytes(channels: Tuple[float, ...]) -> Tuple[int, ...]:
@@ -305,7 +306,7 @@ def oklch_to_color(lightness: float, chroma: float, hue: float, alpha: float = 1
 
 def quantize(color: Color) -> Color:
     """Round to 8 bits per channel, the precision of a hex colour (which has one rendering only)."""
-    return Color(*[round(c * 255) / 255.0 for c in color[:3]], a=color.a)
+    return _of([round(c * 255) / 255.0 for c in color[:3]], color.a)
 
 
 def out_of_srgb(color: Color) -> bool:

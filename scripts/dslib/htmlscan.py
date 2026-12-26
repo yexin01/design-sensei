@@ -48,6 +48,10 @@ _EXPR_WORDS = {"return", "yield", "default", "case", "else", "do", "in", "of", "
 _LAST_WORD = re.compile(r"[A-Za-z_$][\w$]*$")
 
 
+def _past_space(text: str, i: int) -> int:
+    return _WS.match(text, i).end()  # type: ignore[union-attr]  # nothing at all matches too
+
+
 class Attr(NamedTuple):
     name: str
     value: Optional[str]  # None for a bare boolean attribute
@@ -68,7 +72,7 @@ class Node(object):
         self.texts: List[Tuple[str, int]] = []
         self.exprs: List[Tuple[str, int]] = []
         self.self_closing = False
-        self.in_svg = self.lname == "svg" or bool(parent and parent.in_svg)
+        self.in_svg = self.lname == "svg" or (parent is not None and parent.in_svg)  # type: bool
         self._index = None
 
     # -- attributes ----------------------------------------------------------
@@ -188,7 +192,7 @@ class _Js(object):
         c = last[-1]
         if c.isalnum() or c in "_$":
             m = _LAST_WORD.search(last)
-            return bool(m) and m.group(0) in _EXPR_WORDS
+            return m is not None and m.group(0) in _EXPR_WORDS
         return c not in ")]\"'`."
 
     def code(self, pos: int, until_brace: bool, parent: Optional[Node], depth: int = 0) -> Optional[int]:
@@ -364,7 +368,7 @@ class _Js(object):
             return None
         node = self._new(name, pos, parent)
         while i < n:
-            i = _WS.match(text, i).end()
+            i = _past_space(text, i)
             if i >= n:
                 return None
             ch = text[i]
@@ -389,9 +393,9 @@ class _Js(object):
             if not am:
                 return None
             attr_name, line = am.group(0), self.lines.at(i)
-            i = _WS.match(text, am.end()).end()
+            i = _past_space(text, am.end())
             if i < n and text[i] == "=":
-                i = _WS.match(text, i + 1).end()
+                i = _past_space(text, i + 1)
                 if i >= n:
                     return None
                 if text[i] in "\"'":
@@ -542,7 +546,7 @@ class _Markup(object):
                     if sm:
                         j = sm.end()
                         continue
-                    dead[text[j]] = _JS_UNCLOSED[text[j]].match(text, j).end()
+                    dead[text[j]] = _JS_UNCLOSED[text[j]].match(text, j).end()  # type: ignore[union-attr]  # it begins with that quote
                 level += {"{": 1, "}": -1}.get(text[j], 0)
                 j += 1
                 if level == 0:
@@ -574,7 +578,7 @@ class _Markup(object):
         i = nm.end()
         closed = False
         while i < n:
-            i = _WS.match(text, i).end()
+            i = _past_space(text, i)
             if i >= n:
                 break
             if text[i] == ">":
@@ -608,9 +612,9 @@ class _Markup(object):
                 i += 1
                 continue
             attr_name, line = am.group(0), self.lines.at(i)
-            i = _WS.match(text, am.end()).end()
+            i = _past_space(text, am.end())
             if i < n and text[i] == "=":
-                i = _WS.match(text, i + 1).end()
+                i = _past_space(text, i + 1)
                 if i < n and text[i] in "\"'":
                     close = text.find(text[i], i + 1)
                     close = n if close < 0 else close
