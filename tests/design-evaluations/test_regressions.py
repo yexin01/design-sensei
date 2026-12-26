@@ -783,6 +783,14 @@ class MotionInContext(StructureAndFrameworkSyntax):
                    [("a.jsx", "useEffect(() => {\n  gsap.to('.x', { x: 1 });\n}, []);\n"), ("a.jsx", "useEffect(() => { const l = new Lenis(); }, []);\n")])
 
 
+class StyleTellPrecision(StructureAndFrameworkSyntax):
+    def test_a_card_colour_and_an_unchanged_weight_are_neither(self):
+        self.check("SLOP-005", [("a.jsx", 'const A = () => <div className="card"><div className="bg-card">x</div></div>;\n')],
+                   [("a.jsx", 'const A = () => <div className="card"><div className="price-card">x</div></div>;\n')])
+        self.check("SLOP-013", [("a.jsx", 'const A = () => <a className="font-semibold hover:font-semibold">x</a>;\n')],
+                   [("a.jsx", 'const A = () => <a className="hover:font-bold">x</a>;\n')])
+
+
 class OwnGuidance(Base):
     """Snippets the skill recommends must not be reported by its own tool."""
 

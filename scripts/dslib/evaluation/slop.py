@@ -23,7 +23,7 @@ _GRADIENT_FUNC = re.compile(r"(?:linear|radial|conic)-gradient\(", re.IGNORECASE
 _TW_FROM = re.compile(r"^from-(indigo|violet|purple|fuchsia)-[4-7]00$")
 _TW_TO = re.compile(r"^(?:to|via)-(indigo|violet|purple|fuchsia|pink|blue)-[4-7]00$")
 _HEADINGISH = re.compile(r"(?<![a-z])(?:h[1-3])(?![a-z0-9])|title|headline|heading|hero|display")
-_CARD_CLASS = re.compile(r"(?:^|-)card$|^card(?:--[\w-]+)?$")
+_CARD_CLASS = re.compile(r"^(?!(?:bg|text|border|ring|from|via|to|fill|stroke|shadow|outline)-)(?:.*-)?card$|^card(?:--[\w-]+)?$")  # not bg-card
 _CARDISH = re.compile(r"card|feature|tile|testimonial|pricing|service", re.IGNORECASE)
 _NOT_A_CARD = re.compile(r"blockquote|\bcode\b|\bpre\b|active|current|selected|aria-|nav|tab(?!le)|alert|callout|note|admonition|quote|:hover|:focus", re.IGNORECASE)
 _EMOJI = "[\U0001F300-\U0001FAFF\u2600-\u2604\u2607-\u2712\u2719-\u27bf\u2b50\u2b55]"
@@ -413,7 +413,7 @@ def _hover_shift(ctx: Context) -> None:
         tokens = ctx.tokens(node)
         resting = {u for v, u in map(split_variants, tokens) if not v}
         for variants, u in map(split_variants, tokens):
-            if "hover" not in variants or "absolute" in resting:
+            if "hover" not in variants or "absolute" in resting or u in resting:
                 continue
             if re.match(r"^(?:font-(?:medium|semibold|bold|extrabold)|p[xytrbl]?-\d|m[xytrbl]?-\d|[wh]-\d|text-(?:lg|xl|\dxl))", u) or (
                     re.match(r"^border-[248]$", u) and u not in resting):
