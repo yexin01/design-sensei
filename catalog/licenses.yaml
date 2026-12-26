@@ -146,6 +146,7 @@ reviews:
     review_status: needs_human_review
     restrictions:
       - reads like Apache-2.0 but is not its standard text
+    notes: LICENSE differs from the standard Apache-2.0 text by one inserted word ("submitted to the Licensor", definition of Contribution); everything else in the terms matches. Recorded by the tooling; a person still has to accept it.
   - source_id: awesome-opus-videos
     license_files:
       - path: LICENSE
@@ -198,6 +199,7 @@ reviews:
     review_status: needs_human_review
     restrictions:
       - reads like Apache-2.0 but is not its standard text
+    notes: LICENSE differs from the standard Apache-2.0 text by one inserted word ("submitted to the Licensor", definition of Contribution); everything else in the terms matches. Recorded by the tooling; a person still has to accept it.
   - source_id: hallmark
     license_files:
       - path: LICENSE
@@ -296,6 +298,7 @@ reviews:
     review_status: needs_human_review
     restrictions:
       - reads like Apache-2.0 but is not its standard text
+    notes: "LICENSE is headed Apache-2.0 but its terms differ: section 6 lacks \"reasonable and customary use in\", and section 9 reads \"Accepting Warranty or Support\" where the standard text speaks of additional liability. Link to the source and read the text before copying."
   - source_id: design-tokens
     license_files:
       - path: LICENSE.md
@@ -439,6 +442,7 @@ reviews:
     review_status: needs_human_review
     restrictions:
       - has text beyond the standard MIT license (first at line 22)
+    notes: LICENCE.md is the standard MIT text followed by one stray line, "app/page.tsx". Recorded by the tooling; a person still has to accept it.
   - source_id: sonner
     license_files:
       - path: LICENSE.md
@@ -741,7 +745,8 @@ reviews:
     license_files: []
     license_url: https://gsap.com/standard-license
     spdx_detected: NONE
-    copyright: []
+    copyright:
+      - Copyright (c) 2008-2026, GreenSock. All rights reserved.
     package_manifest_licenses:
       - "Standard 'no charge' license: https://gsap.com/standard-license."
     reviewed_commit: 5e6c35ff8eedea12d4f229129def635277d8b0f2
