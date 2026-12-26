@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A page that is never still</title>
+<style>
+  body { margin: 1rem; font: 16px/1.5 sans-serif; color: #111; background: #fff; }
+  button, input, a { display: inline-block; min-height: 2rem; padding: .5rem 1rem; border: 1px solid #666; outline: none; color: #111; background: #fff; }
+  .frame { display: inline-block; position: relative; padding: 4px; }
+  .frame.lit { box-shadow: 0 0 0 3px #00f; }
+  .ring { position: absolute; inset: 0; border: 3px solid #00f; }
+  .error { border-color: #b00; }
+  .marked { border-color: #00f; }
+  #blob, #bar { width: 4rem; height: 1rem; background: #8ab; }
+</style>
+</head>
+<body>
+<h1>A page that is never still</h1>
+<p id="status">Uploading your file, please wait a moment</p>
+<!-- ids: "no-" has no visible focus style, "yes-" has one -->
+<div id="blob"></div>
+<div><button id="no-beside-a-blob">Start</button><span id="clock">0</span></div>
+<div id="drift">Drifting</div>
+<div><button id="no-beside-a-drift">Stop</button></div>
+<div id="news"></div>
+<div><input id="no-turns-red" aria-label="Email"></div>
+<div><input id="yes-then-red" aria-label="Name"></div>
+<div class="frame"><button id="yes-slow-frame">Send</button></div>
+<div class="frame"><button id="yes-ring-inserted">Save</button></div>
+<div><input id="opens-a-dialog" aria-label="Search"></div>
+<dialog id="palette"><button>Close</button></dialog>
+<div id="toast"><span>Saved.</span> <button id="no-undo">Undo</button></div>
+<script>
+  const at = (id) => document.getElementById(id);
+  const on = (id, focus, blur) => { at(id).addEventListener("focus", focus); at(id).addEventListener("blur", blur); };
+  // what goes on by itself
+  at("blob").animate([{ transform: "none" }, { transform: "translateX(40px)" }], { duration: 3000, iterations: Infinity, direction: "alternate" });
+  let count = 0;
+  setInterval(() => { at("clock").textContent = ++count; }, 30);
+  (function drift(now) { at("drift").style.transform = `translateX(${Math.sin(now / 300) * 20}px)`; requestAnimationFrame(drift); })(0);
+  for (let i = 1; i < 12; i++) setTimeout(() => at("news").insertAdjacentHTML("beforeend", "<p>News</p>"), 60 * i);
+  // a message with a countdown that starts while the audit runs
+  setTimeout(() => at("toast").animate([{ opacity: 1 }, { opacity: 1 }], { duration: 20000 }).finished.then(() => at("toast").remove()), 350);
+  // what the focus does, a moment later
+  const red = (e) => Promise.resolve().then(() => e.target.classList.add("error"));
+  on("no-turns-red", () => {}, red);
+  on("yes-then-red", (e) => requestAnimationFrame(() => { e.target.className = "marked"; }), (e) => requestAnimationFrame(() => { e.target.className = "error"; }));
+  on("yes-slow-frame", (e) => setTimeout(() => e.target.parentNode.classList.add("lit")), (e) => setTimeout(() => e.target.parentNode.classList.remove("lit"), 150));
+  on("yes-ring-inserted", (e) => requestAnimationFrame(() => e.target.insertAdjacentHTML("afterend", '<i class="ring"></i>')), () => requestAnimationFrame(() => document.querySelector(".ring").remove()));
+  on("opens-a-dialog", () => setTimeout(() => { if (!at("palette").open) at("palette").showModal(); }), () => {});
+  // the reader has selected a line that changes as soon as the focus moves
+  const line = at("status").firstChild;
+  getSelection().setBaseAndExtent(line, 0, line, 30);
+  on("no-beside-a-drift", () => setTimeout(() => { line.data = "Done"; }), () => {});
+</script>
+</body>
+</html>
