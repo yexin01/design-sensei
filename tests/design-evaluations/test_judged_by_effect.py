@@ -45,12 +45,17 @@ class FocusStylesThatDrawNothing(Samples):
                      [".skip { top: -40px }\n.skip:focus { outline: none; top: 0 }", ".skip { transform: translateY(-100%) }\n.skip:focus { outline: 0; transform: none }",
                       ".bar .skip { opacity: 0 }\n.skip:focus { outline: none; opacity: 1 }", ".skip:not(:focus) { clip-path: inset(50%) }\n.skip:focus { outline: none; clip-path: none }",
                       ".skip { position: absolute; margin-left: -9999px }\n.skip:focus { outline: none; margin-left: 0 }", ".skip { position: absolute; left: -99em }\n.skip:focus { outline: none; position: static }",
-                      ".skip { @include hidden }\n.skip:focus { outline: none; clip: auto }", ".btn:focus { outline: none; transform: translateY(-2px) }", ".btn { opacity: .8; &:focus { outline: none; opacity: 1 } }"],
+                      ".skip { @include hidden }\n.skip:focus { outline: none; clip: auto }", ".btn:focus { outline: none; transform: translateY(-2px) }", ".btn { opacity: .8; &:focus { outline: none; opacity: 1 } }",
+                      ".skip { margin: 0 }\n.skip.skip { margin: -9em }\n.skip:focus { outline: none; margin: 0 }"],
                      [".btn:focus { outline: none; %s }" % what for what in ("transform: none", "transform: translate(0, 0)", "filter: none", "opacity: 1", "top: 0", "visibility: visible", "rotate: 0deg",
                                                                               "stroke-width: 0", "clip-path: none", "scale: 1")] +
                      [".btn { top: 0 }\n.btn:focus { outline: none; top: 0 }", ".btn { @include base }\n.btn:focus { outline: none; position: relative; margin: 0 }", ".btn { position: relative }\n.btn:focus { outline: none; position: relative }",
                       ".btn:hover { transform: scale(1.05) }\n.btn:focus { outline: none; transform: none }",
-                      ".other { top: -40px }\n.btn:focus { outline: none; top: 0 }"], "%s\n")
+                      ".other { top: -40px }\n.btn:focus { outline: none; top: 0 }", "* { margin: 0 }\n.btn { margin: 0 4px }\n.btn:focus { outline: none; margin: 0 4px }"] +
+                     # a variant is placed or sized in another way: that says nothing about the plain one
+                     [".btn:focus { outline: none; %s }\n%s" % both for both in (("position: relative", ".btn.btn-floating { position: fixed }"), ("position: relative", ".slides .btn { position: absolute }"),
+                                                                                 ("height: 36px", ".btn.btn-lg { height: 48px }"), ("width: 100%", ".btn { width: 100% }\n.inline .btn { width: auto }"),
+                                                                                 ("margin: 0", ".bar .btn { margin: 0 4px }"))], "%s\n")
 
     def test_declarations(self):
         self.compare("A11Y-002", "a.scss",
@@ -62,12 +67,15 @@ class FocusStylesThatDrawNothing(Samples):
         self.compare("A11Y-002", "a.css",
                      ["outline-style: solid; outline-width: 2px", "outline-style: auto", "outline: thick solid blue", "text-decoration: underline"],
                      ["outline-width: 0", "outline: 2px solid rgba(0,0,0,0)"], "button { outline: none }\nbutton:focus-visible { %s }\n")
+        self.compare("A11Y-002", "a.css",  # of two for the same property one counts
+                     ["box-shadow: none; box-shadow: 0 0 0 3px blue", "box-shadow: 0 0 0 3px blue !important; box-shadow: none"],
+                     ["box-shadow: 0 0 0 3px blue; box-shadow: none", "box-shadow: none !important; box-shadow: 0 0 0 3px blue"], "button { outline: none }\nbutton:focus-visible { %s }\n")
         self.compare("A11Y-002", "b.css", ["focus:ring-2"], ["focus:ring-0"], ".btn { @apply px-2 outline-none %s; }\n")
 
     def test_the_focus_under_other_names(self):
         ring = "{ outline: 2px solid blue }"
         self.compare("A11Y-002", "a.css",
-                     [".btn { outline: none }\n.btn.focus-visible " + ring, ".js-focus-visible :focus:not(.focus-visible) { outline: 0 }", ".btn { outline: none }\n.btn[data-focus-visible] " + ring,
+                     [".btn { outline: none }\n.btn.focus-visible " + ring, ".search { outline: none }\n.box.is-focus-within " + ring, ".js-focus-visible :focus:not(.focus-visible) { outline: 0 }", ".btn { outline: none }\n.btn[data-focus-visible] " + ring,
                       ".btn { outline: none }\n[data-keyboard] .btn:focus " + ring, ".search { outline: none }\n.box:has(:focus-visible) " + ring, ".using-mouse .btn:focus { outline: none }", ":where(a, button):focus { outline: none }\nbutton:focus-visible, a:focus-visible " + ring],
                      # a state on its own names none of the elements it is for
                      [".btn { outline: none }\n[data-active] .copy { opacity: 1 }", ".btn { outline: none }\n:focus .copy " + ring, ".btn { outline: none }\n.other.focus-visible " + ring,
@@ -92,10 +100,14 @@ class FocusStylesThatDrawNothing(Samples):
                ".btn.cdk-keyboard-focused", ".ant-select-focused:not(.ant-select-disabled) .ant-select-selector", ".select2-container--focus .select2-selection", ".btn:focus .btn-inner"]
         self.compare("A11Y-002", "a.css", own, [".btn.no-focus", ".btn.hide-focus", ".focus-ring-button", "[data-active] .btn"], "%s { outline: 0; border-color: #4096ff; box-shadow: 0 0 0 2px #0591ff }\n")
         self.compare("A11Y-002", "a.css", [], own, "%s { outline: 0; color: blue }\n")  # it says that it has the focus, and shows nothing
+        # the class is on what is around the field, and one that a script sets speaks for all the parts of its block
+        self.compare("A11Y-002", "a.css", [".field.is-focus-within", ".field__box.is-focus", ".field--focused .field__line", ".field--focused", ".field:focus-within"],
+                     [".field:focus .field__line", ".fi--focused .fi__line", ".other.is-focus", ".field--open .field__line"], ".field__input { outline: none }\n%s { border-color: blue }\n")
         self.compare("A11Y-002", "a.css", [".btn--focused", ".btn.Mui-focusVisible", ".btn-focus", ".btn.cdk-keyboard-focused", "body .btn:focus-visible"], [".other--focused", ".btn-focusable", ".btn-no-focus"],
                      ".btn { outline: none }\n%s { box-shadow: 0 0 0 3px blue }\n")
         self.compare("A11Y-002", "a.css", [".cdk-mouse-focused .btn:focus", ".btn.cdk-mouse-focused", ".u-mouse-user .btn:focus", ".btn:focus:not(.cdk-keyboard-focused)"],
-                     [".btn-touch .icon:focus", ".btn.cdk-keyboard-focused", ".mouse-pad .btn:focus"], "%s { outline: none }\n")
+                     [".btn-touch .icon:focus", ".btn.cdk-keyboard-focused", ".mouse-pad .btn:focus", ".btn.mouse:focus", ".btn:focus:not(.mouse-focused)"], "%s { outline: none }\n")
+        self.compare("A11Y-002", "a.css", [".keyboard-focused .btn:focus"], [".mouse-focused .btn:focus"], ".btn:focus { outline: none }\n%s { box-shadow: 0 0 0 3px blue }\n")
 
     def test_a_utility_that_undoes_a_stylesheet(self):
         self.check("A11Y-002", [{"a.jsx": BUTTON % utilities, "a.css": style} for utilities, style in (
@@ -103,7 +115,7 @@ class FocusStylesThatDrawNothing(Samples):
                        ("skip outline-none focus:translate-y-0", ".bar .skip { transform: translateY(-100%) }"), ("skip outline-none focus:top-0", ".skip { @apply absolute -top-10 }"))],
                    [{"a.jsx": BUTTON % utilities, "a.css": style} for utilities, style in (
                        ("skip outline-none focus:top-0", ".skip { top: 0 }"), ("skip outline-none focus:top-0", ".other { top: -4rem }"), ("skip outline-none focus:left-0", ".skip { top: -4rem }"),
-                       ("fade outline-none focus:opacity-100", ".fade { opacity: 1 }"), ("fade outline-none focus:opacity-100", ".fade:hover { opacity: .5 }"), ("skip outline-none top-0", ".skip { top: -4rem }"))])
+                       ("skip outline-none focus:top-0", ".menu > * { top: -4rem }"), ("fade outline-none focus:opacity-100", ".fade { opacity: 1 }"), ("fade outline-none focus:opacity-100", ".fade:hover { opacity: .5 }"), ("skip outline-none top-0", ".skip { top: -4rem }"))])
 
     def test_what_a_focus_rule_speaks_for(self):
         ring = "{ box-shadow: 0 0 0 3px blue }"
@@ -170,11 +182,17 @@ class NamesOfComponents(Samples):
                         ("a.tsx", "import * as All from '%s';\nexport default () => <Button><All.Close /></Button>;\n" % where)])
         for where in ("./icon-button", "./lexicons", "@/components/iconography", "./close"):
             self.check("A11Y-012", [("a.tsx", "import { Close } from '%s';\nexport default () => <button type='button'><Close /></button>;\n" % where)], [])
+        # an icon by its own name, wherever it comes from
+        named = "import { %s } from '%s';\nexport default () => <button type='button'><%s /></button>;\n"
+        self.check("A11Y-012", [], [("a.tsx", named % (name, where, name.split()[-1])) for name, where in (
+            ("Logout", "@mui/icons-material"), ("MdLogout", "react-icons/md"), ("LogoutOutlined", "@ant-design/icons"), ("Logout", "./icons"), ("Close", "@vicons/ionicons5"),
+            ("CreditCard", "@/components/icons"), ("BadgeCheck", "./icons"), ("BrandGithub", "./icons"), ("List", "./icons"), ("Trash", "@/components/ui/icon"), ("Close as Shut", "./icons"), ("Badge", "lucide-react"))])
         # what else is kept with the icons may hold words, a logo above all
         shown = "import %s from '%s';\nexport default () => <button type='button'><%s /></button>;\n"
         self.check("A11Y-012", [("a.tsx", shown % ("{ %s }" % name, where, name)) for name, where in (
-                       ("CloseLabel", "./icons"), ("Logo", "./icons"), ("AcmeLogo", "@/components/icons"), ("AcmeLogo", "@acme/icons"), ("Brand", "./icons"), ("UserRow", "./icons"), ("EmptyState", "./empty-icon"))]
-                       + [("a.tsx", shown % ("SiteLogo", "./icons/site-logo", "SiteLogo")), ("a.tsx", shown % ("UserRow", "./row-with-icon", "UserRow"))],
+                       ("CloseLabel", "./icons"), ("Logo", "./icons"), ("AcmeLogo", "@/components/icons"), ("AcmeLogo", "@acme/icons"), ("Brand", "./icons"), ("UserRow", "./icons"), ("EmptyState", "./empty-icon"),
+                       ("BrandLogos", "@acme/icons"), ("StatusBadge", "./icons"), ("UserCard", "./icons"), ("Title", "./title-with-icon"))]
+                       + [("a.tsx", shown % ("SiteLogo", "./icons/site-logo", "SiteLogo")), ("a.tsx", shown % ("Title", "./title-with-icon", "Title")), ("a.tsx", named % ("UserCard as Person", "./icons", "Person"))],
                    [("a.tsx", shown % ("{ GithubLogo }", "@phosphor-icons/react", "GithubLogo")), ("a.tsx", shown % ("Close", "./close-icon", "Close")), ("a.tsx", shown % ("Close", "../icon", "Close"))])
 
     def test_a_component_names_what_is_inside_only_when_it_can(self):
@@ -192,8 +210,13 @@ class NamesOfComponents(Samples):
                      ICONS + "export default () => %s;\n")
         calendar = ICONS + "import { Calendar } from '%s';\nexport default () => <Calendar><Button><X /></Button></Calendar>;\n"
         wrapper = "export { Calendar } from 'react-aria-components';\n"
-        self.check("A11Y-012", [("a.tsx", calendar % "react-aria-components"), {"a.tsx": calendar % "./calendar", "calendar.tsx": wrapper}], [("a.tsx", calendar % "./calendar")])
+        self.check("A11Y-012", [("a.tsx", calendar % "react-aria-components"), {"a.tsx": calendar % "./calendar", "calendar.tsx": wrapper},
+                                {"a.tsx": calendar % "./calendar", "calendar.tsx": "import * as Aria from 'react-aria-components';\n"}],
+                   [("a.tsx", calendar % "./calendar")] + [{"a.tsx": calendar % "./calendar", "b.tsx": other} for other in (
+                       "// TODO: try react-aria here\n", "import { useFocusRing } from 'react-aria';\n", "import { Button } from 'react-aria-components';\n")])
         self.compare("A11Y-012", "a.tsx", ["SearchField", "NumberField", "ComboBox"], ["Search", "Field"], ICONS + "export default () => <%s aria-label='Pet'><Input /><Button><X /></Button></%s>;\n")
+        # whoever says what a button does has to say what it is called
+        self.check("A11Y-012", [], [("a.tsx", ICONS + "export default () => <SearchField><IconButton onClick={clear}><X /></IconButton></SearchField>;\n")])
 
     def test_the_options_of_a_list_that_takes_the_keys_itself(self):
         self.compare("A11Y-004", "a.tsx",
@@ -201,11 +224,18 @@ class NamesOfComponents(Samples):
                       "<div aria-activedescendant={id}><div role='option' onClick={pick}>a</div></div>",
                       "<div><input role='combobox' aria-controls='l' aria-activedescendant={id} /><ul id='l' role='listbox'><li role='option' onClick={pick}>a</li></ul></div>",
                       "<ul role='listbox' {...listProps}><li role='option' onClick={pick}>a</li></ul>",
-                      "<ul role='menu' onKeyDown={move}><li role='menuitem' tabIndex={-1} onClick={pick}>a</li></ul>"],
+                      "<ul role='menu' onKeyDown={move}><li role='menuitem' tabIndex={-1} onClick={pick}>a</li></ul>",
+                      "<div onKeyDown={onKeys}><ul role='menu'><li role='menuitem' tabIndex={-1} onClick={pick}>a</li></ul></div>",
+                      "<div onKeyDown={(e) => { if (e.key === 'Escape') close(); if (e.key === 'ArrowDown') next(); }}><ul role='menu'><li role='menuitem' tabIndex={-1} onClick={pick}>a</li></ul></div>",
+                      "<ul role='menu' aria-activedescendant={id}><li role='menuitem' onClick={pick}>a</li></ul>"],
                      ["<ul role='listbox'><li role='option' onClick={pick}>a</li></ul>", "<ul role='listbox' tabIndex={0}><li onClick={pick}>a</li></ul>", "<div role='option' tabIndex={0} onClick={pick}>a</div>",
                       # a dialog or a region that takes the focus does nothing for the items in it
                       "<div role='dialog' tabIndex={-1}><ul><li role='menuitem' onClick={pick}>a</li></ul></div>", "<div role='region' tabIndex={0}><div role='option' onClick={pick}>a</div></div>",
-                      "<main role='main' tabIndex={-1}><div role='tab' onClick={pick}>a</div></main>", "<div onKeyDown={close}><div role='button' tabIndex={0} onClick={pick}>a</div></div>"],
+                      "<main role='main' tabIndex={-1}><div role='tab' onClick={pick}>a</div></main>", "<div onKeyDown={close}><div role='button' tabIndex={0} onClick={pick}>a</div></div>",
+                      # neither does one that closes on Escape, or a field that points at the options of its own list
+                      "<div onKeyDown={closeOnEscape}><ul><li role='menuitem' tabIndex={-1} onClick={pick}>a</li></ul></div>",
+                      "<div onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false) }}><ul><li role='menuitem' tabIndex={-1} onClick={pick}>a</li></ul></div>",
+                      "<div><input role='combobox' aria-activedescendant={id} /><ul role='menu'><li role='menuitem' onClick={pick}>a</li></ul></div>"],
                      "export default () => %s;\n")
 
     def test_fields_named_only_by_a_placeholder(self):
@@ -289,9 +319,12 @@ class MotionBehindNames(Samples):
         off = " { animation: none !important; transition: none !important; scroll-behavior: auto !important }"
         self.compare("MOT-001", "a.css",
                      ["html[data-motion='reduced'] *" + off, ".reduce-motion *" + off, ".no-animations .a" + off, "[data-reduce-motion] .a" + off, "html.reduced-motion .a { animation: none }",
-                      "#root[data-motion=off] *" + off, ".app.reduce-motion .a" + off, "html:not(.motion-ok) .a" + off, ".a[data-reduced-motion=true]" + off],
+                      "#root[data-motion=off] *" + off, ".app.reduce-motion .a" + off, "html:not(.motion-ok) .a" + off, ".a[data-reduced-motion=true]" + off,
+                      "html.js.no-animations .a" + off, "body .no-animations .a" + off, "body .reduce-motion *" + off, ":global(html.no-motion) .a" + off, ":global(.no-animations) *" + off,
+                      ":host-context(.no-animations) .a" + off, "html.prefersreducedmotion .a" + off],
                      ["html[data-motion='full'] *" + off, ".promotion *" + off, ".still .a" + off, ".reduce-motion .b" + off, ".reduce-motion .a { color: red }",
-                      ".piano-animation *" + off, "html:not(.loaded) .a" + off], SLIDE + ".a { animation: slide 1s infinite }\n%s\n")
+                      ".piano-animation *" + off, "html:not(.loaded) .a" + off, ".toast--no-animation .a" + off, ".reduce-motion-toggle .a" + off, "html.dark.no-motion .a" + off,
+                      ".card .no-animations .a" + off], SLIDE + ".a { animation: slide 1s infinite }\n%s\n")
         self.compare("MOT-007", "a.css", ["html[data-motion=off]" + off, "[data-motion=off]" + off, ":root.reduce-motion" + off], ["html[data-page=home]" + off, ".a.reduce-motion" + off],
                      "html { scroll-behavior: smooth }\n%s\n")
         # the mark adds to the weight of its rule, so the order does not matter; and a page can be marked for what moves
@@ -300,7 +333,8 @@ class MotionBehindNames(Samples):
 
     def test_a_class_that_switches_motion_off_for_one_element(self):
         off = " { animation: none !important; transition: none !important }"
-        self.compare("MOT-001", "a.css", ["*" + off + "\n"], [], "@media (prefers-reduced-motion: reduce) { %s }\n" + SLIDE + ".a { animation: slide 1s infinite }\n")
+        self.compare("MOT-001", "a.css", ["*" + off + "\n"], ["* { animation: none }\n"], "@media (prefers-reduced-motion: reduce) { %s }\n" + SLIDE + ".a { animation: slide 1s infinite }\n")
+        self.compare("MOT-001", "a.css", ["reduce"], ["no-preference"], "@media (prefers-reduced-motion: %s) { .a { animation: none !important } }\n" + SLIDE + ".a { animation: slide 1s infinite }\n")
         self.compare("MOT-001", "a.css", [], [selector + off for selector in (".no-animation", ".animate-none", ".no-motion", ".without-animation", ".a.no-animation", ".a[data-animation='false']",
                                                                               ".card.no-animation .a", ".b .no-animation")],
                      SLIDE + ".a { animation: slide 1s infinite }\n%s\n")
@@ -312,7 +346,8 @@ class MotionBehindNames(Samples):
         self.compare("MOT-007", "a.css", [":root", "html", "*"], ["body", "main"], "html { scroll-behavior: smooth }\n@media (prefers-reduced-motion: reduce) { %s { scroll-behavior: auto !important } }\n")
 
     def test_a_name_without_a_duration_does_not_bring_the_motion_back(self):
-        self.compare("MOT-001", "a.css", ["animation-name: slide"], ["animation: slide 1s", "animation-name: slide; animation-duration: 1s", "animation-name: slide }\n.a.b[data-open] { animation-duration: 1s"],
+        self.compare("MOT-001", "a.css", ["animation-name: slide", "animation-name: slide }\n.side .a.b.c { animation-duration: 2s",
+                                          "animation-name: slide }\n@media (prefers-reduced-motion: no-preference) { .a.b { animation-duration: 1s }"], ["animation: slide 1s", "animation-name: slide; animation-duration: 1s", "animation-name: slide }\n.a.b[data-open] { animation-duration: 1s"],
                      SLIDE + ".a.b.c { %s }\n@media (prefers-reduced-motion: reduce) { .a { animation: none } }\n")
 
     def test_a_hook_that_hands_the_scroll_position_on_moves_nothing(self):
@@ -480,6 +515,16 @@ class WhatAScanCovers(regressions.Base):
         (shop / ".git").mkdir()
         self.assertEqual(skipped(shop), ["dist"])
         self.assertEqual(skipped(shop / "src"), [])  # a part of the src of a repository, whichever folder is named
+
+    def test_a_folder_that_is_asked_for_is_read_whatever_is_excluded(self):
+        root = self.site({"legacy/a.css": "a{}", "legacy/old/b.css": "a{}"})
+
+        def read(*exclude, target="legacy"):
+            return [s.rel for s in de.load_project(root / target, exclude, root).sources]
+        for glob in ("legacy", "legacy/", "legacy/**", "legacy/*", "./legacy"):
+            self.assertEqual((read(glob), read(glob, target=".")), (["a.css", "old/b.css"], []), glob)
+        self.assertEqual((read("legacy/old"), read("old"), read("legacy/*.css"), read("**"), read("*.css")), (["a.css"], ["a.css"], ["old/b.css"], [], []))
+        self.assertEqual([s.rel for s in de.load_project(root / "legacy", ["legacy"]).sources], ["a.css", "old/b.css"])  # the same without a repository
 
     def test_an_incomplete_scan_is_not_a_pass(self):
         root = self.site({"f%d.css" % i: "a{}" for i in range(5)})

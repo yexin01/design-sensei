@@ -178,11 +178,12 @@ def inline_decls(node: Node) -> List[cssscan.Decl]:
 
 _NAMED_IMPORT = re.compile(r"""import\s+(?:type\s+)?(\{[^{}]*\}|(?:\*\s+as\s+)?[\w$]+)\s+from\s*["']([^"'\n]{1,300})["']""")
 # a package of icons, or a folder of them in a project, by its name: react-icons, @tabler/icons-react, @/components/icons, ./social-icons
-_HOLDS_ICONS = re.compile(r"(?:^|[/@~-])(?:(?:box|hero|huge|ion|oct|un)?icons|icon-park|iconoir|iconsax|remixicon|lucide|phosphor|material-symbols|feather)(?=$|[/-])")
-_ONE_ICON = re.compile(r"(?:^|[/-])(?<!-with-)icon$")  # ./close-icon: what such a file gives away on its own; not ./row-with-icon
+_HOLDS_ICONS = re.compile(r"(?:^|[/@~-])(?:(?:box|hero|huge|ion|oct|un|v)?icons|icon-park|iconoir|iconsax|remixicon|lucide|phosphor|material-symbols|feather)(?=$|[/-])")
+_ONE_ICON = re.compile(r"(?:^|[/-])(?<!-with-)icon$")  # ./close-icon, ui/icon, but not ./heading-with-icon
 _NO_ICON = re.compile(r"(?:Button|Label|Text|Link)$")
-# what else a folder of the project may hold. A logo often names itself, and only Phosphor calls the icons of brands so
-_MAY_HOLD_TEXT = re.compile(r"Logo|Brand|Wordmark|Avatar|Badge|Illustration|(?:Card|Item|List|Row|State)$")
+_LOGO = re.compile(r"Logo(?:s|type)?(?![a-z])")  # often names itself; not a "Logout" icon. Only Phosphor calls the icons of brands so
+# what else a folder of the project may hold: a UserCard or a StatusBadge, but not the icons CreditCard and BadgeCheck
+_MAY_HOLD_TEXT = re.compile(r"Wordmark|Avatar|Illustration|(?:Badge|Brand(?:Name|Mark)?|(?<!Credit)(?<!Id)(?<!Gift)(?<!Sim)Card|Item|Row|State)$")
 _OWN = re.compile(r"^(?:\.|/|[@~#]/|src/|\$)")
 
 
@@ -190,12 +191,11 @@ def icon_imports(source: SourceFile) -> set:
     """What the file calls the icons that it imports: one by one, or all of them (``import * as Icons``)."""
     names = set()  # type: set
     for clause, path in _NAMED_IMPORT.findall(source.text):
-        if not (_HOLDS_ICONS.search(path) or clause[0] != "{" and _ONE_ICON.search(path)):
+        if not (_HOLDS_ICONS.search(path) or _ONE_ICON.search(path)):
             continue
-        own = bool(_OWN.search(path))
-        for part in filter(None, map(str.strip, clause.strip("{}").split(","))):
-            if not (_NO_ICON.search(part) or own and _MAY_HOLD_TEXT.search(part) or "Logo" in part and "phosphor" not in path):
-                names.add(part.split()[-1])
+        for part in filter(None, map(str.split, clause.strip("{}").split(","))):  # ["Close"], ["UserCard", "as", "Card"]
+            if not any(_NO_ICON.search(name) or _MAY_HOLD_TEXT.search(name) and _OWN.search(path) or _LOGO.search(name) and "phosphor" not in path for name in part):
+                names.add(part[-1])
     return names
 
 

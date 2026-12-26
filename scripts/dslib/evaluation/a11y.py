@@ -73,22 +73,32 @@ class _Resting(object):
     """What the rules say about an element that does not have the focus."""
 
     def __init__(self, ctx: Context):
-        pairs = []  # type: List[Tuple[str, Tuple[str, Dict[str, str], bool]]]
-        for entry in ctx.entries:
+        pairs = []  # type: List[Tuple[str, Tuple[str, int, Dict[str, str], bool]]]
+        for order, entry in enumerate(ctx.entries):
             decls = {} if entry.keyframes() else {d.prop: d.value.strip().lower() for d in entry.rule.decls if _CHANGES.match(d.prop) or _UNDOES.match(d.prop)}
             unread = bool(entry.rule.mixes or entry.rule.applies)
             if decls or unread and not entry.keyframes():
                 resting = (_NOT_FOCUSED.sub("", selector).strip() or "*" for selector in entry.rule.selectors)
-                pairs.extend((selector, (selector, decls, unread)) for selector in resting if not (_FOCUS_PSEUDO.search(selector) or _PASSING.search(selector)))
+                pairs.extend((selector, (selector, order, decls, unread)) for selector in resting if not (_FOCUS_PSEUDO.search(selector) or _PASSING.search(selector)))
         self.index = SelectorIndex(pairs)
 
     def differs(self, entry: StyleEntry, d: cssscan.Decl) -> bool:
-        """Does a rule for the same element, without focus, set this property to something else?"""
-        value = d.value.strip().lower()
+        """Is this property something else without the focus: by the rule that counts for all these elements, or, where one waits out of
+        sight, by a rule for some of them (``.header .skip { top: -4rem }``)?"""
+        value, waits = d.value.strip().lower(), _CHANGES.match(d.prop)
         for target in map(_unfocused, entry.rule.selectors):
-            for selector, decls, unread in itertools.islice(self.index.candidates(target), MAX_CANDIDATES):
-                if (unread and _CHANGES.match(d.prop) or decls.get(d.prop, value) != value) and (covers(selector, target) or covers(target, selector)):
+            strongest = ((0, 0, 0), -1, value)
+            for selector, order, decls, unread in itertools.islice(self.index.candidates(target), MAX_CANDIDATES):
+                other = decls.get(d.prop)
+                if other is None and not (unread and waits):
+                    continue
+                for_all = covers(selector, target)
+                if other != value and waits and (other is None or not for_all) and (for_all or covers(target, selector)):
                     return True
+                if for_all and other is not None:
+                    strongest = max(strongest, (specificity(parse_selector(selector)), order, other))
+            if strongest[2] != value:
+                return True
         return False
 
     def undone(self, tokens: List[str]) -> bool:
@@ -99,7 +109,7 @@ class _Resting(object):
             if plain:
                 props |= {{"brightness": "filter"}.get(plain.group(1), plain.group(1))} | ({"transform"} if plain.group(1) in ("scale", "translate", "rotate") else set())
         for token in dict.fromkeys(tokens if props else ()):
-            for selector, decls, unread in itertools.islice(self.index.candidates("." + token), MAX_CANDIDATES):
+            for selector, _, decls, unread in itertools.islice(self.index.candidates("." + token), MAX_CANDIDATES):
                 if token in parse_selector(selector).compounds[-1].classes and (
                         unread or any(prop in props and (not _LEAVES.match(value) or prop == "opacity" and value.startswith("0")) for prop, value in decls.items())):
                     return True
@@ -108,8 +118,11 @@ class _Resting(object):
 
 def _indicators(entry: StyleEntry, resting: _Resting) -> List[cssscan.Decl]:
     """Declarations that could be a visible focus indicator."""
-    out = []
-    for d in {d.prop: d for d in entry.rule.decls}.values():  # the last of each is the one that counts
+    counts, out = {}, []  # type: Dict[str, cssscan.Decl], List[cssscan.Decl]
+    for d in entry.rule.decls:  # of each property the last one counts, or the last !important one
+        if d.important or d.prop not in counts or not counts[d.prop].important:
+            counts[d.prop] = d
+    for d in counts.values():
         value = d.value.strip().lower()
         if _CHANGES.match(d.prop) or _UNDOES.match(d.prop):
             if _CHANGES.match(d.prop) and not _LEAVES.match(value) or resting.differs(entry, d):
@@ -131,7 +144,7 @@ def _indicators(entry: StyleEntry, resting: _Resting) -> List[cssscan.Decl]:
 # a focus pseudo-class; a class for it, of the polyfill or a library; one that ends in it (.field--focused, .ant-input-focused); or the
 # attribute a library sets on the item the keyboard is on
 _FOCUS_PSEUDO = re.compile(r":focus(?:-visible|-within)?(?![-\w])"
-                           r"|(?::global\()?\.(?:(?:is|has|Mui|cdk|p)-)?(?:keyboard-)?focus(?:ed|-visible|Visible)?(?![-\w\\])\)?"
+                           r"|(?::global\()?\.(?:(?:is|has|Mui|cdk|p)-)?(?:keyboard-)?focus(?:ed|-visible|Visible|-within)?(?![-\w\\])\)?"
                            r"|(?P<thing>\.(?!(?:no|not|un|hide|disable|without)[-_])[-\w]+?)(?:[-_]{1,2}(?:is-|keyboard-)?focus|(?<=[a-z\d])Focus)(?:ed|-visible|Visible)?(?![-\w\\])"
                            r"|\[(?:data-highlighted|data-active|data-focus[-\w]*|data-selected|aria-selected)(?:=[^\]]*)?\]")
 _HAS_FOCUS = re.compile(r":has\(([^()]{0,200}?(?::focus(?:-visible|-within)?(?![-\w])|\[data-(?:highlighted|focus))[^()]*)\)")
@@ -215,6 +228,7 @@ class Head(NamedTuple):
     selectors: List[str]
     within: bool  # what they have around the focus: :focus-within
     items: bool = False  # not named, but items of a list, a menu ...
+    blocks: FrozenSet[str] = frozenset()  # that a script marks as in focus: .field--focused, for whatever .field__input shows
 
 
 def _focus_heads(candidate: str) -> List[Head]:
@@ -241,7 +255,8 @@ def _focus_heads(candidate: str) -> List[Head]:
         if not own and "focus" not in state.group():
             heads.append(Head([], False, items=True))
         else:
-            heads.append(Head(expand_is(around + (own or "*")), ":focus-within" in pieces[i]))
+            marked = parse_selector(own).compounds[-1].classes if own and state.group().startswith(".") else ()
+            heads.append(Head(expand_is(around + (own or "*")), "focus-within" in pieces[i], blocks=frozenset(name.split("__")[0] + "__" for name in marked)))
     return heads
 
 
@@ -257,10 +272,12 @@ def _focus_replaces(heads: List[Head], removal: str) -> bool:
     """Does the focus selector described by ``heads`` target the elements that ``removal`` strips?"""
     target = _unfocused(removal)
     last = parse_selector(target).compounds[-1]
-    for selectors, within, items in heads:
+    for selectors, within, items, blocks in heads:
         if any(covers(s, target, ignore_pseudos=("root", "enabled", "not")) and not _leaves_out(s, last) for s in selectors):
             return True
         if items and any(_LIST_ITEM & _words(name) for name in itertools.chain(last.classes, last.attrs)):
+            return True
+        if any(name.startswith(block) for block in blocks for name in last.classes):
             return True
         if within:  # focus inside a wrapper: fields sit in one, and so does whatever the removal reaches through it
             outer = split_selector(target)
@@ -287,7 +304,7 @@ class Replacements(object):
 
     def __init__(self, candidates: List[Candidate]):
         self.index = SelectorIndex([(s, c) for c in candidates for head in c.heads for s in head.selectors])
-        self.further = [c for c in candidates if any(head.within or head.items for head in c.heads)]  # these reach further than they name
+        self.further = [c for c in candidates if any(head.within or head.items or head.blocks for head in c.heads)]  # these reach further than they name
 
     def candidates(self, removal: str) -> Iterator[Candidate]:
         yield from self.index.candidates(_unfocused(removal))
@@ -523,7 +540,9 @@ _PLAIN = frozenset("div span p li ul ol dl dt dd section article aside header fo
                    "h1 h2 h3 h4 h5 h6 i b em strong small blockquote pre code time address form fieldset legend picture".split())
 # the items of a widget that may hold the focus itself and take the keys for them, and what such a widget is
 _ITEM_ROLES = frozenset("option menuitem menuitemcheckbox menuitemradio treeitem tab gridcell row".split())
+_FIELD_ITEMS = frozenset("option treeitem gridcell row".split())  # what the list below a combobox is made of
 _ITEM_HOLDERS = frozenset("combobox grid listbox menu menubar tablist toolbar tree treegrid".split())
+_CLOSES_ONLY = re.compile(r"^(?!.*(?:arrow|enter|space|navigat|move|select|keys?down|nav\b)).*(?:esc|close|dismiss)", re.IGNORECASE | re.DOTALL)  # onKeyDown={closeOnEscape}
 _STOP_ONLY = re.compile(r"^\s*(?:\(?\s*(\w+)\s*\)?\s*=>\s*\{?\s*\1\.(?:stopPropagation|preventDefault)\(\)\s*;?\s*\}?|\$event\.stopPropagation\(\))?\s*$")
 
 
@@ -562,7 +581,7 @@ def _images(ctx: Context) -> None:
 
 
 def _clicks(ctx: Context) -> None:
-    points = {}  # type: Dict[str, bool]  # by file: does something in it say which item is active, as the field of a combobox does?
+    points = {}  # type: Dict[str, bool]  # by file: does a field in it say which option is active, as that of a combobox does?
     for source, node in ctx.nodes():
         if not is_dom(node, source.dialect) or node.lname not in _PLAIN:
             continue
@@ -578,14 +597,15 @@ def _clicks(ctx: Context) -> None:
             around = list(node.ancestors())
             if source.rel not in points:
                 points[source.rel] = any(n.has("aria-activedescendant") for n in source.scan.nodes)
-            if points[source.rel] or any(a.static("role") in _ITEM_HOLDERS and (a.has("tabindex", "tabIndex") or a.spread) for a in around):
+            if (points[source.rel] and node.static("role") in _FIELD_ITEMS or any(a.has("aria-activedescendant") for a in around)
+                    or any(a.static("role") in _ITEM_HOLDERS and (a.has("tabindex", "tabIndex") or a.spread) for a in around)):
                 continue
         missing = []
         if not node.has("role"):
             missing.append("role")
         if not node.has("tabindex", "tabIndex"):
             missing.append("tabindex")
-        if not any(_KEY_HANDLER.match(a.name) for n in itertools.chain((node,), around) for a in n.attrs):
+        if not (any(_KEY_HANDLER.match(a.name) for a in node.attrs) or any(_KEY_HANDLER.match(a.name) and not _CLOSES_ONLY.match(a.value or "") for n in around for a in n.attrs)):
             missing.append("a key handler")
         if missing:
             ctx.add("A11Y-004", source.rel, node.line, "click handler on <%s> without %s" % (node.name, ", ".join(missing)))
@@ -627,9 +647,10 @@ _MAY_NAME = re.compile(r"label|title|text|tip$|hint|(?<!-)description|content|ch
 _FIELD_ROW = re.compile(r"^Labell?ed|(?:Label|Field|^Form(?:Item|Control|Row|Element|Entry|Input))(?:\.Root)?$")
 # ... and those that do when they hold one, or are given its text
 _MAY_HOLD_LABEL = re.compile(r"(?:^FormGroup|^Form\.\w+|Combo[Bb]ox|Autocomplete|Picker)(?:\.Root)?$")
-# React Aria names the buttons inside these, and the ones with these slots. The first few are names that nobody else uses
-_REACT_ARIA = re.compile(r"(?:SearchField|NumberField|ComboBox|RangeCalendar)$")
+# React Aria names the buttons inside these and says what they do, and the ones with these slots. The first few are its names, but not only its
+_LIKE_REACT_ARIA = re.compile(r"(?:SearchField|NumberField|ComboBox|RangeCalendar)$")
 _NAMES_ITS_BUTTONS = re.compile(r"(?:SearchField|NumberField|Combo[Bb]ox|Autocomplete|Picker|Calendar)$")
+_REACT_ARIA = re.compile(r"""\b(?:im|ex)port\s+(?:\*\s*as\s+\w+|\{[^{}]*(?:SearchField|NumberField|Combo[Bb]ox|Autocomplete|Picker|Calendar)\b[^{}]*\})\s*from\s*["'](?:react-aria|@react-aria/|@react-spectrum/|@adobe/react-spectrum)""")
 _NAMED_SLOTS = frozenset("chevron clear decrement drag increment next previous remove".split())
 
 
@@ -666,14 +687,15 @@ _TEXT_FIELDS = frozenset(("Input", "InputBase", "OutlinedInput", "TextField", "T
 
 def _unnamed_component(node: Node, icons: set, aria: bool) -> Tuple[str, str]:
     """(rule, what is wrong) for a component whose name can only come from what is written here; ("", "") for others.
-    ``aria``: the project uses React Aria."""
+    ``aria``: the project has such components of React Aria."""
     if node.spread or any(_MAY_NAME.search(a.name) for a in node.attrs):
         return "", ""
     if node.name in _TEXT_FIELDS:
         return ("A11Y-011", "has a placeholder but no label") if node.has("placeholder") else ("", "")
     if node.name not in _BUTTONS | LINK_COMPONENTS or node.has("name", "alt") or not any(c.lname == "svg" or is_icon(c, icons) for c in node.children):
         return "", ""
-    if node.static("slot") in _NAMED_SLOTS or any(_NAMES_ITS_BUTTONS.search(a.name) and (aria or _REACT_ARIA.search(a.name) or _holds_label(a)) for a in node.ancestors()):
+    own = any(_CLICK.match(a.name) for a in node.attrs)  # it does something by itself, so nobody else says what
+    if node.static("slot") in _NAMED_SLOTS or any(_NAMES_ITS_BUTTONS.search(a.name) and (aria or _LIKE_REACT_ARIA.search(a.name) and not own or _holds_label(a)) for a in node.ancestors()):
         return "", ""
     # a tooltip that takes its text as a property may name the button too
     if any("tooltip" in a.lname and any(_MAY_NAME.search(attr.name) for attr in a.attrs) for a in node.ancestors()) or has_accessible_name(node, icons):
@@ -684,7 +706,7 @@ def _unnamed_component(node: Node, icons: set, aria: bool) -> Tuple[str, str]:
 def _names(ctx: Context) -> None:
     static_for, dynamic_for = _label_targets(ctx)
     from_scripts = _named_by_scripts(s for s in ctx.scripted() if s.dialect in ("js", "jsx"))
-    aria = any("react-aria" in s.text for s in ctx.sources)
+    aria = any(_REACT_ARIA.search(s.text) for s in ctx.scripted())
     for source in ctx.scripted():
         icons = icon_imports(source)
         named = (from_scripts, _named_by_scripts((source,)))  # two sets: joining them for every file would cost files times names

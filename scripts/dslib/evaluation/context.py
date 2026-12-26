@@ -47,7 +47,7 @@ def _motion_query(name: str) -> str:
 
 
 # whole words only: "seamless-animation" and "piano-animation" say nothing
-_MINDS_MOTION = re.compile(r"(?<![a-z])(?:(?:reduc[a-z]*|prefers?|respect[a-z]*|no|not|less|safe|ok|disable[a-z]*|without|accessible|a11y)[-_]?(?:motions?|anims?|animat(?:e[ds]?|ions?))"
+_MINDS_MOTION = re.compile(r"(?<![a-z])(?:(?:(?:prefers[-_]?)?reduc[a-z]*|prefers?|respect[a-z]*|no|not|less|safe|ok|disable[a-z]*|without|accessible|a11y)[-_]?(?:motions?|anims?|animat(?:e[ds]?|ions?))"
                            r"|motion[-_]?(?:reduc[a-z]*|prefer[a-z]*|safe|ok|off|less|a11y)"
                            r"|(?:motions?|anims?|animat(?:e[ds]?|ions?))[-_~^*|=\"']{1,3}(?:reduc[a-z]*|prefer[a-z]*|off|less|a11y|none|disabled?|false))(?![a-z])")
 

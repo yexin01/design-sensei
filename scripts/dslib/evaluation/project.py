@@ -251,6 +251,14 @@ def _matches(names: List[str], pattern: List[str]) -> bool:
     return False
 
 
+def _names_folder(folder: List[str], pattern: List[str]) -> bool:
+    """Is this glob about the folder itself, or about all that is in it: "legacy", "legacy/**"?"""
+    said = len(pattern)
+    while said and pattern[said - 1] in ("*", "**"):
+        said -= 1
+    return _matches(folder, pattern[:said])
+
+
 def _is_source(parents: Sequence[str], folder: Path) -> bool:
     """A part of the site, told from build output or third-party code of the same name by where it is and the components in it."""
     where = _ROUTE_PARENTS if folder.name == "vendor" else _ROUTE_PARENTS | {"src"}
@@ -263,11 +271,13 @@ def load_project(target: Path, exclude: Sequence[str] = (), root: Optional[Path]
     """Read up to MAX_FILES supported files below ``target`` (or ``target`` itself). Unsupported files are ignored.
 
     ``exclude`` holds globs relative to ``target`` or to ``root``, the project it belongs to if that is known; one without a "/"
-    matches a name at any depth. Of an unknown project the name of ``target`` is known at least: it may be its src.
+    matches a name at any depth. ``target`` was asked for, so none of them leaves out all of it. Of an unknown project the name
+    of ``target`` is known at least: it may be its src.
     """
     globs = [(["**"] if "/" not in p.strip("/") else []) + [part for part in p.split("/") if part not in ("", ".")] for p in exclude]
     whole = target.resolve()
     above = (whole.relative_to(root.resolve()).as_posix() if root else whole.name) + "/" if target.is_dir() else ""
+    from_root = [g for g in globs if not _names_folder([part for part in above.split("/") if part not in ("", ".")], g)]
     paths = []  # type: List[Path]
     skipped_folders = []  # type: List[str]
     excluded = 0
@@ -284,7 +294,7 @@ def load_project(target: Path, exclude: Sequence[str] = (), root: Optional[Path]
                 p = Path(dirpath) / name
                 if is_supported(p) and not p.is_symlink():
                     rel = p.relative_to(target).as_posix()
-                    if _NOT_PRODUCT.search(rel) or any(_matches(path.split("/"), g) for path in (rel, above.replace("./", "") + rel) for g in globs):
+                    if _NOT_PRODUCT.search(rel) or any(_matches(rel.split("/"), g) for g in globs) or any(_matches((above.replace("./", "") + rel).split("/"), g) for g in from_root):
                         excluded += 1
                     else:
                         paths.append(p)

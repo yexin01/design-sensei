@@ -49,6 +49,9 @@ CASES = {
     "row-of-icons": ("a.jsx", 'import { X } from "' + "-icons-a" * 25000 + '.";\n'),
     "row-of-names": ("a.scss", "@keyframes a { to { left: 1px } }\n.x{@include " + "respect" * 23000 + ";animation:a 1s}"),
     "row-of-brackets": ("a.css", "[" * 50000 + "{outline:none}"),
+    "row-of-letters": ("a.jsx", "const s = { width: 1 };\nconst " + "a" * 120000 + " = 1;\nexport const A = () => <img src='a.png' alt='' style={s} />;\n"),
+    "durations-of-others": ("a.css", "@keyframes a { to { left: 1px } }\n" + "".join(".l%d .card{animation-name:a}.m%d .card{animation-duration:1s}" % (i, i) for i in range(4000))
+                            + "@media (prefers-reduced-motion: reduce){.card{animation:none}}"),
     "row-of-utilities": ("a.jsx", '<button className="outline-none ' + "focus:top-0 " * 40000 + '">a</button>;\n'),
     "row-of-declarations": ("a.css", "*{opacity:1}" * 200 + ",".join(".a%d:focus" % i for i in range(48)) + "{outline:none;" + "opacity:1;" * 30000 + "}"),
     # a name that stands for a hundred others, each of them for a hundred more

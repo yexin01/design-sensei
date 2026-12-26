@@ -35,27 +35,40 @@ _UNIVERSAL = {"*", "*::before", "*::after", "*:before", "*:after", "html *", "bo
 _REMOVES = ("display", "visibility", "content")  # these stop motion without touching the property that declares it
 # what a script may put on the page, or its absence: .reduce-motion, [data-motion="off"], :not(.motion-ok)
 _MARK = re.compile(r":not\(\s*(\[[^\[\]]*\]|\.[-\w]+)\s*\)|\[[^\[\]]*\]|\.[-\w]+")
-_PAGE = re.compile(r"^(?:html|body|:root|:host|[#.](?:app|root|page|site|layout|__next|__nuxt|svelte))?$", re.IGNORECASE)
+# the page in any state (html.js) but one of two themes, or the box that an app is drawn into; "" is any of them
+_PAGE = re.compile(r"^(?:(?:html|body|:root|:host)(?![-\w])(?!.*(?:dark|light|theme)).*|[#.](?:app|root|page|site|layout|__next|__nuxt|svelte))?$", re.IGNORECASE)
+_AROUND = re.compile(r"^:(?:global|host-context)\((.+)\)$")  # how CSS modules and Angular write what is around a component
 _WISH = re.compile(r"reduc|prefer|respect|a11y|accessible", re.IGNORECASE)
 _MAY_BE_MARKED = re.compile(r"motion|anim", re.IGNORECASE)
+_THING = re.compile(r"(?:motion|anim(?:ation)?s?)[-_]+(?:toggle|switch|button|btn|control|setting|option|demo|note|hint|label|banner)s?$", re.IGNORECASE)  # .reduce-motion-toggle
+_STATE = re.compile(r"\[[^\[\]]*\]|(?<!:):(?!:|before|after)[-\w]+(?:\([^()]*\))?")  # what an element can be in and out of
+_BLOCK = re.compile(r"^(\.[A-Za-z][\w-]*?)--")  # .toast--no-animation is a variant of .toast
 
 
 def _is_mark(m: "re.Match") -> bool:
-    return minds_motion(m.group(1) or m.group())
+    return minds_motion(m.group(1) or m.group()) and not _THING.search(m.group())
+
+
+def _without_mark(m: "re.Match") -> str:
+    block = _BLOCK.match(m.group())
+    return m.group() if not _is_mark(m) else block.group(1) if block else ""
 
 
 def _unmarked(selector: str) -> Optional[str]:
     """What a rule for a page that a script has marked is for: ``.x`` for ``html[data-motion="reduced"] .x``. None without such
     a mark. One that only says "off" has to be on the page: ``.x.no-animation`` is a variant of .x, but whoever sets
     ``.x[data-reduced-motion]`` knows what the reader wants."""
-    pieces, found = split_selector(selector.strip()), False
+    pieces, found, outermost = split_selector(selector.strip()), False, True
     for i in range(0, len(pieces), 2):
-        marks = [m.group() for m in _MARK.finditer(pieces[i]) if _is_mark(m)]
+        piece = _AROUND.sub(r"\1", pieces[i])
+        marks = [m.group() for m in _MARK.finditer(piece) if _is_mark(m)]
+        rest = _MARK.sub(_without_mark, piece)
+        on_page = bool(_PAGE.match(rest) and (rest or outermost))
+        outermost = outermost and on_page
         if not marks:
             continue
         found = True
-        rest = _MARK.sub(lambda m: "" if _is_mark(m) else m.group(), pieces[i])
-        if _PAGE.match(rest) and (rest or not i):
+        if on_page:
             pieces[i:i + 2] = ["", ""] if i < len(pieces) - 1 else [rest or "html"]  # everything is in the page
         elif rest and any(map(_WISH.search, marks)):
             pieces[i] = rest
@@ -120,6 +133,7 @@ class _Motion(object):
         self.overrides = list(self._for_less_motion(ctx.entries))
         self._indexes: Dict[str, SelectorIndex] = {}
         self._moves: Dict[Tuple[str, str], bool] = {}
+        self._weights: Dict[str, Weight] = {}
         self.universal = {kind: self._universal_reset(kind) for kind in ("animation", "transition", "scroll")}
 
     # -- CSS coverage ------------------------------------------------------------
@@ -198,17 +212,25 @@ class _Motion(object):
                 # the cascade only weighs rules that set the same property; "animation: none" also takes away the duration, which a rule
                 # with nothing but a name does not give back, unless another one does
                 if important or weight > wanted or (weight == wanted and later) or any(p in _REMOVES and p not in declared for p in stops) or (
-                        "animation" in stops and not declared & {"animation", "animation-duration"} and not any(w > weight for w in self._durations.candidates(selector))):
+                        "animation" in stops and not declared & {"animation", "animation-duration"} and self._timed(selector) <= weight):
                     return True
             elif candidate in _UNIVERSAL and important:
                 return True
         return False
 
     @functools.cached_property
-    def _durations(self) -> "SelectorIndex[Weight]":
-        """How much each selector weighs that sets nothing but the duration of an animation, by what it targets."""
-        return SelectorIndex([(s, specificity(parse_selector(s))) for e in self.ctx.entries if not (e.motion_query() or e.keyframes())
+    def _durations(self) -> "SelectorIndex[str]":
+        """The selectors that set nothing but the duration of an animation, by what they target."""
+        return SelectorIndex([(s, s) for e in self.ctx.entries if not (e.motion_query() or e.keyframes())
                               and any(d.prop == "animation-duration" for d in e.rule.decls) for s in e.rule.selectors])
+
+    def _timed(self, selector: str) -> Weight:
+        """How much the heaviest rule weighs that gives this element, in some state, nothing but the duration of its animation."""
+        found = self._weights.get(selector)
+        if found is None:
+            rules = itertools.islice(self._durations.candidates(selector), MAX_CANDIDATES)
+            found = self._weights[selector] = max((specificity(parse_selector(s)) for s in rules if covers(_STATE.sub("", s) or "*", selector)), default=(0, 0, 0))
+        return found
 
     def _index(self, kind: str) -> "SelectorIndex":
         """The ``reduce`` rules that stop this kind of motion, by what they target."""

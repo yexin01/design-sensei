@@ -62,7 +62,7 @@ _OBJECT_CONSTANT = re.compile(r"\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)[^=;{]{0
 _NAME_ALONE = re.compile(r"\{?\s*([A-Za-z_$][\w$]*)\s*\}?$")
 # style.height = h, style = other, { style = {} }, Object.assign(style, ...)
 _SET_AGAIN = re.compile(r"(\b(?:const|let|var)\s+)?(?<![\w$.])([A-Za-z_$][\w$]*)(?:\??\.[\w$]+|\[[^\]\n]{0,80}\])*\s*=(?![=>])|\bObject\.assign\(\s*([\w$]+)")
-_PARAMETERS = re.compile(r"\bfunction\b[^(){};]{0,80}\(([^()]{0,400})\)|\(([^()]{0,400})\)\s*(?::[^=(){};]{0,80})?=>|([A-Za-z_$][\w$]*)\s*=>")
+_PARAMETERS = re.compile(r"\bfunction\b[^(){};]{0,80}\(([^()]{0,400})\)|\(([^()]{0,400})\)\s*(?::[^=(){};]{0,80})?=>|(?<![\w$])([A-Za-z_$][\w$]*)\s*=>")
 
 
 def _style_constants(source: SourceFile) -> Dict[str, Optional[Set[str]]]:
