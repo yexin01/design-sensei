@@ -26,13 +26,20 @@ _SUGGESTED_TO = frozenset("we you i".split())
 
 # "the cards aren't stacking", "the drawer won't open": verbs of what a page does by itself. Those of the second set name motion.
 _BEHAVES = frozenset("open close stay stack fire work load appear render trigger update stick snap run respond fit align wrap collapse expand dismiss disappear focus start stop "
-                     "resize scale".split())
+                     "resize scale loop swipe remember save trap change autoplay repeat pause".split())
 _MOVES = frozenset("move play scroll transition animate fade slide".split())
+_SUITS = frozenset("work fit align working fitting aligning".split())  # "does not fit our style"
 _IS = frozenset("is are was were".split())
 _DOES = frozenset("do does did will can could would".split())
-_HOW = frozenset("still just always ever even really properly correctly smoothly currently now suddenly sometimes often quite yet also actually reliably consistently".split())
+_HOW = frozenset("still just always ever even really properly correctly smoothly currently now suddenly sometime often quite yet also actually reliably consistently".split())
 _US = frozenset("we i us me brand client company team business boss management owner board firm agency organisation organization committee founder ceo".split())  # what they do not do, they do not want
 _VISITORS = frozenset("user visitor customer reader people shopper member patient guest student nobody everyone".split())  # what they do not do is an observation
+
+# "make sure the gradient never sits behind text", but not "make sure the carousel is not used"
+_MAKE_SURE = (("make", "sure"), ("be", "sure"), ("ensure",))
+_NOT_THERE = frozenset("a an any the in on at there here anywhere used use included include present visible shown show appear appearing exist part come creep sneak return happen needed required allowed wanted".split())
+# "don't let the gradient overpower the text", but not "don't let popups ruin it"
+_HARMS = frozenset("overpower overshadow overwhelm distract compete cover hide block slow hurt harm get interfere drown obscure fight steal dominate push break delay overlap touch jump".split())
 
 # "we have no animations, add some"
 _NOT_A_THING = frozenset("need reason room budget time money point intention use way plan idea problem issue doubt to".split())
@@ -52,18 +59,23 @@ _NEW_THOUGHT = frozenset("and but or so with because if when unless".split())
 def settle(words: Words) -> None:
     """Take the negators that refuse nothing out of the stream."""
     gone: Set[int] = set()
-    for rules in ((_twice, _not_enough, _asked), (_two_make_a_wish,), (_a_fault, _missing)):  # in this order: "it can't work without video" is no fault
+    for rules in ((_twice, _not_enough, _asked), (_two_make_a_wish,), (_a_requirement, _a_fault, _missing)):  # in this order: "it can't work without video" is no fault
         for i, word in enumerate(words.stream):
             if i not in gone and (word == "without" if rules == (_two_make_a_wish,) else word in _NEGATORS):
                 gone |= next((found for found in (rule(words, i, gone) for rule in rules) if found), set())
     words.take_out(gone)
 
 
+def _mark(words: Words, positions: Iterable[int], marks: Set[int]) -> bool:
+    """Mark the things among these words; returns whether there is one."""
+    found = {k for i in positions if words.is_thing(i) for k in range(i, i + words.size(i))}
+    marks |= found
+    return bool(found)
+
+
 def _mention(words: Words, positions: Iterable[int]) -> None:
     """The things among these words count as mentioned only."""
-    for i in positions:
-        if words.is_thing(i):
-            words.doubtful.update(range(i, i + words.size(i)))
+    _mark(words, positions, words.doubtful)
 
 
 def _begins(words: Words, i: int) -> int:
@@ -104,25 +116,38 @@ def _asked(words: Words, i: int, _: AbstractSet[int]) -> Set[int]:
     return {i} if words.is_thing(i + 1) and goes_on not in STOPWORDS - {"be"} and goes_on not in ENDS else set()  # "wouldn't a video be nice"
 
 
+def _a_requirement(words: Words, i: int, _: AbstractSet[int]) -> Set[int]:
+    """How a thing has to be, so it is wanted: "make sure the gradient never sits behind text", "don't let the video slow the page down"."""
+    if words.at(i + 1) in ("let", "allow"):
+        first = words.forward(i + 2, _DEFINITE)
+        last = words.forward(first + words.size(first), frozenset(["to"]))
+        held = first > i + 2 and words.at(last) in _HARMS
+    else:
+        first, last = _begins(words, i), i
+        held = any(tuple(words.stream[first:first + len(p)]) == p for p in _MAKE_SURE) and words.at(words.forward(i + 1, _HOW | {"be"})) not in _NOT_THERE
+    return {i} if held and _mark(words, range(first, last), words.certain) else set()
+
+
 def _a_fault(words: Words, i: int, _: AbstractSet[int]) -> Set[int]:
-    """What a part of the page does, which has to be repaired: "the cards aren't stacking", "the drawer won't open"."""
+    """What a part of the page does, which has to be repaired: "the cards aren't stacking", "the drawer won't open", "the video never loads"."""
     helper, v = words.at(i - 1), words.forward(i + 1, _HOW)
     verb, now = words.at(v), helper in _IS
-    if not (now and verb in _NOW_BEHAVES | _NOW_MOVES or helper in _DOES and verb in _BEHAVES | _MOVES):
+    itself = words.at(i) == "never" and words.thing_ending_at(i - 1)  # without a helper
+    if not (now and verb in _NOW_BEHAVES | _NOW_MOVES or (itself or helper in _DOES) and verb in _BEHAVES | _MOVES):
         return set()
-    s = words.back(i - 2, _HOW)
+    s = i - 1 if itself else words.back(i - 2, _HOW)
     who, after = words.at(s), words.item(v + 1, 5)
     size = words.thing_ending_at(s)
     pointed = who in _PRONOUNS or words.at(s - (size or 1)) in _DEFINITE
-    if who in _US or _is_a_verdict(after):
+    if who in _US or verb in _SUITS and _is_a_verdict(after):
         return set()
     if who in ENDS or who in _OPENERS or who in STOPWORDS - _PRONOUNS:  # "does not open on Safari", but "do not open a modal"
         return {i} if helper != "do" and verb in _BEHAVES | _NOW_BEHAVES else set()
     if who in _VISITORS:
         _mention(words, range(v + 1, v + 1 + len(after)))
         return {i}
-    if not now and verb in _MOVES and not pointed:
-        return set()  # "cards won't slide" may be a wish
+    if (itself or not now and verb in _MOVES) and not pointed:
+        return set()  # "cards won't slide" may be a wish, "carousels never work" is a verdict
     if size and not pointed and (who,) not in words.parts:
         _mention(words, range(s + 1 - size, s + 1))  # "parallax does not work on mobile": a fault or a verdict
     if after[:1] and after[0] in ("with", "to", "toward", "for"):
@@ -172,6 +197,8 @@ def _is_asked_for(words: Words, k: int) -> bool:
         k = words.forward(k, _BETWEEN)
         said = words.item(k, 14)
         p = next((p for p in range(1, len(said)) if said[p] in _THE_MISSING and said[p - 1] in _ASKS), 0)
+        if p and "one" in said[p + 1:p + 4]:  # "add some tasteful ones"
+            said[p:said.index("one", p)] = []
         if p:
             after = said[p + 1:]
             return (not clause or said[p] == "one") and set(said[:p]) <= _ASKING and (not after or after[0] in _GOES_ON) and not _LATER & set(after)

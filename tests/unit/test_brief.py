@@ -9,7 +9,7 @@ from dslib import brief as reading
 from dslib import catalog, textutil
 from dslib.paths import Layout
 from dslib.recommendation import MAX_BRIEF_CHARS
-from dslib.recommendation.styles import named_styles, style_names
+from dslib.recommendation.styles import named_styles, other_names, style_names
 from dslib.recommendation.words import package_names
 
 PATTERNS = catalog.load_patterns(Layout(helpers.ROOT, helpers.ROOT, "test"))
@@ -491,8 +491,89 @@ class ReadingTests(unittest.TestCase):
         self.assertEqual(read("animated landing page, vanilla only").frameworks, ["javascript"])
         self.assertEqual(read("ice cream shop, vanilla only").frameworks, [])
 
+    def test_answers_to_what_is_not_wanted_are_refusals(self):
+        for brief in ("What should we avoid? Popups and carousels.", "3. Anything you dislike?\nCarousels, popups.", "Things we're not after: popups and carousels.",
+                      "What they're not having: popups and carousels", "The following are not permitted: carousels and popups.", "\u274c popups \u274c carousels"):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((sorted(intent.ruled_out), intent.wants), (["carousel", "popup"], []))
+
+    def test_what_others_have_or_do_is_not_a_wish(self):
+        for brief in ("our competitors use gradients, neon and glassmorphism", "most furniture sites have a carousel, a popup and a video", "her banking app has dark mode",
+                      "The students were asked to research neon.", "Do your other clients ask for gradients?", "Out of interest, how long has neon been around?"):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((intent.wants, intent.moods, styles_in(intent)), ([], [], []))
+                self.assertTrue(intent.unclear)
+
+    def test_what_the_brief_goes_on_to_ask_for_is_a_wish(self):
+        for brief in ("we have a video, use it in the hero", "I saw a site with neon and want the same", "Our designer suggested glassmorphism. Please apply it to the cards.",
+                      "Our last agency gave us parallax. Keep it.", "There is a carousel on the home page. Make it faster."):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual(intent.ruled_out, [])
+                self.assertTrue(intent.wants or styles_in(intent) or "carousel" in intent.tokens or "parallax" in intent.tokens or "neon" in intent.tokens)
+        self.assertEqual(read("There is a carousel on the home page. Make it go away.").ruled_out, ["carousel"])
+        intent = read("Explain how the product works with a short animation.")  # not "about how it works"
+        self.assertEqual((intent.wants, intent.unclear), (["animation"], []))
+
+    def test_a_requirement_is_no_refusal_of_the_thing(self):
+        for brief in ("make sure the video never blocks the text", "leave the video as it is", "don't let the video slow the page down"):
+            with self.subTest(brief=brief):
+                self.assertEqual(read(brief).ruled_out, [])
+
+    def test_only_the_piece_that_was_refused_goes(self):
+        intent = read("We want video testimonials, not a video background.")
+        self.assertIn("video", intent.wants)
+        self.assertEqual(intent.ruled_out, ["video background"])
+
+    def test_a_refused_style_takes_its_other_names_with_it(self):
+        for brief, avoid in (("frosted glass cards on the hero", "glassmorphism"), ("glass cards", "glassmorphism"), ("a brutalist portfolio", "brutalism")):
+            with self.subTest(brief=brief):
+                intent = reading.extract_intent(brief, STYLE_NAMES, (avoid,), PACKAGES, other_names(STYLES))
+                self.assertEqual((intent.wants, named_styles(STYLES, intent.stream, intent.negated_phrases)), ([], {}))
+
+    def test_somebody_else_is_told_from_a_part_of_the_page(self):
+        for brief in ("My pottery tutor has strong views on neon.", "The estate agent downstairs has neon on the screen in the window.", "her banking app has neon"):
+            with self.subTest(brief=brief):
+                self.assertEqual(read(brief).unclear, [("neon",)])
+        for brief in ("The top strip has a carousel and it should stay.", "The loading indicator uses neon, make it faster.", "Our product tour has a video."):
+            with self.subTest(brief=brief):
+                self.assertEqual(read(brief).unclear, [])
+
+    def test_a_library_is_called_what_the_brief_calls_it(self):
+        self.assertEqual(read("scroll reveal with animejs").wants, ["animejs"])
+
+    def test_what_an_accessibility_brief_asks_to_remove_or_repair(self):
+        intent = read("Accessibility audit result: the animated counters and auto-advancing carousel must be removed before we go live.")
+        self.assertEqual((intent.ruled_out, intent.wants), (["carousel"], []))
+        intent = read("We're a charity helpline. Nothing should flash or animate, and absolutely nothing should pop up over the phone number.")
+        self.assertEqual((intent.ruled_out, intent.motion, intent.wants), (["popup"], "none", []))
+        for brief, wanted in (("Our enquiry popup is not opening on mobile since Monday.", "popup"), ("Clients say the video testimonials won't play on iPhones.", "video"),
+                              ("Bring back the neon.", "neon"), ("Please restore the neon we had before.", "neon")):
+            with self.subTest(brief=brief):
+                self.assertEqual((read(brief).wants, read(brief).ruled_out), ([wanted], []))
+        self.assertEqual(read("The confetti on every button was cute for a day. Please remove it.").ruled_out, ["confetti"])
+
+    def test_guards_that_no_case_above_reaches(self):
+        for brief, wants, refused, motion in (
+                ("We don't want you to add a carousel.", [], ["carousel"], None),
+                ("no parallax and animations are welcome", ["animation"], ["parallax"], None),
+                ("a zero trust dashboard with video", ["video"], [], None),
+                ("we are a motion design studio", [], [], None),
+                ("no gradients and without video please", [], ["gradient", "video"], None),
+                ("The old site had a 3D globe. Accountancy firm redesign.", [], [], None),
+                ("What we want is parallax.", ["parallax"], [], None),
+                ("We have a video, use it.", ["video"], [], None),
+                ("don't slow the page down when you add parallax", ["parallax"], [], None)):
+            with self.subTest(brief=brief):
+                intent = read(brief)
+                self.assertEqual((intent.wants, intent.ruled_out, intent.motion), (wants, refused, motion))
+                self.assertNotIn("no-webgl", intent.constraints)
+        self.assertNotIn("parallax", read("parallax: our competitor does not do it").ruled_out)
+
     def test_a_long_brief_without_punctuation_is_read_quickly(self):
-        for unit in ("no x or ", "hate it ", "is ", "not have ", "the last thing we want ", "For Bold Accounting ", "an email ", "gradients and glass and ",
+        for unit in ("neon, ", "gradients, neon, ", "what should we avoid? neon, ", "any ", "none of this, ", "no x or ", "hate it ", "is ", "not have ", "the last thing we want ", "For Bold Accounting ", "an email ", "gradients and glass and ",
                      "glass and gradients not, ", "we have no gradients yet ", "why is there no ", "\n, ", "gradients free "):
             with self.subTest(unit=unit):
                 start = time.perf_counter()

@@ -6,11 +6,11 @@ from typing import Any, Dict, List, Mapping, NamedTuple, Optional, Sequence, Tup
 
 from .. import catalog, frameworks as fw, retrieval
 from ..brief import Intent
-from ..brief_words import FRAMEWORK_WORDS, MOTION_WORDS
+from ..brief_words import EFFECT_WORDS, FRAMEWORK_WORDS, MOTION_WORDS, Phrase
 from ..paths import Layout
 from ..textutil import tokenize, truncate, unique
 from .settings import DependencyPolicy
-from .words import PATTERN_GENERIC_TOKENS, STYLE_CATEGORY, headline_words, library_names, ruled_out_by, split_words, tag_words
+from .words import PATTERN_GENERIC_TOKENS, SAME_EFFECT, STYLE_CATEGORY, headline_words, library_names, ruled_out_by, split_words, tag_words
 
 # Design styles are chosen separately; `workflow` patterns (checklists, reference sites, tooling) may be shown when
 # they match but are never offered as a fallback implementation.
@@ -436,11 +436,18 @@ class _Evidence(object):
         return score, why
 
 
+def _is_the_refused_piece(r: Mapping[str, Any], phrase: Phrase) -> bool:
+    """"No gradient backgrounds, gradient text is fine" leaves the gradients, but no background made of one."""
+    if len(phrase) != 2 or phrase[0] not in EFFECT_WORDS or phrase[1] not in pattern_surfaces(r):
+        return False
+    return bool({phrase[0], *SAME_EFFECT.get(phrase[0], "").split()} & set(tokenize(" ".join([r["title"], r["summary"], *r.get("tags", [])]))))
+
+
 def _usable(r: Mapping[str, Any], intent: Intent, settings: Mapping[str, Any]) -> bool:
     """Whether nothing the brief or the options say rules the pattern out."""
-    if r["category"] in NON_IMPLEMENTATION_CATEGORIES or ruled_out_by(r, intent):
+    if r["category"] in NON_IMPLEMENTATION_CATEGORIES or ruled_out_by(r, intent) or any(_is_the_refused_piece(r, phrase) for phrase in intent.negated_phrases):
         return False
-    if settings["no_webgl"] and retrieval.uses_webgl(r):
+    if (settings["no_webgl"] or intent.mentions_webgl) and retrieval.uses_webgl(r):
         return False
     if "no-js" in intent.constraints and (set(r.get("frameworks") or []) - fw.SCRIPT_FREE or r.get("dependencies")):
         return False

@@ -25,6 +25,7 @@ SCHEME = ("dark", "mode", "theme")  # whoever refuses a dark page refuses what i
 LIBRARY_SUFFIXES = frozenset(["ui", "js", "css", "web"])
 EVERYDAY_LIBRARY_NAMES = frozenset(["animate", "base", "canvas", "fancy", "feature", "hallmark", "impeccable", "motion", "shader", "spark", "three"])
 NAME_ENDINGS = ("js", "j", "ui", "css")  # "j" is what stemming leaves of "animejs"
+OLD_NAMES = {name: "motion" for name in ("framer motion", "framermotion", "framer")}  # the package that goes by another name today
 
 
 def tag_words(p: Mapping[str, Any], brief_tokens: Sequence[str]) -> set:
@@ -66,7 +67,8 @@ def written_ways(name: str) -> FrozenSet[str]:
 def is_made_with(p: Mapping[str, Any], name: str) -> bool:
     """Whether ``name`` is a library or package of the entry, however it is written ("magic ui", "anime.js", "@gsap/react")."""
     listed = [part for n in p.get("dependencies") or [] for part in {n, n.partition("/")[0], n.rpartition("/")[2]}] + list(p.get("source_ids") or [])
-    return any(written_ways(name) & written_ways(n) for n in listed if n)
+    ways = written_ways(name) | written_ways(OLD_NAMES.get(name, name))
+    return any(ways & written_ways(n) for n in listed if n)
 
 
 def headline_words(p: Mapping[str, Any], brief_tokens: Sequence[str]) -> set:
@@ -80,7 +82,7 @@ def uses_library(p: Mapping[str, Any], phrase: Sequence[str]) -> bool:
     listed = list(p.get("frameworks") or [])
     needed = [f for f in listed if f in fw.AGNOSTIC or not set(listed) - fw.AGNOSTIC - fw.family(f)]  # what works with React or Vue needs neither
     packages = [set(tokenize(d)) for d in list(p.get("dependencies") or []) + needed]
-    return any(name <= package or package == {"motion"} and name == {"framer", "motion"} for package in packages)
+    return any(name <= package for package in packages)
 
 
 def is_ruled_out(p: Mapping[str, Any], phrase: Sequence[str]) -> bool:

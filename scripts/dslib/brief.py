@@ -61,13 +61,15 @@ def _motion(words: Sequence[str], refused: Sequence[Phrase], softened: Sequence[
     limits = {refused_motion(phrase) for phrase in refused}
     low, high, reduced = any(MOTION_WORDS & set(phrase) for phrase in softened) or "low" in limits or bool(sensitive), False, False
     none = bool(harmed) or "motionless" in words or "none" in limits
+    named = -1  # where motion is spoken of last: "animations? A few subtle ones"
     for i, word in enumerate(words):
         before, after = list(words[max(i - 3, 0):i]), list(words[i + 1:i + 5])
+        named = i if word in MOTION_WORDS else -1 if word in EFFECT_WORDS else named
         if word == "static" and (after[:1] and after[0] in _STATIC_AFTER or before[-1:] and before[-1] in _STATIC_BEFORE):
-            none = none or after[:1] not in (["site"], ["html"])
-        if word == "still" and before[-1:] and before[-1] in _STILL_BEFORE and (after[:1] or ["."])[0] in (",", ".", "please"):
+            none = none or after[:1] not in (["site"], ["html"]) and not {"boring", "dull", "than", "instead", "not", "bland"} & set(before)
+        if word == "still" and before[-1:] and before[-1] in _STILL_BEFORE and (after[:1] or ["."])[0] in (",", ".", "please", "and"):
             none = True  # "everything should stay still"
-        if word not in MOTION_WORDS:
+        if word not in MOTION_WORDS and not (word in ("one", "them") and named >= 0 and i - named < 12):
             continue
         near = [w for w in before if w not in (",", ".", "of", "the", "on", "in")][-2:]
         if "reduced" in near and (_FOLLOWS_REDUCED & set(before) or _PRECEDES_REDUCED & set(after[:2])):
@@ -201,6 +203,7 @@ class Intent(object):
         self.conflict = False  # motion both refused and asked for: the refusal stands, and the reader is told
         self.dependencies = None  # type: Optional[str]  # none | existing
         self.asks_webgl = False
+        self.mentions_webgl = False  # nothing says "no WebGL", but nothing asks for it either: no pattern that needs it is offered
         self.out_of_scope = None  # type: Optional[str]
 
     def matched(self, *kinds: str) -> set:
@@ -297,6 +300,10 @@ def _main_domains(intent: Intent, words: Sequence[str]) -> List[str]:
     return unique(main)
 
 
+def _names_webgl(phrases: Sequence[Phrase]) -> bool:
+    return any(set(phrase) & WEBGL_WORDS or phrase == ("three", "js") for phrase in phrases)
+
+
 def _aimed_at_a_page(reader: Reader, i: int, phrase: Phrase) -> bool:
     """Whether a process word asks to judge or repair a page: "polish our header", "an accessibility audit of the shop", not
     "nail polish", "customer reviews" or "courses that improve your English"."""
@@ -331,37 +338,45 @@ def _speakers_job(stream: Sequence[str]) -> List[int]:
     return out
 
 
-def extract_intent(brief: str, names: Mapping[Phrase, bool] = MappingProxyType({}), avoid: Sequence[str] = (), packages: AbstractSet[Phrase] = frozenset()) -> Intent:
+def extract_intent(brief: str, names: Mapping[Phrase, bool] = MappingProxyType({}), avoid: Sequence[str] = (), packages: AbstractSet[Phrase] = frozenset(),
+                   synonyms: Mapping[Phrase, Sequence[Phrase]] = MappingProxyType({})) -> Intent:
     """Map the words of a brief to domains, moods, audiences, surfaces and constraints (pure and deterministic).
 
     ``names``: the style names a brief can use, tokenized, and whether each is an everyday word too ("glass"); ``packages``:
     names of libraries, tokenized (("gsap",)). ``avoid``: things refused outside the brief; they are taken out of it where it asks for them.
+    ``synonyms``: the other names of a style ("frosted glass" for "glassmorphism"); whoever refuses one means them all.
     """
     reader = Reader(word_stream(without_company_names(brief, names)), names, packages)
     reader.read()
     stream = reader.stream
     written = {reader.refuse_outside(tokenize(thing, short=True)): thing for thing in avoid}
+    for thing in list(written):
+        for name in synonyms.get(thing, ()):
+            reader.take_from_the_brief(name)
+    refused = reader.told_apart()
     kept = reader.kept
     intent = Intent()
     intent.stream = kept
-    intent.negated = unique(word for phrase in reader.refused for word in phrase)
-    exact = [p for p in reader.refused if not OVERTONES & set(p)]
+    intent.negated = unique(word for phrase in refused for word in phrase)
+    exact = [p for p in refused if not OVERTONES & set(p)]
     intent.negated_terms = _refused_terms(exact)
-    intent.lessened_terms = [t for t in _lessened_terms(reader.refused + reader.softened) if t not in intent.negated_terms]
+    intent.lessened_terms = [t for t in _lessened_terms(refused + reader.softened) if t not in intent.negated_terms]
     intent.unclear = list(reader.unclear)
-    intent.negated_mixes = [mix for mix in map(_refused_mix, reader.refused) if mix]
+    intent.negated_mixes = [mix for mix in map(_refused_mix, refused) if mix]
     known = reader.names | set(FRAMEWORKS) | {("dark",)}
-    for p in dict.fromkeys(reader.refused):
+    spelled = {(tokenize(w, short=True) or [""])[0]: w.lower() for w in re.findall(r"[A-Za-z]\w+", brief)}  # a library by its name: "animejs", not its stem
+    for p in dict.fromkeys(refused):
         if set(p) & (WEBGL_WORDS | LIBRARY_WORDS) or p in _NO_SCRIPT | {("three", "js")} or refused_motion(p):
             pass  # another line says it: "no WebGL", "motion none"
         elif p in known or set(p) & (EFFECT_WORDS | MOTION_WORDS) or p in exact and _refused_terms([p]) or _refused_mix(p):
-            intent.ruled_out.append(written.get(p, " ".join(p)))
+            intent.ruled_out.append(written.get(p) or " ".join(spelled.get(w, w) if p in packages else w for w in p))
         elif p in reader.qualities:
             continue  # "not boring"
         elif not _lessened_terms([p]):
             intent.unread_refusals.append(p)
         intent.negated_phrases.append(p)
-    intent.lessened = unique(w for p in reader.refused + reader.softened for w in p if intent.lessened_terms and _lessened_terms([(w,)]) and not _refused_terms([p] if p in exact else []))
+    intent.negated_phrases += [name for p in refused for name in synonyms.get(p, ()) if name not in intent.negated_phrases]
+    intent.lessened = unique(w for p in refused + reader.softened for w in p if intent.lessened_terms and _lessened_terms([(w,)]) and not _refused_terms([p] if p in exact else []))
     intent.frameworks = _frameworks(reader)
 
     meaning = list(kept)  # without the words used in another sense
@@ -392,15 +407,16 @@ def extract_intent(brief: str, names: Mapping[Phrase, bool] = MappingProxyType({
     intent.main_domains = _main_domains(intent, meaning)
     for kind in ("moods", "audiences", "surfaces"):
         setattr(intent, kind, [t for t in _find(intent, kind, meaning, whole) if t not in intent.negated_terms + intent.lessened_terms])
+    pieces = {p[-1] for p in refused if len(p) == 2 and p[0] in EFFECT_WORDS}  # "no gradient backgrounds, gradient text is fine"
+    intent.surfaces = [s for s in intent.surfaces if s not in pieces or s in kept]
 
     constraints = _find(intent, "constraints", kept, kept)
     unclear_motion = [p for p in reader.unclear if set(p) & MOTION_WORDS and p != FRAMER_MOTION]
     intent.motion, intent.reduced_motion, intent.health, intent.conflict = _motion(kept, reader.refused, reader.softened + unclear_motion)
     if intent.motion == "none":  # "motion sickness": the word is the harm, not a piece to build
         intent.surfaces = [s for s in intent.surfaces if s != "motion"]
-    refused_words = set(intent.negated)
     for applies, constraint in ((intent.motion == "none", "no-motion"), (intent.motion == "low", "low-motion"),
-                                (WEBGL_WORDS & (refused_words | {w for p in reader.unclear for w in p}) or ("three", "js") in reader.refused + reader.unclear, "no-webgl"),
+                                (_names_webgl(reader.refused), "no-webgl"),
                                 (any(WEBGL_WORDS & set(p) for p in reader.softened), "low-power"),  # "no heavy 3d": keep the GPU load down
                                 (_NO_SCRIPT & set(reader.refused), "no-js"),
                                 (intent.health or "government" in domains or "older-adults" in intent.audiences, "accessible")):
@@ -413,7 +429,7 @@ def extract_intent(brief: str, names: Mapping[Phrase, bool] = MappingProxyType({
     if "no-webgl" in intent.constraints:
         effects -= WEBGL_WORDS
     said = [" ".join(w or "" for w in kept[i:i + 2]) if kept[i:i + 2] == ["three", "js"] else w for i, w in enumerate(kept)]
-    intent.wants = unique(w for i, w in enumerate(said) if (w in effects or w == "three js" and "webgl" in effects) and i not in premises)
+    intent.wants = unique(spelled.get(w, w) if (w,) in packages else w for i, w in enumerate(said) if (w in effects or w == "three js" and "webgl" in effects) and i not in premises)
     if intent.motion == "none" and _MOVING_EFFECTS & set(intent.wants):  # "parallax, no motion": the refusal stands
         intent.wants = [w for w in intent.wants if w not in _MOVING_EFFECTS]
         intent.conflict = True
@@ -421,5 +437,6 @@ def extract_intent(brief: str, names: Mapping[Phrase, bool] = MappingProxyType({
     if libraries:
         intent.dependencies = "existing" if any(MORE_THAN_THERE_ARE & set(p) for p in libraries) else "none"
     intent.asks_webgl = "no-webgl" not in intent.constraints and bool(set(kept) & (WEBGL_WORDS - {"3d", "glb", "gltf"}) or occurrences(kept, ("three", "js")))
+    intent.mentions_webgl = _names_webgl(reader.unclear) and not intent.asks_webgl
     intent.out_of_scope = _out_of_scope(kept)
     return intent

@@ -12,6 +12,7 @@ from ..brief import Intent
 from ..brief_words import WEBGL_WORDS
 from ..paths import Layout
 from ..textutil import normalize_framework, tokenize, unique
+from .words import is_made_with
 
 DIALS = (("design_variance", "variance"), ("motion_intensity", "motion"), ("visual_density", "density"))
 DEPENDENCY_KEYWORDS = ("none", "existing", "minimal", "any")
@@ -108,12 +109,13 @@ def options_win(intent: Intent, opts: Options) -> List[str]:
         intent.wants = [w for w in intent.wants if w not in drawn]
     overruled |= {"low-power"} if opts.max_gpu else set()
     intent.constraints = [c for c in intent.constraints if c not in overruled]
-    asked = {t for name in opts.frameworks + (opts.allowed_deps or []) if name not in DEPENDENCY_KEYWORDS for t in tokenize(name)}
-    intent.negated = [word for word in intent.negated if word not in asked]
-    intent.negated_phrases = [p for p in intent.negated_phrases if not asked & set(p)]
-    intent.ruled_out = [name for name in intent.ruled_out if not asked & set(name.split())]
-    intent.unread_refusals = [p for p in intent.unread_refusals if not asked & set(p)]
-    intent.unclear = [p for p in intent.unclear if not asked & set(p)]
+    asked = {"dependencies": [name for name in opts.frameworks + (opts.allowed_deps or []) if name not in DEPENDENCY_KEYWORDS]}
+    wins = {p for p in intent.negated_phrases + intent.unclear if is_made_with(asked, " ".join(p)) or "no-js" in overruled and set(p) <= {"js", "javascript"}}
+    intent.negated_phrases = [p for p in intent.negated_phrases if p not in wins]  # "no gsap" with --allowed-deps gsap, but embla-carousel-react asks for no carousel
+    intent.negated = [w for w in intent.negated if not any(w in p for p in wins) or any(w in p for p in intent.negated_phrases)]
+    intent.ruled_out = [name for name in intent.ruled_out if tuple(tokenize(name, short=True)) not in wins]
+    intent.unread_refusals = [p for p in intent.unread_refusals if p not in wins]
+    intent.unclear = [p for p in intent.unclear if p not in wins]
     return notes
 
 

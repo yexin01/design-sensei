@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from .. import knowledge, retrieval
 from ..brief import Intent
+from ..brief_words import EFFECT_WORDS
 from ..textutil import STOPWORDS, tokenize, truncate, unique
 from .settings import DIALS
 from .words import GENERIC_TOKENS, STYLE_CATEGORY, headline_words, ruled_out_by
@@ -131,10 +132,18 @@ def style_names(style: Mapping[str, Any]) -> List[Tuple[Tuple[str, ...], bool]]:
     return [(p, p in weak) for p in dict.fromkeys(phrase(n) for n in names) if p]
 
 
-def named_styles(styles: Sequence[Mapping[str, Any]], words: Sequence[str]) -> Dict[str, str]:
+def other_names(styles: Sequence[Mapping[str, Any]]) -> Dict[Tuple[str, ...], List[Tuple[str, ...]]]:
+    """{name of a style: its other names}, without the everyday words among them: "glassmorphism" is also "frosted glass" and "glass"."""
+    families = [[name for name, everyday in style_names(style) if not everyday or set(name) <= EFFECT_WORDS] for style in styles]
+    return {name: [other for other in family if other != name] for family in families for name in family}
+
+
+def named_styles(styles: Sequence[Mapping[str, Any]], words: Sequence[str], refused: Sequence[Tuple[str, ...]] = ()) -> Dict[str, str]:
     """{style id: matched name} in ``words`` (the brief in order, refused words blanked). The longest name wins its words
-    ("neo brutalism" is not also "brutalism")."""
-    phrases = sorted(((phrase, weak, style["id"]) for style in styles for phrase, weak in style_names(style)), key=lambda x: (-len(x[0]), x[0], x[2]))
+    ("neo brutalism" is not also "brutalism"). A style with a ``refused`` name is not asked for by another of its names."""
+    names = {style["id"]: style_names(style) for style in styles}
+    phrases = sorted(((phrase, weak, sid) for sid, called in names.items() if not {name for name, _ in called} & set(refused) for phrase, weak in called),
+                     key=lambda x: (-len(x[0]), x[0], x[2]))
     used = {}  # type: Dict[int, Tuple[str, ...]]
     out = {}  # type: Dict[str, str]
     for phrase, weak, sid in phrases:

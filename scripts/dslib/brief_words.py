@@ -20,7 +20,7 @@ def phrases(text: str) -> Tuple[Phrase, ...]:
 # of a pattern (catalog/schemas/patterns.schema.json); tests keep the two lists in step.
 DOMAIN_WORDS = {
     "law": "law|lawyer|legal|attorney|solicitor|barrister|notary|litigation|paralegal",
-    "healthcare": "health|healthcare|medical|medicine|clinic|clinical|doctor|physician|hospital|patient|dental|dentist|pharmacy|therapist|therapy|nurse|veterinary|vet|optometrist|optician|physiotherapy|physiotherapist|chiropractor|midwife|orthodontist|psychologist|psychology|psychiatrist|psychotherapist|psychotherapy|counsellor|counselor|counselling|counseling|care home|nursing home|hospice|surgeon|surgery|podiatrist|osteopath|paediatrician|pediatrician|rehabilitation",
+    "healthcare": "health|healthcare|medical|medicine|clinic|clinical|doctor|physician|hospital|patient|dental|dentist|dentistry|pharmacy|therapist|therapy|nurse|veterinary|vet|optometrist|optician|physiotherapy|physiotherapist|chiropractor|midwife|orthodontist|psychologist|psychology|psychiatrist|psychotherapist|psychotherapy|counsellor|counselor|counselling|counseling|care home|nursing home|hospice|surgeon|surgery|podiatrist|osteopath|paediatrician|pediatrician|rehabilitation",
     "wellness": "wellness|wellbeing|yoga|meditation|mindfulness|spa|massage|life coach|sauna|pilates|sleep|retreat",
     "finance": "finance|financial|fintech|bank|banking|insurance|insurer|investment|investing|investor|wealth|accounting|accountant|tax|mortgage|loan|payment|wallet|budgeting|trading|trader|stock market|brokerage",
     "crypto": "crypto|cryptocurrency|blockchain|bitcoin|ethereum|web3|defi|nft|dao",
@@ -106,7 +106,7 @@ SURFACE_WORDS = {
     "button": "button|cta|call to action",
     "cursor": "cursor|pointer|mouse",
     "logo": "logo|wordmark|brand mark",
-    "3d": "3d|webgl|threejs|three js|three fiber|r3f|glb|gltf",
+    "3d": "3d|webgl|three js|three fiber|r3f|glb|gltf",
     "theming": "theme|theming|token|design token|dark mode|design system",
     "motion": "animation|animate|animated|motion|transition",
     "docs": "documentation|docs",
@@ -185,6 +185,7 @@ HOMONYMS = {
     "raw": "juice food honey denim milk material data vegan fish meat chocolate cacao bar", "cyber": "monday week", "liquid": "death soap asset nitrogen fertiliser fertilizer diet",
     "dark": "chocolate roast matter web rum comedy humour humor sky pattern", "motion": "picture sensor detector capture", "shadow": "puppet boxing banking",
     "particle": "physics accelerator board", "carousel": "ride horse", "bold": "flavour flavor coffee roast taste", "terminal": "illness cancer care building",
+    "glass": "counter jar bottle vase bead window door ceiling eye fibre fiber roof conservatory",
     "popup": "restaurant shop store bar gallery market exhibition museum event dinner cinema kitchen cafe supper bakery",
 }
 # Words that colour a mood without naming it: refusing one ("not corporate") is a wish for less of it, not for the opposite.
@@ -192,10 +193,10 @@ OVERTONES = frozenset("corporate formal serious conservative authoritative estab
                       "innovative raw youthful silly cute rustic earthy".split())
 
 # Things a brief names besides the terms above, as stemmed words.
-WEBGL_WORDS = frozenset("3d webgl webgpu threejs r3f shader glb gltf".split())
+WEBGL_WORDS = frozenset("3d webgl webgpu r3f shader glb gltf".split())
 MOTION_WORDS = frozenset("motion animation animate animated animating move movement moving".split())
 MOVES = frozenset("sliding fading spinning bouncing flashing blinking flickering wobbling wiggling jumping zooming whizzing shaking flying twirling rotating pulsing swirling".split())  # refused, these mean motion
-ANY_MOTION = frozenset("css js javascript web website site ui part kind type sort form element object item".split())  # "no css animations" is still all of them
+ANY_MOTION = frozenset("css js javascript web website site ui part kind type sort form element object item around".split())  # "no css animations" is still all of them
 # "no autoplay animations" or "no animated gifs" refuses one kind; any other word next to the motion is an opinion ("no silly animations")
 MOTION_TRIGGERS = frozenset("scroll scrolling hover load loading loader autoplay entrance intro exit splash loop looping infinite click tap typing "
                             "typewriter marquee parallax transition".split())

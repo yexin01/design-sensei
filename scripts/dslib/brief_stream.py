@@ -26,6 +26,7 @@ class Words(object):
     def __init__(self, stream: Sequence[str], names: Mapping[Phrase, bool], packages: AbstractSet[Phrase] = frozenset()):
         self.stream = list(stream)
         self.doubtful: Set[int] = set()  # where a thing stands that is mentioned, but neither refused nor asked for
+        self.certain: Set[int] = set()  # where a thing stands that is asked for, whatever is said of it: "make sure the video never blocks the text"
         self.packages = packages
         self.names = set(names) | set(NAMED_THINGS) | set(packages) | {p for p in FRAMEWORKS if len(p) > 1}
         self.plain_names = {name for name, everyday in names.items() if not everyday} | set(NAMED_THINGS)
@@ -52,6 +53,10 @@ class Words(object):
     def is_thing(self, i: int) -> bool:
         unit = tuple(self.stream[i:i + self.size(i)])
         return unit in self.names or bool(set(unit) & self.things)
+
+    def is_known(self, words: Phrase) -> bool:
+        """Whether these words are the name of a thing or a mood, all of them."""
+        return words in self.names or words in self.moods or len(words) == 1 and words[0] in self.things
 
     def is_mood(self, i: int) -> bool:
         return tuple(self.stream[i:i + self.size(i)]) in self.moods
@@ -86,7 +91,7 @@ class Words(object):
         return self.stream[next((k + 1 for k in range(i - 1, first - 1, -1) if self.stream[k] in ENDS), first):i]
 
     def take_out(self, positions: AbstractSet[int]) -> None:
-        """Take these words out of the stream; what is doubtful stays marked."""
+        """Take these words out of the stream; what is doubtful or certain stays marked."""
         kept = [i for i in range(len(self.stream)) if i not in positions]
-        self.doubtful = {new for new, old in enumerate(kept) if old in self.doubtful}
+        self.doubtful, self.certain = ({new for new, old in enumerate(kept) if old in marked} for marked in (self.doubtful, self.certain))
         self.stream = [self.stream[i] for i in kept]

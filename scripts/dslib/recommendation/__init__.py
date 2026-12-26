@@ -16,7 +16,7 @@ from .advice import NO_MATCH_HINT, dial_notes, fallback_for, license_gate, next_
 from .patterns import Ranked, pattern_view, possible, rank_patterns
 from .render import render_text
 from .settings import DependencyPolicy, Options, options_win, resolve_settings, understood
-from .styles import named_styles, ordinary_words, pick_styles, style_names
+from .styles import named_styles, ordinary_words, other_names, pick_styles, style_names
 from .words import STYLE_CATEGORY, is_ruled_out, package_names
 
 MAX_BRIEF_CHARS = 10000  # a longer brief is a pasted document: reading all of it takes seconds and changes little
@@ -55,10 +55,10 @@ def recommend(layout: Layout, brief: str, opts: Optional[Options] = None) -> Dic
     entries = [e for e in entries if e.key not in left_out]
     styles_in_catalog = [e.payload for e in entries if e.payload["category"] == STYLE_CATEGORY]
     names = {name: everyday for s in styles_in_catalog for name, everyday in style_names(s)}
-    intent = extract_intent(read, names, [a for a in opts.avoid if a not in left_out], package_names(e.payload for e in entries))
+    intent = extract_intent(read, names, [a for a in opts.avoid if a not in left_out], package_names(e.payload for e in entries), other_names(styles_in_catalog))
     intent.ruled_out += left_out
     intent.avoid = list(opts.avoid)
-    intent.styles = named_styles(styles_in_catalog, intent.stream)
+    intent.styles = named_styles(styles_in_catalog, intent.stream, intent.negated_phrases)
     intent.ordinary = ordinary_words(intent.styles, styles_in_catalog)
     overruled = options_win(intent, opts)
     settings = resolve_settings(layout, opts, intent)
