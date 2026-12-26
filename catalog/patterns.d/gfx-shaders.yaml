@@ -160,7 +160,7 @@ patterns:
   - id: liquid-glass-css-fallback
     title: "Frosted glass with plain CSS"
     category: liquid-glass
-    summary: "Glass-style cards, nav pills and buttons in plain CSS: backdrop blur and saturation, a tint and dark scrim, a gradient lit rim, @supports and user-preference fallbacks, and measured text-contrast guidance, with an optional WebGL layer behind a capability check."
+    summary: "Glass-style cards, nav pills and buttons in plain CSS: backdrop blur and saturation, a tint and dark scrim, a gradient lit rim, @supports and user-preference fallbacks, and measured text-contrast guidance."
     provenance: mixed
     tags: [glassmorphism, backdrop-filter, css-only, fallback, progressive-enhancement, contrast, liquid-glass]
     source_ids: [liquid-glass-js]
@@ -177,7 +177,7 @@ patterns:
     accessibility:
       motion: subtle
       reduced_motion_alternative: true
-      notes: "Translucency alone failed 4.5:1 for white text over a bright backdrop in my test (worst 2.1:1 without a scrim, 4.9:1 with a 0.5 scrim). The recipe adds a scrim, prefers-contrast, prefers-reduced-transparency and forced-colors overrides, and removes hover transitions under reduced motion."
+      notes: "Translucency alone failed 4.5:1 for white text over a bright backdrop in my test (white text over a white page: 1.0:1 without a scrim, 3.5:1 with a 0.5 scrim, 4.9:1 with the recipe's 0.6). The recipe adds a scrim, prefers-contrast, prefers-reduced-transparency and forced-colors overrides, and removes hover transitions under reduced motion."
     source_paths:
       - liquid-glass-js:glass.css
       - liquid-glass-js:container.js
