@@ -31,6 +31,7 @@ MAX_HTML_DEPTH = 200  # deeper (usually unclosed) markup is flattened
 _NAME = re.compile(r"[A-Za-z_$][\w$.:-]*")
 _HTML_NAME = re.compile(r"[A-Za-z][^\s/>\"'=<{}]*")
 _ATTR_NAME = re.compile(r"[^\s/=>\"'<{}]+")
+_SERVER_TAG = re.compile(r"\{\{[^{}]*\}\}|\{%.*?%\}|<%.*?%>|<\?.*?\?>", re.DOTALL)
 _WS = re.compile(r"\s*")
 _CODE_SIGNIFICANT = re.compile(r"""["'`{}/<]""")
 _JS_STRING = {'"': re.compile(r'"(?:\\.|[^"\\\n])*"', re.DOTALL), "'": re.compile(r"'(?:\\.|[^'\\\n])*'", re.DOTALL)}
@@ -79,11 +80,12 @@ class Node(object):
         return self._index
 
     def attr(self, *names: str) -> Optional[Attr]:
-        """The first attribute present among ``names`` (case-insensitive); ``:x`` / ``v-bind:x`` / ``bind:x`` count as ``x``."""
+        """The first attribute present among ``names`` (case-insensitive); ``:x``, ``[x]``, ``[attr.x]``, ``bind:x``,
+        ``v-bind:x`` and ``x-bind:x`` count as ``x``."""
         index = self._map()
         for name in names:
             low = name.lower()
-            for key in (low, ":" + low, "v-bind:" + low, "bind:" + low):
+            for key in (low, ":" + low, "[" + low + "]", "[attr." + low + "]", "v-bind:" + low, "x-bind:" + low, "bind:" + low):
                 if key in index:
                     return index[key]
         return None
@@ -94,7 +96,7 @@ class Node(object):
     def static(self, *names: str) -> Optional[str]:
         """The literal value of an attribute, or None when it is absent or computed."""
         found = self.attr(*names)
-        if found is None or found.kind != "str" or found.name.startswith((":", "v-bind:")):
+        if found is None or found.kind != "str":
             return None
         value = found.value or ""
         return None if "{{" in value or (value.startswith("{") and value.endswith("}")) else value
@@ -570,7 +572,7 @@ class _Markup(object):
                 node.self_closing, closed = True, True
                 i += 2
                 break
-            if text[i] == "<":  # unterminated tag
+            if text[i] == "<" and not text.startswith(("<%", "<?"), i):  # unterminated tag
                 break
             if text[i] == "{" and self.braces:
                 end = self.js.braced(i, node)
@@ -584,6 +586,11 @@ class _Markup(object):
                     node.attrs.append(Attr(inner, inner, "expr", self.lines.at(i)))
                 i = end
                 continue
+            server = None if self.braces else _SERVER_TAG.match(text, i)
+            if server:  # {{ attrs }} or <% if %> in a tag may write any attribute
+                node.attrs.append(Attr("...", server.group(0), "spread", self.lines.at(i)))
+                i = server.end()
+                continue
             am = _ATTR_NAME.match(text, i)
             if not am:
                 i += 1
@@ -596,7 +603,7 @@ class _Markup(object):
                     close = text.find(text[i], i + 1)
                     close = n if close < 0 else close
                     value = text[i + 1:close]
-                    kind = "expr" if attr_name.startswith((":", "@", "v-", "#")) else "str"
+                    kind = "expr" if attr_name.startswith((":", "@", "v-", "#", "[", "(", "x-bind:")) else "str"
                     node.attrs.append(Attr(attr_name, value, kind, line))
                     i = close + 1
                 elif i < n and text[i] == "{" and self.braces:
