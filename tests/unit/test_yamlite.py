@@ -221,6 +221,16 @@ class SilentMisParseTests(unittest.TestCase):
             with self.subTest(name):
                 self.assert_rejected(text)
 
+    def test_numbers_that_yaml_1_2_reads_differently_are_rejected_and_quoted(self):
+        for scalar in ("-.5", "+.5", "0o17", "-0o17", "0o_7"):
+            with self.subTest(scalar):
+                self.assert_rejected("a: %s\n" % scalar)
+                self.assertEqual(yamlite.loads(yamlite.dumps({"a": scalar})), {"a": scalar})
+                self.assertNotIn("a: %s\n" % scalar, yamlite.dumps({"a": scalar}))
+        for text in ("v-.5", "..5", "0oz", "-.inf2"):
+            with self.subTest(text):
+                self.assertEqual(yamlite.loads("a: %s\n" % text), {"a": text})
+
     def test_apostrophes_in_plain_scalars_do_not_hide_comments(self):
         self.assertEqual(yamlite.loads("a: it - 's # c\n"), {"a": "it - 's"})
         self.assertEqual(yamlite.loads("a: hello, 'w # c\n"), {"a": "hello, 'w"})
